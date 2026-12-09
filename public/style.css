@@ -1056,10 +1056,10 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 #dialog:has(.support-art) .dialog-head {position:relative;padding:0 2cqw;background:linear-gradient(90deg,#f9fce7 29%,#f7fbe000 67%),url(/assets/mail-garden.png) right 44% / auto 165% no-repeat,#edf6d6;border:2px solid #fffef0;border-radius:26px 26px 0 0;gap:12px}
 #dialog:has(.support-art) h2 {display:flex;align-items:center;gap:14px;font-size:clamp(18px,1.9cqw,25px);margin:0;flex:1;line-height:1.25}
 #dialog:has(.support-art) h2 img,.support-line img,.support-initial {width:clamp(42px,5cqw,64px);aspect-ratio:1;object-fit:cover;border-radius:50%;background:white;box-shadow:0 3px 9px #48452124;flex:none}
-[data-presence] {display:block;font-size:.71em;font-weight:500;margin-top:5px;color:#57604d}
-[data-presence]:before {content:'●';margin-right:6px}
-[data-presence][data-online=true] {color:#187326}
-[data-presence][data-online=true]:before {color:#23bc15}
+small[data-presence] {display:block;font-size:.71em;font-weight:500;margin-top:5px;color:#57604d}
+small[data-presence]:before {content:'●';margin-right:6px}
+small[data-presence][data-online=true] {color:#187326}
+small[data-presence][data-online=true]:before {color:#23bc15}
 .support-info {margin-left:auto}
 .support-info summary,#dialog:has(.support-art) .dialog-head button,#dialog:has(.support-art) form button {display:grid;place-items:center;cursor:pointer;border:1px solid #e7e6db;border-radius:14px;background:#fffef7;color:#104922;width:46px;height:46px;font-size:23px;box-shadow:0 3px 8px #38431625}
 .support-info summary::-webkit-details-marker {display:none}
