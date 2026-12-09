@@ -1,0 +1,50 @@
+/* Admin > Giao diện trang Khóa học (theo ngành). Dùng biến màu Admin (--a-*) trong admin.css. */
+.apt-page { display: grid; gap: 12px; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); grid-template-areas: 'set view' 'bar bar'; align-items: start; }
+.apt-settings { grid-area: set; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - var(--a-header-h, 120px) - 110px); overflow: auto; scrollbar-gutter: stable; }
+.apt-preview { grid-area: view; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 10px; }
+.apt-bar { grid-area: bar; position: sticky; bottom: 10px; z-index: 5; }
+.apt-select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--a-border); background: var(--a-card); font-weight: 600; color: var(--a-text); }
+.apt-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.apt-pack { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 2px solid var(--a-border); border-radius: 14px; background: var(--a-card); cursor: pointer; transition: border-color 180ms ease, transform 180ms ease; }
+.apt-pack:hover { transform: translateY(-1px); }
+.apt-pack.is-checked { border-color: var(--a-secondary); box-shadow: 0 0 0 3px var(--a-light); }
+.apt-pack:focus-within { outline: 3px solid var(--a-accent); outline-offset: 2px; }
+.apt-pack-thumb { display: block; aspect-ratio: 16 / 6; border-radius: 10px; overflow: hidden; background: var(--a-light); }
+.apt-pack-thumb img { width: 100%; height: 100%; }
+.apt-pack-meta { display: flex; flex-direction: column; padding: 0 4px 4px; font-size: .85rem; }
+.apt-pack-meta small { color: var(--a-muted); font-size: .75rem; }
+.apt-pack-check { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--a-secondary); color: #fff; border: 2px solid #fff; }
+.apt-slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.apt-slot { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--a-border); border-radius: 12px; background: var(--a-card); }
+.apt-slot-img { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 10px; overflow: hidden; background: #FBF6EA; color: var(--a-muted); }
+.apt-slot-img.is-cover { width: 96px; }
+.apt-slot-img img { width: 100%; height: 100%; }
+.apt-slot-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .85rem; }
+.apt-slot-text small { color: var(--a-muted); font-size: .75rem; }
+.apt-range { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--a-primary); }
+.apt-range input { accent-color: var(--a-secondary); }
+.apt-subjects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.apt-subject { display: flex; gap: 10px; padding: 8px; border: 1px solid var(--a-border); border-radius: 12px; background: var(--a-card); }
+.apt-subject.is-hidden { opacity: .6; }
+.apt-subject-cover { flex: none; width: 84px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--a-light); display: grid; place-items: center; color: var(--a-muted); }
+.apt-subject-cover img { width: 100%; height: 100%; }
+.apt-subject-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.apt-subject-head { display: flex; align-items: center; gap: 6px; }
+.apt-subject-head b { flex: 1; min-width: 0; font-size: .88rem; }
+.apt-subject-order { display: inline-flex; }
+.apt-subject-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .78rem; }
+.apt-subject-tools select { max-width: 190px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--a-border); font-size: .78rem; margin-left: 4px; }
+.apt-mini-range { display: inline-flex; align-items: center; gap: 4px; }
+.apt-mini-range input { width: 80px; accent-color: var(--a-secondary); }
+.apt-versions ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.apt-versions li { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 1100px) {
+  .apt-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'view' 'set' 'bar'; }
+  .apt-settings { max-height: none; overflow: visible; }
+  .apt-preview { position: static; }
+}
+/* Trang chủ ngành (theme program-home) */
+.apt-home { display: flex; flex-direction: column; gap: 10px; }
+.apt-home-switch { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--a-border); border-radius: 12px; background: var(--a-card); }
+.apt-home-switch .adm-module-text { flex: 1; min-width: 0; font-size: .85rem; }
+.apt-home-switch small { color: var(--a-muted); font-size: .75rem; }

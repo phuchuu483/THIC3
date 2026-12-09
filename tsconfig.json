@@ -13,9 +13,16 @@
       "DOM",
       "DOM.Iterable"
     ],
-    "noUnusedLocals": true
+    "noUnusedLocals": true,
+    "types": [
+      "vite/client"
+    ],
+    "resolveJsonModule": true
   },
   "include": [
     "frontend"
+  ],
+  "exclude": [
+    "frontend/hoc-vui"
   ]
 }

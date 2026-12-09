@@ -1,0 +1,4 @@
+{
+  "$comment": "Logo Học vui dùng chung cho mọi trang (giống logo ở sidebar trang admin THIC3).",
+  "assets": [{ "path": "assets/icons/brand/hoc-vui-logo.png", "width": 96, "height": 96 }]
+}

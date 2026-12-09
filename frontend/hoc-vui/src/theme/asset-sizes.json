@@ -1,0 +1,1382 @@
+{
+  "assets/mascots/cat-clipboard.png": [
+    512,
+    512
+  ],
+  "assets/mascots/cat-scanner.png": [
+    512,
+    512
+  ],
+  "assets/mascots/cat-laptop.png": [
+    512,
+    512
+  ],
+  "assets/mascots/cat-thumbs-up.png": [
+    512,
+    512
+  ],
+  "assets/mascots/cat-carry-box.png": [
+    512,
+    512
+  ],
+  "assets/mascots/cat-forklift.png": [
+    512,
+    512
+  ],
+  "assets/mascots/cat-safety.png": [
+    512,
+    512
+  ],
+  "assets/mascots/cat-stack-boxes.png": [
+    512,
+    512
+  ],
+  "assets/backgrounds/warehouse.webp": [
+    504,
+    198
+  ],
+  "assets/backgrounds/warehouse-soft.webp": [
+    483,
+    198
+  ],
+  "assets/banners/warehouse-header.webp": [
+    541,
+    198
+  ],
+  "assets/backgrounds/warehouse-clean-hd.webp": [
+    1672,
+    941
+  ],
+  "assets/icons/lessons/inbound.png": [
+    256,
+    256
+  ],
+  "assets/icons/lessons/outbound.png": [
+    256,
+    256
+  ],
+  "assets/icons/lessons/stocktake.png": [
+    256,
+    256
+  ],
+  "assets/icons/lessons/sku.png": [
+    256,
+    256
+  ],
+  "assets/icons/lessons/racking.png": [
+    256,
+    256
+  ],
+  "assets/icons/lessons/safety.png": [
+    256,
+    256
+  ],
+  "assets/icons/lessons/tracking.png": [
+    256,
+    256
+  ],
+  "assets/icons/lessons/transport.png": [
+    256,
+    256
+  ],
+  "assets/icons/games/warehouse-sort.png": [
+    256,
+    256
+  ],
+  "assets/icons/games/inventory.png": [
+    256,
+    256
+  ],
+  "assets/icons/games/barcode-scan.png": [
+    256,
+    256
+  ],
+  "assets/icons/games/inbound-outbound.png": [
+    256,
+    256
+  ],
+  "assets/icons/games/delivery-route.png": [
+    256,
+    256
+  ],
+  "assets/icons/badges/inbound.png": [
+    256,
+    256
+  ],
+  "assets/icons/badges/stocktake.png": [
+    256,
+    256
+  ],
+  "assets/icons/badges/racking.png": [
+    256,
+    256
+  ],
+  "assets/icons/badges/inventory.png": [
+    256,
+    256
+  ],
+  "assets/icons/stats/coins.png": [
+    256,
+    256
+  ],
+  "assets/icons/stats/clock.png": [
+    256,
+    256
+  ],
+  "assets/icons/stats/progress.png": [
+    256,
+    256
+  ],
+  "assets/icons/stats/mission.png": [
+    256,
+    256
+  ],
+  "assets/icons/stats/calendar.png": [
+    256,
+    256
+  ],
+  "assets/icons/stats/points.png": [
+    83,
+    80
+  ],
+  "assets/icons/stats/streak.png": [
+    81,
+    82
+  ],
+  "assets/icons/stats/leaderboard.png": [
+    84,
+    82
+  ],
+  "assets/icons/stats/exchange.png": [
+    256,
+    256
+  ],
+  "assets/avatars/student.png": [
+    256,
+    256
+  ],
+  "assets/avatars/rank-1.png": [
+    256,
+    256
+  ],
+  "assets/avatars/rank-2.png": [
+    256,
+    256
+  ],
+  "assets/avatars/rank-3.png": [
+    256,
+    256
+  ],
+  "assets/illustrations/racking.png": [
+    384,
+    384
+  ],
+  "assets/illustrations/pallet-jack.png": [
+    384,
+    384
+  ],
+  "assets/illustrations/packing.png": [
+    384,
+    384
+  ],
+  "assets/illustrations/container.png": [
+    384,
+    384
+  ],
+  "assets/illustrations/conveyor.png": [
+    384,
+    384
+  ],
+  "assets/illustrations/pallet-stack.png": [
+    384,
+    384
+  ],
+  "assets/illustrations/warehouse.webp": [
+    504,
+    198
+  ],
+  "assets/icons/common/paw.png": [
+    105,
+    111
+  ],
+  "ic3-spark/assets/icons/lessons/computer-basics.png": [
+    347,
+    347
+  ],
+  "ic3-spark/assets/icons/lessons/word-processing.png": [
+    300,
+    300
+  ],
+  "ic3-spark/assets/icons/lessons/spreadsheets.png": [
+    304,
+    304
+  ],
+  "ic3-spark/assets/icons/lessons/presentations.png": [
+    306,
+    306
+  ],
+  "ic3-spark/assets/icons/lessons/internet-safety.png": [
+    338,
+    338
+  ],
+  "ic3-spark/assets/icons/stats/coins.png": [
+    321,
+    321
+  ],
+  "ic3-spark/assets/icons/stats/conversion.png": [
+    329,
+    329
+  ],
+  "ic3-spark/assets/icons/stats/streak.png": [
+    340,
+    340
+  ],
+  "ic3-spark/assets/icons/stats/clock.png": [
+    329,
+    329
+  ],
+  "ic3-spark/assets/icons/stats/book.png": [
+    392,
+    392
+  ],
+  "ic3-spark/assets/icons/games/puzzle.png": [
+    380,
+    380
+  ],
+  "ic3-spark/assets/icons/games/wheel.png": [
+    379,
+    379
+  ],
+  "ic3-spark/assets/icons/games/memory.png": [
+    380,
+    380
+  ],
+  "ic3-spark/assets/icons/games/avatar-unlock.png": [
+    405,
+    405
+  ],
+  "ic3-spark/assets/icons/badges/streak.png": [
+    320,
+    320
+  ],
+  "ic3-spark/assets/icons/badges/effort.png": [
+    322,
+    322
+  ],
+  "ic3-spark/assets/icons/badges/excellent.png": [
+    326,
+    326
+  ],
+  "ic3-spark/assets/icons/badges/coin-collector.png": [
+    321,
+    321
+  ],
+  "ic3-spark/assets/icons/common/trophy.png": [
+    249,
+    249
+  ],
+  "ic3-spark/assets/icons/common/checklist.png": [
+    245,
+    245
+  ],
+  "ic3-spark/assets/icons/common/progress.png": [
+    261,
+    261
+  ],
+  "ic3-spark/assets/icons/common/shop.png": [
+    273,
+    273
+  ],
+  "ic3-spark/assets/icons/common/controller.png": [
+    266,
+    266
+  ],
+  "ic3-spark/assets/icons/common/settings.png": [
+    233,
+    233
+  ],
+  "ic3-spark/assets/icons/stats/coin-reward.png": [
+    340,
+    340
+  ],
+  "ic3-spark/assets/mascots/cat-headphones.png": [
+    525,
+    462
+  ],
+  "ic3-spark/assets/mascots/cat-laptop.png": [
+    598,
+    438
+  ],
+  "ic3-spark/assets/mascots/cat-puzzle.png": [
+    490,
+    515
+  ],
+  "ic3-spark/assets/mascots/cat-memory.png": [
+    484,
+    505
+  ],
+  "ic3-spark/assets/avatars/cat-classic.png": [
+    422,
+    422
+  ],
+  "ic3-spark/assets/avatars/cat-champion.png": [
+    557,
+    557
+  ],
+  "ic3-spark/assets/avatars/cat-tech.png": [
+    256,
+    256
+  ],
+  "ic3-spark/assets/avatars/cat-goggles.png": [
+    256,
+    256
+  ],
+  "ic3-spark/assets/banners/ic3-header.webp": [
+    1378,
+    317
+  ],
+  "ic3-spark/assets/illustrations/cat-study.webp": [
+    450,
+    542
+  ],
+  "ic3-spark/assets/backgrounds/computer-lab.webp": [
+    861,
+    542
+  ],
+  "shop-cinematic/assets/backgrounds/cozy-study.webp": [
+    1672,
+    941
+  ],
+  "shop-cinematic/assets/banners/shop-header.webp": [
+    1175,
+    288
+  ],
+  "shop-cinematic/assets/banners/reward-gifts.webp": [
+    557,
+    221
+  ],
+  "shop-cinematic/assets/mascots/cat-books.png": [
+    379,
+    376
+  ],
+  "shop-cinematic/assets/illustrations/cat-books-cream.webp": [
+    413,
+    376
+  ],
+  "shop-cinematic/assets/mascots/cat-waving.png": [
+    368,
+    365
+  ],
+  "shop-cinematic/assets/illustrations/cat-waving-cream.webp": [
+    428,
+    370
+  ],
+  "shop-cinematic/assets/mascots/cat-coin.png": [
+    427,
+    355
+  ],
+  "shop-cinematic/assets/illustrations/cat-coin-cream.webp": [
+    451,
+    374
+  ],
+  "shop-cinematic/assets/games/puzzle.webp": [
+    276,
+    239
+  ],
+  "shop-cinematic/assets/games/wheel.webp": [
+    277,
+    285
+  ],
+  "shop-cinematic/assets/games/memory.webp": [
+    263,
+    250
+  ],
+  "shop-cinematic/assets/games/quiz.webp": [
+    274,
+    248
+  ],
+  "shop-cinematic/assets/games/avatar-unlock.webp": [
+    273,
+    271
+  ],
+  "shop-cinematic/assets/games/galaxy.webp": [
+    277,
+    261
+  ],
+  "shop-cinematic/assets/games/spot-difference.webp": [
+    279,
+    259
+  ],
+  "shop-cinematic/assets/games/word-order.webp": [
+    268,
+    219
+  ],
+  "shop-cinematic/assets/games/maze.webp": [
+    280,
+    266
+  ],
+  "shop-cinematic/assets/games/energy-card.webp": [
+    270,
+    259
+  ],
+  "shop-cinematic/assets/icons/coins.png": [
+    290,
+    232
+  ],
+  "shop-cinematic/assets/icons/coin.png": [
+    251,
+    231
+  ],
+  "shop-cinematic/assets/icons/gift.png": [
+    326,
+    235
+  ],
+  "shop-cinematic/assets/icons/discount.png": [
+    251,
+    227
+  ],
+  "shop-cinematic/assets/icons/all.png": [
+    222,
+    165
+  ],
+  "shop-cinematic/assets/icons/games.png": [
+    203,
+    171
+  ],
+  "shop-cinematic/assets/icons/wheel.png": [
+    223,
+    186
+  ],
+  "shop-cinematic/assets/icons/avatar.png": [
+    193,
+    177
+  ],
+  "shop-cinematic/assets/icons/boosters.png": [
+    245,
+    165
+  ],
+  "shop-cinematic/assets/icons/controller.png": [
+    228,
+    191
+  ],
+  "shop-cinematic/assets/avatars/cat.png": [
+    238,
+    215
+  ],
+  "shop-cinematic/assets/avatars/student-1.png": [
+    208,
+    213
+  ],
+  "shop-cinematic/assets/avatars/student-2.png": [
+    208,
+    210
+  ],
+  "shop-cinematic/assets/avatars/student-3.png": [
+    213,
+    212
+  ],
+  "shop-cinematic/assets/avatars/student-4.png": [
+    214,
+    213
+  ],
+  "shop-cinematic/assets/badges/trophy.png": [
+    279,
+    205
+  ],
+  "shop-cinematic/assets/badges/star.png": [
+    239,
+    207
+  ],
+  "shop-cinematic/assets/badges/progress.png": [
+    210,
+    204
+  ],
+  "shop-cinematic/assets/badges/learning.png": [
+    259,
+    199
+  ],
+  "shop-cinematic/assets/badges/special.png": [
+    269,
+    198
+  ],
+  "shop-cinematic/assets/illustrations/controller-cream.webp": [
+    244,
+    196
+  ],
+  "shop-cinematic/assets/illustrations/learning-badge-cream.webp": [
+    282,
+    218
+  ],
+  "admin-cinematic/assets/backgrounds/modern-warehouse.webp": [
+    836,
+    470
+  ],
+  "admin-cinematic/assets/backgrounds/smart-warehouse.webp": [
+    836,
+    470
+  ],
+  "admin-cinematic/assets/backgrounds/supply-chain.webp": [
+    836,
+    471
+  ],
+  "admin-cinematic/assets/backgrounds/inventory-analytics.webp": [
+    836,
+    471
+  ],
+  "admin-cinematic/assets/backgrounds/warehouse-clean-hd.webp": [
+    1672,
+    941
+  ],
+  "admin-cinematic/assets/backgrounds/computer-lab.webp": [
+    861,
+    542
+  ],
+  "admin-cinematic/assets/mascots/cat-clipboard.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-safety.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-laptop.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-carry-box.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-forklift.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-scanner.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-thumbs-up.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-stack-boxes.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/mascots/cat-headphones.png": [
+    525,
+    462
+  ],
+  "admin-cinematic/assets/mascots/cat-ic3-laptop.png": [
+    598,
+    438
+  ],
+  "admin-cinematic/assets/avatars/admin-example.png": [
+    208,
+    213
+  ],
+  "admin-cinematic/assets/icons/subjects/computer.png": [
+    347,
+    347
+  ],
+  "admin-cinematic/assets/icons/subjects/warehouse.png": [
+    256,
+    256
+  ],
+  "admin-cinematic/assets/icons/subjects/english.webp": [
+    268,
+    219
+  ],
+  "admin-cinematic/assets/icons/subjects/geography.png": [
+    338,
+    338
+  ],
+  "admin-cinematic/assets/icons/subjects/literature.png": [
+    392,
+    392
+  ],
+  "admin-cinematic/assets/icons/modules/coins.png": [
+    321,
+    321
+  ],
+  "admin-cinematic/assets/icons/modules/trophy.png": [
+    249,
+    249
+  ],
+  "admin-cinematic/assets/icons/modules/shop.png": [
+    273,
+    273
+  ],
+  "admin-cinematic/assets/icons/modules/training.png": [
+    245,
+    245
+  ],
+  "admin-cinematic/assets/icons/modules/calendar.png": [
+    256,
+    256
+  ],
+  "admin-cinematic/assets/icons/modules/contest.png": [
+    223,
+    186
+  ],
+  "admin-cinematic/assets/icons/modules/settings.png": [
+    233,
+    233
+  ],
+  "admin-cinematic/assets/icons/modules/progress.png": [
+    261,
+    261
+  ],
+  "admin-cinematic/assets/icons/modules/paw.png": [
+    105,
+    111
+  ],
+  "admin-cinematic/assets/icons/subjects/math.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/icons/subjects/science.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/icons/subjects/other.png": [
+    512,
+    512
+  ],
+  "admin-cinematic/assets/banners/modern-warehouse.webp": [
+    1100,
+    320
+  ],
+  "admin-cinematic/assets/previews/modern-warehouse.webp": [
+    720,
+    405
+  ],
+  "admin-cinematic/assets/banners/smart-warehouse.webp": [
+    1100,
+    320
+  ],
+  "admin-cinematic/assets/previews/smart-warehouse.webp": [
+    720,
+    405
+  ],
+  "admin-cinematic/assets/banners/supply-chain.webp": [
+    1100,
+    320
+  ],
+  "admin-cinematic/assets/previews/supply-chain.webp": [
+    720,
+    405
+  ],
+  "admin-cinematic/assets/banners/inventory-analytics.webp": [
+    1100,
+    320
+  ],
+  "admin-cinematic/assets/previews/inventory-analytics.webp": [
+    720,
+    405
+  ],
+  "admin-cinematic/assets/banners/admin-header.webp": [
+    1100,
+    320
+  ],
+  "logistics-course/assets/covers/warehouse-management.webp": [
+    555,
+    468
+  ],
+  "logistics-course/assets/covers/supply-chain-management.webp": [
+    556,
+    468
+  ],
+  "logistics-course/assets/covers/transport-forwarding.webp": [
+    555,
+    468
+  ],
+  "logistics-course/assets/covers/procurement-suppliers.webp": [
+    555,
+    469
+  ],
+  "logistics-course/assets/covers/demand-forecasting.webp": [
+    556,
+    469
+  ],
+  "logistics-course/assets/covers/logistics-technology.webp": [
+    555,
+    469
+  ],
+  "logistics-course/assets/backgrounds/warehouse-clean.webp": [
+    1672,
+    941
+  ],
+  "logistics-course/assets/backgrounds/port.webp": [
+    836,
+    471
+  ],
+  "logistics-course/assets/backgrounds/warehouse.webp": [
+    836,
+    470
+  ],
+  "logistics-course/assets/mascots/cat-clipboard.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/mascots/cat-safety.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/mascots/cat-laptop.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/mascots/cat-headphones.png": [
+    525,
+    462
+  ],
+  "logistics-course/assets/mascots/cat-thumbs-up.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/avatars/student.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/common/warehouse.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/common/paw.png": [
+    105,
+    111
+  ],
+  "logistics-course/assets/icons/subjects/warehouse-management.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/subjects/supply-chain-management.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/subjects/transport-forwarding.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/subjects/demand-forecasting.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/stats/book.png": [
+    392,
+    392
+  ],
+  "logistics-course/assets/icons/stats/checklist.png": [
+    245,
+    245
+  ],
+  "logistics-course/assets/icons/stats/progress.png": [
+    261,
+    261
+  ],
+  "logistics-course/assets/icons/stats/clock.png": [
+    329,
+    329
+  ],
+  "logistics-course/assets/icons/stats/coins.png": [
+    321,
+    321
+  ],
+  "logistics-course/assets/icons/stats/target.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/stats/trophy.png": [
+    249,
+    249
+  ],
+  "logistics-course/assets/badges/course-start.png": [
+    239,
+    207
+  ],
+  "logistics-course/assets/badges/subject-complete.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/badges/five-tests.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/badges/half-course.png": [
+    279,
+    205
+  ],
+  "logistics-course/assets/icons/common/practice.png": [
+    266,
+    266
+  ],
+  "logistics-course/assets/icons/common/calendar.png": [
+    256,
+    256
+  ],
+  "logistics-course/assets/icons/subjects/procurement-suppliers.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/icons/subjects/logistics-technology.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/illustrations/certificate.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/icons/stats/layers.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/icons/stats/play.png": [
+    512,
+    512
+  ],
+  "logistics-course/assets/banners/logistics-course-header.webp": [
+    1600,
+    420
+  ],
+  "logistics-home/assets/banners/logistics-home-hero.webp": [
+    1774,
+    887
+  ],
+  "logistics-home/assets/banners/logistics-home-wide.webp": [
+    1774,
+    507
+  ],
+  "logistics-home/assets/backgrounds/warehouse-clean.webp": [
+    1672,
+    941
+  ],
+  "logistics-home/assets/backgrounds/logistics-port.webp": [
+    836,
+    471
+  ],
+  "logistics-home/assets/backgrounds/warehouse-interior.webp": [
+    836,
+    470
+  ],
+  "logistics-home/assets/mascots/cat-safety.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/mascots/cat-clipboard.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/mascots/cat-forklift.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/mascots/cat-scanner.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/mascots/cat-laptop.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/mascots/cat-carry-box.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/mascots/cat-thumbs-up.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/avatars/student.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/avatars/rank-1.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/avatars/rank-2.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/avatars/rank-3.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/avatars/cat-goggles.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/lessons/inbound.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/lessons/stocktake.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/lessons/racking.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/lessons/safety.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/lessons/tracking.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/lessons/outbound.png": [
+    512,
+    512
+  ],
+  "logistics-home/assets/icons/lessons/sku.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/lessons/transport.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/stats/coins.png": [
+    321,
+    321
+  ],
+  "logistics-home/assets/icons/stats/clock.png": [
+    329,
+    329
+  ],
+  "logistics-home/assets/icons/stats/streak.png": [
+    340,
+    340
+  ],
+  "logistics-home/assets/icons/stats/exchange.png": [
+    329,
+    329
+  ],
+  "logistics-home/assets/icons/stats/points.png": [
+    322,
+    322
+  ],
+  "logistics-home/assets/icons/stats/mission.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/icons/stats/leaderboard.png": [
+    249,
+    249
+  ],
+  "logistics-home/assets/icons/common/book.png": [
+    392,
+    392
+  ],
+  "logistics-home/assets/icons/common/checklist.png": [
+    245,
+    245
+  ],
+  "logistics-home/assets/icons/common/controller.png": [
+    266,
+    266
+  ],
+  "logistics-home/assets/icons/common/shop.png": [
+    273,
+    273
+  ],
+  "logistics-home/assets/icons/common/settings.png": [
+    233,
+    233
+  ],
+  "logistics-home/assets/icons/common/progress.png": [
+    261,
+    261
+  ],
+  "logistics-home/assets/icons/common/paw.png": [
+    105,
+    111
+  ],
+  "logistics-home/assets/illustrations/pallet-jack.png": [
+    384,
+    384
+  ],
+  "logistics-home/assets/illustrations/pallet-stack.png": [
+    384,
+    384
+  ],
+  "logistics-home/assets/illustrations/racking.png": [
+    384,
+    384
+  ],
+  "logistics-home/assets/illustrations/warehouse-shop.webp": [
+    483,
+    198
+  ],
+  "logistics-home/assets/illustrations/supply-chain.webp": [
+    556,
+    468
+  ],
+  "logistics-home/assets/badges/warehouse-expert.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/badges/transport-efficient.png": [
+    384,
+    384
+  ],
+  "logistics-home/assets/illustrations/supply-network.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/badges/smart-supply-chain.png": [
+    384,
+    384
+  ],
+  "logistics-home/assets/badges/safety-compliance.png": [
+    384,
+    384
+  ],
+  "logistics-home/assets/games/puzzle.webp": [
+    276,
+    239
+  ],
+  "logistics-home/assets/games/wheel.webp": [
+    277,
+    285
+  ],
+  "logistics-home/assets/games/memory-logistics.png": [
+    440,
+    320
+  ],
+  "logistics-home/assets/games/avatar-unlock.png": [
+    256,
+    256
+  ],
+  "logistics-home/assets/illustrations/coin-reward.png": [
+    340,
+    340
+  ],
+  "assignments-cinematic/assets/mascots/cat-checklist.png": [
+    400,
+    525
+  ],
+  "assignments-cinematic/assets/mascots/cat-radio.png": [
+    540,
+    531
+  ],
+  "assignments-cinematic/assets/mascots/cat-trophy.png": [
+    434,
+    559
+  ],
+  "assignments-cinematic/assets/mascots/cat-sitting.png": [
+    308,
+    407
+  ],
+  "assignments-cinematic/assets/icons/topics/inbound.png": [
+    361,
+    387
+  ],
+  "assignments-cinematic/assets/icons/topics/outbound.png": [
+    372,
+    355
+  ],
+  "assignments-cinematic/assets/icons/topics/stocktake.png": [
+    358,
+    381
+  ],
+  "assignments-cinematic/assets/icons/topics/sku.png": [
+    374,
+    352
+  ],
+  "assignments-cinematic/assets/icons/topics/racking.png": [
+    385,
+    394
+  ],
+  "assignments-cinematic/assets/icons/topics/safety.png": [
+    342,
+    361
+  ],
+  "assignments-cinematic/assets/icons/topics/tracking.png": [
+    382,
+    335
+  ],
+  "assignments-cinematic/assets/icons/topics/transport.png": [
+    395,
+    394
+  ],
+  "assignments-cinematic/assets/icons/stats/coins.png": [
+    353,
+    333
+  ],
+  "assignments-cinematic/assets/icons/stats/certificate.png": [
+    451,
+    357
+  ],
+  "assignments-cinematic/assets/icons/stats/exchange.png": [
+    382,
+    347
+  ],
+  "assignments-cinematic/assets/icons/stats/streak.png": [
+    299,
+    322
+  ],
+  "assignments-cinematic/assets/icons/stats/clock.png": [
+    322,
+    329
+  ],
+  "assignments-cinematic/assets/badges/warehouse-expert.png": [
+    377,
+    366
+  ],
+  "assignments-cinematic/assets/badges/transport-efficient.png": [
+    367,
+    365
+  ],
+  "assignments-cinematic/assets/badges/smart-supply-chain.png": [
+    372,
+    366
+  ],
+  "assignments-cinematic/assets/badges/safety-compliance.png": [
+    374,
+    371
+  ],
+  "assignments-cinematic/assets/games/puzzle.png": [
+    442,
+    433
+  ],
+  "assignments-cinematic/assets/games/wheel.png": [
+    446,
+    523
+  ],
+  "assignments-cinematic/assets/games/memory.png": [
+    495,
+    455
+  ],
+  "assignments-cinematic/assets/games/avatar-unlock.png": [
+    448,
+    517
+  ],
+  "assignments-cinematic/assets/games/coin-reward.png": [
+    424,
+    419
+  ],
+  "assignments-cinematic/assets/games/shop.png": [
+    551,
+    475
+  ],
+  "assignments-cinematic/assets/banners/assignments-hero.webp": [
+    1916,
+    821
+  ],
+  "assignments-cinematic/assets/covers/warehouse-management.webp": [
+    555,
+    468
+  ],
+  "assignments-cinematic/assets/covers/transport-forwarding.webp": [
+    555,
+    468
+  ],
+  "assignments-cinematic/assets/covers/supply-chain-management.webp": [
+    556,
+    468
+  ],
+  "assignments-cinematic/assets/covers/demand-forecasting.webp": [
+    556,
+    469
+  ],
+  "assignments-cinematic/assets/covers/procurement-suppliers.webp": [
+    555,
+    469
+  ],
+  "assignments-cinematic/assets/covers/logistics-technology.webp": [
+    555,
+    469
+  ],
+  "assignments-cinematic/assets/backgrounds/warehouse-clean.webp": [
+    1672,
+    941
+  ],
+  "assignments-cinematic/assets/icons/stats/book.png": [
+    392,
+    392
+  ],
+  "assignments-cinematic/assets/icons/stats/checklist.png": [
+    245,
+    245
+  ],
+  "assignments-cinematic/assets/icons/stats/progress.png": [
+    261,
+    261
+  ],
+  "assignments-cinematic/assets/icons/stats/target.png": [
+    256,
+    256
+  ],
+  "assignments-cinematic/assets/icons/stats/trophy.png": [
+    249,
+    249
+  ],
+  "assignments-cinematic/assets/icons/common/calendar.png": [
+    256,
+    256
+  ],
+  "assignments-cinematic/assets/icons/common/paw.png": [
+    105,
+    111
+  ],
+  "assignments-cinematic/assets/covers/sku-management.webp": [
+    540,
+    304
+  ],
+  "assignments-cinematic/assets/banners/encouragement.webp": [
+    720,
+    360
+  ],
+  "assignments-cinematic/assets/avatars/student-cat.png": [
+    384,
+    384
+  ],
+  "attempt-cinematic/assets/mascots/cat-checklist.png": [
+    607,
+    532
+  ],
+  "attempt-cinematic/assets/mascots/cat-headphones.png": [
+    684,
+    491
+  ],
+  "attempt-cinematic/assets/mascots/cat-trophy.png": [
+    581,
+    534
+  ],
+  "attempt-cinematic/assets/mascots/cat-thinking.png": [
+    690,
+    531
+  ],
+  "attempt-cinematic/assets/icons/ui/coins.png": [
+    294,
+    282
+  ],
+  "attempt-cinematic/assets/icons/ui/timer.png": [
+    263,
+    309
+  ],
+  "attempt-cinematic/assets/icons/ui/pause.png": [
+    247,
+    244
+  ],
+  "attempt-cinematic/assets/icons/ui/checklist.png": [
+    284,
+    339
+  ],
+  "attempt-cinematic/assets/icons/ui/book.png": [
+    329,
+    235
+  ],
+  "attempt-cinematic/assets/icons/ui/difficulty.png": [
+    339,
+    281
+  ],
+  "attempt-cinematic/assets/icons/ui/star.png": [
+    290,
+    294
+  ],
+  "attempt-cinematic/assets/icons/ui/hint.png": [
+    323,
+    316
+  ],
+  "attempt-cinematic/assets/icons/ui/notice.png": [
+    302,
+    325
+  ],
+  "attempt-cinematic/assets/icons/ui/answered.png": [
+    264,
+    271
+  ],
+  "attempt-cinematic/assets/icons/ui/unanswered.png": [
+    267,
+    273
+  ],
+  "attempt-cinematic/assets/icons/ui/previous.png": [
+    273,
+    275
+  ],
+  "attempt-cinematic/assets/icons/ui/next.png": [
+    274,
+    271
+  ],
+  "attempt-cinematic/assets/icons/topics/pallet.png": [
+    424,
+    359
+  ],
+  "attempt-cinematic/assets/icons/topics/forklift.png": [
+    535,
+    394
+  ],
+  "attempt-cinematic/assets/icons/topics/racking.png": [
+    409,
+    388
+  ],
+  "attempt-cinematic/assets/icons/topics/barcode-scanner.png": [
+    387,
+    313
+  ],
+  "attempt-cinematic/assets/icons/topics/stocktake.png": [
+    324,
+    359
+  ],
+  "attempt-cinematic/assets/icons/topics/truck.png": [
+    596,
+    315
+  ],
+  "attempt-cinematic/assets/icons/topics/cargo-ship.png": [
+    432,
+    346
+  ],
+  "attempt-cinematic/assets/icons/topics/safety-helmet.png": [
+    328,
+    275
+  ],
+  "attempt-cinematic/assets/icons/topics/supply-chain.png": [
+    348,
+    338
+  ],
+  "attempt-cinematic/assets/icons/topics/port-crane.png": [
+    400,
+    367
+  ],
+  "attempt-cinematic/assets/covers/inbound.webp": [
+    763,
+    247
+  ],
+  "attempt-cinematic/assets/covers/transport.webp": [
+    764,
+    247
+  ],
+  "attempt-cinematic/assets/covers/sku.webp": [
+    763,
+    248
+  ],
+  "attempt-cinematic/assets/covers/supply-chain.webp": [
+    764,
+    248
+  ],
+  "attempt-cinematic/assets/covers/forecasting.webp": [
+    1584,
+    245
+  ],
+  "attempt-cinematic/assets/banners/attempt-hero.webp": [
+    1587,
+    387
+  ],
+  "attempt-cinematic/assets/banners/result-hero.webp": [
+    1587,
+    378
+  ],
+  "attempt-cinematic/assets/backgrounds/warehouse-clean.webp": [
+    1672,
+    941
+  ],
+  "brand/assets/icons/brand/hoc-vui-logo.png": [
+    96,
+    96
+  ]
+}

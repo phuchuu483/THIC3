@@ -1,6 +1,8 @@
 import { AdminInbox } from './admin-inbox';
 import { AdminHeaderTools, BellIcon, type SentNotice } from './admin-header-tools';
 import { CourseStudio } from './course-studio';
+// UI cấu hình giao diện thiết kế bởi Học vui (frontend/hoc-vui), nhúng vào mục Cấu hình giao diện / Gói chủ đề
+import { ThemeAdminSection } from './hoc-vui/src/admin/ThemeAdminSection';
 import {OnlineStudents} from './online-students';
 import { SubmissionManager } from './submission-manager';
 import type {
@@ -330,7 +332,7 @@ function Sidebar() {
       <button className={'nav-entry' + cssActive(state.adminTab, 'appearance')} data-action="admin-tab" data-tab="appearance">
         {icon('gear')} Cấu hình giao diện
       </button>
-      <a className="nav-entry" href="/study">
+      <a className="nav-entry" href="/">
         {icon('book')} Trang người dùng
       </a>
     </>
@@ -623,7 +625,7 @@ function Layout({ children }: { children: ReactNode }) {
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Học sinh online</h1><p>Theo dõi học sinh đang trực tuyến và bài các em đang làm.</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Tùy chỉnh giao diện người học theo môn học và trang Khóa học theo ngành.</p></> : state.adminTab === 'packs' ? <><h1>Gói chủ đề</h1><p>Các gói giao diện dùng lại cho nhiều môn học.</p></> : state.adminTab === 'online' ? <><h1>Học sinh online</h1><p>Theo dõi học sinh đang trực tuyến và bài các em đang làm.</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1594,7 +1596,11 @@ function Learning() {
           />
         ) : (
           state.adminData && (state.adminTab === 'appearance' || state.adminTab === 'packs') ?
-          <CourseStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash} managePacks={state.adminTab === 'packs'} /> : <AdminView />
+          <ThemeAdminSection
+            section={state.adminTab}
+            // Bật/tắt Training, Testing, Thi thử, Ôn câu sai theo môn: máy chủ kiểm tra theo cấu hình này (studio.requireFeature)
+            legacy={<CourseStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash} managePacks={false} />}
+          /> : <AdminView />
         )}
       </Layout>
     );
@@ -1683,7 +1689,15 @@ async function boot() {
     location.replace(state.user?.role === 'admin' ? '/admin' : '/study');
     return;
   }
-  if (state.admin && state.user?.role === 'admin') return loadAdmin();
+  if (state.admin && state.user?.role === 'admin') {
+    // Mở thẳng một mục qua /admin?tab=... (vd. nút Cấu hình giao diện ở trang học viên)
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (tab && (isTable(tab) || ['home', 'online', 'submissions', 'giftcodes', 'results', 'profile', 'appearance', 'packs'].includes(tab))) state.adminTab = tab as typeof state.adminTab;
+    await loadAdmin();
+    if (state.adminTab === 'users') await refreshActivity();
+    if (state.adminTab === 'results') await loadResults();
+    return;
+  }
   state.admin = false;
   if (data.courses) {
     state.courses = data.courses;

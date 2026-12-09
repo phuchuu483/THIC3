@@ -1,0 +1,58 @@
+{
+  "$comment": "Danh sách gói asset được copy vào public/. dir tính từ frontend/hoc-vui trong THIC3; ảnh được copy vào public/hoc-vui. prefix rỗng = gói gốc (giữ đường dẫn cũ assets/... để cấu hình đã lưu không bị vỡ). Có thể đổi vị trí gói qua biến môi trường ghi ở env.",
+  "packs": [
+    {
+      "id": "warehouse-cinematic-v3",
+      "dir": "../../../hoc-vui-warehouse-assets-v3",
+      "env": "ASSET_PACK_DIR",
+      "prefix": ""
+    },
+    {
+      "id": "ic3-spark-cinematic",
+      "dir": "../../../hoc-vui-ic3-cinematic-assets",
+      "env": "IC3_ASSET_PACK_DIR",
+      "prefix": "ic3-spark"
+    },
+    {
+      "id": "hoc-vui-shop-cinematic",
+      "dir": "../../../hoc-vui-shop-cinematic-assets",
+      "env": "SHOP_ASSET_PACK_DIR",
+      "prefix": "shop-cinematic"
+    },
+    {
+      "id": "hoc-vui-admin-cinematic",
+      "dir": "../../../hoc-vui-admin-cinematic-assets",
+      "env": "ADMIN_ASSET_PACK_DIR",
+      "prefix": "admin-cinematic"
+    },
+    {
+      "id": "hoc-vui-logistics-course",
+      "dir": "../../../hoc-vui-logistics-course-assets",
+      "env": "LOGISTICS_COURSE_ASSET_PACK_DIR",
+      "prefix": "logistics-course"
+    },
+    {
+      "id": "hoc-vui-logistics-home",
+      "dir": "../../../hoc-vui-logistics-home-assets",
+      "env": "LOGISTICS_HOME_ASSET_PACK_DIR",
+      "prefix": "logistics-home"
+    },
+    {
+      "id": "hoc-vui-assignments-cinematic",
+      "dir": "../../../hoc-vui-assignments-cinematic-assets",
+      "env": "ASSIGNMENTS_ASSET_PACK_DIR",
+      "prefix": "assignments-cinematic"
+    },
+    {
+      "id": "hoc-vui-attempt-cinematic",
+      "dir": "../../../hoc-vui-attempt-cinematic-assets",
+      "env": "ATTEMPT_ASSET_PACK_DIR",
+      "prefix": "attempt-cinematic"
+    },
+    {
+      "id": "hoc-vui-brand",
+      "dir": "brand",
+      "prefix": "brand"
+    }
+  ]
+}

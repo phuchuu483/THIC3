@@ -94,6 +94,7 @@ transact(()=>{
  if (!get("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='training_bookmarks'")) db.exec(readFileSync(new URL('cloud/training-bookmarks.sql',root),'utf8'));
  if (!get("SELECT 1 FROM pragma_table_info('courses') WHERE name='major'")) db.exec(readFileSync(new URL('cloud/majors.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/major-ui.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/hoc-vui-themes.sql',root),'utf8'));
 });
 
 const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({query,get,run,transact,notifyChat,secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
@@ -154,11 +155,22 @@ export async function handleRequest(req,res) {
   const route=url.pathname;
   if (route==='/admin'||route.startsWith('/admin/')) {
    const user=userOf(req);
-   if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':'/'}); return res.end(); }
+   if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/':'/dang-nhap?tiep=%2Fadmin'}); return res.end(); }
   }
-  const staticPath=/^\/(?:assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav))$/.test(route)?route:null;
-  if (!staticPath && !['/','/index.html','/admin','/study'].includes(route) && !route.startsWith('/admin/')) fail(404,'Không tìm thấy trang.');
-  const asset=staticPath || '/index.html';
+  // Ảnh và bundle của giao diện Học vui (public/hoc-vui): chỉ file tĩnh theo allowlist
+  if (route.startsWith('/hoc-vui/')) {
+   if (!/^\/hoc-vui\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:js|css|png|webp|jpe?g|svg|gif)$/.test(route) || route.includes('..')) fail(404,'Không tìm thấy tài nguyên.');
+   let buffer;
+   try { buffer=readFileSync(new URL('public'+route,root)); }
+   catch { fail(404,'Không tìm thấy tài nguyên.'); }
+   res.writeHead(200,{'Content-Type':mime[route.split('.').at(-1)],'Content-Length':buffer.length,'Cache-Control':route.startsWith('/hoc-vui/static/')?'public, max-age=31536000, immutable':'public, max-age=3600'});
+   return res.end(req.method==='HEAD'?undefined:buffer);
+  }
+  const staticPath=/^\/(?:assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|app\.js|sw\.js|manifest\.webmanifest|style\.css|admin-ui\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav))$/.test(route)?route:null;
+  // /admin/* -> trang quản trị cũ của THIC3 (public/admin.html). Đường dẫn trang khác (không phải file) -> giao diện Học vui (SPA).
+  const isAdmin=route==='/admin'||route.startsWith('/admin/');
+  if (!staticPath && !isAdmin && /\.[A-Za-z0-9]+$/.test(route) && route!=='/index.html') fail(404,'Không tìm thấy trang.');
+  const asset=staticPath || (isAdmin ? '/admin.html' : '/index.html');
   if(asset==='/ui-preview.html') res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
   let buffer;
   try { buffer=readFileSync(new URL('public'+asset,root)); }

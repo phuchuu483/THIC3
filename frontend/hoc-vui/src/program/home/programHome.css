@@ -1,0 +1,102 @@
+/* Trang chủ cấp ngành (Modern Cozy Dashboard + Cinematic). Màu từ token theme (--c-*), áp theo theme program-home
+   trên .shell-root; không ghi đè global. Bố cục chính bằng CSS Grid, không dùng absolute. */
+.ph-page {
+  --ph-gap: 14px;
+  --ph-ease: cubic-bezier(.2, .7, .3, 1);
+  display: flex; flex-direction: column; gap: var(--ph-gap); min-width: 0;
+}
+.ph-page a:focus-visible, .ph-page button:focus-visible, .ph-page select:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.ph-note { display: flex; align-items: center; gap: 6px; margin: -4px 0 -4px; font-size: .8rem; color: var(--c-muted); }
+
+/* Banner: dùng chung .pc-hero của trang Khóa học (program.css). */
+
+/* ---------- Thân trang: cột chính / cột phải ≈ 2 : 1 ---------- */
+.ph-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--ph-gap); align-items: start; }
+.ph-body.no-side { grid-template-columns: minmax(0, 1fr); }
+.ph-main, .ph-side { display: flex; flex-direction: column; gap: var(--ph-gap); min-width: 0; }
+.ph-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ph-gap); align-items: stretch; }
+.ph-row.is-single { grid-template-columns: minmax(0, 1fr); }
+.ph-page .card { border-radius: var(--radius); transition: box-shadow 200ms var(--ph-ease), transform 200ms var(--ph-ease); }
+.ph-page .card:hover { box-shadow: 0 10px 26px rgb(40 50 20 / .12), 0 1px 2px rgb(40 50 20 / .06); }
+
+/* ---------- Bài học: lưới 8 cột khi đủ rộng, 4/3/2/1 theo không gian ---------- */
+.ph-lessons { container: ph-lessons / inline-size; }
+.ph-lessons[aria-busy='true'] .lessons { opacity: .55; transition: opacity 200ms; }
+.ph-lessons-head { flex-wrap: wrap; row-gap: 6px; }
+.ph-lessons-head h2 { min-width: min(100%, 260px); }
+.ph-subject-name { color: var(--c-secondary); }
+.ph-lessons-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ph-subject-switch select {
+  max-width: 260px; padding: 5px 10px; border-radius: 8px; font-weight: 600; font-size: .85rem; cursor: pointer;
+  color: var(--c-text); background: var(--c-card); border: 1px solid var(--c-border);
+}
+.ph-page .lessons { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ph-page .lesson { transition: transform 200ms var(--ph-ease), box-shadow 200ms var(--ph-ease); }
+.ph-page .lesson:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.ph-page .lesson-icon { width: 76px; height: 76px; margin: -2px 0 -6px; }
+.ph-page .lesson h3 { font-size: .92rem; }
+.ph-page .progress span { transition: width 500ms var(--ph-ease); }
+@container ph-lessons (min-width: 300px) { .ph-page .lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container ph-lessons (min-width: 460px) { .ph-page .lessons { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container ph-lessons (min-width: 600px) { .ph-page .lessons { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container ph-lessons (min-width: 1000px) { .ph-page .lessons { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.ph-lessons-more { margin-top: 8px; }
+
+/* ---------- Điểm → Xu ---------- */
+.ph-exchange { container: ph-ex / inline-size; }
+.ph-exchange-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.ph-exchange-text { min-width: 0; }
+.ph-exchange .exchange-rule { margin: 10px 0 8px; }
+.ph-exchange-art { width: 120px; align-self: end; pointer-events: none; }
+.ph-exchange-art img { width: 100%; height: auto; }
+.ph-exchange .exchange-got strong { display: inline-flex; align-items: center; gap: 4px; }
+@container ph-ex (max-width: 440px) { .ph-exchange-art { display: none; } .ph-exchange-body { grid-template-columns: minmax(0, 1fr); } }
+.ph-reward-ic { width: 26px; height: 26px; object-fit: contain; }
+
+/* ---------- Cửa hàng trò chơi ---------- */
+.ph-shop .shop-head .btn { gap: 8px; }
+.ph-btn-ic { width: 26px; height: 26px; margin: -4px 0; }
+.ph-shop-row { display: flex; gap: 12px; align-items: stretch; min-width: 0; }
+.ph-shop-art { flex: 0 0 clamp(150px, 22%, 230px); display: flex; align-items: center; border-radius: var(--radius-sm); overflow: hidden; }
+.ph-shop-art img { width: 100%; height: auto; aspect-ratio: 483 / 198; }
+.ph-shop .games { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.ph-shop .game { transition: transform 200ms var(--ph-ease), box-shadow 200ms var(--ph-ease); }
+.ph-shop .game:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.ph-shop .game-icon { width: 96px; height: 96px; margin: -4px 0 -6px; }
+
+.ph-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 32px 16px; }
+.ph-empty svg { width: 40px; height: 40px; color: var(--c-secondary); }
+
+/* ---------- Skeleton ---------- */
+.ph-sk-hero { height: 196px; border-radius: 16px; }
+.ph-sk-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ph-sk-stat { height: 84px; border-radius: 16px; }
+.ph-sk-card { height: 300px; border-radius: 16px; }
+.ph-sk-card--sm { height: 180px; }
+.ph-skeleton .skeleton { animation: ph-pulse 1.4s ease-in-out infinite; }
+@keyframes ph-pulse { 50% { opacity: .55; } }
+
+/* ---------- Responsive (container shell: Live Preview dùng đúng renderer) ---------- */
+@container shell (max-width: 1280px) {
+  .ph-sk-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container shell (max-width: 1100px) {
+  .ph-body { grid-template-columns: minmax(0, 1fr); }
+  .ph-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+}
+@container shell (max-width: 900px) {
+  .ph-shop-art { display: none; }
+}
+@container shell (max-width: 640px) {
+  .ph-row { grid-template-columns: minmax(0, 1fr); }
+  .ph-side { grid-template-columns: minmax(0, 1fr); }
+  .ph-exchange-art { width: 88px; }
+  .ph-sk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ph-subject-switch, .ph-subject-switch select { width: 100%; max-width: none; }
+  .ph-lessons-tools { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph-page .card, .ph-page .lesson, .ph-shop .game, .ph-page .progress span, .ph-lessons .lessons { transition: none; }
+  .ph-page .lesson:hover, .ph-shop .game:hover { transform: none; }
+  .ph-skeleton .skeleton { animation: none; }
+}

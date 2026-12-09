@@ -9,18 +9,26 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "check": "node --check server.mjs && node --check public/app.js && tsc --noEmit",
-    "build": "vite build"
+    "check": "node --check server.mjs && node --check public/app.js && tsc --noEmit && tsc --noEmit -p tsconfig.hoc-vui.json",
+    "build": "vite build && vite build -c vite.hoc-vui.config.ts",
+    "dev:ui": "vite -c vite.hoc-vui.config.ts",
+    "assets:hoc-vui": "node frontend/hoc-vui/scripts/copy-assets.mjs",
+    "test": "vitest run -c vite.hoc-vui.config.ts"
   },
   "dependencies": {
+    "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
     "sql.js": "1.14.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "postcss": "^8.5.34",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

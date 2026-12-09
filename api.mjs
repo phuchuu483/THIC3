@@ -19,10 +19,12 @@ async function matches(value, stored) {
 }
 const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replaceAll('đ','d');
 import { subjectStudio } from './subject-ui.mjs';
+import { hocVuiThemes } from './hoc-vui-themes.mjs';
 const failures = new Map();
 const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
 export function createApi({query,get,run,transact,notifyChat,secureCookie}) {
 const studio = subjectStudio({query,get,run,transact,fail});
+const themes = hocVuiThemes({query,get,run,transact,fail});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';
  if (!result || result.length > max) fail(400, label + ' bắt buộc, tối đa ' + max + ' ký tự.');
@@ -617,6 +619,7 @@ async function api(req,res,url,user,data) {
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
   if(path==='/api/admin/ui'||path.startsWith('/api/admin/ui/')) return studio.route(path,method,data,user);
+  if(path==='/api/admin/ui-themes'||path.startsWith('/api/admin/ui-themes/')) return themes.route(path,method,data,user);
   if (path==='/api/admin/data'&&method==='GET') return adminData();
   const giftRoute=/^\/api\/admin\/giftcodes(?:\/(\d+))?$/.exec(path);
   if (giftRoute) {
@@ -800,12 +803,22 @@ async function api(req,res,url,user,data) {
   ? query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.active=1 ORDER BY m.name,c.id')
   : query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major JOIN grants g ON g.course=c.id WHERE c.active=1 AND g.user=? ORDER BY m.name,c.id',user.id); }
  if (path==='/api/courses'&&method==='GET') return listCourses(user);
- const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review))?$/.exec(path);
+ // Giao diện Học vui đã xuất bản (học viên): môn được cấp quyền, hoặc ngành có môn được cấp quyền.
+ const themeMatch=/^\/api\/ui-themes\/(course|major)\/(\d+)$/.exec(path);
+ if (themeMatch&&method==='GET') {
+  const ref=Number(themeMatch[2]);
+  if (themeMatch[1]==='course') access(user,ref);
+  else if (user.role!=='admin'&&!get('SELECT 1 FROM courses c JOIN grants g ON g.course=c.id WHERE c.major=? AND c.active=1 AND g.user=?',ref,user.id)) fail(404,'Không tìm thấy ngành được cấp quyền.');
+  return {published:themes.publishedFor(themeMatch[1],ref)};
+ }
+ const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review|attempts))?$/.exec(path);
  if (courseMatch) {
   const course=access(user,Number(courseMatch[1]));
   if(courseMatch[2]==='review') studio.requireFeature(course.id,'review');
   if (method==='GET') {
    if (courseMatch[2]==='history') return attemptsHistory(user,course,url);
+   // Mọi lượt làm của chính người dùng trong môn (giao diện Học vui dùng để tính trạng thái Bài tập/Kiểm tra).
+   if (courseMatch[2]==='attempts') { expireDue(user,course); return query('SELECT id,course,lesson,mode,started,ended,correct,percent,json_array_length(answers) AS size FROM attempts WHERE user=? AND course=? ORDER BY id DESC LIMIT 1000',user.id,course.id).map(a=>summary(a,a.size)); }
    if (courseMatch[2]==='review') {
     const items=reviewItems(user,course,url);
     return items;
