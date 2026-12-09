@@ -1,0 +1,109 @@
+import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
+import { createHash } from 'node:crypto';
+import { createApi, fail } from '../../api.mjs';
+import { withDatabase } from '../../cloud/database.mjs';
+import { saveProgress } from '../../cloud/attempt-progress.mjs';
+
+async function bodyOf(request) {
+ if (!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||'')) fail(415,'Yêu cầu cần dữ liệu JSON.');
+ const reader=request.body?.getReader(), chunks=[];
+ let size=0;
+ if (reader) for (;;) {
+  const {value,done}=await reader.read();
+  if (done) break;
+  size+=value.byteLength;
+  if (size>100000) { await reader.cancel(); fail(413,'Dữ liệu quá lớn.'); }
+  chunks.push(value);
+ }
+ try {
+  const data=JSON.parse(await new Blob(chunks).text());
+  if (!data || typeof data!=='object' || Array.isArray(data)) throw Error();
+  return data;
+ } catch { fail(400,'Dữ liệu không hợp lệ.'); }
+}
+
+function chatEvents(remote,key,request) {
+ let previous, submissions, checks=0, closed=false;
+ const encoder=new TextEncoder();
+ return new Response(new ReadableStream({
+  async pull(controller) {
+   if (checks++) await new Promise(resolve=>setTimeout(resolve,1500));
+   if (closed) return;
+   if (request.signal.aborted || checks>20) { controller.close(); return; }
+   const row=await remote.prepare(`SELECT u.id,u.chat_allowed,(SELECT COUNT(*) FROM chat_unread WHERE viewer=u.id) AS unread, COUNT(m.id) AS total,MAX(m.id) AS last,MAX(m.sent) AS sent
+    ,CASE WHEN u.role='admin' THEN (SELECT COUNT(*) || '/' || COUNT(ended) FROM attempts) END AS attemptState
+    ,(SELECT COUNT(*) FROM user_notices WHERE recipient=u.id AND seen=0) AS newNotices
+    ,(SELECT SUM(revision) FROM user_notices WHERE recipient=u.id) AS noticeRevision
+    FROM sessions s JOIN users u ON u.id=s.user LEFT JOIN chat_messages m ON u.role='admin' OR m.owner=u.id
+    WHERE s.key=? AND s.expires>? AND u.active=1 GROUP BY u.id`).bind(key,Date.now()).first();
+   if (closed) return;
+   if (!row) { controller.close(); return; }
+   const {attemptState,...chat}=row;
+   const current=JSON.stringify(chat);
+   const event=current!==previous ? 'retry: 1000\ndata: reset\n\n' : ': connected\n\n';
+   previous=current;
+   const changed=submissions!==undefined && submissions!==attemptState;
+   submissions=attemptState;
+   controller.enqueue(encoder.encode(event+(changed?'data: submission\n\n':'')));
+  },
+  cancel(){ closed=true; }
+ }),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store'}});
+}
+
+export async function onRequest({request,env}) {
+ const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+ const url=new URL(request.url), method=request.method;
+ try {
+  const write=!['GET','HEAD'].includes(method);
+  const origin=request.headers.get('Origin');
+  if (write && ((origin && origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site')) fail(403,'Yêu cầu ngoài website bị từ chối.');
+  const cookie=request.headers.get('Cookie')||'';
+  const token=/(?:^|;\s*)study_session=([0-9a-f]{64})(?:;|$)/.exec(cookie)?.[1];
+  if (!token && url.pathname!=='/api/login') {
+   if (url.pathname==='/api/session' && method==='GET') return Response.json({user:null},{headers});
+   fail(401,'Bạn cần đăng nhập.');
+  }
+  if ((url.pathname==='/api/admin/online-students' && method==='GET') || (url.pathname==='/api/session/activity' && method==='POST')){
+   const key=createHash('sha256').update(token).digest('hex'),time=Date.now();
+   const user=await env.DB.prepare('SELECT u.role FROM sessions s JOIN users u ON u.id=s.user WHERE s.key=? AND s.expires>? AND u.active=1').bind(key,time).first();
+   if(!user) fail(401,'Phiên đăng nhập đã kết thúc.');
+   if(method==='GET'){
+    if(user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+    const [sql,...args]=onlineStudentsQuery(time);
+    return Response.json((await env.DB.prepare(sql).bind(...args).all()).results,{headers});
+   }
+   const statement=liveReport(key,await bodyOf(request),time);
+   if(!statement) fail(400,'Trạng thái không hợp lệ.');
+   const [sql,...args]=statement;await env.DB.prepare(sql).bind(...args).run();
+   return Response.json({},{headers});
+  }
+  if (url.pathname==='/api/session/active' && method==='GET') {
+   const key=createHash('sha256').update(token).digest('hex');
+   const session=await env.DB.prepare('SELECT 1 FROM sessions s JOIN users u ON u.id=s.user WHERE s.key=? AND s.expires>? AND u.active=1').bind(key,Date.now()).first();
+   if (!session) fail(401,'Phiên đăng nhập đã kết thúc.');
+   return Response.json({active:true},{headers});
+  }
+  if (url.pathname==='/api/chat/events' && method==='GET') {
+   const key=createHash('sha256').update(token).digest('hex');
+   return chatEvents(env.DB,key,request);
+  }
+  const data=write ? await bodyOf(request) : {};
+  const progress=method==='PATCH' && /^\/api\/attempts\/(\d+)$/.exec(url.pathname);
+  if (progress && data.compact) {
+   const saved=await saveProgress(env.DB,Number(progress[1]),createHash('sha256').update(token).digest('hex'),data);
+   if (saved) return Response.json(saved,{headers});
+  }
+  const req={method,headers:{cookie},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
+  const value=await withDatabase(env.DB,adapter=>{
+   const {api,userOf,expireAll}=createApi({...adapter,secureCookie:true,notifyChat(){}});
+   const user=userOf(req);
+   if (user?.role==='admin' && /^\/api\/admin\/(?:users\/\d+\/)?results$/.test(url.pathname) && method==='GET') expireAll();
+   return api(req,{setHeader:(name,value)=>headers.set(name,value)},url,user,data);
+  },{expectWrite:method==='POST' && url.pathname==='/api/attempts'});
+  if(url.pathname.startsWith('/api/ui-image/')){ headers.set('Content-Type','image/png');return new Response(Uint8Array.from(atob(value.png),c=>c.charCodeAt(0)),{headers}); }
+  return Response.json(value,{headers});
+ } catch (error) {
+  if (!error.status) console.error(error.name,error.message);
+  return Response.json({error:error.status?error.message:'Có lỗi trên máy chủ. Vui lòng thử lại.'},{status:error.status||500,headers});
+ }
+}

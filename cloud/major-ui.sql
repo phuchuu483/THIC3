@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS major_ui_configs (
+ major INTEGER PRIMARY KEY REFERENCES majors(id) ON DELETE CASCADE, draft TEXT, published TEXT,
+ version INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS major_ui_config_versions (
+ major INTEGER NOT NULL REFERENCES majors(id) ON DELETE CASCADE, version INTEGER NOT NULL,
+ snapshot TEXT NOT NULL, actor INTEGER REFERENCES users(id) ON DELETE SET NULL, created INTEGER NOT NULL,
+ PRIMARY KEY(major,version)
+);

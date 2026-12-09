@@ -1,0 +1,114 @@
+import {icon} from './shared';
+import {useEffect,useId,useRef,useState} from 'react';
+import type {Question} from './types';
+
+export function answerText(q:Question,index:number | null | undefined){
+ if(index==null) return 'Chưa trả lời';
+ const code=q.options[index], spec=q.interaction;
+ if(!spec || code===undefined) return code??'—';
+ return code.split(',').map((v,i)=>spec.kind==='multi'?spec.labels[Number(v)]:spec.rows[i]+' — '+spec.labels[Number(v)]).join('; ');
+}
+
+const drafts = new WeakMap<object, Map<number, number[]>>();
+export function answerIssue(q:Question, values:number[] | undefined) {
+ const spec=q.interaction;
+ if (!spec || !values) return "";
+ const filled=values.filter(v=>v>=0);
+ if(spec.distinct && new Set(filled).size<filled.length) return "Em đã chọn trùng đáp án. Hãy chọn mỗi phương án một lần.";
+ if(spec.kind==="multi" && filled.length!==spec.limit) return "Em hãy chọn đủ "+spec.limit+" đáp án.";
+ if(spec.kind!=="multi" && filled.length!==spec.rows.length) return "Em còn "+(spec.rows.length-filled.length)+" dòng chưa trả lời.";
+ return "";
+}
+export function draftIssue(owner:object,q:Question){return answerIssue(q,drafts.get(owner)?.get(q.id));}
+
+function AnswerPicker({row,labels,value,onChange}:{
+ row:string; labels:string[]; value:number|undefined; onChange:(value:number)=>void
+}){
+ const id=useId();
+ const trigger=useRef<HTMLButtonElement>(null);
+ const panel=useRef<HTMLDivElement>(null);
+ const [open,setOpen]=useState(false);
+
+ function position(){
+  if(!trigger.current || !panel.current) return;
+  const box=trigger.current.getBoundingClientRect(), menu=panel.current;
+  const margin=8, gap=5;
+  const below=window.innerHeight-box.bottom-gap-margin, above=box.top-gap-margin;
+  menu.style.width=Math.min(box.width,document.documentElement.clientWidth-2*margin)+'px';
+  const up=below<Math.min(menu.scrollHeight+2,300) && above>below;
+  menu.dataset.side=up?'above':'below';
+  menu.style.maxHeight=Math.max(0,Math.min(300,up?above:below))+'px';
+  menu.style.left=Math.max(margin,Math.min(box.left,document.documentElement.clientWidth-menu.offsetWidth-margin))+'px';
+  menu.style.top=(up?box.top-gap-menu.offsetHeight:box.bottom+gap)+'px';
+ }
+ useEffect(()=>{
+  if(!open) return;
+  window.addEventListener('resize',position);
+  window.addEventListener('scroll',position,true);
+  return ()=>{window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);};
+ },[open]);
+ const text=labels[value??-1]??'Chọn đáp án';
+ return <div className="answer-picker" data-filled={value!=null && value>=0}>
+  <button className="answer-trigger" type="button" ref={trigger} popoverTarget={id} aria-expanded={open} aria-label={row+' — '+text}>
+   <span>{text}</span>{icon('chevron')}
+  </button>
+  <div id={id} ref={panel} popover="auto" className="answer-options" onToggle={e=>{
+   const visible=e.currentTarget.matches(':popover-open');if(visible) position();setOpen(visible);
+  }}>
+   {labels.map((label,j)=><button key={j} type="button" aria-pressed={value===j} onClick={()=>{
+    panel.current?.hidePopover();trigger.current?.focus({preventScroll:true});onChange(j);
+   }}><span>{label}</span>{value===j && icon('check')}</button>)}
+  </div>
+ </div>;
+}
+
+function AnswerMark({right,label,chosen}:{right:boolean;label:string;chosen:boolean}){
+ const description=right?'Đúng':'Sai';
+ return <span className={'answer-mark '+(right?'is-right':'is-wrong')} title={description}>
+  <b aria-hidden="true">{right?'✓':'×'}</b><span>{label}</span>{chosen && <small className="chosen-note">Em chọn</small>}<span className="grade-description"> · {description}</span>
+ </span>;
+}
+
+export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editing=false}:{
+ q:Question; selected?:number|null; correct?:number; locked?:boolean; owner?:object; onAnswer?:(index:number)=>void; editing?:boolean
+}){
+ const spec=q.interaction!;
+ const multi=spec.kind==='multi';
+
+ const decode=(i:number|null|undefined)=>i==null?[]:q.options[i].split(',').map(Number);
+ const [draft,setDraft]=useState<number[]>(()=> (owner && drafts.get(owner)?.get(q.id)) ?? (selected==null && !multi?spec.rows.map(()=>-1):decode(selected)));
+
+ const values=locked?decode(selected):draft;
+ const expected=decode(correct);
+ const index=q.options.indexOf(values.join(','));
+ function change(row:number,value:number){
+  const next=multi?(draft.includes(value)?draft.filter(v=>v!==value):[...draft,value].sort((a,b)=>a-b)):
+   spec.rows.map((_,i)=>i===row?value:draft[i]??-1);
+  setDraft(next);
+  if(owner){const saved=drafts.get(owner)??new Map<number,number[]>(); saved.set(q.id,next); drafts.set(owner,saved);}
+  const choice=q.options.indexOf(next.join(','));
+  if(choice>=0 && !editing) onAnswer?.(choice);
+ }
+ return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':spec.kind==='matrix'?' matrix-answer':'')}>
+ {multi ? spec.labels.map((label,i)=><div className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
+ disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>
+ {expected.length>0 && (expected.includes(i) || values.includes(i)) ? <AnswerMark right={expected.includes(i)} chosen={values.includes(i)} label={label}/> : <span>{label}</span>}</div>):
+ <table><thead><tr><th scope="col">Nội dung</th>{spec.kind==='matrix'?spec.labels.map(l=><th key={l} scope="col">{l}</th>):<th scope="col">Lựa chọn</th>}</tr></thead>
+ <tbody>{spec.rows.map((row,i)=><tr key={i}><th scope="row">{row}</th>{spec.kind==='matrix'?spec.labels.map((label,j)=><td key={j}>
+ {expected[i]!==undefined && (j===expected[i] || j===values[i])?
+ <AnswerMark right={j===expected[i]} chosen={j===values[i]} label={label}/>:
+ <button type="button" className="matrix-radio" role="radio" aria-label={row+' — '+label} aria-checked={values[i]===j} disabled={locked} onClick={()=>change(i,j)}><span/></button>}</td>):
+ <td>{editing?<select aria-label={row} disabled={locked} value={values[i]??-1} onChange={e=>change(i,Number(e.target.value))}><option value={-1}>Chọn đáp án</option>
+ {spec.labels.map((label,j)=><option key={j} value={j}>{label}</option>)}</select>:locked && expected[i]!==undefined?<div className="matching-marks">
+ {values[i]==null && <span>Chưa chọn</span>}
+ {values[i]!=null && values[i]!==expected[i] && <AnswerMark right={false} chosen label={spec.labels[values[i]]}/>}
+ <AnswerMark right chosen={values[i]===expected[i]} label={spec.labels[expected[i]]}/>
+ </div>:locked?<span>{spec.labels[values[i]]??'Chưa chọn'}</span>:
+ <AnswerPicker row={row} labels={spec.labels} value={values[i]} onChange={value=>change(i,value)}/>}</td>}</tr>)}</tbody></table>}
+ {spec.distinct && !locked && <small>Mỗi phương án dùng một lần.</small>}
+ {!locked && spec.distinct && values.filter(v=>v>=0).length!==new Set(values.filter(v=>v>=0)).size && <small role="alert">{answerIssue(q,values)}</small>}
+ {editing && <input type="hidden" name="correct" value={index}/>}
+
+ </div>;
+}
+

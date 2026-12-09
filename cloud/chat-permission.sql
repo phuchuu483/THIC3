@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN chat_allowed INTEGER NOT NULL DEFAULT 1 CHECK(chat_allowed IN (0,1));

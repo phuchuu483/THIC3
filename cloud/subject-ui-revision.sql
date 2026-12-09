@@ -1,0 +1,15 @@
+CREATE TRIGGER IF NOT EXISTS revision_ui_templates_insert AFTER insert ON ui_templates BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_templates_update AFTER update ON ui_templates BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_templates_delete AFTER delete ON ui_templates BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_theme_packs_insert AFTER insert ON ui_theme_packs BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_theme_packs_update AFTER update ON ui_theme_packs BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_theme_packs_delete AFTER delete ON ui_theme_packs BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_assets_insert AFTER insert ON ui_assets BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_assets_update AFTER update ON ui_assets BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_ui_assets_delete AFTER delete ON ui_assets BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_subject_ui_configs_insert AFTER insert ON subject_ui_configs BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_subject_ui_configs_update AFTER update ON subject_ui_configs BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_subject_ui_configs_delete AFTER delete ON subject_ui_configs BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_subject_ui_config_versions_insert AFTER insert ON subject_ui_config_versions BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_subject_ui_config_versions_update AFTER update ON subject_ui_config_versions BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_subject_ui_config_versions_delete AFTER delete ON subject_ui_config_versions BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;

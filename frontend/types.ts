@@ -1,0 +1,240 @@
+export type Mode = 'training' | 'testing' | 'mock';
+export type Page = 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
+export type Table = 'majors' | 'courses' | 'questions' | 'users';
+export type AdminTab = Table | 'home' | 'profile' | 'results' | 'giftcodes' | 'appearance' | 'packs' | 'online' | 'submissions';
+export interface User {
+  id: number;
+  username: string;
+  first: string;
+  last: string;
+  role: 'admin' | 'user';
+}
+export interface AdminUser extends User {
+  active: number;
+  online: 0 | 1;
+  seen: number;
+  created: number;
+  grants: number[];
+}
+export interface Major {
+  id: number;
+  name: string;
+  total: number;
+}
+export interface Course {
+  id: number;
+  name: string;
+  major: number;
+  majorName: string;
+}
+export interface CourseDetails extends Omit<Course, 'majorName'> {
+  size: number;
+  active: number;
+  testing_seconds: number | null;
+  mock_minutes: number | null;
+}
+export interface AdminCourse extends CourseDetails {
+  majorName: string;
+  total: number;
+  extent: number;
+}
+export interface Question {
+  id: number;
+  body: string;
+  options: string[];
+  image?: string;
+  interaction?: {kind:"matrix"|"select"|"multi"; rows:string[]; labels:string[]; limit?:number; distinct?:boolean};
+  lesson: number;
+  answer?: number;
+  explanation?: string;
+  source?: string;
+  previous?: number | null;
+}
+export interface AdminQuestion extends Question {
+  course: number;
+  majorName: string;
+  courseName: string;
+  active: number;
+  answer: number;
+}
+export interface Gift {
+  id: number;
+  code: string;
+  quantity: number;
+  percent: number;
+  active: number;
+}
+export interface AdminData {
+  majors: Major[];
+  courses: AdminCourse[];
+  questions: AdminQuestion[];
+  users: AdminUser[];
+  giftcodes: Gift[];
+}
+export interface Lesson {
+  number: number;
+  count: number;
+  best: number;
+  completed: boolean;
+  tested: boolean;
+  pending: Mode[];
+}
+export interface SubjectUI {
+ courseIcon?: string; illustration?: string; badge?: string;
+ enabled: boolean; pack: number; color: string; banner: string; background: string; mobile: string; mascot: string;
+ position: number; brightness: number; opacity: number; overlay: number; density: 'balanced'|'airy'|'compact';
+ columns: number; sidebar: boolean; greeting: string; flags: Record<string,boolean>; widgets: string[];
+}
+export interface HomeData {
+  ranking?: {name:string;score:number}[];
+  ui?: SubjectUI | null;
+  course: CourseDetails;
+  lessons: Lesson[];
+  wrong: { lesson: number; total: number }[];
+  calendar: Record<string, number>;
+  bank: number;
+  mockPending: boolean;
+  stats: { count: number; completionPercent: number; studyHours: number };
+}
+export interface Summary {
+  id: number;
+  course: number;
+  lesson: number | null;
+  mode: Mode;
+  size: number;
+  started: number;
+}
+type OpenScore = { ended: null; percent: null; correct: null; wrong: null; duration: null };
+type FinalScore = { ended: number; percent: number; correct: number; wrong: number; duration: number };
+export type HistoryItem = Summary & FinalScore & { bookmarkCount: number };
+interface AttemptData extends Summary {
+  position: number;
+  questions: Question[];
+  answers: (number | null)[];
+  marks: number[];
+  version: string;
+  deadline: number | null;
+  serverTime: number;
+  updated?: boolean;
+  compact?: false;
+}
+export type AttemptDataUnion = (AttemptData & OpenScore) | FinishedAttempt;
+export type FinishedAttempt = AttemptData & FinalScore & { questions: (Question & { answer: number })[] };
+export interface CompactProgress {
+  compact: true;
+  ended?: never;
+  updated?: never;
+  position: number;
+  answers: (number | null)[];
+  marks: number[];
+  feedback: ({ index: number } & Partial<Question>)[];
+}
+export interface Feedback {
+  answer?: number;
+  correct?: boolean;
+  explanation?: string;
+  source?: string;
+  previous?: number | null;
+}
+export interface ReviewData {
+  items: Question[];
+  filter: string;
+  position: number;
+  results: { choice: number; feedback: Feedback }[];
+  marks: Set<number>;
+  saving: Set<number>;
+}
+export interface ResultLesson {
+  id: number;
+  course: string;
+  lesson: number | null;
+}
+export interface ResultRow extends ResultLesson {
+  user: number;
+  first: string;
+  last: string;
+  username: string;
+  mode: Mode;
+  started: number;
+  ended: number;
+  correct: number;
+  percent: number;
+  size: number;
+}
+export interface Results {
+  rows: ResultRow[];
+  lessons: ResultLesson[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+export interface Presence {
+  online: number;
+  offline: number;
+}
+export type Session =
+  | { user: null; notes?: never }
+  | {
+      user: User;
+      presence: Presence;
+      notes?: Record<string, string>;
+      courses?: Course[];
+      home?: HomeData | null;
+    };
+export interface Thread {
+  unread: number;
+  reply: number | null;
+  id: number;
+  last: string;
+  first: string;
+  username: string;
+  body: string | null;
+}
+export interface Conversation {
+  messages: { id: number; body: string; reply: number; sent: number }[];
+  adminName: string | null;
+  chatAllowed: boolean;
+  canManageChat: boolean;
+}
+export interface State {
+  resultOwner: number;
+  resultLesson: string;
+  resultLessons: ResultLesson[];
+  resultList: Results | null;
+  resultLimit: number;
+  resultSearch: string;
+  user: User | null;
+  admin: boolean;
+  adminTab: AdminTab;
+  adminData: AdminData | null;
+  courses: Course[];
+  course: CourseDetails | null;
+  home: HomeData | null;
+  presence: Presence;
+  page: Page;
+  lesson: number | null;
+  collapsed: boolean;
+  menuOpen: boolean;
+  foldedMajors: Set<number>;
+  search: string;
+  limit: number;
+  questionMajor: number;
+  questionCourse: number;
+  tablePage: number;
+  sound: boolean;
+  month: Date;
+  notes: Record<string, string>;
+  history: HistoryItem[];
+  historyPage: number;
+  historyLimit: number;
+  historySearch: string;
+  selected: HistoryItem | null;
+  readback: FinishedAttempt | null;
+  readBookmarks: boolean;
+  readIndex: number;
+  readIndices: number[];
+  attempt: AttemptDataUnion | null;
+  review: ReviewData | null;
+  warning: boolean;
+  busy: boolean;
+}

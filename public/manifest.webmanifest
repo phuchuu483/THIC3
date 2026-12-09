@@ -1,0 +1,16 @@
+{
+ "id": "/",
+ "name": "Learning Forever",
+ "short_name": "Learning",
+ "lang": "vi",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#fff9ee",
+ "theme_color": "#183b28",
+ "icons": [
+  { "src": "/assets/learning-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "/assets/logictics2d.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "/assets/learning-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}

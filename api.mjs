@@ -1,0 +1,864 @@
+import {liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+class HttpError extends Error { constructor(status,message) { super(message); this.status = status; } }
+const fail = (code, message) => { throw new HttpError(code, message); };
+const json = JSON.stringify;
+const parse = JSON.parse;
+const now = Date.now;
+const derive = promisify(scrypt);
+const digest = value => createHash('sha256').update(value).digest('hex');
+
+async function hash(value) {
+ const salt = randomBytes(16).toString('hex');
+ return salt + ':' + Buffer.from(await derive(value, salt, 64)).toString('hex');
+}
+async function matches(value, stored) {
+ const [salt, key] = stored.split(':');
+ return timingSafeEqual(Buffer.from(key, 'hex'), Buffer.from(await derive(value, salt, 64)));
+}
+const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replaceAll('đ','d');
+import { subjectStudio } from './subject-ui.mjs';
+const failures = new Map();
+const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
+export function createApi({query,get,run,transact,notifyChat,secureCookie}) {
+const studio = subjectStudio({query,get,run,transact,fail});
+function required(value, label, max = 200) {
+ const result = typeof value === 'string' ? value.trim() : '';
+ if (!result || result.length > max) fail(400, label + ' bắt buộc, tối đa ' + max + ' ký tự.');
+ return result;
+}
+function count(value, min, max, label) {
+ if (!Number.isSafeInteger(value) || value < min || value > max) fail(400, label + ' phải từ ' + min + ' đến ' + max + '.');
+ return value;
+}
+function password(value,minLength=8) {
+ if (typeof value !== 'string' || value.length < minLength || value.length > 128) fail(400,'Mật khẩu cần '+minLength+'–128 ký tự.');
+ return value;
+}
+function flag(value) { return value === false || value === 0 ? 0 : 1; }
+function userOf(req) {
+ const token = /(?:^|;\s*)study_session=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+ if (!token) return null;
+ const sessionKey = digest(token);
+ const user = get('SELECT u.* FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1',sessionKey,now());
+ if (!user) return null;
+ if (now() - user.seen > 20_000) run('UPDATE users SET seen=? WHERE id=?',now(),user.id);
+ return { ...user, sessionKey };
+}
+const cleanUser = user => ({ id:user.id, first:user.first, last:user.last, username:user.username, role:user.role });
+const publicCookie = (value, seconds) => 'study_session=' + value + '; Path=/; HttpOnly; SameSite=Lax' + (seconds === null ? '' : '; Max-Age=' + seconds) + (secureCookie ? '; Secure' : '');
+function access(user, id) {
+ const course = get('SELECT c.*,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds FROM courses c LEFT JOIN course_timing t ON t.course=c.id WHERE c.id=? AND c.active=1',id);
+ if (!course || (user.role !== 'admin' && !get('SELECT 1 FROM grants WHERE user=? AND course=?',user.id,id))) fail(404,'Không tìm thấy môn học được cấp quyền.');
+ return course;
+}
+const onlineSql = 'active=1 AND seen>? AND EXISTS (SELECT 1 FROM sessions WHERE user=users.id AND expires>?)';
+function presence() {
+ const time=now();
+ const row = get('SELECT COUNT(*) AS total, COUNT(CASE WHEN '+onlineSql+' THEN 1 END) AS online FROM users WHERE active=1',time-90_000,time);
+ return { online:row.online, offline:row.total-row.online };
+}
+function nextSlot(course) {
+ return get('SELECT COALESCE(MAX(slot),0)+1 AS slot FROM questions WHERE course=?',course).slot;
+}
+function unpackOptions(raw) {
+ const stored=parse(raw);
+ return Array.isArray(stored)?{options:stored}:stored;
+}
+function snapshot(row, size) {
+ return { id:row.id, body:row.body, ...unpackOptions(row.options), answer:row.answer, explanation:row.explanation, source:row.source, lesson:Math.ceil(row.slot/size) };
+}
+const signatureFor = items => digest(json(items.map(q=>q.id)));
+function shuffle(items) {
+ for (let i=items.length-1;i>0;i--) {
+  const j=randomInt(i+1);
+  [items[i],items[j]]=[items[j],items[i]];
+ }
+ return items;
+}
+function shuffleOptions(q) {
+ const order=shuffle(q.options.map((_,i)=>i));
+ return {...q,options:order.map(i=>q.options[i]),answer:order.indexOf(q.answer)};
+}
+function pruneDeletedQuestions() {
+ run('DELETE FROM mistakes WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.id=mistakes.question)');
+ const active=query(`SELECT * FROM attempts a WHERE ended IS NULL AND EXISTS (
+  SELECT 1 FROM json_each(a.questions) item WHERE NOT EXISTS
+  (SELECT 1 FROM questions q WHERE q.id=json_extract(item.value,'$.id')))`);
+ for (const a of active) {
+  const questions=parse(a.questions), answers=parse(a.answers), marks=new Set(parse(a.marks));
+  const keep=query(`SELECT CAST(item.key AS INTEGER) AS i FROM json_each(?) item
+   JOIN questions q ON q.id=json_extract(item.value,'$.id') ORDER BY i`,a.questions).map(row=>row.i);
+  if (!keep.length) { run('DELETE FROM attempts WHERE id=? AND ended IS NULL',a.id); continue; }
+  const remaining=keep.map(i=>questions[i]);
+  const next=keep.findIndex(i=>i>=a.position);
+  run('UPDATE attempts SET questions=?,answers=?,marks=?,position=?,signature=? WHERE id=?',
+   json(remaining),json(keep.map(i=>answers[i])),json(keep.flatMap((i,n)=>marks.has(i)?[n]:[])),
+   next<0?keep.length-1:next,signatureFor(query('SELECT id FROM questions WHERE id IN (SELECT value FROM json_each(?)) ORDER BY slot',json(remaining.map(q=>q.id)))),a.id);
+ }
+}
+function groupsFor(items) {
+ const groups = new Map();
+ for (const q of items) {
+  if (!groups.has(q.lesson)) groups.set(q.lesson,[]);
+  groups.get(q.lesson).push(q);
+ }
+ return groups;
+}
+const dateOf = value => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(value);
+function mistakeList(user, course,lesson) {
+ const currentLesson='COALESCE((q.slot+c.size-1)/c.size,m.lesson)';
+ return query(`SELECT m.snapshot,m.choice,${currentLesson} AS lesson FROM mistakes m JOIN courses c ON c.id=m.course
+  LEFT JOIN questions q ON q.id=m.question AND q.course=m.course WHERE m.user=? AND m.course=?`+
+  (lesson?' AND '+currentLesson+'=?':'')+' ORDER BY m.lesson,m.question',user.id,course.id,...(lesson?[lesson]:[]))
+  .map(row=>({ ...parse(row.snapshot), lesson:row.lesson, previous:row.choice }));
+}
+function summary(a,size) {
+ return { id:a.id, course:a.course, lesson:a.lesson, mode:a.mode, size, started:a.started, ended:a.ended, correct:a.correct,
+  wrong:a.ended ? size-a.correct : null, percent:a.percent, duration:a.ended ? Math.round((a.ended-a.started)/1000) : null };
+}
+function attemptOf(user,id) {
+ const row = get('SELECT * FROM attempts WHERE id=? AND user=?',id,user.id);
+ if (!row) fail(404,'Không tìm thấy lượt làm.');
+ access(user,row.course);
+ return row;
+}
+function finish(candidate, time = now()) {
+ let changed=false;
+ const result=transact(()=>{
+  const a = get('SELECT * FROM attempts WHERE id=?',candidate.id);
+  if (a.ended) return a;
+  const questions = parse(a.questions);
+  const answers = parse(a.answers);
+  changed=true;
+  const correct = questions.filter((q,i)=>answers[i] === q.answer).length;
+  run('UPDATE attempts SET ended=?,correct=?,percent=? WHERE id=?',Math.min(time,a.deadline ?? time),correct,100*correct/questions.length,a.id);
+  if (a.mode === 'testing' || a.mode === 'mock') {
+   run(`INSERT INTO mistakes(user,course,question,lesson,snapshot,choice)
+    SELECT a.user,a.course,item.value->>'$.id',COALESCE((q.slot+c.size-1)/c.size,item.value->>'$.lesson'),
+     item.value,ans.value FROM attempts a JOIN courses c ON c.id=a.course
+     JOIN json_each(a.questions) item JOIN json_each(a.answers) ans ON ans.key=item.key
+     LEFT JOIN questions q ON q.id=item.value->>'$.id' AND q.course=a.course
+     WHERE a.id=? AND ans.value IS NOT (item.value->>'$.answer')
+     ON CONFLICT(user,course,question) DO UPDATE SET lesson=excluded.lesson,snapshot=excluded.snapshot,choice=excluded.choice`,a.id);
+  }
+  return get('SELECT * FROM attempts WHERE id=?',a.id);
+ });
+ if(changed) notifyChat(null,'submission');
+ return result;
+}
+function expire(a) { return !a.ended && a.deadline && a.deadline <= now() ? finish(a) : a; }
+function expireDue(user, course) {
+ for (const a of query('SELECT * FROM attempts WHERE user=? AND course=? AND ended IS NULL AND deadline<=?',user.id,course.id,now())) finish(a);
+}
+function visibleAttempt(a) {
+ const answers = parse(a.answers);
+ const questions = parse(a.questions).map((q,i)=>{
+  const { answer, explanation, source, previous, ...visible } = q;
+  return a.ended || (a.mode === 'training' && answers[i] !== null) ? { ...visible, answer, explanation, source } : visible;
+ });
+ return { ...summary(a,questions.length), version:a.signature, deadline:a.deadline, serverTime:now(), answers, marks:parse(a.marks), position:a.position, questions };
+}
+function start(user,data) {
+ const course = access(user,data.course);
+ studio.requireFeature(course.id,data.mode);
+ if (!['training','testing','mock'].includes(data.mode)) fail(400,'Chế độ làm bài không hợp lệ.');
+ const lesson = data.mode === 'mock' ? null : count(data.lesson,1,100000,'Số bài');
+ const previous = get('SELECT * FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ? AND ended IS NULL ORDER BY id DESC LIMIT 1',user.id,course.id,data.mode,lesson);
+ if (previous) return visibleAttempt(expire(previous));
+ let chosen;
+ if (data.mode === 'mock') {
+  const total=get('SELECT COUNT(*) AS n FROM questions WHERE course=? AND active=1',course.id).n;
+  if (!total) fail(400,'Môn này chưa có câu hỏi đang mở.');
+  const size=count(data.size===undefined?Math.min(50,total):data.size,1,total,'Số câu thi thử');
+  chosen=query('SELECT * FROM questions WHERE id IN (SELECT id FROM questions WHERE course=? AND active=1 ORDER BY random() LIMIT ?)',course.id,size).map(q=>snapshot(q,course.size));
+  shuffle(chosen);
+ } else {
+  chosen=query('SELECT * FROM questions WHERE course=? AND active=1 AND slot BETWEEN ? AND ? ORDER BY slot',course.id,(lesson-1)*course.size+1,lesson*course.size).map(q=>snapshot(q,course.size));
+ }
+ if (!chosen.length) fail(400,'Bài này chưa có câu hỏi đang mở.');
+ const signature=signatureFor(chosen);
+ if (data.mode==='testing') shuffle(chosen);
+ if (data.mode!=='mock') chosen=chosen.map(shuffleOptions);
+ let marks=[];
+ if (data.mode==='training') {
+  const saved=new Set(query('SELECT question FROM training_bookmarks WHERE user=? AND question IN (SELECT value FROM json_each(?))',user.id,json(chosen.map(q=>q.id))).map(b=>b.question));
+  marks=chosen.flatMap((q,i)=>saved.has(q.id)?[i]:[]);
+ }
+ const started = now();
+ const duration = data.mode === 'mock' ? (course.mock_minutes??60)*60 : data.mode === 'testing' ? chosen.length*(course.testing_seconds??90) : null;
+ const id = Number(run('INSERT INTO attempts(user,course,lesson,signature,mode,questions,answers,marks,position,started,deadline) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+  user.id,course.id,lesson,signature,data.mode,json(chosen),json(chosen.map(()=>null)),json(marks),0,started,duration ? started+duration*1000 : null).lastInsertRowid);
+ notifyChat(null,'submission');
+ const questions=chosen.map(({answer,explanation,source,...visible})=>visible);
+ return {...summary({id,course:course.id,mode:data.mode,lesson,started,ended:null,correct:null,percent:null},questions.length),
+  version:signature,deadline:duration?started+duration*1000:null,serverTime:now(),answers:questions.map(()=>null),marks,position:0,questions};
+}
+function skillHome(user, course) {
+ expireDue(user,course);
+ const items=query('SELECT id,CAST((slot+?-1)/? AS INTEGER) AS lesson FROM questions WHERE course=? AND active=1 ORDER BY slot',course.size,course.size,course.id);
+ const sessions = query('SELECT mode,lesson,started,ended,percent,signature FROM attempts WHERE user=? AND course=? ORDER BY id DESC',user.id,course.id);
+ const tests = sessions.filter(a=>a.ended && a.mode === 'testing');
+ const lessons = Array.from(groupsFor(items),([number,questions])=>{
+  const signature=signatureFor(questions);
+  const own = tests.filter(a=>a.signature===signature);
+  const best = Math.max(0,...own.map(a=>a.percent));
+  return { number, count:questions.length, best, completed:best>=90, tested:own.length>0,
+   pending:sessions.filter(a=>a.lesson===number && !a.ended).map(a=>a.mode) };
+ });
+ const wrong=query(`SELECT COALESCE(CAST((q.slot+?-1)/? AS INTEGER),m.lesson) AS lesson,COUNT(*) AS total FROM mistakes m
+  LEFT JOIN questions q ON q.id=m.question AND q.course=m.course WHERE m.user=? AND m.course=? GROUP BY 1 ORDER BY 1`,course.size,course.size,user.id,course.id);
+ const allDays = new Map();
+ const calendar = {};
+ for (const a of sessions.filter(a=>a.ended && a.mode!=='mock')) {
+  const day = dateOf(a.ended);
+  const key = day + ':' + a.lesson;
+  const number = (allDays.get(key)||0)+1;
+  allDays.set(key,number);
+  calendar[day]=Math.max(calendar[day]||0, Math.min(2,number));
+ }
+ const ui=studio.published(course.id);
+ const ranking=ui?.flags?.ranking && ui.widgets.includes('ranking') ? query(
+  "SELECT u.first AS name,ROUND(AVG(a.percent),1) AS score FROM attempts a JOIN users u ON u.id=a.user WHERE a.course=? AND a.ended IS NOT NULL AND a.mode='testing' AND u.active=1 GROUP BY u.id ORDER BY score DESC,COUNT(*) DESC,u.id LIMIT 10",course.id) : [];
+ return { ui, ranking, course, lessons, wrong, calendar, bank:items.length, mockPending:sessions.some(a=>a.mode==='mock'&&!a.ended),
+  stats:{ count:tests.length, best:tests.reduce((best,a)=>Math.max(best,a.percent),0), reviewCount:wrong.reduce((sum,item)=>sum+item.total,0),
+   completionPercent:lessons.length?100*lessons.filter(l=>l.completed).length/lessons.length:0,
+   studyHours:sessions.reduce((ms,a)=>ms+(a.ended?Math.max(0,a.ended-a.started):0),0)/3_600_000 } };
+}
+function attemptsHistory(user,course,url) {
+ expireDue(user,course);
+ const mock = url.searchParams.get('mode')==='mock';
+ const lesson = mock ? null : Number(url.searchParams.get('lesson'));
+ return query('SELECT id,course,lesson,mode,started,ended,correct,percent,json_array_length(marks) AS bookmarkCount,json_array_length(answers) AS size FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ? AND ended IS NOT NULL ORDER BY ended DESC,id DESC',user.id,course.id,mock?'mock':'testing',lesson).map(a=>({...summary(a,a.size),bookmarkCount:a.bookmarkCount}));
+}
+function reviewItems(user,course,url) {
+ const attempt = url.searchParams.get('attempt');
+ if (attempt) {
+  const a = attemptOf(user,Number(attempt));
+  if (a.course !== course.id || !a.ended || a.mode==='training') fail(404,'Không tìm thấy lượt cần ôn.');
+  const answers = parse(a.answers);
+  const available=new Set(query('SELECT id FROM questions').map(row=>row.id));
+  return parse(a.questions).flatMap((q,i)=>available.has(q.id)&&q.answer!==answers[i]?[{...q, previous:answers[i]}]:[]);
+ }
+ const lesson = Number(url.searchParams.get('lesson'));
+ return mistakeList(user,course,lesson);
+}
+function adminData() {
+ return {
+  giftcodes:query('SELECT id,code,percent,quantity,active FROM gift_codes ORDER BY code'),
+  majors:query('SELECT m.id,m.name,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
+  courses:query('SELECT c.*,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
+  questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
+  users:query('SELECT id,username,first,last,role,created,active,seen,('+onlineSql+') AS online FROM users ORDER BY id',now()-90_000,now()).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
+ };
+}
+function courseWrite(data,id) {
+ const name = required(data.name,'Tên môn học');
+ const size = count(data.size,1,200,'Số câu mỗi bài');
+ const timing=data.mockMinutes!==undefined || data.testingMinutes!==undefined || data.testingSeconds!==undefined;
+ const mock=timing?count(data.mockMinutes,1,1440,'Thời gian thi thử'):60;
+ // Keep existing minute-based records readable and accept older clients.
+ let testing=null;
+ if (data.testingSeconds!=null) testing=count(data.testingSeconds,1,86400,'Thời gian Testing (giây/câu)')/60;
+ else if (data.testingSeconds===undefined && data.testingMinutes!=null) testing=count(data.testingMinutes,1,1440,'Thời gian Testing (phút)');
+ return transact(()=>{
+ const available=data.major===undefined && !id?query('SELECT id FROM majors LIMIT 2'):[];
+ const major=data.major??(id?get('SELECT major FROM courses WHERE id=?',id)?.major:available.length===1?available[0].id:null);
+ if (!Number.isSafeInteger(major) || !get('SELECT id FROM majors WHERE id=?',major)) fail(400,'Chọn ngành của môn học.');
+ const active = flag(data.active);
+ if (id) run('UPDATE courses SET name=?,size=?,major=?,active=COALESCE(?,active) WHERE id=?',name,size,major,data.active===undefined?null:active,id);
+ else id = Number(run(`INSERT INTO courses(id,name,size,active,major)
+  SELECT MAX(COALESCE((SELECT MAX(id) FROM courses),0),COALESCE((SELECT highest_deleted FROM course_id_watermark),0))+1,?,?,?,?`,name,size,active,major).lastInsertRowid);
+ if (!get('SELECT id FROM courses WHERE id=?',id)) fail(404,'Không tìm thấy môn học.');
+ if (timing) run('INSERT INTO course_timing(course,mock_minutes,testing_minutes) VALUES (?,?,?) ON CONFLICT(course) DO UPDATE SET mock_minutes=excluded.mock_minutes,testing_minutes=excluded.testing_minutes',id,mock,testing);
+ return { id };
+ });
+}
+function questionFields(data, stored) {
+ if (!data || typeof data!=='object') fail(400,'Nội dung câu hỏi không hợp lệ.');
+ const body = required(data.body,'Câu hỏi',4000);
+ if (!stored?.interaction && (!Array.isArray(data.options) || data.options.length < 2 || data.options.length > 26)) fail(400,'Nhập 2–26 lựa chọn.');
+ const options = stored?.interaction ? stored.options : data.options.map(o=>required(o,'Lựa chọn',1500));
+ const answer = count(data.answer,0,options.length-1,'Đáp án');
+ const explanation = required(data.explanation,'Diễn giải đáp án',6000);
+ const source = typeof data.source==='string' ? data.source.trim().slice(0,250) : '';
+ return {body,options,answer,explanation,source};
+}
+function questionCourse(data) {
+ count(data.course,1,Number.MAX_SAFE_INTEGER,'Môn học');
+ const course=get('SELECT * FROM courses WHERE id=?',data.course);
+ if (!course) fail(400,'Chọn môn học hợp lệ.');
+ return course;
+}
+function addQuestions(data) {
+ const course=questionCourse(data);
+ if (!Array.isArray(data.questions) || !data.questions.length) fail(400,'Nhập ít nhất một câu hỏi.');
+ const rows=data.questions.map((item,index)=>{
+  try { return questionFields(item); }
+  catch(error) { if (error.status===400) fail(400,'Câu '+(index+1)+': '+error.message); throw error; }
+ });
+ return transact(()=>{
+  const first=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM questions),0),COALESCE((SELECT highest_deleted FROM question_id_watermark),0))+1 AS id').id;
+  run(`INSERT INTO questions(id,course,slot,body,options,answer,explanation,source,active)
+   SELECT ?+item.key,?,?+item.key,item.value->>'$.body',item.value->'$.options',
+   item.value->>'$.answer',item.value->>'$.explanation',item.value->>'$.source',1 FROM json_each(?) item`,
+   first,course.id,nextSlot(course.id),json(rows));
+  return {added:rows.length};
+ });
+}
+function questionWrite(data,id) {
+ const course=questionCourse(data);
+ return transact(()=>{
+  const saved=id && get('SELECT options,source FROM questions WHERE id=?',id);
+  const stored=saved && unpackOptions(saved.options);
+  const fields=questionFields(data,stored);
+  let {options}=fields;
+  const {body,answer,explanation}=fields;
+  const source=data.source===undefined && saved?saved.source:fields.source;
+  if(stored?.interaction) options=stored;
+  else if(stored?.image) options={options,image:stored.image};
+  if (id) {
+   const old = get('SELECT * FROM questions WHERE id=?',id);
+   if (!old) fail(404,'Không tìm thấy câu hỏi.');
+   const slot = old.course===course.id ? old.slot : nextSlot(course.id);
+   run('UPDATE questions SET course=?,slot=?,body=?,options=?,answer=?,explanation=?,source=?,active=COALESCE(?,active) WHERE id=?',course.id,slot,body,json(options),answer,explanation,source,data.active===undefined?null:flag(data.active),id);
+  } else {
+   // Historical attempts and review snapshots still refer to deleted question IDs.
+   const nextId=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM questions),0),COALESCE((SELECT highest_deleted FROM question_id_watermark),0))+1 AS id').id;
+   id = Number(run('INSERT INTO questions(id,course,slot,body,options,answer,explanation,source,active) VALUES (?,?,?,?,?,?,?,?,?)',nextId,course.id,nextSlot(course.id),body,json(options),answer,explanation,source,flag(data.active)).lastInsertRowid);
+  }
+  return { id };
+ });
+}
+function accountName(value) {
+ const username = required(value,'Tài khoản',48);
+ if (!/^[a-zA-Z0-9_.-]{3,48}$/.test(username)) fail(400,'Tài khoản cần 3–48 ký tự và chỉ dùng chữ Latin, số, dấu chấm, gạch dưới hoặc gạch ngang.');
+ return username;
+}
+async function userWrite(actor,data,id) {
+ const first = required(data.first,'Tên',70);
+ const last = required(data.last,'Họ',70);
+ const username = accountName(data.username);
+ if (!['admin','user'].includes(data.role)) fail(400,'Role không hợp lệ.');
+ if (id===actor.id && (data.role!=='admin'||!flag(data.active))) fail(400,'Không thể tự gỡ quyền admin hoặc tự tắt tài khoản.');
+ if (!Array.isArray(data.grants) || !data.grants.every(x=>Number.isSafeInteger(x)&&get('SELECT id FROM courses WHERE id=?',x))) fail(400,'Quyền môn học không hợp lệ.');
+ const changed = !id || Boolean(data.password);
+ if (changed && data.password!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
+ const encoded = changed ? await hash(password(data.password,data.role==='user'?1:8)) : null;
+ return transact(()=>{
+  if (get('SELECT id FROM users WHERE username=? AND id<>?',username,id||0)) fail(409,'Tên tài khoản đã tồn tại.');
+  if (id) {
+   if (!get('SELECT id FROM users WHERE id=?',id)) fail(404,'Không tìm thấy tài khoản.');
+   run('UPDATE users SET first=?,last=?,username=?,role=?,active=COALESCE(?,active),password=COALESCE(?,password) WHERE id=?',first,last,username,data.role,data.active===undefined?null:flag(data.active),encoded,id);
+   if (encoded || !flag(data.active)) run('DELETE FROM sessions WHERE user=?',id);
+   run('DELETE FROM grants WHERE user=?',id);
+  } else {
+   id=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM users),0),COALESCE((SELECT highest_deleted FROM user_id_watermark),0))+1 AS id').id;
+   run('INSERT INTO users(id,username,first,last,password,role,created) VALUES (?,?,?,?,?,?,?)',id,username,first,last,encoded,data.role,now());
+  }
+  for (const course of new Set(data.grants)) run('INSERT INTO grants VALUES (?,?)',id,course);
+  return { id };
+ });
+}
+function setAdminStatus(actor, table, id, open) {
+ if (!open && table==='users' && id===actor.id) fail(400,'Không thể khóa tài khoản đang đăng nhập.');
+ const sql={
+  courses:'UPDATE courses SET active=? WHERE id=?',
+  questions:'UPDATE questions SET active=? WHERE id=?',
+  users:'UPDATE users SET active=? WHERE id=?'
+ };
+ const active=Number(open);
+ return transact(()=>{
+  const result=run(sql[table],active,id);
+  if (!result.changes) fail(404,'Không tìm thấy mục này.');
+  if (!open && table==='users') run('DELETE FROM sessions WHERE user=?',id);
+  return {id,active};
+ });
+}
+function deleteSubmission(attempt){
+ const owner=attempt.user;
+     run('DELETE FROM attempts WHERE id=?',attempt.id);
+     if (attempt.ended===null || attempt.mode==='training') return {};
+     const answers=parse(attempt.answers);
+     const wrong=parse(attempt.questions).filter((q,i)=>q.answer!==answers[i]).map(q=>q.id);
+     const affected=query('SELECT question FROM mistakes WHERE user=? AND course=? AND question IN (SELECT value FROM json_each(?))',owner,attempt.course,json(wrong));
+     if (!affected.length) return {};
+     const ids=json(affected.map(row=>row.question));
+     run('DELETE FROM mistakes WHERE user=? AND course=? AND question IN (SELECT value FROM json_each(?))',owner,attempt.course,ids);
+     // Restore only still-pending questions from their latest remaining wrong attempt.
+     run(`INSERT INTO mistakes(user,course,question,lesson,snapshot,choice)
+      SELECT ?,?,qid,lesson,snapshot,choice FROM (
+       SELECT item.value->>'$.id' AS qid,COALESCE((q.slot+c.size-1)/c.size,item.value->>'$.lesson') AS lesson,
+        item.value AS snapshot,ans.value AS choice,
+        ROW_NUMBER() OVER (PARTITION BY item.value->>'$.id' ORDER BY a.ended DESC,a.id DESC) AS rank
+       FROM attempts a JOIN courses c ON c.id=a.course JOIN json_each(a.questions) item
+       JOIN json_each(a.answers) ans ON ans.key=item.key LEFT JOIN questions q ON q.id=item.value->>'$.id'
+       WHERE a.user=? AND a.course=? AND a.ended IS NOT NULL AND a.mode IN ('testing','mock')
+        AND item.value->>'$.id' IN (SELECT value FROM json_each(?)) AND ans.value IS NOT (item.value->>'$.answer')
+      ) WHERE rank=1`,owner,attempt.course,owner,attempt.course,ids);
+
+}
+async function api(req,res,url,user,data) {
+ const path=url.pathname;
+ const method=req.method;
+ if (path==='/api/login' && method==='POST') {
+  const address=req.socket.remoteAddress;
+  const limit=failures.get(address);
+  if (limit?.until>now() && limit.count>=10) fail(429,'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.');
+  const name=required(data.username,'Tên đăng nhập',48);
+  const raw=typeof data.password==='string' && data.password.length<=128 ? data.password : '';
+  const account=get('SELECT * FROM users WHERE username=?',name);
+  if (!await matches(raw,account?.password||dummyPassword)||!account) {
+   if (!limit || limit.until<=now()) failures.set(address,{until:now()+60_000,count:1});
+   else limit.count++;
+   fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');
+  }
+  if (!get('SELECT active FROM users WHERE id=?',account.id)?.active) {
+   fail(403,'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ admin.');
+  }
+  failures.delete(address);
+  if (user) run('DELETE FROM sessions WHERE key=?',user.sessionKey);
+  const token=randomBytes(32).toString('hex');
+  const lifetime=data.remember ? 30*86400 : 12*3600;
+  run('INSERT INTO sessions VALUES (?,?,?)',digest(token),account.id,now()+1000*lifetime);
+  run('UPDATE users SET seen=? WHERE id=?',now(),account.id);
+  res.setHeader('Set-Cookie',publicCookie(token,data.remember?lifetime:null));
+  return cleanUser(account);
+ }
+ if (!user) {
+  if (path==='/api/session'&&method==='GET') return { user:null };
+  fail(401,'Bạn cần đăng nhập.');
+ }
+ if(path==='/api/session/activity' && method==='POST'){
+  const statement=liveReport(user.sessionKey,data,now());
+  if(!statement) fail(400,'Trạng thái không hợp lệ.');
+  run(...statement);return {};
+ }
+ if (path==='/api/session/active'&&method==='GET') return {active:true};
+ if (path==='/api/admin/notices' && method==='GET') {
+  if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  return query('SELECT id,body,sent,audience,delivered FROM notice_history ORDER BY sent DESC,id DESC');
+ }
+ if (path==='/api/admin/notices' && method==='POST') {
+  if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  const body=required(data.body,'Thông báo',2000);
+  const scope=data.scope===undefined?'user':data.scope;
+  if (!['all','major','course','user'].includes(scope)) fail(400,'Phạm vi gửi không hợp lệ.');
+  const args=scope==='all'?[]:[count(data.recipient,1,Number.MAX_SAFE_INTEGER,'Đối tượng nhận')];
+  let recipients="FROM users u WHERE u.role='user'";
+  if (scope==='user') recipients+=' AND u.id=?';
+  if (scope==='course') recipients+=' AND EXISTS (SELECT 1 FROM grants g WHERE g.user=u.id AND g.course=?)';
+  if (scope==='major') recipients+=' AND EXISTS (SELECT 1 FROM grants g JOIN courses c ON c.id=g.course WHERE g.user=u.id AND c.major=?)';
+  const {viewers,result}=transact(()=>{
+   const viewers=query('SELECT u.id '+recipients,...args).map(row=>row.id);
+   if (!viewers.length) fail(scope==='user'?404:400,'Không có người dùng trong phạm vi đã chọn.');
+   const sent=now();
+   let audience='Tất cả người dùng';
+   if (scope==='major') audience='Ngành · '+get('SELECT name FROM majors WHERE id=?',...args).name;
+   if (scope==='course') audience='Môn · '+get('SELECT name FROM courses WHERE id=?',...args).name;
+   if (scope==='user') audience=get("SELECT last || ' ' || first || ' (' || username || ')' AS name FROM users WHERE id=?",...args).name;
+   const history=run('INSERT INTO notice_history(body,sent,audience,delivered) VALUES (?,?,?,?)',body,sent,audience,viewers.length);
+   const result=run('INSERT INTO user_notices(recipient,body,sent,history_id) SELECT u.id,?,?,? '+recipients,body,sent,Number(history.lastInsertRowid),...args);
+   return {viewers,result};
+  });
+  notifyChat(new Set(viewers),'notice');
+  return {id:Number(result.lastInsertRowid),delivered:viewers.length};
+ }
+ const noticeRoute=/^\/api\/admin\/notices\/(\d+)$/.exec(path);
+ if (noticeRoute && (method==='PATCH' || method==='DELETE')) {
+  if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  const id=Number(noticeRoute[1]);
+  const viewers=transact(()=>{
+   const row=get('SELECT sent,body FROM notice_history WHERE id=?',id);
+   if (!row) fail(404,'Thông báo đã bị xóa.');
+   if (row.sent!==data.sent || row.body!==data.previous) fail(409,'Thông báo đã thay đổi. Hãy mở lại lịch sử.');
+   if (get('SELECT 1 FROM user_notices WHERE history_id IS NULL AND sent=? AND body=? LIMIT 1',row.sent,row.body))
+    fail(409,'Không xác định được người nhận của các lần gửi cũ trùng nhau.');
+   const recipients=query('SELECT recipient FROM user_notices WHERE history_id=?',id);
+   if (method==='DELETE') run('DELETE FROM notice_history WHERE id=?',id);
+   else {
+    const body=required(data.body,'Thông báo',2000);
+    run('UPDATE user_notices SET body=?,revision=revision+1 WHERE history_id=?',body,id);
+    run('UPDATE notice_history SET body=? WHERE id=?',body,id);
+   }
+   return recipients.map(r=>r.recipient);
+  });
+  notifyChat(new Set(viewers),'notice');
+  return {};
+ }
+ if (path==='/api/notices' && method==='GET') {
+  const {unread}=get('SELECT COUNT(*) AS unread FROM user_notices WHERE recipient=? AND seen=0',user.id);
+  const items=url.searchParams.has('list') ? query('SELECT id,body,sent,seen FROM user_notices WHERE recipient=? ORDER BY seen,id DESC LIMIT 50',user.id) : [];
+  return {unread,items};
+ }
+ if (path==='/api/notices/read' && method==='POST') {
+  const id=count(data.id,1,Number.MAX_SAFE_INTEGER,'Thông báo');
+  if (run('UPDATE user_notices SET seen=1 WHERE recipient=? AND id=? AND seen=0',user.id,id).changes) notifyChat(user.id,'notice');
+  return {};
+ }
+ function monthNotes(month) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) fail(400,'Tháng không hợp lệ.');
+  return Object.fromEntries(query('SELECT day,body FROM calendar_notes WHERE user=? AND day BETWEEN ? AND ?',user.id,month+'-01',month+'-31').map(row=>[row.day,row.body]));
+ }
+ if (path==='/api/session'&&method==='GET') {
+  const month=url.searchParams.get('notesMonth');
+  const result={user:cleanUser(user),presence:presence(),...(month?{notes:monthNotes(month)}:{})};
+  if (url.searchParams.get('study')==='1') {
+   result.courses=listCourses(user);
+   const preferred=Number(url.searchParams.get('owner'))===user.id && result.courses.find(c=>c.id===Number(url.searchParams.get('course')));
+   const course=preferred||result.courses[0];
+   result.home=course?skillHome(user,access(user,course.id)):null;
+  }
+  return result;
+ }
+ if (path==='/api/calendar-notes' && method==='GET') return monthNotes(url.searchParams.get('month'));
+ const noteDay=/^\/api\/calendar-notes\/(\d{4}-\d{2}-\d{2})$/.exec(path)?.[1];
+ if (noteDay && method==='PUT') {
+  const date=new Date(noteDay+'T00:00:00Z');
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==noteDay) fail(400,'Ngày không hợp lệ.');
+  if (typeof data.body!=='string' || data.body.length>2000) fail(400,'Ghi chú tối đa 2.000 ký tự.');
+  const body=data.body.trim();
+  return transact(()=>{
+   const current=get('SELECT body FROM calendar_notes WHERE user=? AND day=?',user.id,noteDay)?.body||'';
+   if (current!==data.previous && current!==body) fail(409,'Ghi chú đã thay đổi ở nơi khác. Hãy mở lại tháng để xem bản mới.');
+   if (body) run('INSERT INTO calendar_notes VALUES (?,?,?) ON CONFLICT(user,day) DO UPDATE SET body=excluded.body',user.id,noteDay,body);
+   else run('DELETE FROM calendar_notes WHERE user=? AND day=?',user.id,noteDay);
+   return {body};
+  });
+ }
+ if (path==='/api/admin/chats' && method==='GET') {
+  if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  return query(`WITH unread AS (
+    SELECT msg.owner,COUNT(*) AS total FROM chat_unread r
+    JOIN chat_messages msg ON msg.id=r.message WHERE r.viewer=? AND msg.reply=0 GROUP BY msg.owner
+   ) SELECT u.id,u.username,u.first,u.last,m.body,m.reply,m.id AS latest,COALESCE(unread.total,0) AS unread
+    FROM users u LEFT JOIN chat_messages m ON m.id=(SELECT MAX(id) FROM chat_messages WHERE owner=u.id)
+    LEFT JOIN unread ON unread.owner=u.id
+    WHERE u.role='user' OR m.id IS NOT NULL ORDER BY m.id DESC,u.last,u.first,u.id`,user.id);
+ }
+ if (method==='GET' && (path==='/api/chat/unread' || path==='/api/admin/chat-unread')) {
+  const admin=path==='/api/admin/chat-unread';
+  if (admin && user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  return get('SELECT COUNT(*) AS unread FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=? AND m.reply=?',user.id,Number(!admin));
+ }
+ const chatRoute=/^\/api\/admin\/chats\/(\d+)$/.exec(path);
+ if (path==='/api/chat' || chatRoute) {
+  if (chatRoute && user.role!=='admin') fail(403,'Cuộc trò chuyện này dành cho Admin.');
+  const owner=chatRoute?Number(chatRoute[1]):user.id;
+  const account=get('SELECT role,chat_allowed FROM users WHERE id=?',owner);
+  if (!account) fail(404,'Không tìm thấy tài khoản.');
+  const chatAllowed=account.role!=='user' || Boolean(account.chat_allowed);
+  if (method==='POST' && url.searchParams.has('read')) {
+   const through=count(data.through,1,Number.MAX_SAFE_INTEGER,'Mốc tin nhắn');
+   const result=run('DELETE FROM chat_unread WHERE viewer=? AND message IN (SELECT id FROM chat_messages WHERE owner=? AND reply=? AND id<=?)',user.id,owner,Number(!chatRoute),through);
+   if (result.changes) notifyChat(owner,'read');
+   return {};
+  }
+  if (chatRoute && method==='PATCH') {
+   if (account.role!=='user' || typeof data.chatAllowed!=='boolean') fail(400,'Quyền chat không hợp lệ.');
+   run('UPDATE users SET chat_allowed=? WHERE id=?',Number(data.chatAllowed),owner);
+   notifyChat(owner);
+   return {chatAllowed:data.chatAllowed};
+  }
+  if (method==='GET') {
+   const after=count(Number(url.searchParams.get('after')||0),0,Number.MAX_SAFE_INTEGER,'Mốc tin nhắn');
+   const messages=query('SELECT id,reply,body,sent FROM chat_messages WHERE owner=? AND id>? ORDER BY id',owner,after);
+   if (!url.searchParams.has('thread')) return messages;
+   const admin=chatRoute?null:get(`SELECT u.first,u.last FROM users u WHERE u.role='admin' AND u.active=1
+    ORDER BY (SELECT MAX(m.id) FROM chat_messages m WHERE m.owner=? AND m.sender=u.id AND m.reply=1) DESC,u.id LIMIT 1`,owner);
+   return {messages,chatAllowed,canManageChat:Boolean(chatRoute && account.role==='user'),adminName:admin?[admin.last,admin.first].join(' '):null};
+  }
+  if (method==='DELETE' && chatRoute) {
+   run('DELETE FROM chat_messages WHERE owner=?',owner);
+   notifyChat(owner,'reset');
+   return {};
+  }
+  if (method==='POST') {
+   if (!chatRoute && !chatAllowed) fail(403,'Admin đã tắt quyền gửi tin nhắn của bạn.');
+   const body=required(data.body,'Tin nhắn',2000);
+   const sent=now(), reply=Number(Boolean(chatRoute));
+   const inserted=transact(()=>{
+    const message=run('INSERT INTO chat_messages(owner,sender,reply,body,sent) VALUES (?,?,?,?,?)',owner,user.id,reply,body,sent);
+    const id=Number(message.lastInsertRowid);
+    if (!reply) run("INSERT INTO chat_unread(viewer,message) SELECT id,? FROM users WHERE role='admin' AND active=1 AND id<>?",id,user.id);
+    else if (owner!==user.id) run('INSERT INTO chat_unread(viewer,message) VALUES (?,?)',owner,id);
+    return message;
+   });
+   notifyChat(owner);
+   return {id:Number(inserted.lastInsertRowid),reply,body,sent};
+  }
+ }
+ if (path==='/api/logout'&&method==='POST') {
+  run('DELETE FROM sessions WHERE key=?',user.sessionKey);
+  run('UPDATE users SET seen=? WHERE id=?',now(),user.id);
+  res.setHeader('Set-Cookie',publicCookie('',0));
+  return {};
+ }
+ if ((path==='/api/profile'||path==='/api/admin/profile')&&method==='POST') {
+   if (path==='/api/admin/profile' && user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+   const username=data.username===undefined?user.username:accountName(data.username);
+   const first=required(data.first,'Tên',70), last=required(data.last,'Họ',70);
+   if (data.change && data.password!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
+   const encoded=data.change ? await hash(password(data.password)) : null;
+   transact(()=>{
+    if (get('SELECT id FROM users WHERE username=? AND id<>?',username,user.id)) fail(409,'Tên tài khoản đã tồn tại.');
+    run('UPDATE users SET first=?,last=?,username=?,password=COALESCE(?,password) WHERE id=?',first,last,username,encoded,user.id);
+    if (encoded) run('DELETE FROM sessions WHERE user=? AND key<>?',user.id,user.sessionKey);
+   });
+   return cleanUser({...user,first,last,username});
+ }
+ const imageMatch=/^\/api\/ui-image\/(\d+)$/.exec(path);
+ if(imageMatch && method==='GET'){
+  const row=get('SELECT url FROM ui_assets WHERE id=?',Number(imageMatch[1]));
+  if(!row?.url.startsWith('data:image/png;base64,')) fail(404,'Không tìm thấy ảnh.');
+  return {png:row.url.slice(22)};
+ }
+ if (path.startsWith('/api/admin/')) {
+  if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(path==='/api/admin/ui'||path.startsWith('/api/admin/ui/')) return studio.route(path,method,data,user);
+  if (path==='/api/admin/data'&&method==='GET') return adminData();
+  const giftRoute=/^\/api\/admin\/giftcodes(?:\/(\d+))?$/.exec(path);
+  if (giftRoute) {
+   const id=giftRoute[1]===undefined?null:Number(giftRoute[1]);
+   return transact(()=>{
+    if (id!==null && !get('SELECT id FROM gift_codes WHERE id=?',id)) fail(404,'Gift code không còn tồn tại.');
+    if (id!==null && method==='DELETE') {
+     run('DELETE FROM gift_codes WHERE id=?',id);
+     return {};
+    }
+    if (typeof data.active!=='boolean') fail(400,'Trạng thái gift code không hợp lệ.');
+    const active=Number(data.active);
+    if (id!==null && method==='PATCH') {
+     run('UPDATE gift_codes SET active=? WHERE id=?',active,id);
+     return {active};
+    }
+    if (method!==(id===null?'POST':'PUT')) fail(405,'Phương thức không hỗ trợ.');
+    const code=required(data.code,'Gift code',64).toUpperCase();
+    if (!/^[A-Z0-9_-]{1,64}$/.test(code)) fail(400,'Mã chỉ gồm chữ A–Z, số, dấu gạch ngang hoặc gạch dưới.');
+    const {percent}=data;
+    if (!Number.isFinite(percent) || percent<=0 || percent>100) fail(400,'Mức giảm phải lớn hơn 0 và tối đa 100%.');
+    const quantity=count(data.quantity,0,Number.MAX_SAFE_INTEGER,'Số lượt sử dụng');
+    if (get('SELECT id FROM gift_codes WHERE code=? AND id IS NOT ?',code,id)) fail(409,'Gift code này đã tồn tại.');
+    if (id!==null) run('UPDATE gift_codes SET code=?,percent=?,quantity=?,active=? WHERE id=?',code,percent,quantity,active,id);
+    else run('INSERT INTO gift_codes(code,percent,quantity,active) VALUES(?,?,?,?)',code,percent,quantity,active);
+    return {};
+   });
+  }
+  const resultRoute=/^\/api\/admin\/users\/(\d+)\/results(?:\/(\d+))?$/.exec(path);
+  const submission=/^\/api\/admin\/submissions\/(\d+)$/.exec(path);
+  if(path==='/api/admin/online-students' && method==='GET') return query(...onlineStudentsQuery(now()));
+  if(method==='DELETE' && (submission || path==='/api/admin/submissions')){
+   const result=transact(()=>{
+    if(submission){
+     const attempt=get('SELECT * FROM attempts WHERE id=? AND started=?',Number(submission[1]),count(data.started,1,Number.MAX_SAFE_INTEGER,'Thời điểm bắt đầu'));
+     if(!attempt) fail(404,'Lượt làm này không còn tồn tại.');
+     deleteSubmission(attempt);return {deleted:1};
+    }
+    if(data.confirm!=='all') fail(400,'Cần xác nhận xóa tất cả bài làm.');
+    const deleted=run('DELETE FROM attempts').changes;
+    run('DELETE FROM mistakes');return {deleted};
+   });
+   notifyChat(null,'submission');return result;
+  }
+  if (submission && method==='GET') {
+   const row=get("SELECT * FROM attempts WHERE id=?",Number(submission[1]));
+   if (!row) fail(404,'Không tìm thấy lượt làm.');
+   return visibleAttempt(expire(row));
+  }
+  const submissions=path==='/api/admin/submissions' && method==='GET';
+  if (submissions) expireAll();
+  if (submissions || resultRoute || path==='/api/admin/results') {
+   const owner=resultRoute?Number(resultRoute[1]):count(Number(url.searchParams.get('owner')||0),0,Number.MAX_SAFE_INTEGER,'Người dùng');
+   if (method==='GET' && !resultRoute?.[2]) {
+    const page=count(Number(url.searchParams.get('page')||0),0,10000000,'Trang');
+    const pageSize=Number(url.searchParams.get('limit')||20);
+    if (![10,20,50].includes(pageSize)) fail(400,'Số mục mỗi trang không hợp lệ.');
+    const where=[submissions?"1=1":'a.ended IS NOT NULL'], args=[];
+    if (submissions) {
+     for (const key of ['course','mode']) {
+      const value=url.searchParams.get(key);
+      if (value) {where.push('a.'+key+'=?');args.push(value);}
+     }
+     const status=url.searchParams.get('status');
+     if (status==='active') where.push('a.ended IS NULL');
+     if (status==='done') where.push('a.ended IS NOT NULL');
+    }
+    if (owner) { where.push('a.user=?'); args.push(owner); }
+    const lessonKey=url.searchParams.get('lesson');
+    if (lessonKey) {
+     const pair=/^(\d+)-(\d+)$/.exec(lessonKey);
+     if (!pair) fail(400,'Bài không hợp lệ.');
+     where.push('a.course=? AND a.lesson IS ?');
+     args.push(Number(pair[1]),Number(pair[2])||null);
+    }
+    const search=url.searchParams.get('search')?.trim();
+    if (search) {
+     const term=searchText(search);
+     const candidates=query(`SELECT a.id,u.last||' '||u.first||' '||u.username||' '||c.name||' '||
+      CASE WHEN a.lesson IS NULL THEN 'Thi thử' ELSE 'Bài '||a.lesson END||' '||a.mode AS label
+      FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user WHERE `+where.join(' AND '),...args);
+     where.push('a.id IN (SELECT value FROM json_each(?))');
+     args.push(json(candidates.filter(row=>searchText(row.label).includes(term)).map(row=>row.id)));
+    }
+    const source=' FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user WHERE '+where.join(' AND ');
+    const total=get('SELECT COUNT(*) AS n'+source,...args).n;
+    const current=Math.min(page,Math.max(0,Math.ceil(total/pageSize)-1));
+    const rows=query(`SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,a.correct,a.percent,json_array_length(a.questions) AS size
+      ${source}
+      ORDER BY ${submissions?'a.started':'a.ended'} DESC,a.id DESC LIMIT ? OFFSET ?`,...args,pageSize,current*pageSize);
+    if (submissions) return {rows,page:current,pageSize,total};
+    const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
+      WHERE a.ended IS NOT NULL ORDER BY c.name,c.id,a.lesson`);
+    return {rows,lessons,page:current,pageSize,total};
+   }
+   if (method==='DELETE' && resultRoute?.[2]) {
+    return transact(()=>{
+     const attempt=get('SELECT * FROM attempts WHERE user=? AND id=? AND ended=?',owner,Number(resultRoute[2]),count(data.ended,1,Number.MAX_SAFE_INTEGER,'Thời điểm nộp'));
+     if (!attempt) fail(404,'Lượt làm này không còn trong lịch sử.');
+     deleteSubmission(attempt);
+     return {};
+    });
+   }
+   if (method==='DELETE' && resultRoute && owner>0) {
+    return transact(()=>{
+     const deleted=run('DELETE FROM attempts WHERE user=?',owner).changes;
+     const mistakes=run('DELETE FROM mistakes WHERE user=?',owner).changes;
+     return {deleted,mistakes};
+    });
+   }
+  }
+  if (path==='/api/admin/activity'&&method==='GET') return query('SELECT id,seen,('+onlineSql+') AS online FROM users',now()-90_000,now());
+  if (method==='POST' && path==='/api/admin/questions/bulk') return addQuestions(data);
+  const majorRoute=/^\/api\/admin\/majors(?:\/(\d+))?$/.exec(path);
+  if (majorRoute) {
+   const id=Number(majorRoute[1]);
+   if (id && !get('SELECT id FROM majors WHERE id=?',id)) fail(404,'Không tìm thấy ngành.');
+   if (method==='DELETE' && id) {
+    if (get('SELECT id FROM courses WHERE major=? LIMIT 1',id)) fail(409,'Hãy chuyển các môn sang ngành khác trước khi xóa ngành.');
+    run('DELETE FROM majors WHERE id=?',id);
+    return {id};
+   }
+   if ((method==='POST' && !id) || (method==='PUT' && id)) {
+    const name=required(data.name,'Tên ngành');
+    if (get('SELECT id FROM majors WHERE name=? AND id<>?',name,id||0)) fail(409,'Tên ngành đã tồn tại.');
+    if (id) { run('UPDATE majors SET name=? WHERE id=?',name,id); return {id}; }
+    return {id:Number(run('INSERT INTO majors(name) VALUES (?)',name).lastInsertRowid)};
+   }
+  }
+  const action=/^\/api\/admin\/(courses|questions|users)(?:\/(\d+))?$/.exec(path);
+  if (action) {
+   const [,table,key]=action;
+   const id=key?Number(key):null;
+   if (method==='POST'&&!id || method==='PUT'&&id) {
+    if (table==='courses') return courseWrite(data,id);
+    if (table==='questions') return questionWrite(data,id);
+    return userWrite(user,data,id);
+   }
+   if (method==='PATCH'&&id) {
+    if (typeof data.active!=='boolean') fail(400,'Chọn trạng thái Mở hoặc Khóa.');
+    return setAdminStatus(user,table,id,data.active);
+   }
+   if (method==='DELETE'&&id) {
+    if (table==='users') {
+     if (id===user.id) fail(400,'Không thể xóa tài khoản đang đăng nhập.');
+     transact(()=>{
+      if (!get('SELECT id FROM users WHERE id=?',id)) fail(404,'Không tìm thấy tài khoản.');
+      run('DELETE FROM chat_messages WHERE owner=? OR sender=?',id,id);
+      run('DELETE FROM mistakes WHERE user=?',id);
+      run('DELETE FROM attempts WHERE user=?',id);
+      run('DELETE FROM grants WHERE user=?',id);
+      run('DELETE FROM users WHERE id=?',id);
+      run('INSERT INTO user_id_watermark VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET highest_deleted=MAX(highest_deleted,excluded.highest_deleted)',id);
+     });
+     notifyChat(id,'reset');
+     return {id};
+    }
+    if (table==='questions') return transact(()=>{
+     if (!run('DELETE FROM questions WHERE id=?',id).changes) fail(404,'Không tìm thấy câu hỏi.');
+     run('INSERT INTO question_id_watermark VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET highest_deleted=MAX(highest_deleted,excluded.highest_deleted)',id);
+     pruneDeletedQuestions();
+     return {id};
+    });
+    if (table==='courses') return transact(()=>{
+     if (!get('SELECT id FROM courses WHERE id=?',id)) fail(404,'Không tìm thấy môn học.');
+     const last=get('SELECT MAX(id) AS id FROM questions WHERE course=?',id);
+     if (last.id) run('INSERT INTO question_id_watermark VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET highest_deleted=MAX(highest_deleted,excluded.highest_deleted)',last.id);
+     run('DELETE FROM mistakes WHERE course=?',id);
+     run('DELETE FROM attempts WHERE course=?',id);
+     run('DELETE FROM grants WHERE course=?',id);
+     run('DELETE FROM questions WHERE course=?',id);
+     run('DELETE FROM courses WHERE id=?',id);
+     run('INSERT INTO course_id_watermark VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET highest_deleted=MAX(highest_deleted,excluded.highest_deleted)',id);
+     if (last.id) pruneDeletedQuestions();
+     return {id};
+    });
+   }
+  }
+ }
+ function listCourses(user) { return user.role==='admin'
+  ? query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.active=1 ORDER BY m.name,c.id')
+  : query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major JOIN grants g ON g.course=c.id WHERE c.active=1 AND g.user=? ORDER BY m.name,c.id',user.id); }
+ if (path==='/api/courses'&&method==='GET') return listCourses(user);
+ const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review))?$/.exec(path);
+ if (courseMatch) {
+  const course=access(user,Number(courseMatch[1]));
+  if(courseMatch[2]==='review') studio.requireFeature(course.id,'review');
+  if (method==='GET') {
+   if (courseMatch[2]==='history') return attemptsHistory(user,course,url);
+   if (courseMatch[2]==='review') {
+    const items=reviewItems(user,course,url);
+    return items;
+   }
+   return skillHome(user,course);
+  }
+  if (method==='POST'&&courseMatch[2]==='review') {
+   const q=reviewItems(user,course,url).find(q=>q.id===data.question);
+   if (!q) fail(404,'Câu hỏi này không có trong lượt ôn.');
+   const choice=count(data.choice,0,q.options.length-1,'Lựa chọn');
+   const correct=choice===q.answer;
+   const queued=get('SELECT snapshot FROM mistakes WHERE user=? AND course=? AND question=?',user.id,course.id,q.id);
+   if (correct && queued) {
+    const original=parse(queued.snapshot);
+    if (original.body===q.body && original.options[original.answer]===q.options[q.answer] && json([...original.options].sort())===json([...q.options].sort())) {
+     run('DELETE FROM mistakes WHERE user=? AND course=? AND question=?',user.id,course.id,q.id);
+    }
+   }
+   return { correct, answer:q.answer, explanation:q.explanation, source:q.source, previous:q.previous };
+  }
+ }
+ if (path==='/api/attempts'&&method==='POST') return start(user,data);
+ const attemptMatch=/^\/api\/attempts\/(\d+)(?:\/(submit))?$/.exec(path);
+ if (attemptMatch) {
+  const a=expire(attemptOf(user,Number(attemptMatch[1])));
+  if (method==='GET') return visibleAttempt(a);
+  if (data.started!==undefined && data.started!==a.started) fail(410,'Lượt làm này đã được đóng.');
+  if (data.version!==undefined && data.version!==a.signature) return {...visibleAttempt(a),updated:true};
+  if (method==='POST'&&attemptMatch[2]==='submit') {
+   if (a.mode==='training'&&!a.ended&&parse(a.answers).includes(null)) fail(400,'Hãy trả lời hết câu để hoàn tất Training.');
+   return visibleAttempt(finish(a));
+  }
+  if (method==='PATCH'&&!attemptMatch[2]) return transact(()=>{
+   if (a.ended) return visibleAttempt(a);
+   const questions=parse(a.questions), answers=parse(a.answers), marks=parse(a.marks);
+   const position=data.position===undefined ? a.position : count(data.position,0,questions.length-1,'Vị trí');
+   if (data.index!==undefined) {
+    const i=count(data.index,0,questions.length-1,'Câu hỏi');
+    if (data.choice!==undefined && (a.mode!=='training'||answers[i]===null)) answers[i]=count(data.choice,0,questions[i].options.length-1,'Lựa chọn');
+    if (a.mode==='training' && typeof data.mark==='boolean') {
+     if (data.mark) run('INSERT OR IGNORE INTO training_bookmarks(user,question) SELECT ?,id FROM questions WHERE id=?',user.id,questions[i].id);
+     else run('DELETE FROM training_bookmarks WHERE user=? AND question=?',user.id,questions[i].id);
+    }
+    if (data.mark===true&&!marks.includes(i)) marks.push(i);
+    if (data.mark===false&&marks.includes(i)) marks.splice(marks.indexOf(i),1);
+   }
+   run('UPDATE attempts SET answers=?,marks=?,position=? WHERE id=?',json(answers),json(marks),position,a.id);
+   return visibleAttempt(attemptOf(user,a.id));
+  });
+ }
+ fail(404,'Không tìm thấy chức năng.');
+}
+function expireAll(){ for (const a of query('SELECT * FROM attempts WHERE ended IS NULL AND deadline<=?',now())) finish(a); }
+return {api,userOf,expireAll,pruneDeletedQuestions};
+}
+export {fail};

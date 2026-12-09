@@ -1,0 +1,12 @@
+data/
+node_modules/
+.env
+.wrangler/
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+/im-db-import.sql
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

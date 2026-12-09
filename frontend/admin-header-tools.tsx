@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from 'react';
+import { Clock } from './controls';
+import { fmtDate, icon } from './shared';
+export type SentNotice = {id:number; body:string; sent:number; audience:string|null; delivered:number};
+
+type Panel = 'notifications' | 'account';
+export function BellIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16c1.4-1.5 1.8-3.4 1.8-6a5.2 5.2 0 0 1 10.4 0c0 2.6.4 4.5 1.8 6l.6.9H4.4zM10 20a2.3 2.3 0 0 0 4 0M12 3V2"/></svg>;
+}
+type Props = {
+  name: string;
+  fetchHistory: () => Promise<SentNotice[]>;
+};
+
+export function AdminHeaderTools({ name, fetchHistory }: Props) {
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [history, setHistory] = useState<SentNotice[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const bell = useRef<HTMLButtonElement>(null);
+  const account = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (panel !== 'notifications') return;
+    let live = true, busy = false;
+    async function refresh() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const rows = await fetchHistory();
+        if (live) {
+          setHistory(rows);
+          setFailed(false);
+        }
+      } catch {
+        if (live) setFailed(true);
+      } finally {
+        busy = false;
+      }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [fetchHistory, panel]);
+
+  useEffect(() => {
+    if (!panel) return;
+    function outside(event: Event) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setPanel(null);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        (panel === 'account' ? account : bell).current?.focus();
+        setPanel(null);
+      }
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [panel]);
+
+  return <div className="admin-header-tools" ref={root}>
+    <button className="admin-bell" ref={bell} aria-label="Thông báo"
+      aria-expanded={panel === 'notifications'} aria-controls="admin-notifications"
+      onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')}>
+      <BellIcon />
+    </button>
+    <div className="clock"><Clock icon={icon('clock')} /></div>
+    <button className="admin-avatar" ref={account} aria-label={'Tài khoản admin · '+name} aria-expanded={panel === 'account'}
+      aria-controls="admin-account-panel" onClick={() => setPanel(panel === 'account' ? null : 'account')}>
+      <img src="/assets/admin-profile-avatar.png" alt=""/><b>Admin</b>{icon('chevron')}
+    </button>
+    {<section hidden={panel!=='account'} inert={panel!=='account'} className="admin-flyout" id="admin-account-panel" aria-label="Tài khoản">
+      <strong>{name}</strong>
+      <button data-action="admin-tab" data-tab="profile" onClick={()=>setPanel(null)}>{icon('gear')}Thông tin admin</button>
+      <button data-action="logout" onClick={()=>setPanel(null)}>{icon('logout')}Đăng xuất</button>
+    </section>}
+    {<section hidden={panel!=='notifications'} inert={panel!=='notifications'} className="admin-flyout" id="admin-notifications" aria-label="Thông báo">
+      <button className="notice-compose" data-action="compose-group-notice" onClick={()=>setPanel(null)}>{icon('send')}Gửi thông báo</button>
+      <strong>Thông báo đã gửi</strong>
+      {failed ? <p>Tạm thời chưa tải được thông báo.</p> : history === null ? <p>Đang tải…</p> : !history.length ? <p>Chưa có thông báo đã gửi.</p> :
+        history.map(row => <article className="sent-notice" key={row.id}>
+          <time dateTime={new Date(row.sent).toISOString()}>{fmtDate(row.sent)}</time><p>{row.body}</p>
+          {row.audience && <span className="notice-audience">{row.audience}</span>}
+          <div className="sent-notice-actions">
+            <span className="notice-recipient-count">{icon('group')}{row.delivered} người nhận</span>
+            {(['edit','delete'] as const).map(action =>
+              <button key={action} type="button"
+                data-action={action+'-notice'} data-id={row.id} data-body={row.body} data-sent={row.sent}
+                data-count={row.delivered} onClick={()=>setPanel(null)}>
+                {icon(action==='delete'?'trash':'edit')}{action==='delete'?'Xóa':'Sửa'}
+              </button>)}
+          </div>
+        </article>)}
+    </section>}
+  </div>;
+}

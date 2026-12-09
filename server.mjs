@@ -1,0 +1,169 @@
+import { createServer } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, scryptSync } from 'node:crypto';
+import { createApi,fail } from './api.mjs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { sampleQuestions } from './seed.mjs';
+
+const root = new URL('./', import.meta.url);
+const file = process.env.STUDY_DB || fileURLToPath(new URL('data/study.sqlite', root));
+if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
+const db = new DatabaseSync(file);
+const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replaceAll('đ','d');
+db.function('search_text',{deterministic:true},searchText);
+db.exec([
+ 'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;',
+ "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE, first TEXT NOT NULL, last TEXT NOT NULL, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','user')), created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1);",
+ 'CREATE TABLE IF NOT EXISTS sessions (key TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);',
+ 'CREATE TABLE IF NOT EXISTS calendar_notes (user INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(user,day));',
+ 'CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users(id), sender INTEGER NOT NULL REFERENCES users(id), reply INTEGER NOT NULL, body TEXT NOT NULL, sent INTEGER NOT NULL);',
+ 'CREATE INDEX IF NOT EXISTS chat_messages_owner ON chat_messages(owner,id);',
+ 'CREATE TABLE IF NOT EXISTS courses (id INTEGER PRIMARY KEY, name TEXT NOT NULL, size INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);',
+ 'CREATE TABLE IF NOT EXISTS course_timing (course INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE, mock_minutes INTEGER NOT NULL DEFAULT 60, testing_minutes INTEGER);',
+ 'CREATE TABLE IF NOT EXISTS grants (user INTEGER REFERENCES users(id), course INTEGER REFERENCES courses(id), PRIMARY KEY(user,course));',
+ "CREATE TABLE IF NOT EXISTS questions (id INTEGER PRIMARY KEY, course INTEGER REFERENCES courses(id), slot INTEGER NOT NULL, body TEXT NOT NULL, options TEXT NOT NULL, answer INTEGER NOT NULL, explanation TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1, UNIQUE(course,slot));",
+ 'CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, user INTEGER REFERENCES users(id), course INTEGER REFERENCES courses(id), lesson INTEGER, signature TEXT NOT NULL, mode TEXT NOT NULL, questions TEXT NOT NULL, answers TEXT NOT NULL, marks TEXT NOT NULL, position INTEGER NOT NULL, started INTEGER NOT NULL, deadline INTEGER, ended INTEGER, correct INTEGER, percent REAL);',
+ 'CREATE INDEX IF NOT EXISTS attempts_user_course ON attempts(user,course,mode,ended);',
+ 'CREATE TABLE IF NOT EXISTS question_id_watermark (singleton INTEGER PRIMARY KEY CHECK(singleton=1), highest_deleted INTEGER NOT NULL);',
+ 'CREATE TABLE IF NOT EXISTS user_id_watermark (singleton INTEGER PRIMARY KEY CHECK(singleton=1), highest_deleted INTEGER NOT NULL);',
+ 'CREATE TABLE IF NOT EXISTS course_id_watermark (singleton INTEGER PRIMARY KEY CHECK(singleton=1), highest_deleted INTEGER NOT NULL);',
+ 'CREATE TABLE IF NOT EXISTS mistakes (user INTEGER REFERENCES users(id), course INTEGER REFERENCES courses(id), question INTEGER, lesson INTEGER, snapshot TEXT NOT NULL, choice INTEGER, PRIMARY KEY(user,course,question));'
+].join('\n'));
+const query = (sql, ...args) => db.prepare(sql).all(...args);
+const get = (sql, ...args) => db.prepare(sql).get(...args);
+const run = (sql, ...args) => db.prepare(sql).run(...args);
+const json = JSON.stringify;
+const parse = JSON.parse;
+const now = Date.now;
+const host = process.env.HOST || '127.0.0.1';
+const port = Number(process.env.PORT || 3000);
+const localOnly = ['127.0.0.1','localhost','::1'].includes(host);
+function syncHash(value) {
+ const salt = randomBytes(16).toString('hex');
+ return salt + ':' + scryptSync(value, salt, 64).toString('hex');
+}
+function transact(action) {
+ db.exec('BEGIN IMMEDIATE');
+ try { const result = action(); db.exec('COMMIT'); return result; }
+ catch (error) { db.exec('ROLLBACK'); throw error; }
+}
+
+if (!get('SELECT id FROM users LIMIT 1')) {
+ const custom = process.env.STUDY_ADMIN_PASSWORD;
+ if (!localOnly && (!custom || custom.length < 12)) {
+  throw new Error('Thiết lập STUDY_ADMIN_PASSWORD (tối thiểu 12 ký tự) hoặc khởi tạo dữ liệu khi chạy loopback.');
+ }
+ transact(() => {
+  const admin = custom || 'AdminLocal2026!';
+  run("INSERT INTO users(username,first,last,password,role,created) VALUES ('admin','Phúc Hữu','Đặng',?,'admin',?)", syncHash(admin), now());
+  const course = Number(run('INSERT INTO courses(name,size) VALUES (?,?)','Quản trị kho hàng và tồn kho',20).lastInsertRowid);
+  if (!custom) {
+   const user = Number(run("INSERT INTO users(username,first,last,password,role,created) VALUES ('user','Minh An','Nguyễn',?,'user',?)", syncHash('UserLocal2026!'), now()).lastInsertRowid);
+   run('INSERT INTO grants VALUES (?,?)', user, course);
+  }
+  sampleQuestions.forEach(([body,options,answer,explanation,source],i) =>
+   run('INSERT INTO questions(course,slot,body,options,answer,explanation,source) VALUES (?,?,?,?,?,?,?)',course,i+1,body,json(options),answer,explanation,source));
+ });
+}
+
+transact(()=>{
+ db.exec(readFileSync(new URL('cloud/live-attempt-tabs.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/subject-ui.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/studio-art.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/chat-unread.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/user-notices.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/notice-history.sql',root),'utf8'));
+ if (!get("SELECT 1 FROM pragma_table_info('user_notices') WHERE name='history_id'")) db.exec(readFileSync(new URL('cloud/notice-edit.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/gift-codes.sql',root),'utf8'));
+ if (!get("SELECT 1 FROM pragma_table_info('users') WHERE name='chat_allowed'")) db.exec(readFileSync(new URL('cloud/chat-permission.sql',root),'utf8'));
+ if (!get("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='training_bookmarks'")) db.exec(readFileSync(new URL('cloud/training-bookmarks.sql',root),'utf8'));
+ if (!get("SELECT 1 FROM pragma_table_info('courses') WHERE name='major'")) db.exec(readFileSync(new URL('cloud/majors.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/major-ui.sql',root),'utf8'));
+});
+
+const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({query,get,run,transact,notifyChat,secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
+if (get('SELECT 1 FROM question_id_watermark LIMIT 1')) transact(pruneDeletedQuestions);
+const chatListeners=new Map();
+function listenToChat(res,user) {
+ res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Accel-Buffering':'no'});
+ res.write(': connected\n\n');
+ chatListeners.set(res,user.sessionKey);
+ const pulse=setInterval(()=>res.write(': keep-alive\n\n'),25000);
+ res.on('close',()=>{ clearInterval(pulse); chatListeners.delete(res); });
+}
+function notifyChat(owner,change='changed') {
+ for (const [res,key] of chatListeners) {
+  const viewer=get('SELECT u.id,u.role FROM sessions s JOIN users u ON u.id=s.user WHERE s.key=? AND s.expires>? AND u.active=1',key,now());
+  if (!viewer) res.end();
+  else if (owner instanceof Set ? owner.has(viewer.id) : viewer.id===owner || viewer.role==='admin') res.write('data: '+change+'\n\n');
+ }
+}
+async function requestBody(req) {
+ let size=0;
+ const parts=[];
+ for await (const part of req) {
+  size+=part.length;
+  if (size>100_000) fail(413,'Dữ liệu quá lớn.');
+  parts.push(part);
+ }
+ try {
+  const body=parse(Buffer.concat(parts).toString('utf8'));
+  if (!body||typeof body!=='object'||Array.isArray(body)) throw Error();
+  return body;
+ } catch { fail(400,'Dữ liệu không hợp lệ.'); }
+}
+const mime={ webmanifest:'application/manifest+json',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',gif:'image/gif',svg:'image/svg+xml',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',png:'image/png',mp4:'video/mp4',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav' };
+export async function handleRequest(req,res) {
+ res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Referrer-Policy','same-origin');
+ res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; media-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+ try {
+  const url=new URL(req.url,'http://local');
+  const isAPI=url.pathname.startsWith('/api/');
+  if (isAPI) {
+   res.setHeader('Cache-Control','no-store');
+   const user=userOf(req);
+   if (url.pathname==='/api/chat/events' && req.method==='GET') {
+    if (!user) fail(401,'Bạn cần đăng nhập.');
+    return listenToChat(res,user);
+   }
+   const write=!['GET','HEAD'].includes(req.method);
+   if (write && ((req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) || req.headers['sec-fetch-site']==='cross-site')) fail(403,'Yêu cầu ngoài website bị từ chối.');
+   if (write && !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) fail(415,'Yêu cầu cần dữ liệu JSON.');
+   const result=await api(req,res,url,user,write?await requestBody(req):{});
+   if(url.pathname.startsWith('/api/ui-image/')) {res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, max-age=3600'});return res.end(Buffer.from(result.png,'base64'));}
+   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
+   return res.end(json(result));
+  }
+  if (!['GET','HEAD'].includes(req.method)) fail(405,'Phương thức không hỗ trợ.');
+  const route=url.pathname;
+  if (route==='/admin'||route.startsWith('/admin/')) {
+   const user=userOf(req);
+   if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':'/'}); return res.end(); }
+  }
+  const staticPath=/^\/(?:assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav))$/.test(route)?route:null;
+  if (!staticPath && !['/','/index.html','/admin','/study'].includes(route) && !route.startsWith('/admin/')) fail(404,'Không tìm thấy trang.');
+  const asset=staticPath || '/index.html';
+  if(asset==='/ui-preview.html') res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
+  let buffer;
+  try { buffer=readFileSync(new URL('public'+asset,root)); }
+  catch { fail(404,'Không tìm thấy tài nguyên.'); }
+  res.writeHead(200,{'Content-Type':mime[asset.split('.').at(-1)],'Content-Length':buffer.length,'Cache-Control':asset.startsWith('/assets/')?'public, max-age=3600':'no-cache'});
+  return res.end(req.method==='HEAD' ? undefined:buffer);
+ } catch (error) {
+  if (!error.status) console.error(error);
+  res.writeHead(error.status||500,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  return res.end(json({error:error.status?error.message:'Có lỗi trên máy chủ. Vui lòng thử lại.'}));
+ }
+}
+if (import.meta.main) {
+ const server=createServer(handleRequest);
+ server.listen(port,host,()=>console.log('Ôn tập Quản trị kho hàng: http://'+host+':'+server.address().port));
+ setInterval(()=>{
+  try {
+   expireAll();
+  } catch (error) { console.error(error); }
+ },15_000).unref();
+}
