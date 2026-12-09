@@ -10,6 +10,12 @@ CREATE TABLE IF NOT EXISTS hv_theme_versions (
  config TEXT NOT NULL CHECK(json_valid(config)), actor INTEGER REFERENCES users(id) ON DELETE SET NULL, created INTEGER NOT NULL,
  PRIMARY KEY(kind,ref,version)
 );
+-- Chủ đề của từng bài trong môn (tên + khoá icon theo theme Học vui). Bài không có dòng ở đây hiện là "Bài N".
+CREATE TABLE IF NOT EXISTS hv_lesson_topics (
+ course INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE, lesson INTEGER NOT NULL CHECK(lesson>0),
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 120), icon TEXT NOT NULL DEFAULT '' CHECK(length(icon)<=60),
+ PRIMARY KEY(course,lesson)
+);
 CREATE TRIGGER IF NOT EXISTS hv_theme_course_delete AFTER DELETE ON courses BEGIN
  DELETE FROM hv_theme_versions WHERE kind='course' AND ref=old.id; DELETE FROM hv_theme_configs WHERE kind='course' AND ref=old.id;
 END;

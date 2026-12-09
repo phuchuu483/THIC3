@@ -809,7 +809,8 @@ async function api(req,res,url,user,data) {
   const ref=Number(themeMatch[2]);
   if (themeMatch[1]==='course') access(user,ref);
   else if (user.role!=='admin'&&!get('SELECT 1 FROM courses c JOIN grants g ON g.course=c.id WHERE c.major=? AND c.active=1 AND g.user=?',ref,user.id)) fail(404,'Không tìm thấy ngành được cấp quyền.');
-  return {published:themes.publishedFor(themeMatch[1],ref)};
+  if (themeMatch[1]==='course') return {published:themes.publishedFor('course',ref),lessons:query('SELECT lesson,title,icon FROM hv_lesson_topics WHERE course=? ORDER BY lesson',ref)};
+  return {published:themes.publishedFor('major',ref)};
  }
  const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review|attempts))?$/.exec(path);
  if (courseMatch) {

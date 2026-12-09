@@ -91,6 +91,19 @@ function programAlias(name: string): string | null {
   return null;
 }
 
+/**
+ * Chủ đề (icon) của bài theo thứ tự, giống bộ bài học của Học vui: THIC3 chia bài theo số câu nên chưa có chủ đề riêng.
+ * Bài thứ n dùng chủ đề thứ n (lặp lại khi môn có nhiều bài hơn). Môn khác dùng icon chung (book).
+ */
+const LESSON_TOPICS: [RegExp, string[]][] = [
+  [/^sub_ic3s_/, ['computer-basics', 'word-processing', 'spreadsheets', 'presentations', 'internet-safety', 'file-management']],
+  [/^sub_wh$/, ['inbound', 'outbound', 'stocktake', 'sku', 'racking', 'safety', 'tracking', 'transport']],
+];
+function lessonTopic(subjectId: string, lesson: number | null): string {
+  const list = lesson === null ? undefined : LESSON_TOPICS.find(([re]) => re.test(subjectId))?.[1];
+  return list ? list[(lesson! - 1) % list.length] : 'book';
+}
+
 /** Đáp án dạng bảng/nhiều lựa chọn của THIC3 được lưu thành mã "0,2,1" -> chữ dễ đọc. */
 function optionText(q: TQuestion, i: number): string {
   const code = q.options[i] ?? '';
@@ -239,14 +252,33 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
     const { course, subject } = await subjectRef(m[1]);
     return { subject, course, lesson: m[3] ? null : Number(m[2]) };
   }
-  const lessonTitle = (lesson: number | null) => (lesson === null ? 'Thi thử' : `Bài ${lesson}`);
+  // Tên + icon bài do Admin/seed lưu ở hv_lesson_topics (theo môn). Bài chưa có chủ đề hiện "Bài N" và icon theo thứ tự.
+  type Topic = { lesson: number; title: string; icon: string };
+  const topics = new Map<string, Map<number, Topic>>();
+  const topicLoads = new Map<number, Promise<void>>();
+  function loadTopics(courseId: number) {
+    let p = topicLoads.get(courseId);
+    if (!p) {
+      p = (async () => {
+        const [c, r] = await Promise.all([ctx(), req<{ lessons?: Topic[] }>(`/ui-themes/course/${courseId}`).catch(() => ({ lessons: [] as Topic[] }))]);
+        const s = c.subjectOfCourse.get(courseId);
+        if (s) topics.set(s.id, new Map((r.lessons ?? []).map((t) => [t.lesson, t])));
+      })();
+      topicLoads.set(courseId, p);
+    }
+    return p;
+  }
+  const topicOf = (subjectId: string, lesson: number | null) =>
+    (lesson === null ? undefined : topics.get(subjectId)?.get(lesson)?.icon) || lessonTopic(subjectId, lesson);
+  const lessonTitle = (lesson: number | null, subjectId?: string) =>
+    lesson === null ? 'Thi thử' : (subjectId && topics.get(subjectId)?.get(lesson)?.title) || `Bài ${lesson}`;
 
-  const home = (courseId: number) => req<THome>(`/courses/${courseId}`);
+  const home = async (courseId: number) => (await Promise.all([req<THome>(`/courses/${courseId}`), loadTopics(courseId)]))[0];
   const attemptsOf = (courseId: number) => req<TSummary[]>(`/courses/${courseId}/attempts`);
 
   function lessonsOf(subject: Subject, h: THome): Lesson[] {
     return h.lessons.map((l) => ({
-      id: lessonId(subject.id, l.number), order: l.number, title: lessonTitle(l.number), iconKey: 'book', questionCount: l.count,
+      id: lessonId(subject.id, l.number), order: l.number, title: lessonTitle(l.number, subject.id), iconKey: topicOf(subject.id, l.number), questionCount: l.count,
       status: l.completed ? 'done' : l.tested || l.pending.length ? 'in_progress' : 'not_started',
       progress: l.completed ? 100 : Math.round(l.best),
       href: `/bai-hoc/${enc(lessonId(subject.id, l.number))}`,
@@ -262,7 +294,7 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
       const id = lessonId(subject.id, l.number);
       const href = `/bai-hoc/${enc(id)}`;
       const baseItem = {
-        lessonId: id, subjectId: subject.id, subjectName: subject.name, title: lessonTitle(l.number), topicKey: 'book', coverKey: subject.assetKey,
+        lessonId: id, subjectId: subject.id, subjectName: subject.name, title: lessonTitle(l.number, subject.id), topicKey: topicOf(subject.id, l.number), coverKey: subject.assetKey,
         questionCount: l.count, publishedAt: iso(Date.UTC(2026, 0, 1) + l.number * 60_000),
       };
       for (const mode of ['training', 'testing'] as const) {
@@ -340,6 +372,7 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
   async function toSession(raw: TAttempt): Promise<AttemptSession> {
     const c = await ctx();
     const subject = c.subjectOfCourse.get(raw.course);
+    await loadTopics(raw.course);
     if (!subject) throw new ApiError(404, 'Không tìm thấy môn học được cấp quyền.', 'not_found');
     const { rev } = remember(raw);
     const ended = raw.ended !== null;
@@ -358,7 +391,7 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
     return {
       id: String(raw.id), mode: toMode(raw.mode), modeLabel: MODE_LABEL[toMode(raw.mode)],
       status: !ended ? 'in_progress' : raw.deadline && raw.ended! >= raw.deadline ? 'expired' : 'submitted',
-      lessonId: lessonId(subject.id, raw.lesson), lessonTitle: lessonTitle(raw.lesson), subjectId: subject.id, subjectName: subject.name,
+      lessonId: lessonId(subject.id, raw.lesson), lessonTitle: lessonTitle(raw.lesson, subject.id), subjectId: subject.id, subjectName: subject.name,
       programId: subject.programId, questions, answers, flags: raw.marks.map((i) => `q${raw.questions[i]?.id}`).filter((x) => x !== 'qundefined'),
       currentIndex: raw.position, version: rev, startedAt: iso(raw.started), deadlineAt: raw.deadline ? iso(raw.deadline) : null,
       serverNow: iso(raw.serverTime), policy: policyFor(raw), maxScore: raw.questions.length, subjectProgress: null,
@@ -378,7 +411,7 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
     const next = lessons.find((l) => l.order > (raw.lesson ?? 0) && l.status !== 'done') ?? lessons.find((l) => l.status !== 'done' && l.order !== raw.lesson);
     const retryMode = raw.mode === 'mock' ? 'mock_exam' : raw.mode;
     return {
-      attemptId: String(raw.id), mode, modeLabel: MODE_LABEL[mode], lessonId: id, lessonTitle: lessonTitle(raw.lesson),
+      attemptId: String(raw.id), mode, modeLabel: MODE_LABEL[mode], lessonId: id, lessonTitle: lessonTitle(raw.lesson, subject.id),
       subjectId: subject.id, subjectName: subject.name, status: 'graded',
       score: correct, maxScore: raw.questions.length, correct, wrong: raw.questions.length - correct - skipped, skipped,
       passed: mode === 'training' ? null : (raw.percent ?? 0) >= PASS_PERCENT,
@@ -606,7 +639,7 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
         missions: demo.missions, badges: demo.badges,
         activity: !atts.some((a) => a.ended) ? demo.activity : atts.filter((a) => a.ended).slice(0, 6).map((a) => ({
           id: String(a.id), kind: a.mode === 'training' ? 'exercise' : 'test',
-          title: `${MODE_LABEL[toMode(a.mode)]}: ${lessonTitle(a.lesson)} (${a.correct ?? 0}/${a.size})`, at: iso(a.ended!), coins: 0,
+          title: `${MODE_LABEL[toMode(a.mode)]}: ${lessonTitle(a.lesson, subject.id)} (${a.correct ?? 0}/${a.size})`, at: iso(a.ended!), coins: 0,
         })),
         shopPreview: demo.shopPreview,
       };
@@ -647,7 +680,7 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
         .flatMap((x) => x.atts.filter((a) => a.ended && a.mode !== 'mock').map((a) => ({ a, s: x.s })))
         .sort((p, q) => q.a.ended! - p.a.ended!)
         .map(({ a, s }) => ({
-          id: String(a.id), kind: a.mode === 'testing' ? 'test' : 'exercise', title: `${lessonTitle(a.lesson)} – ${s.name}`,
+          id: String(a.id), kind: a.mode === 'testing' ? 'test' : 'exercise', title: `${lessonTitle(a.lesson, s.id)} – ${s.name}`,
           score: a.correct ?? 0, maxScore: a.size, passed: a.mode === 'testing' ? (a.percent ?? 0) >= PASS_PERCENT : null, at: iso(a.ended!),
           href: `/lam-bai/${enc(String(a.id))}/ket-qua`,
         }));
@@ -689,8 +722,8 @@ export function createThic3Client(opts: Thic3Options = {}): ApiClient {
         ];
       }
       const entry: AttemptEntry = {
-        lessonId: id, lessonTitle: lessonTitle(ref.lesson), subjectId: ref.subject.id, subjectName: ref.subject.name,
-        programId: ref.subject.programId, topicKey: 'book', modes, subjectProgress: progressOf(h),
+        lessonId: id, lessonTitle: lessonTitle(ref.lesson, ref.subject.id), subjectId: ref.subject.id, subjectName: ref.subject.name,
+        programId: ref.subject.programId, topicKey: topicOf(ref.subject.id, ref.lesson), modes, subjectProgress: progressOf(h),
       };
       return entry;
     },
