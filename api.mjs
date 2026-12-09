@@ -532,7 +532,7 @@ async function api(req,res,url,user,data) {
   return query(`WITH unread AS (
     SELECT msg.owner,COUNT(*) AS total FROM chat_unread r
     JOIN chat_messages msg ON msg.id=r.message WHERE r.viewer=? AND msg.reply=0 GROUP BY msg.owner
-   ) SELECT u.id,u.username,u.first,u.last,m.body,m.reply,m.id AS latest,COALESCE(unread.total,0) AS unread
+   ) SELECT u.id,u.username,u.first,u.last,m.body,m.reply,m.sent,m.id AS latest,COALESCE(unread.total,0) AS unread
     FROM users u LEFT JOIN chat_messages m ON m.id=(SELECT MAX(id) FROM chat_messages WHERE owner=u.id)
     LEFT JOIN unread ON unread.owner=u.id
     WHERE u.role='user' OR m.id IS NOT NULL ORDER BY m.id DESC,u.last,u.first,u.id`,user.id);

@@ -946,3 +946,95 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
  .online-panel td[data-label] {grid-column:1/-1}
  .online-panel td[data-label]::before {content:attr(data-label);display:block;font-size:.75rem;color:var(--muted)}
 }
+
+/* Admin inbox */
+#dialog:has([data-mail-root]) {width:min(96vw,1400px);height:min(92dvh,790px);max-width:100%;overflow:hidden;background:#f8f9f3;border-radius:24px;--hero:clamp(90px,15dvh,135px);color:#142e22}
+#dialog:has([data-mail-root]) .dialog-head {height:var(--hero);padding:0 2%;background:linear-gradient(90deg,#e3efde 31%,transparent 59%),url(/assets/mail-garden.png) right 44% / auto 168% no-repeat,#e3efde}
+#dialog:has([data-mail-root]) h2 {display:flex;align-items:center;gap:18px;font-size:clamp(22px,2.3vw,34px);margin:0}
+#dialog:has([data-mail-root]) h2 small {display:block;font-size:clamp(12px,1.08vw,16px);font-weight:500;margin-top:5px}
+#dialog:has([data-mail-root]) .dialog-head button {background:#fffffff0;align-self:flex-start;margin-top:14px}
+.mail-icon {display:grid;place-items:center;width:2.35em;height:2.18em;background:linear-gradient(140deg,#a4ce95,#62a669);color:#ffdc62;border-radius:22%;box-shadow:0 5px 14px #36572a36;text-shadow:0 2px 2px #ad6300}
+[data-mail-root] {height:calc(100% - var(--hero));padding-bottom:12px}
+.mail-grid {display:grid;height:100%;grid-template-columns:21% 36% 43%;font-size:15px}
+.mail-grid>nav,.mail-grid>section {min-height:0;min-width:0;border:1px solid #dfe6d8;border-radius:20px;background:#fffefa;padding:16px;box-shadow:0 3px 10px #263a1910}
+.mail-grid>nav {overflow:auto;background:linear-gradient(#fcfcf8,#edf3e6)}
+.mail-grid button,.mail-grid select {cursor:pointer}
+.mail-grid button:not(.button,.icon-button) {border:0;background:transparent;color:inherit;font:inherit;display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px}
+.mail-grid svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mail-grid nav button:not(.button) {width:100%;font-weight:600;min-height:43px}
+.mail-grid nav strong {display:block;border-top:1px solid #d0ddcc;padding:18px 10px 8px;margin-top:12px}
+.mail-grid b {margin-left:auto;border-radius:20px;padding:2px 9px;background:#dfeadf;color:#19472d;font-size:13px}
+.mail-grid nav button:nth-child(2) b,.mail-row b {background:#e6462d;color:white}
+.mail-grid nav button:hover,.mail-grid footer button:hover,.mail-row:hover {background:#eef6e9}
+.mail-grid nav button[aria-pressed=true],.mail-empty button:not(.button) {background:linear-gradient(115deg,#318342,#216938);color:white}
+.mail-grid nav strong~button svg {color:#3987dc}
+.mail-grid nav strong+button+button svg {color:#ee9f24}
+.mail-grid nav button:last-child svg {color:#ad6fe2}
+.mail-list,.mail-reader,.mail-body,.mail-grid .chat-panel {display:flex;flex-direction:column;gap:12px;min-height:0}
+.mail-list label,.mail-tools,.mail-who,.mail-row,.mail-list footer,.mail-row>button {display:flex;align-items:center;gap:8px}
+.mail-list label,.mail-grid select,.mail-grid textarea,.mail-list footer button:not(.button) {border:1px solid #d9e0d4;border-radius:13px;background:white;padding:9px 12px;box-shadow:0 2px 6px #1632160c}
+.mail-list label input {background:none;border:none;box-shadow:none;padding:2px;min-width:0;width:100%}
+.mail-tools {justify-content:space-between;font-size:14px}
+.mail-grid select {width:auto;min-width:0;font-size:14px;padding:7px}
+.mail-scroll,.mail-grid .chat-log {overflow:auto;flex:1;min-height:0;height:auto}
+.mail-row {border-bottom:1px solid #e6ebdf;gap:0}
+.mail-row[aria-current=true] {background:linear-gradient(100deg,#def3ce,#e6f7da);border-radius:12px}
+.mail-row>button:last-child {flex:1;min-width:0;text-align:left;padding:17px 6px}
+.mail-row>button>span:nth-child(2),.mail-who>div {min-width:0;flex:1}
+.mail-row span>*,.mail-who>div>* {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mail-grid small {color:#557261;font-size:12px;margin:3px 0}
+.mail-row span>span {font-size:14px}
+.mail-avatar {display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;font-weight:700;color:#355b40}
+.mail-grid .mail-star:not(.button) {font-size:24px;padding:5px;color:#657864}
+.mail-grid .mail-star[aria-pressed=true] {color:#f59e0b}
+.mail-list footer {justify-content:center;gap:18px;font-size:14px}
+.mail-grid button:disabled {opacity:.4;cursor:default}
+.mail-who {border-bottom:1px solid #dde6d7;padding-bottom:12px;font-size:18px}
+.mail-who select {max-width:35%}
+.mail-grid .mail-back:not(.button) {display:none}
+.mail-body,.mail-grid .chat-panel {flex:1;padding:0}
+.mail-grid .chat-controls {justify-content:flex-start}
+.mail-grid .chat-controls button {font-size:13px;padding:7px 10px;min-height:36px}
+.mail-grid .chat-bubble {flex:none;background:#f6f7f2;border:0;padding:12px 16px}
+.mail-grid .chat-bubble.mine {background:#e0f3d8}
+.mail-grid .chat-bubble p {line-height:1.55}
+.mail-grid form[data-form=chat]:not([hidden]) {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;border-top:1px solid #dfe7da;padding-top:10px}
+.mail-grid form label {display:none}
+.mail-grid .chat-send:not(.chat-controls) {display:contents}
+.mail-grid textarea {grid-column:2;grid-row:1;height:50px;min-height:0;resize:none;margin:0}
+.mail-grid .icon-button[data-action=chat-emoji] {grid-area:1/1}
+.mail-grid form .primary {grid-area:1/3;background:#26763b;color:white}
+.mail-grid .form-error,.mail-grid #chat-emoji-list {grid-column:1/-1}
+.mail-grid .form-error:empty {display:none}
+.mail-empty {margin:auto;display:grid;justify-items:center;gap:12px;text-align:center;color:#506b55}
+.mail-empty strong {font-size:22px;color:#214029}
+.mail-empty img {width:145px;max-height:20vh;object-fit:contain}
+@media(max-width:1100px){
+ .mail-grid {grid-template-columns:45% 55%;grid-template-rows:auto 1fr;font-size:14px}
+ .mail-grid>nav {grid-column:1/-1;display:flex;overflow:auto;padding:5px}
+ .mail-grid nav button:not(.button) {white-space:nowrap;width:auto}
+ .mail-grid nav strong {display:none}
+ #dialog:has([data-mail-root]) h2 small {max-width:36vw}
+ .mail-grid>section {padding:10px}
+}
+@media(max-width:760px){
+ #dialog:has([data-mail-root]) {width:100vw;height:100dvh;max-height:100dvh;border-radius:0;--hero:78px}
+ #dialog:has([data-mail-root]) .dialog-head {background-size:auto,auto 138%;background-position:center,right -45px center}
+ #dialog:has([data-mail-root]) h2 {font-size:19px;max-width:48%;line-height:1.18}
+ #dialog:has([data-mail-root]) h2 small,.mail-icon,.mail-grid:not(.reading) .mail-reader,.mail-grid.reading .mail-list,.mail-grid.reading nav {display:none}
+ .mail-grid {grid-template-columns:100%}
+ .mail-grid.reading {grid-template-rows:100%}
+ .mail-grid .mail-back:not(.button) {display:flex;padding:3px}
+ .mail-who {font-size:15px;gap:4px}
+ .mail-who select {max-width:29%}
+ .mail-grid .chat-controls {gap:4px}
+ .mail-grid .chat-controls button {font-size:12px;padding:5px}
+}
+#dialog .mail-list label input {border:0;background:transparent;padding:4px;box-shadow:none;font-weight:400}
+#dialog .mail-list label:focus-within {outline:2px solid #559860}
+#dialog .mail-list label input:focus {outline:none}
+#dialog .mail-list label input:focus-visible {outline:none}
+@media(max-width:480px){
+ .mail-who {display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}
+ .mail-who select {grid-column:3/-1;max-width:100%;justify-self:start;padding:3px 8px;font-size:12px}
+}

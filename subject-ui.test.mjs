@@ -32,7 +32,7 @@ test('SQLite, API và các phiên bản giao diện độc lập theo môn', asy
     return result;
   };
   try {
-    const admin = await login('admin', 'AdminLocal2026!'),
+    const admin = await login('admin', '1'),
       user = await login('user', 'UserLocal2026!');
     const owner = (await request(admin, '/admin/chats')).find(row => row.username === 'user').id;
     const thread = '/admin/chats/' + owner;
