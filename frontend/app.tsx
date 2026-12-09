@@ -742,8 +742,20 @@ function openChat(owner?: { id: number; name: string }) {
   if (state.admin && !owner) {
     openModal(<><span className="mail-icon">✉</span><span>Hộp thư người dùng<small>Quản lý, trao đổi và gửi thông báo cho người dùng trong hệ thống</small></span></>,
       <div data-mail-root=""><LiveContent ref={inboxContent} /></div>, {type:'chat'});
+  } else if (owner) {
+    openModal('Chat với ' + owner.name, chatPanel(owner), {type:'chat'});
   } else {
-    openModal(owner ? 'Chat với ' + owner.name : 'Chat với admin', chatPanel(owner), {type:'chat'});
+    openModal(<><img src="/assets/admin-profile-avatar.png" alt=""/>
+      <span>Quản trị viên (Admin)<small data-presence="">Đang kết nối…</small></span>
+      <details className="support-info"><summary aria-label="Thông tin hỗ trợ">ⓘ</summary>
+        <span>Hãy ghi rõ tên môn học, bài tập và lỗi bạn gặp. Không gửi mật khẩu qua chat.</span>
+      </details></>,
+      <><aside className="support-art">
+        <div>{icon('chat')}</div>
+        <h3>Liên hệ với<br/>Quản trị viên</h3>
+        <p>Gửi tin nhắn, câu hỏi hoặc báo lỗi để được hỗ trợ nhanh chóng.</p>
+        <ul><li>{icon('chat')}Hỗ trợ kỹ thuật</li><li>{icon('book')}Giải đáp thắc mắc</li><li>{icon('alert')}Tiếp nhận báo lỗi</li></ul>
+      </aside>{chatPanel()}</>, {type:'chat'});
   }
   return refreshChat();
 }
@@ -787,6 +799,7 @@ function chatPanel(owner?: {id:number;name:string}, draft = '') {
       <form data-form="chat" hidden>
         <label htmlFor="chat-message">Tin nhắn</label>
         <textarea
+          aria-label="Tin nhắn"
           id="chat-message"
           defaultValue={draft}
           name="body"
@@ -808,8 +821,8 @@ function chatPanel(owner?: {id:number;name:string}, draft = '') {
             😊
           </button>
           <p className="form-error" aria-live="polite"></p>
-          <button className="button primary" type="submit">
-            Gửi
+          <button className="button primary" type="submit" aria-label="Gửi tin nhắn">
+            {owner ? 'Gửi' : <span aria-label="Gửi tin nhắn" title="Gửi tin nhắn">{icon('send')}</span>}
           </button>
         </div>
         <div id="chat-emoji-list" hidden>
@@ -854,7 +867,7 @@ async function refreshChat(reset = false, threadOnly = false) {
   if (!log) return;
   if (reset) log.dataset.reset = 'yes';
   const full = log.dataset.reset === 'yes';
-  const { messages, adminName, chatAllowed, canManageChat } = await api<Conversation>(
+  const { messages, adminName, adminOnline, chatAllowed, canManageChat } = await api<Conversation>(
     log.dataset.path + '?thread=1&after=' + (full ? 0 : log.dataset.last),
   );
   if (!dialog.open || !log.isConnected || request !== chatRefresh) return;
@@ -872,14 +885,17 @@ async function refreshChat(reset = false, threadOnly = false) {
   if (full) {
     logContent.current?.(null);
     log.dataset.last = '0';
+    delete log.dataset.day;
     delete log.dataset.received;
     delete log.dataset.read;
     delete log.dataset.reset;
   }
-  if (!state.admin)
-    dialog.querySelector<HTMLElement>('#dialog-title')!.textContent = adminName
-      ? 'Chat với ' + adminName + ' (Admin)'
-      : 'Chat với admin';
+  const presence = dialog.querySelector<HTMLElement>('[data-presence]');
+  if (presence) {
+    presence.textContent = adminOnline ? 'Đang hoạt động' : 'Hiện ngoại tuyến';
+    presence.dataset.online = String(adminOnline);
+    presence.title = adminName || 'Quản trị viên';
+  }
   const fresh = messages.filter((m) => m.id > Number(log.dataset.last));
   if (!fresh.length) {
     if (!log.childElementCount) logContent.current?.(<p className="muted">Chưa có tin nhắn.</p>);
@@ -887,21 +903,32 @@ async function refreshChat(reset = false, threadOnly = false) {
   }
   const stick = log.scrollHeight - log.clientHeight - log.scrollTop < 50;
   if (log.dataset.last === '0') logContent.current?.(null);
+  let previousDay = log.dataset.day;
+  const entries = fresh.map((m) => {
+    const mine = Boolean(m.reply) === state.admin;
+    if (!state.admin) {
+      const date = new Date(m.sent);
+      const day = dayKey(date);
+      const divider = day !== previousDay;
+      previousDay = day;
+      return <div className="support-entry" key={m.id}>
+        {divider && <div className="support-date"><span>{day.split('-').reverse().join('/')}</span></div>}
+        <div className={'support-line'+(mine?' outgoing':'')}>
+          {mine ? <span className="support-initial" aria-label="Bạn">{titleName().slice(0,1).toUpperCase() || 'U'}</span>
+            : <img src="/assets/admin-profile-avatar.png" alt="Quản trị viên"/>}
+          <div><p>{m.body}</p><time dateTime={date.toISOString()}>{date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}{mine && <span title="Đã gửi"> ✓</span>}</time></div>
+        </div>
+      </div>;
+    }
+    return <div key={m.id} className={'chat-bubble'+(mine?' mine':'')}>
+      <small>{mine ? 'Bạn' : (log.dataset.ownerName ?? '')} · {fmtDate(m.sent)}</small>
+      <p>{m.body ?? ''}</p>
+    </div>;
+  });
+  if (previousDay) log.dataset.day = previousDay;
   logContent.current?.((previous) => [
     previous,
-    renderList(
-      fresh.map((m) => {
-        const mine = Boolean(m.reply) === state.admin;
-        return (
-          <div className={'chat-bubble' + String(mine ? ' mine' : '')}>
-            <small>
-              {mine ? 'Bạn' : m.reply ? 'Admin' : (log.dataset.ownerName ?? '')} · {fmtDate(m.sent)}
-            </small>
-            <p>{m.body ?? ''}</p>
-          </div>
-        );
-      }),
-    ),
+    entries,
   ]);
   log.dataset.last = String(fresh[fresh.length - 1].id);
   for (const message of fresh) {

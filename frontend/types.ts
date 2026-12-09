@@ -194,6 +194,7 @@ export interface Thread {
 export interface Conversation {
   messages: { id: number; body: string; reply: number; sent: number }[];
   adminName: string | null;
+  adminOnline: boolean;
   chatAllowed: boolean;
   canManageChat: boolean;
 }

@@ -1038,3 +1038,68 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
  .mail-who {display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}
  .mail-who select {grid-column:3/-1;max-width:100%;justify-self:start;padding:3px 8px;font-size:12px}
 }
+
+/* Student support conversation */
+#dialog:has(.support-art) {width:min(94vw,1240px);height:min(89dvh,780px);max-width:none;overflow:hidden;border:3px solid #fffdeb;border-radius:32px;background:#edf4d3;color:#113e1c;container-type:size}
+#dialog:has(.support-art)::backdrop {backdrop-filter:blur(3px);background:#1d231b80}
+#dialog:has(.support-art) .modal-content {height:100%;display:grid;grid-template-columns:28% minmax(0,1fr);grid-template-rows:clamp(74px,12dvh,108px) minmax(0,1fr);padding:5px}
+.support-art {grid-area:1/1/3/2;display:flex;flex-direction:column;align-items:flex-start;padding:4.4cqh 2.3cqw;background:url(/assets/student-support.png) center/100% 100% no-repeat;border-radius:25px 0 0 25px}
+.support-art>div {display:grid;place-items:center;color:white;background:linear-gradient(#51b936,#177020);border-radius:26%;width:8cqh;height:8cqh;box-shadow:0 5px 14px #315c2038}
+.support-art svg,.support-line svg {width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.support-art>div svg {width:60%;height:60%}
+.support-art h3 {font-size:min(2.75cqw,4.5cqh);letter-spacing:-.035em;line-height:1.14;color:#064717;margin:2cqh 0 1.2cqh}
+.support-art p {font-size:min(1.6cqw,2.55cqh);line-height:1.36;margin:0}
+.support-art ul {list-style:none;padding:2cqh 1.2cqw;width:100%;margin:auto 0 0;border:2px solid #fffef2;border-radius:22px;background:#fffef0eb;box-shadow:0 4px 16px #525c1830;display:grid;gap:1.45cqh;font-size:min(1.35cqw,2.25cqh);font-weight:550;backdrop-filter:blur(8px)}
+.support-art li {display:flex;align-items:center;gap:10px}
+.support-art li:before {content:'✓';color:#3f9d24}
+.support-art li svg {color:#30782b}
+#dialog:has(.support-art) .dialog-head {position:relative;padding:0 2cqw;background:linear-gradient(90deg,#f9fce7 29%,#f7fbe000 67%),url(/assets/mail-garden.png) right 44% / auto 165% no-repeat,#edf6d6;border:2px solid #fffef0;border-radius:26px 26px 0 0;gap:12px}
+#dialog:has(.support-art) h2 {display:flex;align-items:center;gap:14px;font-size:clamp(18px,1.9cqw,25px);margin:0;flex:1;line-height:1.25}
+#dialog:has(.support-art) h2 img,.support-line img,.support-initial {width:clamp(42px,5cqw,64px);aspect-ratio:1;object-fit:cover;border-radius:50%;background:white;box-shadow:0 3px 9px #48452124;flex:none}
+[data-presence] {display:block;font-size:.71em;font-weight:500;margin-top:5px;color:#57604d}
+[data-presence]:before {content:'●';margin-right:6px}
+[data-presence][data-online=true] {color:#187326}
+[data-presence][data-online=true]:before {color:#23bc15}
+.support-info {margin-left:auto}
+.support-info summary,#dialog:has(.support-art) .dialog-head button,#dialog:has(.support-art) form button {display:grid;place-items:center;cursor:pointer;border:1px solid #e7e6db;border-radius:14px;background:#fffef7;color:#104922;width:46px;height:46px;font-size:23px;box-shadow:0 3px 8px #38431625}
+.support-info summary::-webkit-details-marker {display:none}
+.support-info>span {position:absolute;right:15px;top:85%;width:min(320px,90%);padding:16px;background:white;border-radius:16px;font-size:15px;font-weight:500;line-height:1.5;box-shadow:0 5px 24px #19231733}
+#dialog:has(.support-art) .chat-panel {display:flex;flex-direction:column;min-height:0;gap:0;padding:0;background:#fbf8f2;border-radius:0 0 24px 24px;overflow:hidden}
+#dialog:has(.support-art) .chat-log {flex:1;height:auto;min-height:0;padding:2.3cqh 1.7cqw;gap:2cqh;overscroll-behavior:contain;color:#15251c}
+.support-entry {flex:none}
+.support-date {display:flex;align-items:center;gap:12px;font-size:14px;margin-bottom:16px}
+.support-date:before,.support-date:after {content:'';height:1px;background:#e4e2d8;flex:1}
+.support-date span {background:#efeee6;padding:5px 16px;border-radius:24px}
+.support-line {display:flex;gap:12px;align-items:flex-end;font-size:clamp(16px,1.42cqw,19px)}
+.support-line.outgoing {flex-direction:row-reverse}
+.support-line img,.support-initial {width:clamp(36px,4.3cqw,56px)}
+.support-initial {display:grid;place-items:center;background:linear-gradient(130deg,#e4f4c9,#bce7bc);color:#236b32;border:2px solid white;font-weight:700}
+.support-line>div {border:1px solid #e2e3de;background:linear-gradient(140deg,#fff,#f9f9fa);padding:12px 16px 7px;border-radius:20px;max-width:77%;min-width:0;box-shadow:0 4px 9px #413b2510}
+.support-line.outgoing>div {background:linear-gradient(135deg,#edfad8,#dcf6c8);border-color:#cce9ad}
+.support-line p {white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.4}
+.support-line time {display:block;text-align:right;font-size:13px;color:#506350}
+.support-line time span {color:#19851b;font-weight:bold}
+#dialog:has(.support-art) form:not([hidden]) {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:1.8cqh 1.5cqw;background:#fffef8;border:1px solid #ece9db;border-radius:24px;box-shadow:0 -3px 14px #44361109}
+#dialog:has(.support-art) form label,#dialog:has(.support-art) .form-error:empty {display:none}
+#dialog:has(.support-art) .chat-send {display:contents}
+#dialog:has(.support-art) textarea {grid-area:1/2;margin:0;border:1px solid #dadccf;border-radius:24px;resize:none;background:#f6f6ef;box-shadow:inset 0 2px 6px #1b211617;padding:12px 18px;font:inherit;line-height:22px;min-height:0;height:48px;min-width:0}
+#dialog:has(.support-art) form button.primary {grid-area:1/3;background:linear-gradient(#48b72b,#208125);color:white;width:54px}
+#dialog:has(.support-art) form button.primary span {display:flex}
+#dialog:has(.support-art) form button.primary svg {width:24px;height:24px}
+#dialog:has(.support-art) [data-action=chat-emoji] {grid-area:1/1}
+#dialog:has(.support-art) #chat-emoji-list:not([hidden]) {display:flex;gap:6px;overflow:auto;grid-column:1/-1;padding:4px}
+#dialog:has(.support-art) .form-error {grid-column:1/-1}
+#dialog:has(.support-art) [data-chat-status],#dialog:has(.support-art) .chat-log>.muted {text-align:center;padding:16px}
+@media(max-width:850px),(max-height:520px){
+ #dialog:has(.support-art) {width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
+ #dialog:has(.support-art) .modal-content {grid-template-columns:100%;grid-template-rows:72px minmax(0,1fr);padding:0}
+ .support-art {display:none}
+ #dialog:has(.support-art) .dialog-head {gap:5px;border-radius:0;background-image:linear-gradient(90deg,#f9fce7 45%,#f7fbe055),url(/assets/mail-garden.png)}
+ #dialog:has(.support-art) h2 {font-size:16px;gap:7px}
+ .support-info summary,#dialog:has(.support-art) .dialog-head button {width:38px;height:38px}
+ #dialog:has(.support-art) .chat-log {padding:14px 10px}
+ .support-line {gap:6px}
+ .support-line>div {max-width:84%;padding:10px 12px 6px}
+ #dialog:has(.support-art) form:not([hidden]) {padding:10px 8px max(10px,env(safe-area-inset-bottom));gap:6px}
+ #dialog:has(.support-art) textarea {padding-inline:12px;font-size:16px}
+}

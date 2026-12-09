@@ -565,9 +565,9 @@ async function api(req,res,url,user,data) {
    const after=count(Number(url.searchParams.get('after')||0),0,Number.MAX_SAFE_INTEGER,'Mốc tin nhắn');
    const messages=query('SELECT id,reply,body,sent FROM chat_messages WHERE owner=? AND id>? ORDER BY id',owner,after);
    if (!url.searchParams.has('thread')) return messages;
-   const admin=chatRoute?null:get(`SELECT u.first,u.last FROM users u WHERE u.role='admin' AND u.active=1
-    ORDER BY (SELECT MAX(m.id) FROM chat_messages m WHERE m.owner=? AND m.sender=u.id AND m.reply=1) DESC,u.id LIMIT 1`,owner);
-   return {messages,chatAllowed,canManageChat:Boolean(chatRoute && account.role==='user'),adminName:admin?[admin.last,admin.first].join(' '):null};
+   const admin=chatRoute?null:get(`SELECT users.first,users.last,(${onlineSql}) AS online FROM users WHERE users.role='admin' AND users.active=1
+    ORDER BY (SELECT MAX(m.id) FROM chat_messages m WHERE m.owner=? AND m.sender=users.id AND m.reply=1) DESC,users.id LIMIT 1`,now()-90_000,now(),owner);
+   return {messages,chatAllowed,adminOnline:Boolean(admin?.online),canManageChat:Boolean(chatRoute && account.role==='user'),adminName:admin?[admin.last,admin.first].join(' '):null};
   }
   if (method==='DELETE' && chatRoute) {
    run('DELETE FROM chat_messages WHERE owner=?',owner);
