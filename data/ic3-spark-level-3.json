@@ -1,0 +1,2590 @@
+[
+  [
+    {
+      "body": "Em hãy chọn Có nếu là tùy chọn để khắc phục sự cố cơ bản trong công nghệ và chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Khởi động lại thiết bị",
+        "Ngắt kết nối nguồn điện khỏi tòa nhà chính",
+        "Làm mới hoặc tải lại (Refresh/Reload) trình duyệt web",
+        "Kiểm tra xem tất cả dây cáp đã được kết nối đúng cách chưa"
+      ],
+      "solution": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "explanation": "Khi thiết bị gặp trục trặc, em có thể kiểm tra dây cắm, tải lại trang hoặc nhờ người lớn khởi động lại thiết bị. Cắt điện cả tòa nhà có thể làm nhiều người mất bài đang làm."
+    },
+    {
+      "body": "Em hãy chọn Có nếu tùy chọn là thành phần của URL và chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Giao thức (Protocol)",
+        "Tên miền (Domain Name)",
+        "Chuỗi truy vấn (Query String)",
+        "Neo (Anchor)"
+      ],
+      "solution": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "explanation": "Trong https://example.org/tim?q=meo#anh, https là cách kết nối, example.org là tên miền, ?q=meo là yêu cầu tìm mèo và #anh dẫn đến phần ảnh. Một địa chỉ có thể chỉ dùng vài phần trong số đó."
+    },
+    {
+      "body": "Em hãy cho biết, những bước nào liên quan đến việc lấy thông tin trực tuyến? Em hãy chọn Có nếu đây là bước bắt buộc và ngược lại chọn Không.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Nhập URL",
+        "Khởi động lại thiết bị",
+        "Thông tin từ máy chủ trả về và hiển thị trên trình duyệt",
+        "URL phân giải thành địa chỉ IP"
+      ],
+      "solution": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "explanation": "Khi em nhập địa chỉ trang, máy tìm địa chỉ IP của máy chủ, rồi nhận nội dung để trình duyệt vẽ trang lên màn hình. Em vẫn có thể mở nhiều trang liên tiếp mà không khởi động lại máy."
+    },
+    {
+      "body": "Em hãy cho biết, USB Drive dùng để làm gì?",
+      "labels": [
+        "Lưu trữ và truyền dữ liệu",
+        "Gửi và nhận tin nhắn SMS",
+        "Chụp ảnh",
+        "Chơi game"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Em có thể chép bài trình chiếu vào USB, mang sang lớp và mở trên máy khác. USB giữ được tập tin sau khi rút ra."
+    },
+    {
+      "body": "Em hãy cho biết, cài đặt thiết bị di động nào cho phép ứng dụng theo dõi vị trí của em?",
+      "labels": [
+        "Cài đặt độ sáng màn hình",
+        "Cài đặt thông báo",
+        "Cài đặt Wifi",
+        "Cài đặt vị trí"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Quyền vị trí quyết định ứng dụng có thể hỏi thiết bị xem em đang ở đâu. Ví dụ, bản đồ dùng quyền này để đặt chấm vị trí của em lên bản đồ."
+    },
+    {
+      "body": "Em hãy cho biết, giao thức nào đảm bảo kết nối an toàn và được mã hóa giữa trình duyệt web và trang web?",
+      "labels": [
+        "SMTP",
+        "HTTPS",
+        "FTP",
+        "HTTP"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Chữ S trong HTTPS cho biết kết nối được bảo vệ. Khi dữ liệu đi từ máy em tới trang web, người đứng giữa khó đọc được nội dung. Em vẫn cần kiểm tra đúng tên trang."
+    },
+    {
+      "body": "Em hãy cho biết, bước khắc phục sự cố cơ bản cần thử trên thiết bị âm thanh không hoạt động là gì?",
+      "labels": [
+        "Kiểm tra các điều khiển âm lượng",
+        "Thay thế thiết bị",
+        "Cài đặt một card âm thanh mới",
+        "Điều chỉnh độ sáng màn hình"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Loa có thể vẫn hoạt động nhưng đang tắt tiếng. Hãy nhìn biểu tượng loa và thử tăng âm lượng một chút trước khi nghĩ loa bị hỏng."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào dưới đây Không phải là một phần của URL?",
+      "labels": [
+        "Tên miền phụ (Subdomain)",
+        "Tên miền (Domain Name)",
+        "Địa chỉ IP (IP Address)",
+        "Giao thức (Protocol)"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Trong địa chỉ mẫu dùng tên miền, em nhìn thấy giao thức và tên miền, còn máy tra IP ở phía sau. Một số địa chỉ web thực tế cũng có thể viết IP trực tiếp."
+    },
+    {
+      "body": "Em hãy cho biết, mục đích của địa chỉ IP là gì?",
+      "labels": [
+        "Gửi và nhận email",
+        "Chơi các tập tin âm nhạc",
+        "Xác định vị trí của một trang web",
+        "Điều khiển các thiết bị ngoại vi của máy tính"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Khi em mở một trang, dữ liệu cần đến đúng máy đang phục vụ trang ấy. IP giúp mạng chuyển yêu cầu đến đúng nơi, giống địa chỉ nhận thư."
+    },
+    {
+      "body": "Em tin tưởng tên miền nào nhất khi tìm kiếm thông tin cập nhật về du lịch nước ngoài?",
+      "labels": [
+        ".net",
+        ".gov",
+        ".xyz",
+        ".com"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Để tìm thông tin đi lại chính thức, em nên xem trang của cơ quan phụ trách. Đuôi .gov là một dấu hiệu nhận biết trong ví dụ này. Hãy xem cả cơ quan đăng và ngày cập nhật."
+    },
+    {
+      "body": "Em không kết nối được với internet ở nhà mình, không ai khác trong nhà gặp vấn đề này. Em nên làm gì trước tiên để khắc phục?",
+      "labels": [
+        "Di chuyển đến gần bộ định tuyến hơn",
+        "Thay pin cho thiết bị của em",
+        "Tắt hoặc vô hiệu hóa bluetooth trên thiết bị của em",
+        "Khởi động lại (Reset) bộ chuyển đổi không dây (Wireless Adapter) trên thiết bị của em"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Các máy khác trong nhà vẫn vào mạng được, nên em kiểm tra kết nối trên máy mình trước. Tắt rồi bật lại Wi-Fi giúp máy thử kết nối lại mà cả nhà vẫn dùng mạng."
+    },
+    {
+      "body": "Em hãy cho biết, tuỳ chọn nào là khả năng tiếp cận trong công nghệ là gì?",
+      "labels": [
+        "Quá trình lưu trữ dữ liệu trên đám mây",
+        "Khả năng kết nối với mạng",
+        "Sự dễ dàng sử dụng và sẵn có của công nghệ dành cho người khuyết tật",
+        "Cách dữ liệu được gửi qua internet"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Phụ đề giúp bạn khó nghe theo dõi video. Trình đọc màn hình đọc chữ thành tiếng cho bạn khó nhìn. Đó là những cách công nghệ giúp nhiều bạn cùng tham gia."
+    },
+    {
+      "body": "Em hãy cho biết, mục đích của địa chỉ IP (Internet Protocol) là gì?",
+      "labels": [
+        "Xác định các thiết bị hỗ trợ internet trên mạng máy tính",
+        "Gửi và nhận email",
+        "Xác định vị trí địa chỉ vật lý của trang web",
+        "Xác định thông tin cá nhân của người dùng"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Mạng cần phân biệt máy gửi và máy nhận. Địa chỉ IP giúp chuyển dữ liệu tới đúng thiết bị, như số nhà giúp người đưa thư tìm đúng nơi."
+    },
+    {
+      "body": "Em hãy cho biết, internet là gì?",
+      "labels": [
+        "Một mạng lưới toàn cầu gồm các máy tính và thiết bị được kết nối",
+        "Một vị trí vật lý nơi dữ liệu được lưu trữ",
+        "Một thiết bị để thực hiện cuộc gọi điện thoại",
+        "Một trình duyệt web"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Internet nối nhiều mạng nhỏ trên khắp thế giới. Nhờ vậy, máy ở trường có thể nhận một bức ảnh từ máy chủ ở rất xa."
+    },
+    {
+      "body": "Em hãy cho biết, lợi ích của việc lưu trữ đám mây là gì?",
+      "labels": [
+        "Dữ liệu được tự động đồng bộ hóa trên tất cả thiết bị",
+        "Thông tin chỉ có thể được truy cập bởi một thiết bị tại một thời điểm",
+        "Bản in trên giấy (Physical Copies) của tài liệu được lưu trữ",
+        "Bất kì ai cũng có thể truy cập tập tin mà không cần xin phép"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Nếu em bật đồng bộ và có mạng, tập tin em sửa trên máy tính có thể xuất hiện với nội dung mới trên máy tính bảng dùng cùng tài khoản."
+    },
+    {
+      "body": "Với mỗi câu phát biểu về việc thu thập dữ liệu, em hãy chọn Có nếu nguồn đó thu thập dữ liệu về hoạt động sử dụng của em hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Google",
+        "GPS ô tô",
+        "Điện thoại thông minh",
+        "Mạng xã hội"
+      ],
+      "solution": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "explanation": "Công cụ tìm kiếm có thể ghi từ khóa, GPS ghi hành trình, điện thoại ghi hoạt động và mạng xã hội ghi lượt tương tác. Mỗi việc đó đều tạo ra dữ liệu."
+    },
+    {
+      "body": "Em hãy chọn Có nếu tính năng của USB và chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Có thể mang theo",
+        "Không gian lưu trữ",
+        "Truyền tải tập tin",
+        "Kết nối không dây"
+      ],
+      "solution": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "explanation": "USB nhỏ nên dễ mang theo, có bộ nhớ và chép được tập tin giữa hai máy. Với loại USB trong bài, em cần cắm vào cổng để truyền dữ liệu."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào dưới đây mô tả đúng về USB Drive?",
+      "labels": [
+        "Một không gian lưu trữ trên một ổ cứng",
+        "Một cơ sở dữ liệu lưu trữ các tập tin trực tuyến",
+        "Một thiết bị lưu trữ dạng cắm",
+        "Một thiết bị nhớ hoạt động trên đám mây"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Em cắm USB vào cổng phù hợp rồi mở nó như một nơi chứa tập tin. Sau khi chép xong, em cho máy ngắt kết nối an toàn rồi mới rút."
+    },
+    {
+      "body": "Với mỗi phát biểu về công nghệ, em hãy chọn Có nếu phát biểu đó nói về một điều khả thi hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Các công nhân ở một khu mỏ có thể nhận được dữ liệu thời gian thực từ các công nhân ở một khu mỏ khác",
+        "Một y tá làm việc từ xa có thể sử dụng dữ liệu y tế thời gian thực để chẩn đoán các vấn đề cho một bệnh nhân đang ở nhà",
+        "Máy học (Machine Learning) có thể giúp các nhạc sĩ sáng tác thêm nhiều bài hát nổi tiếng"
+      ],
+      "solution": [
+        0,
+        0,
+        0
+      ],
+      "explanation": "Nhờ mạng, dữ liệu đo ở một nơi có thể xuất hiện ngay trên màn hình ở nơi khác. Hai người ở xa vẫn có thể cùng xem thông tin và phối hợp làm việc."
+    },
+    {
+      "body": "Em hãy cho biết, thuật ngữ nào chỉ các bit dữ liệu nhỏ được thu thập bởi trang web mà em truy cập?",
+      "labels": [
+        "Cookies",
+        "Bảng tính",
+        "Tấn công xâm nhập (Hacking)",
+        "Dữ kiện"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Cookie là mẩu dữ liệu trang web lưu qua trình duyệt. Chẳng hạn, khi em trở lại một cửa hàng trực tuyến, trang có thể nhớ món em đã cho vào giỏ."
+    },
+    {
+      "body": "Máy in của em ngừng in, em nên làm gì trước tiên để giải quyết vấn đề này?",
+      "labels": [
+        "Khởi động lại máy tính",
+        "Dọn sạch hàng chờ máy in",
+        "Thay đổi trình điều khiển máy in",
+        "Kiểm tra dây cáp hoặc kết nối của máy in"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Nếu dây cáp bị lỏng hoặc máy in mất Wi-Fi, lệnh in không đến được máy. Kiểm tra kết nối là bước đơn giản trước khi thử những cách khác."
+    },
+    {
+      "body": "Máy tính của em bị chậm. Em nên làm gì trước tiên?",
+      "labels": [
+        "Đóng các ứng dụng hoặc cửa sổ không sử dụng",
+        "Rút phích cắm máy tính",
+        "Cập nhật hệ điều hành",
+        "Nhấp chuột liên tục"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Mỗi ứng dụng đang mở dùng một phần bộ nhớ. Em hãy lưu bài rồi đóng những cửa sổ không dùng để máy có thêm tài nguyên cho việc đang làm."
+    },
+    {
+      "body": "Em hãy cho biết, URL (Uniform Resource Locator) là gì?",
+      "labels": [
+        "Nhà phát hành của một trang web",
+        "Tên của một trang web",
+        "Địa chỉ của một trang web",
+        "Tác giả của một trang web"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "URL là địa chỉ em có thể gõ hoặc dán vào trình duyệt để mở đúng tài nguyên. Hai bài khác nhau trên cùng một trang thường có hai URL khác nhau."
+    },
+    {
+      "body": "Khi tìm một nhà hàng bán thức ăn nhanh trên mạng, hành động nào sẽ có thể giúp ẩn vị trí của em?",
+      "labels": [
+        "Bật duyệt web ở chế độ riêng tư",
+        "Tải phần mềm chặn quảng cáo",
+        "Xóa cookies của em",
+        "Xóa cache (bộ đệm ẩn) sau khi ngừng duyệt web"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Đề gốc chọn chế độ riêng tư. Em cần nhớ chế độ này chủ yếu hạn chế lịch sử lưu trên máy. Trang web vẫn có thể đoán vị trí qua IP. Muốn hạn chế vị trí chính xác, em hãy từ chối quyền truy cập vị trí."
+    },
+    {
+      "body": "Orson là tài xế xe buýt của một trường học. Anh ấy đang chở một đoàn học sinh đi thực tế tới một nơi chưa từng đến. Anh ấy có thể sử dụng loại công nghệ nào để giúp mình định hướng được vị trí cần đến?",
+      "labels": [
+        "Radio",
+        "GPS (Global Positioning System)",
+        "Máy phát MP3 (MP3 Player)",
+        "Quả địa cầu (Globe)"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "GPS nhận tín hiệu từ vệ tinh để xác định xe đang ở đâu. Ứng dụng bản đồ có thể dùng vị trí đó để chỉ đường cho tài xế."
+    },
+    {
+      "body": "Em hãy cho biết, địa chỉ URL nào có định dạng đúng?",
+      "labels": [
+        "https://.companypro.net/test",
+        "https://www.companypro.net/test",
+        "http://www.companypro/test",
+        "https://www.companypro/net/test"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Trong https://www.companypro.net/test, https:// cho biết cách kết nối, www.companypro.net là máy chủ và /test dẫn tới nội dung cần mở."
+    },
+    {
+      "body": "Em nên nhập www.companypro.net vào vị trí nào trên trình duyệt web để có thể truy cập trực tiếp đến trang web?",
+      "labels": [
+        "Thanh địa chỉ của trình duyệt",
+        "Ô tìm kiếm giữa trang",
+        "Nút đăng nhập",
+        "Thanh thẻ đang mở"
+      ],
+      "image": "/assets/spark-level3-browser.jpg",
+      "solution": [
+        0
+      ],
+      "explanation": "Thanh địa chỉ nằm phía trên cửa sổ trình duyệt. Khi biết địa chỉ chính xác, em gõ địa chỉ vào đó rồi nhấn Enter để mở trang."
+    },
+    {
+      "body": "Em định quyên góp cho một tổ chức gây quỹ và muốn đảm bảo rằng mình đang ở đúng trang web. Tùy chọn nào sau đây là phần đuôi đúng cho trang web chính thức của một tổ chức phi lợi nhuận?",
+      "labels": [
+        ".net",
+        ".edu",
+        ".org",
+        ".com"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Nhiều tổ chức dùng đuôi .org, nhưng ai đó cũng có thể đặt một tên gần giống. Trước khi quyên góp, em hãy cùng người lớn đối chiếu đường dẫn với địa chỉ chính thức của tổ chức."
+    },
+    {
+      "body": "Hãy ghép từng loại lưu trữ dữ liệu với trường hợp sử dụng phù hợp trong bảng.",
+      "labels": [
+        "Lưu trữ đám mây (Cloud Storage)",
+        "Ổ cứng (Hard Drive)",
+        "USB"
+      ],
+      "kind": "select",
+      "rows": [
+        "Em chỉ muốn lưu trữ dữ liệu trên máy tính xách tay của mình",
+        "Em muốn dữ liệu của mình được sao lưu và lưu trữ một cách an toàn bởi một công ty khác",
+        "Em muốn sao chép hình ảnh giữa hai máy tính mà không cần kết nối mạng"
+      ],
+      "solution": [
+        1,
+        0,
+        2
+      ],
+      "explanation": "Ổ cứng trong máy giữ bài ở máy đó. Đám mây giữ bản trên máy chủ. USB giúp em mang bản sao sang máy khác ngay cả khi không có mạng."
+    },
+    {
+      "body": "Em cần mô tả các bước xảy ra khi dùng trình duyệt web của mình để truy cập www.companypro.net. Hoàn thành các câu dưới đây bằng cách chọn đúng tùy chọn từ mỗi danh sách thả xuống.",
+      "labels": [
+        "Địa chỉ IP",
+        "Máy chủ web (Web Server)",
+        "Trang (Webpage)",
+        "Trình duyệt web (Web Browser)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Kết nối được thiết lập đến ___________________",
+        "__________ được gửi đến máy tính của người dùng",
+        "__________ hiển thị trang web"
+      ],
+      "solution": [
+        1,
+        2,
+        3
+      ],
+      "explanation": "Trình duyệt kết nối tới máy chủ web. Máy chủ gửi dữ liệu của trang về. Trình duyệt đọc dữ liệu ấy và hiển thị chữ, hình lên màn hình."
+    },
+    {
+      "body": "Em hãy cho biết, Catfishing là gì?",
+      "labels": [
+        "Một cách an toàn để kết bạn trực tuyến",
+        "Một môn thể thao liên quan đến câu cá",
+        "Một loại nghiên cứu được thực hiện trực tuyến",
+        "Giả vờ là người khác trên mạng để đánh lừa hoặc lừa đảo người khác"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Một người có thể lấy ảnh và tên của người khác để em tin nhầm họ là bạn quen. Khi thấy tài khoản đáng ngờ, em hãy hỏi người lớn trước khi chia sẻ điều gì riêng tư."
+    },
+    {
+      "body": "Em hãy cho biết, một ví dụ về quyền công dân kỹ thuật số tích cực là gì?",
+      "labels": [
+        "Sử dụng nền tảng trực tuyến để chia sẻ kiến thức và giúp đỡ người khác",
+        "Không báo cáo nội dung không phù hợp được tìm thấy trực tuyến",
+        "Tạo tài khoản giả để lừa gạt người khác",
+        "Chia sẻ thông tin cá nhân với người lạ trực tuyến"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Khi em đăng một lời giải dễ hiểu để giúp bạn học, người khác được hưởng lợi từ việc em làm. Đó là cách cư xử có trách nhiệm trong cộng đồng trực tuyến."
+    },
+    {
+      "body": "Em hãy cho biết, một ví dụ về quyền công dân kỹ thuật số tiêu cực là gì?",
+      "labels": [
+        "Khen ngợi tác phẩm nghệ thuật của một người bạn trực tuyến",
+        "Tham gia vào các dự án hợp tác trực tuyến",
+        "Khuyến khích bạn bè tôn trọng và tử tế trên mạng",
+        "Tải xuống tài liệu có bản quyền mà không được phép"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Một tập tin có thể tải được nhưng tác giả chưa cho phép sao chép. Em hãy dùng bản được phép chia sẻ hoặc xin phép chủ sở hữu."
+    },
+    {
+      "body": "Hãy ghép mỗi loại tin tặc (Hacker) với ví dụ tương ứng trong bảng.",
+      "labels": [
+        "Tin tặc có đạo đức (Ethical Hacker)",
+        "Tin tặc kiêm nhà hoạt động (Hacktivist)",
+        "Tin tặc vô đạo đức (Unethical Hacker)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Kiểm tra hệ thống mạng của một công ty để xem có dễ để tìm mật khẩu hay không, rồi cho công ty đó biết cách khắc phục",
+        "Tấn công một công ty để lôi kéo sự chú ý về một vấn đề nào đó, ví dụ như trả lương không công bằng cho nhân viên",
+        "Tấn công một hệ thống mạng để chặn không cho người dùng truy cập các tập tin của họ"
+      ],
+      "solution": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "Người kiểm thử có đạo đức được chủ hệ thống cho phép và báo lỗi để sửa. Người hoạt động vì một mục tiêu xã hội có động cơ khác, còn người cố ý gây hại tìm cách làm tổn thất cho người khác."
+    },
+    {
+      "body": "Em hãy cho biết, Hacker mũ trắng là gì?",
+      "labels": [
+        "Ai đó nhắm vào những người xấu trực tuyến",
+        "Ai đó đội mũ trắng để che giấu danh tính",
+        "Một người sử dụng các kỹ năng và kiến thức máy tính cho mục đích tốt",
+        "Người mặc đồ trắng khi sử dụng máy tính"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Người kiểm thử mũ trắng làm việc trong phạm vi được cho phép. Khi tìm thấy điểm yếu, họ báo cho người quản lý để bảo vệ người dùng."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Anonymity (Ẩn danh)",
+        "Ethical (Đạo đức)",
+        "Hacker",
+        "Piracy (Vi phạm bản quyền)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Không xác định được danh tính hoặc che giấu thông tin cá nhân trực tuyến",
+        "Người sử dụng các kỹ năng và kiến thức máy tính để thử nghiệm, khám phá và giải quyết các vấn đề về công nghệ",
+        "Sao chép, phân phối hoặc sử dụng nội dung kỹ thuật số mà không có sự cho phép của chủ sở hữu",
+        "Hành động có trách nhiệm, tôn trọng và hợp pháp khi sử dụng các công cụ kỹ thuật số và trực tuyến"
+      ],
+      "solution": [
+        0,
+        2,
+        3,
+        1
+      ],
+      "explanation": "Ẩn danh nói về việc không lộ danh tính. Hacker nói về người có kỹ năng máy tính. Sao chép lậu liên quan đến quyền tác giả. Đạo đức nói về cách dùng kỹ năng có trách nhiệm."
+    },
+    {
+      "body": "Em nên làm gì khi thấy nội dung trực tuyến không phù hợp với lứa tuổi của mình?",
+      "labels": [
+        "Báo cáo việc này cho người lớn đáng tin cậy hoặc người điều hành trang web",
+        "Bỏ qua và tiếp tục duyệt web",
+        "Để lại một bình luận rằng nội dung làm em khó chịu",
+        "Chia sẻ với bạn bè của em"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Em có thể đóng nội dung khiến mình khó chịu và nói với người lớn em tin tưởng. Người lớn có thể giúp em báo cáo và chặn nội dung đó."
+    },
+    {
+      "body": "Em có thể bảo vệ quyền riêng tư của mình khi đăng bài trực tuyến bằng cách nào?",
+      "labels": [
+        "Xóa bài viết của bạn vài ngày một lần để đảm bảo sự riêng tư",
+        "Làm cho tất cả các bài viết của bạn có thể xem được công khai",
+        "Sử dụng mật khẩu phức tạp cho tài khoản của bạn",
+        "Điều chỉnh cài đặt quyền riêng tư để giới hạn người có thể xem bài đăng của bạn"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Nếu chỉ muốn bạn cùng lớp xem bài, em hãy kiểm tra mục người xem trước khi đăng. Chế độ công khai có thể cho phép cả người lạ xem."
+    },
+    {
+      "body": "Em hãy cho biết, làm cách nào có thể kiểm soát ai có thể xem, thích và nhận xét về bài đăng trực tuyến của em?",
+      "labels": [
+        "Cập nhật mật khẩu tài khoản của em",
+        "Thay đổi cài đặt thông báo",
+        "Sửa đổi cài đặt kiểu phông chữ",
+        "Điều chỉnh cài đặt quyền riêng tư"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Trong cài đặt riêng tư, em có thể chọn ai được xem bài và, tùy nền tảng, ai được bình luận. Hãy kiểm tra các mục này riêng vì chúng có thể khác nhau."
+    },
+    {
+      "body": "Em hãy cho biết, ví dụ về nội dung kỹ thuật số có thể bị giới hạn độ tuổi là gì?",
+      "labels": [
+        "Nội dung giáo dục được đăng trên trang web của trường",
+        "Phim hoạt hình trẻ em",
+        "Trò chơi điện tử bạo lực",
+        "Công thức nấu ăn và hướng dẫn nấu ăn"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Trò chơi có cảnh bạo lực có thể khiến trẻ nhỏ sợ hãi. Nhãn độ tuổi giúp em cùng người lớn chọn trò chơi phù hợp."
+    },
+    {
+      "body": "Em hãy cho biết, tầm quan trọng của cài đặt quyền riêng tư là gì?",
+      "labels": [
+        "Để bảo vệ thông tin cá nhân và kiểm soát những người nhìn thấy thông tin đó",
+        "Để chia sẻ thông tin cá nhân với công chúng",
+        "Để tăng khả năng hiển thị của bài viết hoặc tin nhắn trực tuyến",
+        "Để có được người theo dõi hoặc lượt thích"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Địa chỉ nhà và ảnh cá nhân có thể cho người lạ biết nhiều điều về em. Giới hạn người xem giúp em kiểm soát ai được tiếp cận các thông tin ấy."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Black Hat Hacker (Tin tặc mũ đen)",
+        "Gray Hat Hacker (Tin tặc mũ xám)",
+        "Hacking",
+        "White Hat Hacker (Tin tặc mũ trắng)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Người sử dụng các kỹ năng Hack một cách bất hợp pháp và có mục đích xấu",
+        "Ai đó sử dụng các kỹ năng Hack để xác định các lỗ hổng bảo mật mà không có sự cho phép của chủ sở hữu, sau đó chia sẻ những phát hiện của họ - thường phải trả phí",
+        "Hành động truy cập trái phép vào thông tin kỹ thuật số",
+        "Người sử dụng các kỹ năng Hack hợp pháp để xác định các lỗ hổng bảo mật trong công nghệ"
+      ],
+      "solution": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "explanation": "Hacking là một hoạt động. Khi phân biệt người mũ trắng, xám và đen, hãy hỏi hai điều: họ có được phép kiểm tra không và họ dùng kết quả để giúp hay gây hại?"
+    }
+  ],
+  [
+    {
+      "body": "Em hãy chọn Có nếu câu phát biểu là ví dụ về công dân số mẫu mực hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Sử dụng tên và ngày sinh của một người bạn làm tên hiển thị công khai của mình",
+        "Đưa địa chỉ nhà của bạn cùng lớp cho một người em gặp trên mạng",
+        "Trích dẫn nguồn của bức ảnh mà em dùng cho áp phích kỹ thuật số của mình"
+      ],
+      "solution": [
+        1,
+        1,
+        0
+      ],
+      "explanation": "Tên thật, ngày sinh và địa chỉ là thông tin riêng. Em hãy bảo vệ chúng cho cả mình lẫn bạn bè và xin phép trước khi chia sẻ thông tin của người khác."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ về bảo mật với mô tả tương ứng trong bảng.",
+      "labels": [
+        "Cookies",
+        "Tấn công giả mạo (Phishing)",
+        "Tường lửa (Firewall)",
+        "Virus"
+      ],
+      "kind": "select",
+      "rows": [
+        "Trang web hoặc email giả mạo dùng để thu thập thông tin cá nhân",
+        "Các tập tin được lưu trên một máy tính từ các trang web để theo dõi dữ liệu",
+        "Một chương trình được dùng để đánh cắp thông tin hoặc tổn hại đến máy tính",
+        "Được sử dụng để lọc những dữ liệu vào  hoặc ra khỏi một máy tính, nhằm giới hạn việc truy cập trái phép"
+      ],
+      "solution": [
+        1,
+        0,
+        3,
+        2
+      ],
+      "explanation": "Thư giả có thể dụ em tiết lộ mật khẩu. Cookie giúp trang nhớ dữ liệu. Virus có thể làm hỏng tập tin. Tường lửa kiểm soát các kết nối ra vào máy."
+    },
+    {
+      "body": "Khi muốn tìm ra nhiều trang web viết về chủ đề khủng long, em nên sử dụng trang web nào để thực hiện một lệnh tìm kiếm?",
+      "labels": [
+        "google.com",
+        "encyclopedia.com",
+        "dinosaurs.com",
+        "wikipedia.com"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Một công cụ tìm kiếm nhận từ khóa “khủng long” và gợi ý nhiều trang khác nhau. Sau đó em cần chọn nguồn có tác giả và thông tin đáng tin."
+    },
+    {
+      "body": "Với mỗi câu phát biểu về công dân số, em hãy chọn Đúng hoặc Sai.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Ẩn danh là sử dụng họ và tên thật của em trên internet",
+        "Tấn công xâm nhập (Hacking) là truy cập trái phép vào một thiết bị",
+        "Lừa đảo công nghệ cao (Catfishing) là giả vờ làm một người khác"
+      ],
+      "solution": [
+        1,
+        0,
+        0
+      ],
+      "explanation": "Ẩn danh nghĩa là người đọc chưa biết danh tính thật của em. Tự ý vào thiết bị người khác và dùng nội dung của họ trái phép đều có thể gây hại."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu phát biểu đó thể hiện hành động của một công dân kỹ thuật số mẫu mực hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Giả làm một người khác để tăng số lượng người theo dõi trên mạng xã hội",
+        "Đưa ra đánh giá (Review) về một nhà hàng trên trang mạng xã hội",
+        "Tải thông tin điểm thấp của bạn cùng lớp lên trang mạng xã hội của bản thân"
+      ],
+      "solution": [
+        1,
+        0,
+        1
+      ],
+      "explanation": "Viết nhận xét trung thực giúp người đọc hiểu trải nghiệm của em. Giả làm người khác hoặc chia sẻ điều xâm phạm quyền của bạn bè có thể khiến người khác bị lừa hoặc bị tổn thương."
+    },
+    {
+      "body": "Em hãy cho biết, hai loại tin tặc nào dù không có mục đích xấu, nhưng cũng không được tự ý quyền xâm nhập vào hệ thống? (Chọn 2)",
+      "labels": [
+        "Tin tặc kiêm nhà hoạt động (Hacktivist)",
+        "Tin tặc mũ trắng",
+        "Tin tặc mũ đen",
+        "Tin tặc mũ xám"
+      ],
+      "kind": "multi",
+      "limit": 2,
+      "solution": [
+        0,
+        3
+      ],
+      "explanation": "Dù muốn giúp hay muốn lên tiếng cho một vấn đề, người kiểm tra hệ thống vẫn cần được cho phép. Ý định tốt không thay thế sự đồng ý của chủ hệ thống."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Lừa đảo công nghệ cao (Catfishing)",
+        "Tấn công xâm nhập (Hacking)",
+        "Vi phạm Bản quyền (Piracy)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Truy cập trái phép vào một tài nguyên với ý định gây hại",
+        "Mạo danh là một người khác với ý định lừa đảo",
+        "Đánh cắp ứng dụng thương mại và cung cấp cho người khác"
+      ],
+      "solution": [
+        1,
+        0,
+        2
+      ],
+      "explanation": "Hãy nhìn vào hành động: tự ý vào hệ thống là xâm nhập, giả danh để lừa là catfishing, còn sao chép và phát tán phần mềm trái phép là vi phạm bản quyền."
+    },
+    {
+      "body": "Bạn Orson muốn dùng mạng xã hội nhưng nền tảng này có giới hạn độ tuổi. Những người 12 tuổi trở xuống chưa được phép sử dụng mạng xã hội. Bạn Orson sau 2 tháng nữa mới đủ 13 tuổi. Bạn ấy nên làm gì?",
+      "labels": [
+        "Đợi đến lúc đủ 13 tuổi rồi tạo tài khoản",
+        "Đăng nhập và dùng tài khoản của bố hoặc mẹ của bạn ấy",
+        "Tạo hồ sơ giả làm một người 25 tuổi",
+        "Thay đổi ngày sinh trên hệ thống đăng ký để đủ 13 tuổi"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Nền tảng trong câu hỏi yêu cầu đủ 13 tuổi. Orson nên chờ đến khi đủ tuổi và trao đổi với gia đình, thay vì dùng ngày sinh giả."
+    },
+    {
+      "body": "Em hãy hoàn thành câu dưới đây bằng cách chọn câu trả lời đúng từ danh sách thả xuống.",
+      "labels": [
+        "Tin tặc có đạo đức",
+        "Tin tặc vô đạo đức"
+      ],
+      "kind": "select",
+      "rows": [
+        "_____________  hoạt động để xác định lỗ hổng bảo mật và đưa ra đề xuất"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Người kiểm thử được phép tìm chỗ chưa an toàn, ghi lại điều mình thấy và đề xuất cách sửa. Nhờ vậy chủ hệ thống có thể bảo vệ người dùng."
+    },
+    {
+      "body": "Với mỗi câu phát biểu về quyền riêng tư, em hãy chọn Đúng hoặc Sai.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Xác thực đa yếu tố có thể giúp bảo vệ tài khoản trực tuyến của em",
+        "Không thể sử dụng cài đặt quyền riêng tư để giới hạn người có thể xem dữ liệu của em",
+        "Sử dụng cài đặt bảo mật hạn chế để chặn người lạ thấy bài đăng của em"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "explanation": "Xác thực nhiều yếu tố thêm một bước kiểm tra ngoài mật khẩu. Cài đặt riêng tư giúp giới hạn người xem. Hai công cụ này bảo vệ em theo hai cách khác nhau."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu là hành động của một công dân kỹ thuật số mẫu mực hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Em sao chép một trò chơi điện tử đã mua và đưa cho bạn của mình",
+        "Em tải ảnh chụp bảng điểm của bạn cùng lớp lên mạng",
+        "Em chia sẻ bài đăng về một bài báo liên quan đến thời tiết"
+      ],
+      "solution": [
+        1,
+        1,
+        0
+      ],
+      "explanation": "Mua một trò chơi không tự động cho phép em phát bản sao. Bảng điểm cũng thuộc về bạn có tên trên đó. Khi chia sẻ, hãy xét cả quyền tác giả và quyền riêng tư."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào sau đây giải thích cho tầm quan trọng của cài đặt quyền riêng tư? (Chọn 2)",
+      "labels": [
+        "Có thể giúp bảo vệ em khỏi những kẻ săn trẻ em trực tuyến",
+        "Giúp em kiểm soát ai có thể xem bài đăng của mình",
+        "Giúp em có được nhiều người theo dõi hơn trên mạng xã hội",
+        "Có thể cho em sự riêng tư tuyệt đối",
+        "Có thể giúp bảo vệ em khỏi những bình luận tiêu cực trên mạng từ bạn bè"
+      ],
+      "kind": "multi",
+      "limit": 2,
+      "solution": [
+        0,
+        1
+      ],
+      "explanation": "Giới hạn người xem giúp giảm khả năng người lạ tìm hiểu hoặc tiếp cận em. Em vẫn nên giữ kín thông tin cá nhân vì người được xem có thể chụp lại bài đăng."
+    },
+    {
+      "body": "Em hãy chọn hành động đúng trong danh sách thả xuống sau.",
+      "labels": [
+        "Cài đặt Hình thức (Appearance)",
+        "Cài đặt Quyền riêng tư (Privacy)",
+        "Cài đặt Trợ năng (Accessibility)",
+        "Cài đặt Tùy chọn (Preference)"
+      ],
+      "kind": "select",
+      "rows": [
+        "_______________cho phép em kiểm soát một số thông tin cá nhân"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Mục Quyền riêng tư thường cho em chọn ai thấy hồ sơ, ảnh hoặc bài đăng. Em có thể thử xem hồ sơ ở chế độ người ngoài để kiểm tra kết quả."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu nguồn đó đáng tin cậy hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Tác giả sử dụng trang web của National Geographic về cá voi xanh",
+        "Không có thông tin trích dẫn nào trong bài viết về cá voi xanh",
+        "Tác giả nghiên cứu nhiều nguồn để đánh giá nơi cá voi xanh di cư đến"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "explanation": "Bài về cá voi có tác giả, bằng chứng và nguồn để đối chiếu sẽ đáng tin hơn lời kể thiếu căn cứ. Em có thể tra thêm bách khoa thư mà trường giới thiệu."
+    },
+    {
+      "body": "Em hãy cho biết, làm thế nào có thể xác định thông tin trên một trang web có chính xác và đáng tin cậy hay không?",
+      "labels": [
+        "Chia sẻ thông tin với bạn bè và xem họ nghĩ gì",
+        "Tìm kiếm các trích dẫn hoặc tài liệu tham khảo đến các nguồn đáng tin cậy khác",
+        "Kiểm tra xem trang web có tên hấp dẫn và thiết kế đầy màu sắc hay không",
+        "Mọi thứ trên internet đều là sự thật và có thể tin được"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Trích dẫn giống một đường chỉ dẫn về tài liệu gốc. Mở nguồn đó để xem tác giả có thực sự đưa ra bằng chứng cho điều trang web viết hay không."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Data (Dữ liệu)",
+        "Information (Thông tin)",
+        "Information Management (Quản lý thông tin)",
+        "Knowledge (Kiến thức)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Việc thu thập, quản lý và phân phối thông tin từ một hoặc nhiều nguồn",
+        "Sự hiểu biết và hiểu biết sâu sắc thu thập được từ việc áp dụng ý nghĩa vào thông tin",
+        "Kết quả của việc xử lý và tổ chức dữ liệu để làm cho dữ liệu có ý nghĩa và hữu ích",
+        "Các sự kiện và số liệu thô được thu thập hoặc ghi nhận lại"
+      ],
+      "solution": [
+        2,
+        3,
+        1,
+        0
+      ],
+      "explanation": "Một số đo riêng lẻ là dữ liệu. Sắp các số đo thành bảng giúp ta có thông tin. Hiểu được ý nghĩa để giải thích là kiến thức. Thu thập và sắp xếp các thứ ấy là quản lý thông tin."
+    },
+    {
+      "body": "Với mỗi phát biểu về việc xác định một nguồn thông tin đáng tin cậy, hãy chọn Có nếu đó là việc làm phù hợp và chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Đọc bình luận từ mạng xã hội",
+        "Thực hiện một khảo sát với những người bạn thân",
+        "Sử dụng một bách khoa toàn thư trực tuyến mà trường của em giới thiệu"
+      ],
+      "solution": [
+        1,
+        1,
+        0
+      ],
+      "explanation": "Bình luận và khảo sát vài bạn thân cho biết ý kiến của một nhóm nhỏ. Khi cần tra kiến thức, bách khoa thư được trường giới thiệu là điểm bắt đầu phù hợp hơn."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Cookies",
+        "Intellectual Property (Sở hữu trí tuệ)",
+        "Open Source (Nguồn mở)",
+        "Proprietary (Độc quyền)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Những sáng tạo của trí tuệ được pháp luật bảo vệ để trao cho người sáng tạo hoặc chủ sở hữu các quyền độc quyền để kiểm soát và hưởng lợi từ những sáng tạo của họ",
+        "Công nghệ thuộc sở hữu của một công ty hoặc cá nhân cụ thể",
+        "Những mẩu dữ liệu nhỏ mà các trang web lưu trữ trên máy tính hoặc thiết bị của em",
+        "Phần mềm hoặc công nghệ được cung cấp miễn phí cho mọi người sử dụng, sửa đổi và phân phối"
+      ],
+      "solution": [
+        1,
+        3,
+        0,
+        2
+      ],
+      "explanation": "Một ý tưởng sáng tạo được thể hiện thành sản phẩm có thể là tài sản trí tuệ. Phần mềm độc quyền và nguồn mở cho phép sử dụng theo điều kiện khác nhau. Cookie lại là mẩu dữ liệu của trang web."
+    },
+    {
+      "body": "Em hãy cho biết, phương tiện nào được sử dụng để bảo vệ sách, phim, trò chơi điện tử và hình ảnh?",
+      "labels": [
+        "Nhãn hiệu (Trademark)",
+        "Bằng sáng chế (Patent)",
+        "Bản quyền (Copyright)",
+        "Mã nguồn mở (Open Source)"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Sách, phim, nhạc và tranh đều do con người sáng tạo. Bản quyền giúp tác giả quyết định người khác được sao chép hoặc sử dụng tác phẩm như thế nào."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Dữ liệu",
+        "Kiến thức",
+        "Thông tin"
+      ],
+      "kind": "select",
+      "rows": [
+        "Dữ liệu được chuẩn bị, đã được xử lý, phân tích và lập cấu trúc",
+        "Dữ liệu thô, chưa được phân tích và sắp xếp",
+        "Dữ liệu được thu thập về dữ kiện hoặc một người để giúp đưa ra các quyết định đủ thông tin"
+      ],
+      "solution": [
+        2,
+        0,
+        1
+      ],
+      "explanation": "Chẳng hạn, số 30 là dữ liệu. “Lớp có 30 bạn” là thông tin có ngữ cảnh. Dùng thông tin đó để tính số nhóm học là vận dụng kiến thức."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào trả lời cho các câu hỏi vì sao và như thế nào?",
+      "labels": [
+        "Thông tin",
+        "Kiến thức",
+        "Cộng tác",
+        "Dữ liệu"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Biết cây được tưới ngày nào là có thông tin. Hiểu vì sao cây cần nước và nên tưới ra sao là dùng kiến thức để giải thích."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào là mục tiêu chính của Creative Commons?",
+      "labels": [
+        "Để phân phối thông tin một cách tự do",
+        "Để áp dụng luật bản quyền đến mức độ cao nhất",
+        "Để giới hạn việc sáng tác nghệ thuật",
+        "Để đảm bảo mọi phần mềm đều được sở hữu độc quyền"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Giấy phép Creative Commons cho người đọc biết trước tác giả cho chia sẻ và dùng lại tác phẩm ra sao. Em hãy đọc điều kiện, chẳng hạn yêu cầu ghi tên tác giả."
+    },
+    {
+      "body": "Em hãy hoàn thành phát biểu dưới đây bằng cách chọn câu trả lời đúng từ danh sách thả xuống.",
+      "labels": [
+        "Diễn đàn (Forum)",
+        "Giao thức (Protocol)",
+        "Mạng (Network)"
+      ],
+      "kind": "select",
+      "rows": [
+        "______________ giao tiếp là một bộ quy tắc được các máy tính sử dụng giao tiếp với nhau"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Hai máy cần thống nhất cách gửi và đọc dữ liệu thì mới hiểu nhau. Bộ quy tắc chung ấy được gọi là giao thức."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu là nguồn thông tin đáng tin cậy hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Tác giả sử dụng trang web của National Geographic về cá voi xanh",
+        "Không có thông tin trích dẫn nào trong bài viết về cá voi xanh",
+        "Sử dụng một bách khoa toàn thư trực tuyến mà trường của em giới thiệu"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "explanation": "Khi đọc về cá voi, em có thể kiểm tra bài của tổ chức nghiên cứu hoặc tài liệu trường giới thiệu. Bài không nêu nguồn khiến em khó kiểm tra kết luận."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào sau đây sẽ cho em biết tác giả của một trang web?",
+      "labels": [
+        "Trang hỗ trợ khách hàng",
+        "URL",
+        "Trang giới thiệu",
+        "Số điện thoại ở mục liên hệ với chúng tôi"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Trang Giới thiệu thường ghi ai phụ trách trang và họ làm công việc gì. Em có thể dùng thông tin này để đánh giá tác giả có hiểu chủ đề đang viết hay không."
+    },
+    {
+      "body": "Mục đích của Creative Commons là gì?",
+      "labels": [
+        "Cho phép mọi người tự do sao chép mọi sản phẩm mà không cần ghi công người sáng tạo",
+        "Cho phép nhà sáng tạo trao quyền sử dụng sản phẩm của họ cho người khác",
+        "Cho phép mọi người chỉnh sửa và bán sản phẩm của người khác",
+        "Cho phép nhà sáng tạo từ bỏ mọi quyền đối với sản phẩm của họ"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Tác giả chọn giấy phép Creative Commons để nói rõ người khác được làm gì với tác phẩm. Có giấy phép cho sửa lại hình, cũng có giấy phép chỉ cho chia sẻ bản nguyên vẹn."
+    },
+    {
+      "body": "Bạn cần tìm các nguồn thông tin đáng tin cậy và hợp lệ cho một bài viết của mình về tình hình sử dụng công nghệ hiện nay ở trường học. Với mỗi phát biểu về các nguồn thông tin, em hãy chọn Có nếu là nguồn đáng tin cậy, chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Một bài viết được đăng bởi một trường đại học với URL có đuôi là .com",
+        "Trang web được phát hành vào tháng 01 năm 1989",
+        "Có hai nguồn tài nguyên khác đồng ý với trang web này"
+      ],
+      "solution": [
+        1,
+        1,
+        0
+      ],
+      "explanation": "Khi nghiên cứu công nghệ hiện nay, em cần kiểm tra tác giả, thời điểm và các nguồn độc lập. Đuôi tên miền riêng lẻ không chứng minh độ tin cậy, còn tài liệu quá cũ có thể đã lỗi thời."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Dữ liệu",
+        "Kiến thức",
+        "Thông tin"
+      ],
+      "kind": "select",
+      "rows": [
+        "Áo khoác màu trắng thường không hấp thụ nhiệt nhiều như các màu sậm hơn",
+        "Màu trắng",
+        "Áo khoác có màu trắng"
+      ],
+      "solution": [
+        1,
+        0,
+        2
+      ],
+      "explanation": "Một dãy điểm số là dữ liệu. Tính và ghi điểm trung bình tạo ra thông tin. Nhìn kết quả để chọn phần cần ôn là dùng kiến thức."
+    },
+    {
+      "body": "Em hãy cho biết, mục đích của việc đưa các trích dẫn vào một bài nghiên cứu ở trường là gì?",
+      "labels": [
+        "Để thêm trang vào bài tập",
+        "Để ghi công cho các tác giả ban đầu và tránh đạo văn",
+        "Để thể hiện kiến thức của em về nhiều nguồn",
+        "Để làm cho nhiệm vụ của em trông đẹp hơn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Ghi nguồn vừa cảm ơn người đã làm nghiên cứu vừa cho thầy cô và bạn đọc đường tìm bằng chứng. Nếu chép lời của tác giả, em còn cần dùng dấu ngoặc kép phù hợp."
+    },
+    {
+      "body": "Em có các trích dẫn sau: \nOrson, D: 2010. Sách mẫu. (Tái bản lần thứ 2). Companypro.\nEm hãy cho biết, thông tin nào có trong trích dẫn? (Chọn 3)",
+      "labels": [
+        "Số trang (Number of Pages)",
+        "Tập tin (File)",
+        "URL (Uniform Resource Locator)",
+        "Nhà xuất bản (Publisher)",
+        "Tiêu đề (Title)",
+        "Tác giả (Author)"
+      ],
+      "kind": "multi",
+      "limit": 3,
+      "solution": [
+        3,
+        4,
+        5
+      ],
+      "explanation": "Trong mẫu này, Orson là tác giả, “Sách mẫu” là tên sách và Companypro là nhà xuất bản. Ba chi tiết giúp người đọc tìm đúng cuốn sách."
+    },
+    {
+      "body": "Em hãy cho biết, tổ chức nào cung cấp phương thức để người sáng tạo có thể cấp quyền sử dụng miễn phí sản phẩm sáng tạo của họ theo luật bản quyền?",
+      "labels": [
+        "Wix",
+        "Shutterstock",
+        "Creative Commons",
+        "Canva"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Creative Commons cung cấp các mẫu giấy phép. Tác giả chọn điều kiện phù hợp rồi gắn giấy phép vào tác phẩm để người khác biết cách sử dụng."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Copyright (Bản quyền)",
+        "Credibility (Sự uy tín)",
+        "Perspective (Quan điểm)",
+        "Relevance (Mức độ liên quan)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Một hình thức bảo vệ pháp lý mang lại cho người sáng tạo tác phẩm gốc quyền độc quyền kiểm soát cách tác phẩm của họ được sử dụng và phân phối",
+        "Cách ai đó nhìn hoặc hiểu điều gì đó dựa trên kinh nghiệm, kiến thức và niềm tin của chính họ",
+        "Mức độ áp dụng hoặc hữu ích của thông tin, kết quả tìm kiếm hoặc nội dung",
+        "Thông tin có thể tin được hay đáng tin cậy như thế nào"
+      ],
+      "solution": [
+        0,
+        2,
+        3,
+        1
+      ],
+      "explanation": "Bản quyền nói về quyền với tác phẩm. Quan điểm là góc nhìn của người viết. Mức độ liên quan cho biết bài có trả lời đúng câu hỏi không. Uy tín giúp em cân nhắc độ đáng tin."
+    },
+    {
+      "body": "Ứng dụng nào cho phép hiển thị dữ liệu theo hàng, cột và tạo biểu đồ từ các giá trị?",
+      "labels": [
+        "Microsoft Teams",
+        "Google Sheets",
+        "Apple TextEdit",
+        "Adobe Photoshop"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Google Sheets xếp số liệu vào từng ô theo hàng và cột. Em có thể chọn các ô ghi điểm để tạo biểu đồ và so sánh kết quả."
+    },
+    {
+      "body": "Em hãy cho biết, tình huống mà em nên dùng trích dẫn?",
+      "labels": [
+        "Khi em tạo ra một tác phẩm hội họa mới trên lớp",
+        "Khi em đăng nội dung gốc của người khác trên mạng xã hội",
+        "Khi em được phỏng vấn cho một bài báo",
+        "Khi em tạo ra bản thiết kế trang phục mới cho trường học"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Khi đăng lại nội dung người khác làm, em cần kiểm tra quyền sử dụng và ghi rõ nguồn. Ghi tên tác giả không tự tạo quyền đăng lại nếu tác giả chưa cho phép."
+    },
+    {
+      "body": "Em đang tạo một biểu đồ thể hiện tỷ lệ phần trăm số điểm mỗi người chơi ghi được so với tổng số điểm đã ghi được trong mùa. Em nên sử dụng loại biểu đồ nào cho dạng so sánh này?",
+      "labels": [
+        "Biểu đồ tròn (Pie Chart)",
+        "Biểu đồ đường (Line Chart)",
+        "Biểu đồ thanh (Bar Chart)",
+        "Biểu đồ cột (Column Chart)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Hãy tưởng tượng tổng số điểm là cả chiếc bánh. Mỗi miếng lớn hay nhỏ cho biết một bạn đóng góp bao nhiêu phần trong tổng đó. Biểu đồ tròn thể hiện đúng mối quan hệ này."
+    },
+    {
+      "body": "Em hãy cho biết, ai có quyền sở hữu đối với hình ảnh mà em tìm thấy trên internet?",
+      "labels": [
+        "Công cụ tìm kiếm em đã sử dụng để tìm hình ảnh",
+        "Người đã tạo và tải lên hình ảnh",
+        "Người viết chú thích cho hình ảnh trực tuyến",
+        "Trang web nơi hình ảnh được hiển thị"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Người tạo ảnh thường là người đầu tiên có quyền đối với ảnh. Một người đăng lại ảnh chưa chắc là tác giả. Em hãy tìm bản gốc và điều kiện sử dụng."
+    },
+    {
+      "body": "Em đang chuẩn bị một bài trình chiếu để trình bày trước lớp. Với mỗi phát biểu, em hãy chọn Có nếu cần trích dẫn nguồn hoặc Không nếu không cần.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Em dùng chữ chúc mừng sinh nhật trong bài trình chiếu của mình",
+        "Em dùng hình ảnh về một siêu anh hùng do một tác giả nổi tiếng tạo ra",
+        "Em trích dẫn một đoạn về số lượng cá voi từ một bài nghiên cứu do National Geographic xuất bản"
+      ],
+      "solution": [
+        1,
+        0,
+        0
+      ],
+      "explanation": "Lời chúc thông thường do em tự viết khác với tranh hay hình em lấy từ tác phẩm người khác. Hãy ghi nguồn phần em mượn và kiểm tra xem tác giả cho phép dùng ra sao."
+    },
+    {
+      "body": "Em hãy cho biết, thông tin nào nên được đưa vào trích dẫn cho một cuốn sách?",
+      "labels": [
+        "Tên sách và tên tác giả",
+        "Tên của thư viện và ngày em đọc sách",
+        "Tên của người đã giới thiệu cuốn sách cho em",
+        "Bìa sách trông như thế nào và có bao nhiêu trang"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Tên sách cho biết đó là tác phẩm nào, tên tác giả cho biết ai viết. Nếu có, em thêm năm xuất bản để bạn đọc tìm đúng phiên bản."
+    },
+    {
+      "body": "Em sẽ sử dụng ứng dụng nào để tạo và quản lý bảng tính (Spreadsheet)?",
+      "labels": [
+        "Google Sheets",
+        "Microsoft PowerPoint",
+        "Adobe Illustrator",
+        "Apple Pages"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Em có thể dùng Google Sheets để lập bảng điểm, sửa một ô và tính lại tổng bằng công thức. Đây là công việc của ứng dụng bảng tính."
+    },
+    {
+      "body": "Em đang cố xác định người tạo sản phẩm gốc của một số loại nội dung đa phương tiện trực tuyến khác nhau. Hãy ghép chủ sở hữu với loại đa phương tiện tương ứng trong bảng.",
+      "labels": [
+        "Họa sĩ minh họa",
+        "Người gửi",
+        "Tác giả"
+      ],
+      "kind": "select",
+      "rows": [
+        "Tác phẩm nghệ thuật số gốc",
+        "Bài đăng trên Blog",
+        "Email"
+      ],
+      "solution": [
+        0,
+        2,
+        1
+      ],
+      "explanation": "Muốn ghi nguồn, hãy tìm người thực sự tạo nội dung: người vẽ tranh, người viết bài blog hoặc người soạn email. Nếu email chuyển tiếp tác phẩm của người khác, hãy tìm tác giả gốc."
+    },
+    {
+      "body": "Hãy ghép từng phím tắt với trường hợp sử dụng tương ứng trong bảng.",
+      "labels": [
+        "Alt + Tab hoặc CMD + Tab",
+        "Ctrl + C hoặc CMD + C",
+        "Ctrl + V hoặc CMD + V"
+      ],
+      "kind": "select",
+      "rows": [
+        "Dán văn bản hoặc tập tin",
+        "Sao chép văn bản hoặc tập tin",
+        "Chuyển lần lượt sang các ứng dụng đang mở khác"
+      ],
+      "solution": [
+        2,
+        1,
+        0
+      ],
+      "explanation": "Ctrl+C trên Windows hoặc Command+C trên Mac sao chép phần đã chọn. Đổi chữ C thành V để dán. Alt+Tab trên Windows hay Command+Tab trên Mac giúp chuyển sang ứng dụng khác."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với mô tả tương ứng trong bảng.",
+      "labels": [
+        "Đạo văn (Plagiarism)",
+        "Trích dẫn (Citation)",
+        "Tự động hoàn tất (AutoComplete)",
+        "Tự sửa (AutoCorrect)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Cung cấp thông tin về hình ảnh em lấy từ internet và dùng trong bài tập của mình",
+        "Sử dụng tác phẩm của người khác như là của mình",
+        "Khi tìm kiếm trên internet, công cụ tìm kiếm đề xuất “chó so với mèo” khi bạn gõ đến đoạn “chó so vớ”",
+        "Khi em soạn một tin nhắn để gửi cho giáo viên của mình, máy tính sửa “àv” thành “và”"
+      ],
+      "solution": [
+        1,
+        0,
+        2,
+        3
+      ],
+      "explanation": "Ghi nguồn là trích dẫn. Nhận tác phẩm người khác là của mình là đạo văn. Tự động hoàn tất gợi phần chữ còn thiếu, còn tự sửa thay một từ gõ sai."
+    }
+  ],
+  [
+    {
+      "body": "Em hãy cho biết, loại trực quan hóa dữ liệu nào là tốt nhất để so sánh các danh mục hoặc nhóm dữ liệu khác nhau?",
+      "labels": [
+        "Biểu đồ Histogram",
+        "Biểu đồ đường (Line Graphs)",
+        "Bảng (Table)",
+        "Biểu đồ phân tán (Scatter Plot)"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Khóa của đề chọn biểu đồ đường. Em nên phân biệt: đường nối các điểm giúp nhìn xu hướng theo thời gian, còn để so sánh các nhóm riêng như số bạn thích từng môn thì biểu đồ cột thường dễ đọc hơn."
+    },
+    {
+      "body": "Hãy ghép từng hành động với phím tắt tương ứng trong bảng.",
+      "labels": [
+        "Cắt (Cut)",
+        "Dán (Paste)",
+        "Hoàn tác (Undo)",
+        "Lưu (Save)",
+        "Sao chép (Copy)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Ctrl + S",
+        "Ctrl + X",
+        "Ctrl + V",
+        "Ctrl + C",
+        "Ctrl + Z"
+      ],
+      "solution": [
+        3,
+        0,
+        1,
+        4,
+        2
+      ],
+      "explanation": "S để lưu bài, X để cắt, V để dán, C để sao chép và Z để quay lại trước lần sửa. Trên Windows, em giữ Ctrl rồi bấm chữ tương ứng."
+    },
+    {
+      "body": "Em hãy cho biết, tính năng tự động sửa lỗi chính tả khi gõ là gì?",
+      "labels": [
+        "Tự động hoàn thành (Autocomplete)",
+        "Tự động sửa (Autocorrect)",
+        "Dữ liệu (Data)",
+        "Chú thích cuối trang (Footnote)"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Khi em gõ nhầm một từ và máy thay bằng cách viết đúng, đó là tự sửa. Nếu máy mới chỉ gợi ý chữ em có thể gõ tiếp thì đó là tự động hoàn tất."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Đúng nếu định nghĩa đó là chính xác hoặc chọn Sai nếu không phải.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Đạo văn (Plagiarism) là sao chép tác phẩm của người khác và giả vờ như đó là của em",
+        "Tự động hoàn thành (AutoComplete) là khi máy tính tự động gợi ý từ ngữ trong khi em gõ",
+        "Tự sửa (AutoCorrect) là khi máy tính tự động sửa đáp án của những bài toán cho em"
+      ],
+      "solution": [
+        0,
+        0,
+        1
+      ],
+      "explanation": "Chép bài rồi nhận là của mình là đạo văn. Gợi từ đang gõ là tự động hoàn tất. Tự sửa xử lý lỗi gõ chữ, không thay em giải bài toán."
+    },
+    {
+      "body": "Hãy ghép mỗi loại dữ liệu với mô tả tương ứng trong bảng.",
+      "labels": [
+        "Bȧng (Table)",
+        "Bảng tính (Spreadsheet)",
+        "Biểu đồ (Chart)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Một dạng dữ liệu bao gồm đường, thanh, và biểu tượng để chia sẻ thông tin một cách trực quan",
+        "Một dạng dữ liệu bao gồm các hàng và cột theo thứ tự nhất định",
+        "Một chương trình máy tính được dùng để thu thập dữ liệu"
+      ],
+      "solution": [
+        2,
+        0,
+        1
+      ],
+      "explanation": "Biểu đồ dùng hình để em thấy sự khác biệt. Bảng giúp tra từng hàng và cột. Bảng tính còn cho phép đặt công thức để tự tính lại khi số thay đổi."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với mô tả tương ứng trong bảng.",
+      "labels": [
+        "Bȧng (Table)",
+        "Đạo văn (Plagiarism)",
+        "Đồ thị (Graph)",
+        "Trích dẫn (Citation)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Thông tin được sắp xếp và trình bày theo hàng và cột",
+        "Nêu rõ nguồn lấy thông tin",
+        "Một sơ đồ thể hiện các dữ liệu dạng số một cách có tổ chức",
+        "Sử dụng một nguồn và không chia sẻ nguồn này đến từ đâu"
+      ],
+      "solution": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "explanation": "Bảng sắp thông tin thành hàng cột, đồ thị biểu diễn số bằng hình. Khi lấy dữ liệu từ sách, em ghi nguồn để bạn kiểm tra được. Nhận dữ liệu nghiên cứu của bạn là do mình làm là đạo văn."
+    },
+    {
+      "body": "Em có thể sử dụng phím tắt nào để dán thông tin sau khi sao chép hoặc cắt?",
+      "labels": [
+        "Ctrl + V",
+        "Ctrl + C",
+        "Ctrl + X",
+        "Ctrl + Z"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Sau khi sao chép hay cắt, máy giữ nội dung ở vùng nhớ tạm. Đặt con trỏ vào chỗ muốn đưa nội dung đến rồi nhấn Ctrl+V."
+    },
+    {
+      "body": "Em có thể sử dụng phím tắt nào để hoàn tác nội dung cuối cùng em đã nhập trong tài liệu?",
+      "labels": [
+        "Ctrl + V",
+        "Ctrl + Z",
+        "Ctrl + X",
+        "Ctrl + C"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Nếu em vừa xóa nhầm một từ, Ctrl+Z có thể đưa từ ấy trở lại. Lệnh này hoàn tác thao tác gần nhất mà ứng dụng hỗ trợ."
+    },
+    {
+      "body": "Em hãy cho biết, phát biểu nào sau đây thể hiện sự thiên kiến?",
+      "labels": [
+        "Ăn rau giúp bạn duy trì lối sống lành mạnh",
+        "Tôi thích chơi trò chơi điện tử vì chúng rất thú vị",
+        "Học lập trình máy tính có thể giúp phát triển kỹ năng tư duy phản biện",
+        "Sử dụng điện thoại thông minh là cần thiết để mọi người duy trì kết nối"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Từ “cần thiết cho mọi người” khẳng định một ý kiến cho tất cả mọi người. Có bạn vẫn giữ liên lạc bằng cách khác, vì vậy câu này thể hiện một góc nhìn."
+    },
+    {
+      "body": "Em sẽ sử dụng hội nghị truyền hình như thế nào để cộng tác kỹ thuật số trong một dự án nhóm?",
+      "labels": [
+        "Để gửi các tập tin lớn cho các thành viên trong nhóm",
+        "Để bỏ phiếu ẩn danh về một chủ đề dự án",
+        "Để thảo luận về nghiên cứu của mỗi thành viên đã thu thập",
+        "Để theo dõi bất kỳ liên kết hoặc trang web hữu ích nào"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Trong cuộc họp video, mỗi bạn có thể trình bày điều đã tìm được, nghe câu hỏi rồi cùng nhóm thống nhất kết luận ngay lúc đó."
+    },
+    {
+      "body": "Em hãy cho biết, mục đích của việc đưa chủ đề vào email là gì?",
+      "labels": [
+        "Để tóm tắt chủ đề email",
+        "Để viết lời chào",
+        "Để chỉ ra chủ đề và mục đích chính của nội dung email",
+        "Để bao gồm một nhận xét kết thúc"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Dòng chủ đề giống nhãn ngoài phong thư. Viết “Xin góp ý bài khoa học” sẽ giúp người nhận biết em cần gì trước khi mở thư."
+    },
+    {
+      "body": "Em hãy cho biết, biểu tượng cảm xúc (Emoji) phù hợp với loại giao tiếp kỹ thuật số nào?",
+      "labels": [
+        "Tài liệu nghiên cứu",
+        "Email cho các nhà tuyển dụng tiềm năng",
+        "Tin nhắn văn bản với một người bạn",
+        "Nhắn tin trong ứng dụng cho giáo viên của bạn về bài tập"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Một hình mặt cười có thể làm tin nhắn với bạn thân thêm vui. Khi viết thư trang trọng, em nên dùng lời rõ ràng để tránh người nhận hiểu khác ý mình."
+    },
+    {
+      "body": "Với mỗi ví dụ về giao tiếp, em hãy chọn nền tảng giao tiếp kỹ thuật số thích hợp.",
+      "labels": [
+        "Email",
+        "Hội thảo video",
+        "Tin nhắn trực tiếp"
+      ],
+      "kind": "select",
+      "rows": [
+        "Họp nhóm trực tuyến với các bạn cùng lớp để cùng thực hiện một báo cáo, mỗi người đều có thể thấy được phần làm của người khác",
+        "Em cần gửi cho giáo viên một danh sách các câu hỏi lưu trong tập tin tài liệu Word",
+        "Em có một câu hỏi ngắn cho bạn của mình và muốn được trả lời ngay"
+      ],
+      "solution": [
+        1,
+        0,
+        2
+      ],
+      "explanation": "Muốn nhìn và trao đổi ngay, nhóm có thể họp video. Muốn gửi nội dung dài để đọc sau, dùng email. Muốn hỏi nhanh một bạn, tin nhắn trực tiếp sẽ tiện hơn."
+    },
+    {
+      "body": "Em hãy di chuyển danh sách công nghệ ở bên phải với cách sử dụng phù hợp ở bên trái tương ứng.",
+      "labels": [
+        "Calendars & Scheduling Software (Phần mềm Quản lý lịch)",
+        "Cloud Storage (Lưu trữ đám mây)",
+        "Email",
+        "Video Conferencing (Hội nghị truyền hình)"
+      ],
+      "kind": "select",
+      "rows": [
+        "Người dùng có thể luôn tổ chức và quản lý công việc giữa nhiều người",
+        "Mọi người có thể cộng tác và chia sẻ 2 thông tin theo thời gian thực, bất kể vị trí địa lý",
+        "Nhân viên có thể gửi và nhận thông tin liên lạc mọi lúc, mọi nơi",
+        "Các tập tin có thể được truy cập từ bất cứ nơi nào có kết nối internet"
+      ],
+      "solution": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "explanation": "Lịch chung giúp hẹn giờ, video giúp họp trực tiếp, email giúp gửi lời nhắn và kho đám mây giúp nhiều bạn mở cùng một tập tin."
+    },
+    {
+      "body": "Em hãy cho biết, thuật ngữ thiên kiến (Bias) có nghĩa là gì trong truyền thông kỹ thuật số?",
+      "labels": [
+        "Là loại trò chơi trực tuyến được chơi với ít nhất 3 người",
+        "Một tính năng cho phép em thay đổi cài đặt phông chữ",
+        "Xu hướng ủng hộ một bên hoặc có một quan điểm cụ thể",
+        "Một cách để bày tỏ ý kiến trên trực tuyến của em, đặc biệt là phương tiện truyền thông xã hội"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Thiên kiến xảy ra khi người nói nghiêng về một phía. Em có thể hỏi “Bạn ấy đưa bằng chứng gì?” và nghe thêm góc nhìn khác trước khi kết luận."
+    },
+    {
+      "body": "Em đang trong một cuộc gọi video, em nên làm gì khi cần rời khỏi máy tính một thời gian ngắn?",
+      "labels": [
+        "Mang theo máy tính bên mình",
+        "Tắt camera và micro trên thiết bị của em",
+        "Ngắt lời người nói để cho họ biết em cần nghỉ ngơi",
+        "Che máy tính bằng một chiếc khăn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Khi rời chỗ, tắt micro và camera để âm thanh, hình ảnh trong phòng không làm phiền lớp hoặc vô tình lộ chuyện riêng. Nếu cần, báo thầy cô một câu trước khi đi."
+    },
+    {
+      "body": "Em hãy cho biết, ví dụ về giao tiếp bằng lời nói phù hợp trong cuộc gọi điện video là gì?",
+      "labels": [
+        "Dùng tay che micro khi em đang nói",
+        "Ngắt lời và nói chuyện với mọi người",
+        "Nói rõ ràng trong khi nhìn vào máy ảnh và micro của em",
+        "Tắt máy ảnh và giữ im lặng trong suốt thời gian đó"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Nói rõ và hướng về micro giúp người nghe hiểu lời em. Nhìn về phía camera và chờ đến lượt cũng giúp cuộc trò chuyện tự nhiên hơn."
+    },
+    {
+      "body": "Em hãy cho biết, định nghĩa của giao tiếp kỹ thuật số giữa các cá nhân là gì?",
+      "labels": [
+        "Sử dụng các thiết bị kỹ thuật số để trò chuyện với bạn bè và gia đình",
+        "Xem video trực tuyến",
+        "Cách các máy tính nói chuyện với nhau",
+        "Nói chuyện với trợ lý ảo hoặc robot"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Giao tiếp giữa các cá nhân cần có người gửi và người nhận. Ví dụ, em gọi video cho ông bà để hỏi thăm và nghe ông bà trả lời."
+    },
+    {
+      "body": "Em được giáo viên giảng bài qua ứng dụng video phát trực tiếp. Ứng dụng cho phép em gửi tin nhắn, bật camera và micro. Trong buổi học, có những thời điểm em cần thông báo một cách phù hợp cho giáo viên rằng em đang chăm chú lắng nghe và hiểu bài. Em nên làm gì?",
+      "labels": [
+        "Bật micro lên và vỗ tay",
+        "Bật camera lên và nói thành tiếng \"Hay lắm”",
+        "Giữ im lặng trong suốt bài trình bày",
+        "Gửi Emoji ra hiệu đồng ý trong phần trò chuyện"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Một biểu tượng đồng ý trong khung chat báo cho giáo viên biết em hiểu ý mà không ngắt lời. Chỉ gửi một lần để các bạn còn đọc được nội dung khác."
+    },
+    {
+      "body": "Em sẽ tìm tên và thông tin liên hệ của ai đó ở đâu trong email?",
+      "labels": [
+        "Địa chỉ (Address)",
+        "Nội dung (Body)",
+        "Chủ đề (Subject)",
+        "Chữ ký (Signature)"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Chữ ký nằm ở cuối thư và thường ghi tên, vai trò, cách liên hệ. Nó khác với dòng Chủ đề ở đầu thư, vốn chỉ nói thư viết về việc gì."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào dưới đây là ví dụ về giao tiếp không đồng bộ (Asynchronous Communication)?",
+      "labels": [
+        "Chủ trì cuộc họp video cho một nhóm người",
+        "Gửi và nhận tin nhắn văn bản",
+        "Nói chuyện điện thoại với ai đó ở múi giờ khác",
+        "Có một cuộc trò chuyện trực tiếp"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Em có thể gửi tin bây giờ và bạn đọc sau giờ học. Khi hai người không cần có mặt cùng lúc, đó là giao tiếp không đồng bộ."
+    },
+    {
+      "body": "Em nhận được tin nhắn sau:\nLaptop đang được giảm giá 40%. Đặt hàng ngay hôm nay để được giao hàng miễn phí. Chúng tôi có đủ mọi cấu hình.\nVới mỗi câu phát biểu trong tin nhắn này, em hãy chọn Có nếu phát biểu đó có bao gồm thiên kiến hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Laptop đang được giảm giá 40%",
+        "Đặt hàng ngay hôm nay để được giao hàng miễn phí",
+        "Chúng tôi có đủ mọi cấu hình"
+      ],
+      "solution": [
+        1,
+        1,
+        1
+      ],
+      "explanation": "Giá giảm, điều kiện giao hàng và số cấu hình đều là những điều có thể kiểm tra. Quảng cáo muốn thuyết phục em mua, nhưng em vẫn cần phân biệt lời chào hàng với một nhận xét thiên vị."
+    },
+    {
+      "body": "Em đọc được bài đăng sau trên mạng xã hội:\nBiến đổi khí hậu chắc chắn là không có thật vì Orson bỏ phiếu chống lại chuyện đó. Mùa hè năm nay mát hơn mùa hè năm ngoái. Hầu hết những người tin vào biến đổi khí hậu là những người đưa ra thuyết âm mưu.\nVới mỗi câu phát biểu trong bài đăng trên mạng xã hội này, hãy chọn Có nếu phát biểu đó có bao gồm thiên kiến hoặc Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Biến đổi khí hậu chắc chắn là không có thật vì Orson bỏ phiếu chống lại chuyện đó",
+        "Mùa hè năm nay mát hơn mùa hè năm ngoái",
+        "Hầu hết những người tin vào biến đổi khí hậu là những người đưa ra thuyết âm mưu"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "explanation": "Ý kiến của Orson không chứng minh khí hậu ra sao. Gán nhãn cả một nhóm người cũng là thiên kiến. Nhiệt độ mùa hè có thể đối chiếu bằng số đo, dù riêng một mùa chưa đủ nói về khí hậu lâu dài."
+    },
+    {
+      "body": "Với mỗi câu phát biểu về cộng tác kỹ thuật số, hãy chọn Mục đích học tập hoặc Mục đích giải trí để xác định trường hợp sử dụng đúng.",
+      "labels": [
+        "Mục đích giải trí",
+        "Mục đích học tập"
+      ],
+      "kind": "select",
+      "rows": [
+        "Thêm Emoji mặt cười vào tin nhắn của bạn _________________________",
+        "Tham gia hội thảo video với giáo viên và các bạn cùng lớp _____________",
+        "Chia sẻ video hài hước cho bạn cùng lớp về một con gấu đang nằm trên băng ______________"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "explanation": "Xem video vui và gửi mặt cười trong các tình huống này nhằm giải trí. Họp với thầy cô, bạn cùng lớp để học là mục đích học tập. Hãy xét việc các bạn định làm."
+    },
+    {
+      "body": "Em viết email cho một công ty để yêu cầu họ giúp đỡ về dự án ở trường. Đây là dạng email có văn phong chuyên nghiệp. Em hãy chọn các tùy chọn đúng trong hộp thoại cho email này.",
+      "labels": [
+        "@companypronet.com",
+        "@wintersportsc",
+        "Cần hỗ trợ dự án của trường",
+        "Companypro.net@gmail.com",
+        "Hãy giúp ngay",
+        "myhealthyeats.com",
+        "thebeautysalonnet@gmail.com"
+      ],
+      "kind": "select",
+      "rows": [
+        "Tới (To):  ______________________",
+        "Chủ đề (Subject):  _______________"
+      ],
+      "solution": [
+        6,
+        2
+      ],
+      "explanation": "Ô Tới cần địa chỉ email để thư đến đúng nơi. Dòng Chủ đề cần vài từ tóm tắt lý do viết, chẳng hạn “Cần hỗ trợ dự án của trường”."
+    },
+    {
+      "body": "Em nên gửi Emoji nào vào phần trò chuyện để thể hiện với diễn giả rằng bạn đồng ý với điều họ nói?",
+      "labels": [
+        "😂 Mặt cười ra nước mắt",
+        "😠 Mặt giận dữ",
+        "🙏 Chắp tay",
+        "👍 Giơ ngón cái"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Ngón tay cái giơ lên thường mang nghĩa đồng ý trong khung chat của bài. Hình giận dữ hoặc cười ra nước mắt lại dễ làm người nói hiểu sai."
+    },
+    {
+      "body": "Em nên tìm thông tin người soạn email ở vị trí nào?",
+      "labels": [
+        "Cc",
+        "From",
+        "Bcc",
+        "To"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Dòng From, nghĩa là Người gửi, cho biết tài khoản nào gửi thư. Nếu thư yêu cầu điều lạ, em nên kiểm tra cả địa chỉ thật vì tên hiển thị có thể giống tên người quen."
+    },
+    {
+      "body": "Em đang dự một hội thảo video trực tiếp. Hội thảo cho phép em gửi tin nhắn, bật camera và nói chuyện qua micro. Em không đồng ý với một ý kiến mà diễn giả đang nói. Em nên làm gì?",
+      "labels": [
+        "Gửi Emoji ra hiệu từ chối vào phần trò chuyện",
+        "Đợi diễn giả trình bày đến một điểm dừng rồi mới nói lên ý kiến của mình",
+        "Lập tức rời hội thảo",
+        "Ngắt lời diễn giả trước khi bài giảng kết thúc"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Chờ đến lúc diễn giả dừng giúp cả lớp nghe trọn ý. Em có thể dùng nút giơ tay để báo mình muốn nói."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu đó là ví dụ về hoạt động giao tiếp kỹ thuật số giữa các cá nhân hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Viết ghi chú trong một ứng dụng nhật ký trên máy tính bảng của em",
+        "Sử dụng máy ghi âm để thu lại khi em đọc một bài phát biểu",
+        "Quay video chính mình đọc thuộc lòng một kịch bản"
+      ],
+      "solution": [
+        1,
+        1,
+        1
+      ],
+      "explanation": "Viết nhật ký riêng, tự thu âm và tự quay video đều có dùng thiết bị. Trong các ví dụ này em chưa trao đổi với người nào, nên chúng chưa phải giao tiếp giữa hai người."
+    },
+    {
+      "body": "Em đang viết email cho giáo viên để hỏi về điểm của mình. Ví dụ nào sẽ là dòng chủ đề thích hợp nhất?",
+      "labels": [
+        "Vì sao?",
+        "Chào thầy,",
+        "CÓ LỖI RỒI THẦY ƠI",
+        "Câu hỏi về điểm"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Chủ đề “Câu hỏi về điểm” cho giáo viên biết thư cần giải đáp điều gì. Trong nội dung thư, em có thể ghi thêm tên bài hoặc ngày làm bài."
+    },
+    {
+      "body": "Chọn mục đích cộng tác kỹ thuật số phù hợp với mỗi ví dụ.",
+      "labels": [
+        "Học tập",
+        "Giải trí"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Orson bảo rằng bạn ấy sẽ quay lại ngay sau khi nói chuyện với giáo viên",
+        "Cảm ơn cậu đã giúp tớ làm bài tập về nhà hôm nay",
+        "Rian đang tìm bạn của mình ở đâu tại trận ⚽ nhưng rồi cậu ấy phải X",
+        "Hey tớ thấy cậu ở trung tâm mua sắm ngày hôm nay đó. Lol có BFF mới nha!"
+      ],
+      "solution": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "explanation": "Nói chuyện với giáo viên hoặc cảm ơn bạn giúp làm bài liên quan tới học tập. Tán gẫu về trận bóng hay chuyện gặp nhau ở trung tâm mua sắm là trò chuyện giải trí."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu điều đó là phù hợp trong giao tiếp kỹ thuật số hoặc chọn Không nếu không phù hợp.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Em trả lời email của giáo viên bằng ngôn ngữ nhắn tin kiểu KLQ cho “không liên quan”",
+        "Em nhập “LÀM ƠN GIÚP TỚ” trong dòng chủ đề khi yêu cầu sự giúp đỡ từ bạn cùng lớp",
+        "Em dùng Emoji kiểu đảo mắt khi trả lời câu hỏi của thầy Hiệu trưởng về kế hoạch tập luyện của nhóm"
+      ],
+      "solution": [
+        1,
+        1,
+        1
+      ],
+      "explanation": "Viết tắt có thể khiến thầy cô khó hiểu, viết toàn chữ hoa dễ giống như quát, còn hình đảo mắt dễ bị hiểu là thiếu tôn trọng. Em hãy dùng câu ngắn, rõ và lịch sự."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu đó là giao tiếp kỹ thuật số giữa các cá nhân hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Một email em gửi cho giáo viên để đặt câu hỏi về bài tập được giao",
+        "Một hội thảo video giữa các thành viên trong nhóm của em với một nhóm ở trường học khác",
+        "Một tin nhắn văn bản giữa em và bạn cùng lớp"
+      ],
+      "solution": [
+        0,
+        0,
+        0
+      ],
+      "explanation": "Email hỏi thầy cô, họp video với nhóm khác và nhắn tin cho bạn đều chuyển lời từ người này đến người khác. Chúng khác công cụ nhưng cùng có người gửi và người nhận."
+    },
+    {
+      "body": "Em nhận được email sau:\nOrson D đang tranh cử cho chức chủ tịch của câu lạc bộ khoa học. Tớ biết bạn ấy ghét khoa học vì bạn ấy chẳng bao giờ tham gia hội chợ khoa học nào cả. Bạn ấy nhận được một điểm B ở bài kiểm tra tuần trước.\nVới mỗi câu phát biểu trích từ email này, em hãy chọn Có nếu phát biểu đó có bao gồm thiên kiến hoặc Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Orson D đang tranh cử cho chức chủ tịch của câu lạc bộ khoa học",
+        "Tớ biết bạn ấy ghét khoa học vì bạn ấy chẳng bao giờ tham gia hội chợ khoa học nào cả",
+        "Bạn ấy nhận được một điểm B ở bài kiểm tra tuần trước"
+      ],
+      "solution": [
+        1,
+        0,
+        1
+      ],
+      "explanation": "Việc Orson ứng cử và điểm bài kiểm tra có thể kiểm chứng. Kết luận bạn ấy ghét khoa học chỉ vì vắng hội chợ là suy đoán về sở thích của bạn ấy."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu đó là một ví dụ về giao tiếp kỹ thuật số giữa các cá nhân hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Một bình luận trên mạng xã hội trả lời câu hỏi từ một người bạn",
+        "Một cuộc gọi điện thoại cho gia sư của em để nhờ trợ giúp về một bài tập",
+        "Một cuộc trò chuyện video giữa em và bạn cùng lớp"
+      ],
+      "solution": [
+        0,
+        0,
+        0
+      ],
+      "explanation": "Trả lời bình luận, gọi cho gia sư và trò chuyện video đều có người nhận thông điệp. Em đang tương tác với người khác qua công nghệ trong cả ba tình huống."
+    },
+    {
+      "body": "Em hãy cho biết, những ảnh hưởng phổ biến của bắt nạt trực tuyến (Cyberbullying) là gì?",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Giảm sự tự tin và lòng tự trọng",
+        "Cảm giác buồn bã, lo lắng hoặc trầm cảm",
+        "Cải thiện các mối quan hệ xã hội và tình bạn bền chặt hơn",
+        "Thành công trong học tập và điểm số được cải thiện"
+      ],
+      "solution": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "explanation": "Lời bắt nạt có thể làm một bạn buồn, lo và mất tự tin. Nếu điều này xảy ra, bạn ấy xứng đáng được giúp đỡ và có thể nói với người lớn tin cậy."
+    },
+    {
+      "body": "Với mỗi nguồn trên mạng, em hãy chọn Có nếu nguồn đó có thể thu thập dữ liệu của em hoặc chọn Không nếu không thể.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Trò chơi",
+        "Khảo sát",
+        "Bộ câu hỏi",
+        "Ứng dụng giáo dục"
+      ],
+      "solution": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "explanation": "Trò chơi có thể lưu điểm, khảo sát lưu câu trả lời và ứng dụng học lưu tiến độ. Trước khi điền thông tin, em hãy xem ứng dụng đang hỏi gì và hỏi người lớn nếu chưa rõ."
+    },
+    {
+      "body": "Em cần thực hiện bước đầu tiên để đảm bảo rằng dấu chân kỹ thuật số (Digital Footprint) của em được tích cực. Em nên làm gì?",
+      "labels": [
+        "Thỉnh thoảng tìm kiếm bản thân trên internet",
+        "Yêu cầu báo cáo tín dụng từ ba cơ quan tín dụng",
+        "Chặn bài đăng của những người bạn không biết trên mạng xã hội",
+        "Yêu cầu từng trang mạng xã hội xóa các bài đăng về mình"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Cùng người lớn tìm tên mình giúp em biết người khác có thể nhìn thấy thông tin gì. Nếu thấy ảnh em không muốn công khai, em có thể nhờ người đăng gỡ xuống."
+    },
+    {
+      "body": "Em hãy cho biết, tại sao một môi trường làm việc tiện dụng theo công thái học là quan trọng?",
+      "labels": [
+        "Cho phép em không cần nghỉ ngơi khi sử dụng máy tính",
+        "Làm giảm nguy cơ chấn thương và ngăn ngừa sự khó chịu về thể chất",
+        "Đảm bảo em trông thật phong cách khi sử dụng công nghệ",
+        "Giúp thiết bị chạy nhanh hơn và hiệu quả hơn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Ghế, bàn và màn hình vừa tầm giúp em ngồi thoải mái, ít phải cúi cổ hoặc với tay. Khi học lâu, em nên đổi tư thế và đi lại một chút."
+    },
+    {
+      "body": "Với mỗi phát biểu về việc chụp ảnh người khác, em hãy chọn Có nếu em cần được họ cho phép hoặc chọn Không nếu không cần.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Những hàng người đứng chờ thật dài tại công viên giải trí",
+        "Những cầu thủ trên sân trong một trận bóng rổ",
+        "Những người trong khu giữ đồ ở phòng Gym"
+      ],
+      "solution": [
+        1,
+        1,
+        0
+      ],
+      "explanation": "Bài phân biệt cảnh chung ở sự kiện với nơi riêng tư như khu thay đồ. Hãy cất máy ảnh ở nơi riêng tư. Trước khi chụp rõ một người hoặc đăng ảnh họ, hãy hỏi ý kiến."
+    },
+    {
+      "body": "Em nên làm gì nếu nhận được tin nhắn không phù hợp hoặc không an toàn khi trực tuyến?",
+      "labels": [
+        "Tắt máy tính của em ngay lập tức",
+        "Gửi một tin nhắn trả lời có ý nghĩa",
+        "Chụp ảnh màn hình và cho người lớn đáng tin cậy xem càng sớm càng tốt",
+        "Không làm gì cả, đó không phải là vấn đề"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Ảnh chụp màn hình có thể giúp người lớn hiểu chuyện gì đã xảy ra. Hãy đưa cho người lớn tin cậy, tránh chuyển tiếp cho các bạn hoặc tiếp tục tranh cãi với người gửi."
+    },
+    {
+      "body": "Em hãy cho biết, trong trường hợp nào em nên xin phép trước khi đăng ảnh của một ai đó lên mạng?",
+      "labels": [
+        "Bạn nên xin phép trong mọi tình huống",
+        "Khi người đó đang làm điều gì đáng xấu hổ",
+        "Khi người đó là người lạ",
+        "Khi người đó có một công việc quan trọng"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Người trong ảnh nên được quyết định ảnh mình xuất hiện ở đâu. Em hãy hỏi trước khi đăng và tôn trọng nếu bạn từ chối, kể cả khi em thấy ảnh rất đẹp."
+    }
+  ],
+  [
+    {
+      "body": "Em hãy cho biết, thu thập dữ liệu là gì?",
+      "labels": [
+        "Sử dụng phần mềm diệt virus trên máy tính",
+        "Thu thập và ghi lại thông tin từ nhiều nguồn khác nhau",
+        "Luôn cập nhật thiết bị với phần mềm mới nhất",
+        "Đặt mật khẩu mạnh cho tài khoản người dùng"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Nếu cả lớp ghi lại thời tiết mỗi sáng trong một tuần, các em đang thu thập dữ liệu. Những ghi chép ấy giúp lớp trả lời câu hỏi như “Tuần này có mấy ngày mưa?”."
+    },
+    {
+      "body": "Em hãy cho biết, khi nào em cần xin phép chụp ảnh ai đó?",
+      "labels": [
+        "Không bao giờ, việc chụp ảnh ai đó mà không được phép luôn là điều bình thường",
+        "Luôn luôn, bất kể người đó là ai",
+        "Chỉ khi đó là thành viên trong gia đình",
+        "Chỉ khi người đó là người nổi tiếng"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Hỏi “Mình chụp ảnh bạn được không?” giúp bạn có quyền lựa chọn. Đồng ý cho chụp cũng chưa có nghĩa là đồng ý cho đăng lên mạng."
+    },
+    {
+      "body": "Em hãy cho biết, công nghệ thu thập dữ liệu là gì?",
+      "labels": [
+        "Một cách để theo dõi và thu thập dữ liệu từ nhiều nguồn khác nhau bằng công nghệ",
+        "Một công cụ giúp người dùng cộng tác trong các dự án",
+        "Một phương pháp lưu trữ thông tin cá nhân trên ổ cứng",
+        "Một loại trò chơi máy tính thu thập thông tin người chơi"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Cảm biến có thể ghi nhiệt độ và ứng dụng có thể ghi số bước chân. Thiết bị giúp thu và lưu số liệu để mình xem lại hoặc so sánh."
+    },
+    {
+      "body": "Em hãy cho biết, lựa chọn nào là hành động hợp lý khi sử dụng thiết bị điện tử?",
+      "labels": [
+        "Nghỉ giải lao và giới hạn thời gian sử dụng thiết bị",
+        "Đừng bao giờ sử dụng công nghệ",
+        "Sử dụng thiết bị bao lâu tùy thích mà không bị giới hạn thời gian",
+        "Chỉ sử dụng công nghệ vào ban đêm"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Chia thời gian dùng thiết bị thành từng khoảng, nghỉ để nhìn xa, vận động và trò chuyện giúp em cân bằng việc học với sinh hoạt hằng ngày."
+    },
+    {
+      "body": "Với mỗi phát biểu về việc đăng ảnh người khác lên mạng xã hội, em hãy chọn Có nếu việc đó cần được họ hoặc người giám hộ của họ cho phép hoặc chọn Không nếu không cần.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Một nhân viên muốn đăng hình về một em bé sơ sinh tại nhà trẻ",
+        "Một tài xế xe buýt muốn đăng hình về một em học sinh cấp một trên xe buýt",
+        "Một y tá muốn đăng ảnh về một bệnh nhân tại một bệnh viện"
+      ],
+      "solution": [
+        0,
+        0,
+        0
+      ],
+      "explanation": "Em bé và học sinh có quyền riêng tư. Người trông trẻ hoặc lái xe biết các em qua công việc cũng cần hỏi người có trách nhiệm trước khi chia sẻ hình ảnh."
+    },
+    {
+      "body": "Em hãy cho biết, những tác hại nào có thể xảy ra nếu em xem màn hình quá lâu? (Chọn 2)",
+      "labels": [
+        "Tăng cân",
+        "Suy giảm thính giác",
+        "Rút lui khỏi công nghệ (Technology Withdrawal)",
+        "Khó ngủ"
+      ],
+      "kind": "multi",
+      "limit": 2,
+      "solution": [
+        0,
+        3
+      ],
+      "explanation": "Ngồi xem quá lâu có thể làm em ít vận động. Dùng màn hình sát giờ ngủ cũng có thể làm em quên giờ đi ngủ. Đó là hai lý do nên xen kẽ vận động và nghỉ."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào là hành động giúp quản lý dấu chân kỹ thuật số (Digital Footprint) của riêng em?",
+      "labels": [
+        "Chỉ sử dụng internet trong giờ học",
+        "Hãy đăng bài về người khác trước khi họ đăng bài về em",
+        "Yêu cầu mọi người không đăng bài trực tuyến về em",
+        "Xóa mọi nội dung em tìm thấy trên trực tuyến về bản thân"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Dấu chân số gồm cả điều người khác đăng về em. Nói trước với bạn rằng em muốn được hỏi ý kiến trước khi đăng ảnh giúp em chủ động hơn."
+    },
+    {
+      "body": "Có người đã đe dọa sẽ gây hại cho em trên một nền tảng mạng xã hội. Em nên làm gì trước tiên?",
+      "labels": [
+        "Nói cho bạn thân của em",
+        "Chụp ảnh màn hình",
+        "Trả lời với họ rằng: Hãy để tôi yên!",
+        "Viết lại đoạn tin nhắn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Nếu an toàn, em hãy giữ lại bằng chứng để người lớn giúp báo cáo. Khi em thấy mình có thể gặp nguy hiểm ngay, hãy đến với người lớn tin cậy ngay, dù chưa kịp chụp màn hình."
+    },
+    {
+      "body": "Em và các bạn của mình đang trò chuyện khi chơi game trên mạng. Cuộc hội thoại khiến em cảm thấy khó chịu và em lo rằng một người chơi có thể đang bắt nạt người khác. Em nên thực hiện hành động nào?",
+      "labels": [
+        "Chụp ảnh màn hình và chia sẻ với bố mẹ của mình",
+        "Xóa cuộc trò chuyện",
+        "Thoát trò chơi",
+        "Nói với bạn của mình đừng trò chuyện nữa và tập trung vào trò chơi"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Em có thể rời cuộc trò chuyện và cho bố mẹ xem điều khiến em khó chịu. Giữ bằng chứng để nhờ giúp đỡ khác với phát tán tin đó cho cả nhóm."
+    },
+    {
+      "body": "Với mỗi câu phát biểu về tác động tiêu cực của bắt nạt trực tuyến (Cyberbullying), em hãy chọn Đúng hoặc Sai.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Nạn nhân có thể cảm thấy hoàn toàn bất lực",
+        "Nạn nhân có thể thu mình lại",
+        "Nạn nhân có thể bị căng thẳng về lâu dài"
+      ],
+      "solution": [
+        0,
+        0,
+        0
+      ],
+      "explanation": "Một bạn bị bắt nạt có thể cảm thấy bất lực, tránh giao tiếp và căng thẳng kéo dài. Lắng nghe và nhờ người lớn hỗ trợ giúp bạn biết mình có người đồng hành."
+    },
+    {
+      "body": "Em có tạo một Blog cho lớp, cho phép những người khác đăng ảnh lên. Với mỗi câu phát biểu về hình ảnh, hãy chọn Có nếu cần có sự cho phép trước khi đăng hình ảnh hoặc chọn Không nếu không cần.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Ảnh chụp thầy cô và các phụ huynh tại một sự kiện công",
+        "Ảnh của khối lớp 3",
+        "Ảnh kỷ yếu của học sinh được chụp chuyên nghiệp",
+        "Các hình ảnh của Creative Commons"
+      ],
+      "solution": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "explanation": "Ảnh lớp có thể nhận diện từng em, còn ảnh kỷ yếu có thể thuộc quyền của người chụp. Ảnh sự kiện và ảnh Creative Commons cũng cần kiểm tra điều kiện sử dụng trước khi đăng."
+    },
+    {
+      "body": "Em từng chia sẻ với một người bạn tên tài khoản và mật khẩu của một ứng dụng truyền phát phim. Em nhận ra rằng bây giờ người khác có thể xem được lịch sử xem phim của mình. Em muốn ngừng việc người khác có thể xem lịch sử xem phim của mình, em nên làm gì?",
+      "labels": [
+        "Kết nối ứng dụng với một mạng riêng ảo (VPN) khi xem phim",
+        "Đổi mật khẩu và không chia sẻ mật khẩu mới với bạn của em",
+        "Xóa lịch sử trình duyệt trên thiết bị của em",
+        "Tải phần mềm chống virus trên thiết bị của em"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Đổi mật khẩu khiến người từng biết mật khẩu cũ không thể dùng nó để đăng nhập mới. Nếu ứng dụng cho phép, em cũng nên đăng xuất khỏi các thiết bị đã chia sẻ."
+    },
+    {
+      "body": "Em nghi ngờ một người lớn đã liên hệ với em một cách không phù hợp trên mạng. Chuyện này cần phải được báo cáo. Các bước báo cáo nên được thực hiện theo thứ tự như thế nào? Em hãy di chuyển tất cả các bước đến phần trả lời và đặt theo thứ tự đúng.",
+      "labels": [
+        "Chụp ảnh màn hình",
+        "Kể cho một người lớn mà em tin tưởng",
+        "Làm theo sự hướng dẫn của cơ quan hành pháp",
+        "Liên hệ cơ quan hành pháp và báo cáo chuyện này"
+      ],
+      "kind": "select",
+      "rows": [
+        "Bước 1",
+        "Bước 2",
+        "Bước 3",
+        "Bước 4"
+      ],
+      "solution": [
+        0,
+        1,
+        3,
+        2
+      ],
+      "explanation": "Khi an toàn, giữ bằng chứng rồi nói với người lớn em tin. Người lớn có thể hỗ trợ báo cáo đúng nơi và làm theo hướng dẫn. Em không cần tự đối chất với người gửi."
+    },
+    {
+      "body": "Với mỗi câu phát biểu, em hãy chọn Có nếu phát biểu đó thể hiện sự thay đổi hành vi vì bị bắt nạt trực tuyến hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Nạn nhân có thể ngừng sử dụng mạng xã hội",
+        "Nạn nhân có thể tham gia nhiều buổi họp mặt xã hội và sự kiện hơn",
+        "Nạn nhân có thể cảm thấy khó tập trung vào việc học ở trường"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "explanation": "Sau khi bị bắt nạt, một bạn có thể tránh mạng xã hội hoặc những hoạt động quen thuộc. Đây là dấu hiệu để hỏi thăm nhẹ nhàng, chưa đủ để tự kết luận chuyện gì đã xảy ra."
+    },
+    {
+      "body": "Với mỗi phát biểu về việc chụp ảnh người khác, em hãy chọn Có nếu cần được họ cho phép hoặc chọn Không nếu không cần.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Một đội điền kinh xuyên quốc gia đang chạy trên đường",
+        "Một khách hàng trong phòng thử đồ tại một trung tâm mua sắm",
+        "Một chiếc xe hơi thể thao đắt tiền trong bãi đỗ xe"
+      ],
+      "solution": [
+        1,
+        0,
+        1
+      ],
+      "explanation": "Cảnh chung của một hoạt động công cộng khác với phòng thử đồ, nơi mọi người cần riêng tư. Hãy cất máy ở phòng thử đồ, kể cả khi em chỉ định chụp để đùa."
+    },
+    {
+      "body": "Rian vừa đăng video trực tiếp khi đang đi du lịch với gia đình. Bài đăng nêu cả địa điểm và số ngày đi chơi của cả gia đình. Em cần xác định các rủi ro liên quan đến bài đăng này. Với mỗi câu phát biểu về bài đăng, hãy chọn Đúng hoặc Sai.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Kẻ cắp có thể biết được rằng gia đình của Rian không có ở nhà và có thể đột nhập để ăn trộm",
+        "Một tội phạm có thể chọn gia đình của Rian làm mục tiêu vì biết được vị trí chính xác của họ",
+        "Một kẻ lừa đảo có thể theo dõi hoạt động gia đình của Rian và dùng thông tin đó vì lợi ích cá nhân"
+      ],
+      "solution": [
+        0,
+        0,
+        0
+      ],
+      "explanation": "Nói rõ gia đình đang ở đâu và đi bao lâu có thể tiết lộ nhà đang vắng. Người lạ cũng có thể theo dõi lịch trình. Chờ về nhà rồi mới chia sẻ sẽ kín đáo hơn."
+    },
+    {
+      "body": "Em có tạo một Blog cho lớp, cho phép những người khác đăng ảnh lên. Với mỗi câu phát biểu về hình ảnh, em hãy chọn Có nếu việc đó cần được cho phép hoặc chọn Không nếu không cần.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Một học sinh chụp ảnh giáo viên đang giảng bài",
+        "Một phụ huynh muốn đăng ảnh về một đứa trẻ khác đến dự bữa tiệc sinh nhật",
+        "Một học sinh quay video về cuộc thi thể thao ngoài trời"
+      ],
+      "solution": [
+        0,
+        0,
+        1
+      ],
+      "explanation": "Một giờ học hay bữa tiệc không tự động cho em quyền đăng ảnh giáo viên hoặc trẻ khác. Với cảnh thi đấu ngoài trời, em cũng cần xem quy định của sự kiện và tôn trọng người trong ảnh."
+    },
+    {
+      "body": "Em hãy cho biết, vì sao em nên ý thức về những phát biểu mình đăng trên mạng xã hội?",
+      "labels": [
+        "Việc đăng thông tin sai trên mạng xã hội là bất hợp pháp",
+        "Dữ liệu em đăng có tác động đến điểm uy tín của em",
+        "Các trang mạng xã hội thu thập dữ liệu và có thể lưu trữ rất lâu, kể cả nếu em đã xóa dữ liệu",
+        "Các phát biểu của em cần phải đại diện cho thông tin thực tế và không được dựa trên ý kiến của chính em"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Người khác có thể lưu hoặc chụp lại bài trước khi em xóa. Trước khi đăng, hãy tự hỏi “Nếu thầy cô, gia đình hay bạn bè đọc được, mình có thoải mái không?”."
+    },
+    {
+      "body": "Giáo viên vừa đăng một hình ảnh về em và các học sinh khác trên mạng xã hội. Em không muốn hình của mình có trên internet. Em nên làm gì trước tiên?",
+      "labels": [
+        "Chụp ảnh giáo viên và đăng trên trang của em",
+        "Liên hệ với hiệu trưởng",
+        "Thuê một luật sư",
+        "Yêu cầu giáo viên xóa hình"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Em có thể nói riêng với giáo viên rằng em không muốn ảnh mình xuất hiện và đề nghị gỡ ảnh. Nếu ngại nói, em có thể nhờ phụ huynh hỗ trợ."
+    },
+    {
+      "body": "Em nhận ra rằng mình đã đăng thông tin không phù hợp hoặc chia sẻ quá mức trên mạng. Em nên làm gì trước tiên?",
+      "labels": [
+        "Xóa nội dung đó",
+        "Nói với cha mẹ",
+        "Không làm gì",
+        "Báo cáo với cảnh sát"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Gỡ bài giúp hạn chế người xem mới. Nếu bài đã được chia sẻ tiếp, em có thể nhờ người lớn giúp liên hệ để gỡ các bản khác."
+    },
+    {
+      "body": "Với mỗi phát biểu, em hãy chọn Có nếu cần xin phép trước khi đăng ảnh hoặc chọn Không nếu không cần.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Em chụp ảnh những người hâm mộ ở một cuộc thi điền kinh",
+        "Em chụp ảnh mình và bạn thân tại nhà của mình",
+        "Em chụp ảnh mình và hai người bạn khác tại trung tâm mua sắm"
+      ],
+      "solution": [
+        1,
+        0,
+        0
+      ],
+      "explanation": "Cảnh toàn đám đông khác với ảnh chụp rõ từng người bạn. Dù chụp ở nhà hay trung tâm mua sắm, em nên hỏi bạn trước khi đưa ảnh chung lên mạng."
+    },
+    {
+      "body": "Hãy chọn Có nếu câu phát biểu đó nói về ảnh hưởng của bắt nạt trực tuyến (Cyberbullying) hoặc chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Đạt điểm cao hơn ở trường",
+        "Suy giảm lòng tự trọng",
+        "Khó ngủ"
+      ],
+      "solution": [
+        1,
+        0,
+        0
+      ],
+      "explanation": "Bắt nạt có thể làm bạn thấy mình kém giá trị và trằn trọc khi ngủ. Học giỏi hơn không phải là tác động điển hình của việc bị bắt nạt."
+    },
+    {
+      "body": "Với mỗi câu phát biểu về việc sử dụng thiết bị, em hãy chọn Đúng nếu đó là một lựa chọn lành mạnh hoặc chọn Sai nếu lựa chọn đó không lành mạnh.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Tạm ngưng sử dụng thiết bị sau mỗi 20 phút",
+        "Để điện thoại cạnh giường ngủ để em có thể sử dụng chức năng báo thức",
+        "Chớp mắt thường xuyên để giảm mỏi mắt"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "explanation": "Nghỉ mắt, nhìn xa và chớp mắt khi dùng màn hình giúp mắt dễ chịu. Để điện thoại xa giường giúp em ít bị cuốn vào tin nhắn lúc cần ngủ."
+    },
+    {
+      "body": "Hãy nối các thuật ngữ với định nghĩa phù hợp",
+      "labels": [
+        "Có nhiều xe màu đỏ đang đậu trong bãi xe",
+        "Màu đỏ",
+        "Xe màu đỏ"
+      ],
+      "kind": "select",
+      "rows": [
+        "Kiến thức",
+        "Thông tin",
+        "Dữ liệu"
+      ],
+      "solution": [
+        0,
+        2,
+        1
+      ],
+      "explanation": "“Màu đỏ” là một đặc điểm riêng lẻ. “Xe màu đỏ” gắn đặc điểm với một vật. Quan sát nhiều xe rồi nhận ra trong bãi có nhiều xe đỏ là rút ra hiểu biết từ thông tin."
+    },
+    {
+      "body": "Em hãy cho biết, tùy chọn nào sau đây là lợi ích khi cộng tác với người khác? (Chọn 2)",
+      "labels": [
+        "Tiết kiệm thời gian",
+        "Làm việc một mình",
+        "Đồng quan điểm",
+        "Đa dạng quan điểm"
+      ],
+      "kind": "multi",
+      "limit": 2,
+      "solution": [
+        0,
+        3
+      ],
+      "explanation": "Chia nhau tìm hình, viết và kiểm tra giúp nhóm tiết kiệm thời gian. Mỗi bạn còn có thể nhìn vấn đề theo một cách mà các bạn khác chưa nghĩ tới."
+    },
+    {
+      "body": "Hãy ghép mỗi kiểu hợp tác kỹ thuật số với ví dụ tương ứng trong bảng.",
+      "labels": [
+        "Cộng tác đồng bộ",
+        "Cộng tác không đồng bộ",
+        "Đồng tác giả"
+      ],
+      "kind": "select",
+      "rows": [
+        "Em tổ chức một hội thảo video cho đội bóng chuyền để có thể bàn bạc về các chiến thuật mới",
+        "Em lên lịch gửi email sau giờ học để hỏi người bạn của mình về các mẹo cải thiện bài tập",
+        "Em và bạn cùng lớp mỗi người tạo 5 trang chiếu cho bài trình chiếu về động vật hoang dã"
+      ],
+      "solution": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "Họp video là làm cùng lúc. Gửi email để người khác đọc sau là làm khác lúc. Khi nhiều bạn cùng tạo một sản phẩm, các bạn là đồng tác giả."
+    },
+    {
+      "body": "Rian muốn cộng tác với một nhóm để làm bài tập của mình. Bạn ấy sẽ nhận được lợi ích gì từ việc này? (Chọn 2)",
+      "labels": [
+        "Nhiều ý tưởng sáng tạo hơn",
+        "Chia sẻ bớt khối lượng công việc",
+        "Đạt được điểm số cao nhất",
+        "Có nhiều quyền kiểm soát hơn đối với bài tập"
+      ],
+      "kind": "multi",
+      "limit": 2,
+      "solution": [
+        0,
+        1
+      ],
+      "explanation": "Khi làm bài nhóm, mỗi bạn góp một ý tưởng rồi cùng chọn cách hay. Chia phần việc vừa sức giúp một người không phải tự làm tất cả."
+    },
+    {
+      "body": "Em hãy cho biết, hành động nào có các lợi ích như: tiết kiệm thời gian, khám phá nhiều quan điểm đa dạng và có thể phân chia công việc cho phù hợp với thế mạnh cá nhân?",
+      "labels": [
+        "Sử dụng một quy trình cộng tác",
+        "Áp dụng các công cụ quản lý thông tin",
+        "Sử dụng công cụ thu thập dữ liệu",
+        "Hành động của công dân kỹ thuật số tích cực"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Cộng tác có hiệu quả khi nhóm thống nhất mục tiêu, chia việc và ghép kết quả. Chẳng hạn, hai bạn có thể cùng hoàn thành tờ báo lớp nhanh hơn khi biết rõ phần của mình."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với phát biểu tương ứng trong bảng.",
+      "labels": [
+        "Cộng tác đồng bộ",
+        "Cộng tác không đồng bộ",
+        "Đồng tác giả"
+      ],
+      "kind": "select",
+      "rows": [
+        "Một quy trình mà ở đó nhiều người cùng tạo ra một sản phẩm",
+        "Một quy trình mà ở đó nhiều người hợp tác cùng lúc để tạo ra một sản phẩm",
+        "Một quy trình mà ở đó nhiều người sử dụng các tài liệu dùng chung để tạo ra một sản phẩm theo thời gian riêng"
+      ],
+      "solution": [
+        2,
+        0,
+        1
+      ],
+      "explanation": "Đồng tác giả nói về ai cùng tạo ra sản phẩm. Đồng bộ và không đồng bộ nói về thời gian: nhóm làm cùng lúc hay góp phần vào những lúc khác nhau."
+    },
+    {
+      "body": "Ken và Orson đều đang ở nhà. Họ có thể làm bài tập về nhà cùng nhau và cùng lúc qua hình thức kỹ thuật số nào?",
+      "labels": [
+        "Viết ghi chú cho nhau",
+        "Gửi email vào buổi sáng",
+        "Tạo một hội thảo Video lúc 6 giờ chiều",
+        "Chụp ảnh để chia sẻ ở trường"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Cuộc họp video lúc 6 giờ hẹn cả hai bạn có mặt cùng lúc. Hai bạn có thể hỏi và trả lời ngay dù mỗi người đang ở một nhà."
+    },
+    {
+      "body": "Hãy ghép từng thuật ngữ với tình huống phù hợp tương ứng trong bảng.",
+      "labels": [
+        "Cộng tác đồng bộ",
+        "Cộng tác không đồng bộ",
+        "Đồng tác giả"
+      ],
+      "kind": "select",
+      "rows": [
+        "Em và bốn học sinh khác làm bài tập nhóm tại nhà bằng cách sử dụng một tài liệu dùng chung",
+        "Em và một bạn cùng lớp tạo một ứng dụng bằng cách hợp tác ở lớp và làm việc một mình khi ở nhà",
+        "Em và một bạn cùng lớp ngồi trong thư viện để cùng thiết kế trang web cho lớp"
+      ],
+      "solution": [
+        1,
+        2,
+        0
+      ],
+      "explanation": "Tài liệu dùng chung cho phép mỗi bạn sửa khi rảnh. Hai bạn cùng tạo ra một sản phẩm là đồng tác giả. Nếu cùng trao đổi ngay lúc đó, nhóm đang cộng tác đồng bộ."
+    },
+    {
+      "body": "Em hãy cho biết, công nghệ hỗ trợ làm việc từ xa và linh hoạt tại nơi làm việc như thế nào?",
+      "labels": [
+        "Bằng cách cung cấp các công cụ và phần mềm để cộng tác và liên lạc từ xa",
+        "Việc đó hạn chế quyền truy cập vào thông tin liên quan đến công việc",
+        "Bằng cách không khuyến khích việc sử dụng thiết bị di động và máy tính xách tay",
+        "Bằng cách yêu cầu nhân viên phải luôn có mặt tại văn phòng"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Nhờ cuộc gọi video, tin nhắn và tập tin chung, người ở hai nơi vẫn trao đổi và cùng sửa bài được. Công cụ phù hợp giúp nhóm chọn cách làm tiện với lịch của mình."
+    },
+    {
+      "body": "Em hãy chọn Có nếu là lợi ích của việc cộng tác và chọn Không nếu không phải.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Dữ liệu có giá trị hơn khi có nhiều người xem nó",
+        "Chia sẻ khối lượng công việc giúp tiết kiệm thời gian",
+        "Những quan điểm đa dạng được chia sẻ",
+        "Nhiệm vụ có thể phù hợp với kỹ năng của mỗi người"
+      ],
+      "solution": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "explanation": "Nhiều lượt xem chưa làm dữ liệu chính xác hơn. Lợi ích đến từ việc chia công việc, góp nhiều góc nhìn và cùng kiểm tra, cải thiện kết quả."
+    }
+  ]
+]
