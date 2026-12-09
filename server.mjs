@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { sampleQuestions } from './seed.mjs';
 
 const root = new URL('./', import.meta.url);
-const file = process.env.STUDY_DB || fileURLToPath(new URL('data/study.sqlite', root));
+const defaultFile = fileURLToPath(new URL('data/study.sqlite', root));
+const file = process.env.STUDY_DB || defaultFile;
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
 const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replaceAll('đ','d');
@@ -56,7 +57,7 @@ if (!get('SELECT id FROM users LIMIT 1')) {
   throw new Error('Thiết lập STUDY_ADMIN_PASSWORD (tối thiểu 12 ký tự) hoặc khởi tạo dữ liệu khi chạy loopback.');
  }
  transact(() => {
-  const admin = custom || 'AdminLocal2026!';
+  const admin = custom || '1';
   run("INSERT INTO users(username,first,last,password,role,created) VALUES ('admin','Phúc Hữu','Đặng',?,'admin',?)", syncHash(admin), now());
   const course = Number(run('INSERT INTO courses(name,size) VALUES (?,?)','Quản trị kho hàng và tồn kho',20).lastInsertRowid);
   if (!custom) {
@@ -66,6 +67,18 @@ if (!get('SELECT id FROM users LIMIT 1')) {
   sampleQuestions.forEach(([body,options,answer,explanation,source],i) =>
    run('INSERT INTO questions(course,slot,body,options,answer,explanation,source) VALUES (?,?,?,?,?,?,?)',course,i+1,body,json(options),answer,explanation,source));
  });
+} else if (localOnly && file === defaultFile && !process.env.STUDY_ADMIN_PASSWORD) {
+ // Upgrade only the original demo credential on the default local database.
+ const admin = get("SELECT id,password FROM users WHERE username='admin' AND role='admin'");
+ if (admin && /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(admin.password)) {
+  const [salt, digest] = admin.password.split(':');
+  if (scryptSync('AdminLocal2026!', salt, 64).toString('hex') === digest) {
+   transact(() => {
+    const result = run('UPDATE users SET password=? WHERE id=? AND password=?', syncHash('1'), admin.id, admin.password);
+    if (result.changes) run('DELETE FROM sessions WHERE user=?', admin.id);
+   });
+  }
+ }
 }
 
 transact(()=>{

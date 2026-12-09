@@ -30,8 +30,10 @@ Mở cổng mới theo địa chỉ được in trong terminal. Để xem giao d
 
 | Role | Tên đăng nhập | Mật khẩu local mặc định |
 |---|---|---|
-| Admin | `admin` | `AdminLocal2026!` |
+| Admin | `admin` | `1` |
 | User | `user` | `UserLocal2026!` |
+
+Chỉ dùng mật khẩu `1` để thử nghiệm local. Khi chạy trên loopback với database mặc định và không đặt `STUDY_ADMIN_PASSWORD`, máy chủ chuyển mật khẩu mẫu cũ của admin sang `1` và kết thúc các phiên admin cũ. Mật khẩu riêng được giữ nguyên.
 
 Các tài khoản mẫu được tạo khi chạy lần đầu với thiết lập local mặc định. Muốn dùng mật khẩu admin riêng ngay khi tạo cơ sở dữ liệu, đặt biến môi trường `STUDY_ADMIN_PASSWORD` trước lần chạy đầu tiên. Với cấu hình này, hãy tạo tài khoản User từ admin. Đăng nhập có thể giữ phiên bằng cookie HttpOnly khi chọn ô ghi nhớ.
 

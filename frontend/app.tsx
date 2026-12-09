@@ -1,3 +1,4 @@
+import { AdminInbox } from './admin-inbox';
 import { AdminHeaderTools, BellIcon, type SentNotice } from './admin-header-tools';
 import { CourseStudio } from './course-studio';
 import {OnlineStudents} from './online-students';
@@ -738,17 +739,21 @@ const chatEmoji = [
   ['🤨', 'Khó hiểu'],
 ];
 function openChat(owner?: { id: number; name: string }) {
-  const inbox = state.admin && !owner;
-  const title = inbox ? 'Hộp thư người dùng' : owner ? 'Chat với ' + owner.name : 'Chat với admin';
-  const content = inbox ? (
-    <div className="chat-inbox" data-inbox="">
-      <LiveContent ref={inboxContent} />
-    </div>
-  ) : (
+  if (state.admin && !owner) {
+    openModal(<><span className="mail-icon">✉</span><span>Hộp thư người dùng<small>Quản lý, trao đổi và gửi thông báo cho người dùng trong hệ thống</small></span></>,
+      <div data-mail-root=""><LiveContent ref={inboxContent} /></div>, {type:'chat'});
+  } else {
+    openModal(owner ? 'Chat với ' + owner.name : 'Chat với admin', chatPanel(owner), {type:'chat'});
+  }
+  return refreshChat();
+}
+
+function chatPanel(owner?: {id:number;name:string}, draft = '') {
+  return (
     <div className="chat-panel">
       {owner ? (
         <div className="chat-send chat-controls">
-          {button('Về hộp thư', 'chat', { symbol: 'left' })}
+          {!dialog.querySelector('[data-mail-root]') && button('Về hộp thư', 'chat', { symbol: 'left' })}
           <button className="button" type="button" data-action="compose-notice" data-id={owner.id} data-name={owner.name} hidden>Gửi thông báo</button>
           <button
             type="button"
@@ -783,11 +788,12 @@ function openChat(owner?: { id: number; name: string }) {
         <label htmlFor="chat-message">Tin nhắn</label>
         <textarea
           id="chat-message"
+          defaultValue={draft}
           name="body"
           maxLength={2000}
           rows={2}
           required
-          placeholder="Nhập tin nhắn…"
+          placeholder={owner ? "Nhập nội dung phản hồi…" : "Nhập tin nhắn…"}
         ></textarea>
         <div className="chat-send">
           <button
@@ -824,8 +830,7 @@ function openChat(owner?: { id: number; name: string }) {
       </form>
     </div>
   );
-  openModal(title ?? '', content, { type: 'chat' });
-  return refreshChat();
+
 }
 async function acknowledgeChat(log: HTMLElement) {
   const through = Number(log.dataset.received || 0);
@@ -835,32 +840,15 @@ async function acknowledgeChat(log: HTMLElement) {
   window.dispatchEvent(new Event('chat-unread-refresh'));
 }
 let chatRefresh = 0;
-async function refreshChat(reset = false) {
+async function refreshChat(reset = false, threadOnly = false) {
   if (!dialog.open || dialog.dataset.type !== 'chat') return;
   const request = ++chatRefresh;
-  const inbox = dialog.querySelector<HTMLElement>('[data-inbox]');
-  if (inbox) {
+  const inbox = dialog.querySelector('[data-mail-root]');
+  if (inbox && !threadOnly) {
     const chats = await api<Thread[]>('/admin/chats');
     if (!inbox.isConnected || request !== chatRefresh) return;
-    const entries = renderList(
-      chats.map((u) => (
-        <button
-          type="button"
-          className="chat-thread"
-          data-action="chat-thread"
-          data-id={u.id}
-          data-name={u.last + ' ' + u.first}
-        >
-          <strong>
-            {u.last + ' ' + u.first} ({u.username ?? ''})
-          </strong>
-          <span>{u.body ?? 'Chưa có tin nhắn'}</span>
-          {u.unread > 0 && <span className="thread-unread" aria-label={u.unread + ' tin nhắn chưa đọc'}>{u.unread}</span>}
-        </button>
-      )),
-    ) || <p className="muted">Chưa có tin nhắn từ người dùng.</p>;
-    inboxContent.current?.(entries);
-    return;
+    inboxContent.current?.(<AdminInbox threads={chats} panel={chatPanel}
+      refresh={()=>void refreshChat(false,true).catch(error=>flash(errorMessage(error),true))} />);
   }
   const log = dialog.querySelector<HTMLElement>('.chat-log');
   if (!log) return;
@@ -2363,7 +2351,11 @@ function handleSubmit(event: FormEvent) {
         if (!log?.dataset.path) return;
         const draft = form.querySelector<HTMLTextAreaElement>('[name=body]')!.value;
         await api(log.dataset.path!, 'POST', { body: draft });
-        if (form.querySelector<HTMLTextAreaElement>('[name=body]')!.value === draft) form.reset();
+        const input = form.querySelector<HTMLTextAreaElement>('[name=body]')!;
+        if (input.value === draft) {
+          input.defaultValue = '';
+          form.reset();
+        }
         await refreshChat();
         log.scrollTop = log.scrollHeight;
         return;

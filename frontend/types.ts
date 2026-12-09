@@ -182,6 +182,7 @@ export type Session =
       home?: HomeData | null;
     };
 export interface Thread {
+  sent?: number | null;
   unread: number;
   reply: number | null;
   id: number;

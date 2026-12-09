@@ -79,7 +79,7 @@ try {
   const login = await fetch(origin + '/api/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username: 'admin', password: 'AdminLocal2026!' }),
+    body: JSON.stringify({ username: 'admin', password: '1' }),
   });
   const cookie = login.headers.get('set-cookie').split(';')[0].split('=');
   await cmd('Network.setCookie', { name: cookie[0], value: cookie[1], url: origin });
