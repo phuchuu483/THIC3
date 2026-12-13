@@ -1,12 +1,13 @@
+import {decodeChoice,encodeChoice,fixedColumns} from '../answer-code.mjs';
 import {icon} from './shared';
 import {useEffect,useId,useRef,useState} from 'react';
 import type {Question} from './types';
 
 export function answerText(q:Question,index:number | null | undefined){
  if(index==null) return 'Chưa trả lời';
- const code=q.options[index], spec=q.interaction;
- if(!spec || code===undefined) return code??'—';
- return code.split(',').map((v,i)=>spec.kind==='multi'?spec.labels[Number(v)]:spec.rows[i]+' — '+spec.labels[Number(v)]).join('; ');
+ const spec=q.interaction;
+ if(!spec)return q.options[index]??'—';
+ return decodeChoice(q,index).map((v,i)=>spec.kind==='multi'?spec.labels[Number(v)]:spec.rows[i]+' — '+spec.labels[Number(v)]).join('; ');
 }
 
 const drafts = new WeakMap<object, Map<number, number[]>>();
@@ -70,34 +71,37 @@ function AnswerMark({right,label,chosen}:{right:boolean;label:string;chosen:bool
 }
 
 export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editing=false}:{
- q:Question; selected?:number|null; correct?:number; locked?:boolean; owner?:object; onAnswer?:(index:number)=>void; editing?:boolean
+ q:Question; selected?:number|null; correct?:number; locked?:boolean; owner?:object; onAnswer?:(index:number|null)=>void; editing?:boolean
 }){
  const spec=q.interaction!;
  const multi=spec.kind==='multi';
 
- const decode=(i:number|null|undefined)=>i==null?[]:q.options[i].split(',').map(Number);
+ const decode=(i:number|null|undefined)=>i==null?[]:decodeChoice(q,i);
  const [draft,setDraft]=useState<number[]>(()=> (owner && drafts.get(owner)?.get(q.id)) ?? (selected==null && !multi?spec.rows.map(()=>-1):decode(selected)));
 
  const values=locked?decode(selected):draft;
  const expected=decode(correct);
- const index=q.options.indexOf(values.join(','));
+ const index=editing?encodeChoice(q,values):-1;
+ const columns=fixedColumns(spec)??spec.labels.map((_,i)=>i);
+ const wide=spec.kind==='matrix'&&columns.length>2;
  function change(row:number,value:number){
   const next=multi?(draft.includes(value)?draft.filter(v=>v!==value):[...draft,value].sort((a,b)=>a-b)):
    spec.rows.map((_,i)=>i===row?value:draft[i]??-1);
   setDraft(next);
   if(owner){const saved=drafts.get(owner)??new Map<number,number[]>(); saved.set(q.id,next); drafts.set(owner,saved);}
-  const choice=q.options.indexOf(next.join(','));
-  if(choice>=0 && !editing) onAnswer?.(choice);
+  const choice=encodeChoice(q,next);
+  if(!editing && (choice>=0 || selected!=null)) onAnswer?.(choice>=0?choice:null);
  }
- return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':spec.kind==='matrix'?' matrix-answer':'')}>
+ return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':wide?' matrix-answer matrix-wide':spec.kind==='matrix'?' matrix-answer':'')}>
+ {multi&&!locked&&<small className="muted">Chọn {spec.limit} câu · Đã chọn {values.length}/{spec.limit}</small>}
  {multi ? spec.labels.map((label,i)=><div className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
  disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>
  {expected.length>0 && (expected.includes(i) || values.includes(i)) ? <AnswerMark right={expected.includes(i)} chosen={values.includes(i)} label={label}/> : <span>{label}</span>}</div>):
- <table><thead><tr><th scope="col">Nội dung</th>{spec.kind==='matrix'?spec.labels.map(l=><th key={l} scope="col">{l}</th>):<th scope="col">Lựa chọn</th>}</tr></thead>
- <tbody>{spec.rows.map((row,i)=><tr key={i}><th scope="row">{row}</th>{spec.kind==='matrix'?spec.labels.map((label,j)=><td key={j}>
+ <table style={wide?{minWidth:(13+columns.length*6.2)+"rem"}:undefined}><thead><tr><th scope="col" style={wide?{width:"13rem"}:undefined}>Nội dung</th>{spec.kind==='matrix'?columns.map(j=><th key={j} scope="col">{spec.labels[j]}</th>):<th scope="col">Lựa chọn</th>}</tr></thead>
+ <tbody>{spec.rows.map((row,i)=><tr key={i}><th scope="row">{row}</th>{spec.kind==='matrix'?columns.map(j=><td key={j}>
  {expected[i]!==undefined && (j===expected[i] || j===values[i])?
- <AnswerMark right={j===expected[i]} chosen={j===values[i]} label={label}/>:
- <button type="button" className="matrix-radio" role="radio" aria-label={row+' — '+label} aria-checked={values[i]===j} disabled={locked} onClick={()=>change(i,j)}><span/></button>}</td>):
+ <AnswerMark right={j===expected[i]} chosen={j===values[i]} label={spec.labels[j]}/>:
+ <button type="button" className="matrix-radio" role="radio" aria-label={row+' — '+spec.labels[j]} aria-checked={values[i]===j} disabled={locked} onClick={()=>change(i,j)}><span/></button>}</td>):
  <td>{editing?<select aria-label={row} disabled={locked} value={values[i]??-1} onChange={e=>change(i,Number(e.target.value))}><option value={-1}>Chọn đáp án</option>
  {spec.labels.map((label,j)=><option key={j} value={j}>{label}</option>)}</select>:locked && expected[i]!==undefined?<div className="matching-marks">
  {values[i]==null && <span>Chưa chọn</span>}

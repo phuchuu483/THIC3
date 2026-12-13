@@ -23,7 +23,7 @@ async function bodyOf(request) {
 }
 
 function chatEvents(remote,key,request) {
- let previous, submissions, checks=0, closed=false;
+ let previous, submissions, notes, checks=0, closed=false;
  const encoder=new TextEncoder();
  return new Response(new ReadableStream({
   async pull(controller) {
@@ -32,19 +32,23 @@ function chatEvents(remote,key,request) {
    if (request.signal.aborted || checks>20) { controller.close(); return; }
    const row=await remote.prepare(`SELECT u.id,u.chat_allowed,(SELECT COUNT(*) FROM chat_unread WHERE viewer=u.id) AS unread, COUNT(m.id) AS total,MAX(m.id) AS last,MAX(m.sent) AS sent
     ,CASE WHEN u.role='admin' THEN (SELECT COUNT(*) || '/' || COUNT(ended) FROM attempts) END AS attemptState
+    ,CASE WHEN u.role='admin' THEN (SELECT COUNT(*) FROM training_notes WHERE reply IS NULL)
+      ELSE (SELECT MAX(replied) FROM training_notes WHERE owner=u.id) END AS noteState
     ,(SELECT COUNT(*) FROM user_notices WHERE recipient=u.id AND seen=0) AS newNotices
     ,(SELECT SUM(revision) FROM user_notices WHERE recipient=u.id) AS noticeRevision
     FROM sessions s JOIN users u ON u.id=s.user LEFT JOIN chat_messages m ON u.role='admin' OR m.owner=u.id
     WHERE s.key=? AND s.expires>? AND u.active=1 GROUP BY u.id`).bind(key,Date.now()).first();
    if (closed) return;
    if (!row) { controller.close(); return; }
-   const {attemptState,...chat}=row;
+   const {attemptState,noteState,...chat}=row;
    const current=JSON.stringify(chat);
    const event=current!==previous ? 'retry: 1000\ndata: reset\n\n' : ': connected\n\n';
    previous=current;
    const changed=submissions!==undefined && submissions!==attemptState;
    submissions=attemptState;
-   controller.enqueue(encoder.encode(event+(changed?'data: submission\n\n':'')));
+   const noteChanged=notes!==undefined && notes!==noteState;
+   notes=noteState;
+   controller.enqueue(encoder.encode(event+(noteChanged?'data: training-notes\n\n':'')+(changed?'data: submission\n\n':'')));
   },
   cancel(){ closed=true; }
  }),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store'}});

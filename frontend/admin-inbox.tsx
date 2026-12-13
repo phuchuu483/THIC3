@@ -1,3 +1,5 @@
+import {TrainingInbox,usePendingNotes} from './training-notes';
+import type {Api} from './studio-model';
 import { useState, useEffect, type ReactNode } from 'react';
 import { icon, state, fmtDate } from './shared';
 import type { Thread } from './types';
@@ -15,7 +17,8 @@ function avatar(u:Thread) {
   </span>;
 }
 
-export function AdminInbox({threads, panel, refresh}:{
+export function AdminInbox({threads, panel, refresh, api}:{
+  api:Api;
   threads:Thread[] | null;
   panel:(owner:{id:number;name:string}, draft?:string)=>ReactNode;
   refresh:()=>void;
@@ -24,13 +27,16 @@ export function AdminInbox({threads, panel, refresh}:{
   const [notes,setNotes] = useState<Notes>(() => {
     try {return JSON.parse(sessionStorage.getItem(key)||'{}') || {}} catch {return {}}
   });
+  const [training,showTraining]=useState(false);
+  const [visited,setVisited]=useState(false);
+  const pending=usePendingNotes(api);
   const [folder,setFolder] = useState(0);
   const [query,setQuery] = useState('');
   const [oldest,setOldest] = useState(false);
   const [page,setPage] = useState(0);
   const [selected,select] = useState<number>();
   const active = threads?.find(u=>u.id===selected);
-  useEffect(()=>{if(active) refresh()},[active?.id]);
+  useEffect(()=>{if(active&&!training) refresh()},[active?.id,training]);
   useEffect(()=>{try {sessionStorage.setItem(key,JSON.stringify(notes))} catch {}},[key,notes]);
   function update(id:number, change:Notes[number]) {
     setNotes(prev=>({...prev,[id]:{...prev[id],...change}}));
@@ -63,7 +69,18 @@ export function AdminInbox({threads, panel, refresh}:{
     return <button className="mail-star" aria-label="Gắn sao" aria-pressed={!!notes[id]?.star}
       onClick={()=>update(id,{star:!notes[id]?.star})}>{notes[id]?.star?'★':'☆'}</button>;
   }
-  return <div className={'mail-grid'+(active?' reading':'')} data-inbox="">
+  const unread=all.reduce((sum,t)=>sum+t.unread,0);
+  return <div className="mail-workspace" data-inbox="">
+   <div className="mail-tabs" role="group" aria-label="Loại thư">
+    <button type="button" aria-pressed={!training} onClick={()=>showTraining(false)}>
+      {icon('chat')} Tin nhắn {unread>0&&<b>{unread}</b>}
+    </button>
+    <button type="button" aria-pressed={training} onClick={()=>{setVisited(true);showTraining(true)}}>
+      {icon('edit')} Ghi chú Training {pending? <b aria-label={pending+' ghi chú chờ trả lời'}>{pending}</b>:null}
+    </button>
+   </div>
+   {visited&&<div className="mail-notes" hidden={!training}><TrainingInbox api={api}/></div>}
+   {!training&&<div className={'mail-grid'+(active?' reading':'')}>
     <nav aria-label="Thư mục">
       {folders.map(([symbol,title],i)=>filter(title,i,symbol))}
       <strong>Thẻ (Nhãn)</strong>
@@ -112,5 +129,6 @@ export function AdminInbox({threads, panel, refresh}:{
         <strong>Chọn cuộc trò chuyện</strong><span>Mở một tin nhắn để đọc và trả lời.</span>
         <button onClick={()=>{setFolder(6);setQuery('');setPage(0)}}>{icon('group')} Mở danh bạ</button></div>}
     </section>
+   </div>}
   </div>;
 }

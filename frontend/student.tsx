@@ -1,3 +1,5 @@
+import {TrainingNotes} from './training-notes';
+import type {Api} from './studio-model';
 import {isIc3Course} from './course-pages';
 import {AwardsPanel,DailyMissions,Ic3RewardBlock} from './rewards';
 import {StructuredAnswer,answerText} from './structured-answer';
@@ -71,6 +73,7 @@ function lessonCard(l: Lesson, ui?: SubjectUI | null) {
           attrs: { ...attrs, 'data-mode': 'testing' },
         })}
       </div>
+      {ui?.flags.training!==false&&button('Ghi chú','lesson-notes',{symbol:'edit',kind:'link',attrs})}
       {button('Lịch sử Testing', 'history', { symbol: 'history', kind: 'link', attrs })}
     </article>
   );
@@ -489,7 +492,7 @@ function choices(
   feedback: Feedback | null | undefined,
   action: string,
   locked = false,
-  onAnswer?: (index:number)=>void,
+  onAnswer?: (index:number|null)=>void,
   owner?:object,
 ) {
   if(q.interaction) return <StructuredAnswer key={action+q.id} q={q} owner={owner} onAnswer={onAnswer} selected={selected} correct={feedback?.answer} locked={locked||Boolean(feedback)}/>;
@@ -537,7 +540,7 @@ function feedbackBox(f: Feedback) {
     </div>
   );
 }
-function Review({onAnswer}:{onAnswer:(index:number)=>void}) {
+function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
   const r = state.review;
   if (!r) return null;
   const q = r.items[r.position];
@@ -646,7 +649,7 @@ function Review({onAnswer}:{onAnswer:(index:number)=>void}) {
     </section>
   );
 }
-function attemptContent(a: AttemptDataUnion,onAnswer:(index:number)=>void) {
+function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)=>void) {
   const q = a.questions[a.position];
   const isMarked = (i: number) => pendingMarks.get(i) ?? a.marks.includes(i);
   const answers = a.answers.slice();
@@ -672,7 +675,7 @@ function attemptContent(a: AttemptDataUnion,onAnswer:(index:number)=>void) {
           attrs: { 'aria-pressed': isMarked(a.position) },
         })}
       </header>
-      <h2>{q.body ?? ''}</h2>
+      <h2 tabIndex={-1}>{q.body ?? ''}</h2>
       {choices(q, chosen, feedback, 'choose', training && chosen !== null,onAnswer,a)}
       {feedback ? feedbackBox(feedback) : ''}
       <div className="exercise-footer">
@@ -730,8 +733,9 @@ function attemptContent(a: AttemptDataUnion,onAnswer:(index:number)=>void) {
         <b>
           Đã làm {answered} / {a.size} câu
         </b>
-        {button('Nộp bài', 'submit', { kind: 'primary', attrs: disabled(training && answered < a.size) })}
+        {button('Nộp bài', 'submit', { kind: 'primary' })}
       </div>
+      {training&&a.lesson!=null&&<TrainingNotes key={a.id} api={api} course={a.course} lesson={a.lesson} position={a.position}/>}
     </section>
   );
   return (
@@ -750,7 +754,7 @@ function timerMarkup() {
     </span>
   );
 }
-function Attempt({onAnswer}:{onAnswer:(index:number)=>void}) {
+function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
   const [,refresh]=useReducer((revision:number)=>revision+1,0);
   useLayoutEffect(()=>{
     window.addEventListener('attempt-progress-render',refresh);
@@ -773,7 +777,7 @@ function Attempt({onAnswer}:{onAnswer:(index:number)=>void}) {
         </div>
         {a.deadline ? timerMarkup() : ''}
       </div>
-      {attemptContent(a,onAnswer)}
+      {attemptContent(a,api,onAnswer)}
     </section>
   );
 }

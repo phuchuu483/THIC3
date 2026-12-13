@@ -83,6 +83,7 @@ export function ExerciseList() {
       <ul className="hv-rows">{rows.map(l=><li key={l.number}><img alt="" src={h.ui?.enabled&&h.ui.illustration?h.ui.illustration:logistics(c)?'/assets/hv-stock.png':'/assets/hv-computer.png'}/>
         <div><h3>{title} · Bài {l.number}</h3><p>{c.name}</p><small>{l.count} câu</small></div>
         <div className="hv-row-end">{tab==='testing'&&l.tested&&<small>Điểm cao nhất {fmtPercent(l.best)}</small>}
+        {tab==='training'&&<button className="button quiet" data-action="lesson-notes" data-lesson={l.number}>{icon('edit')} Ghi chú</button>}
         {tab==='history'?<button className="button" data-action="history" data-lesson={l.number}>Xem lịch sử</button>:<button className="button primary" data-action="start" data-mode={tab} data-lesson={l.number}>{l.pending.includes(tab)?'Tiếp tục':tab==='training'?'Làm bài':'Kiểm tra'}</button>}</div></li>)}</ul>
       {!rows.length&&<p>{h.lessons.length?'Không tìm thấy bài phù hợp.':'Môn này chưa có bài tập đang mở.'}</p>}</section></div>
       <aside className="hv-course-main"><Progress done={h.lessons.filter(l=>l.completed).length} total={h.lessons.length}/>

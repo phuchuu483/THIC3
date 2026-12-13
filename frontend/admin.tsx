@@ -1,3 +1,4 @@
+import {questionTypeLabel,questionTypes,questionType} from './question-editor';
 import {UserRewards,type RewardApi} from './user-rewards';
 import {useState} from 'react';
 import type { Major, AdminCourse, AdminQuestion, AdminUser, Table } from './types';
@@ -12,7 +13,8 @@ import {
   titleName,
   fmtDate,
   disabled,
-  input,
+  fullName,
+  fullNameInput,
   passwordInput,
 } from './shared';
 const tables = {
@@ -49,8 +51,8 @@ const tables = {
     title: 'Câu hỏi',
     name: 'câu hỏi',
     columns: ['ID', 'Nội dung', 'Tên ngành', 'Môn học', 'Bài tự động', 'Trạng thái', 'Hoạt động'],
-    rows: (q: AdminQuestion, number: number) => [
-      number,
+    rows: (q: AdminQuestion) => [
+      q.id,
       q.body,
       q.majorName,
       q.courseName,
@@ -61,10 +63,9 @@ const tables = {
   users: {
     title: 'User',
     name: 'User',
-    columns: ['Họ', 'Tên', 'Tài khoản', 'Role', 'Trạng thái', 'Điểm', 'Xu', 'Streak', 'Thao tác'],
+    columns: ['Họ và tên', 'Tài khoản', 'Role', 'Trạng thái', 'Điểm', 'Xu', 'Streak', 'Thao tác'],
     rows: (u: AdminUser) => [
-      u.last,
-      u.first,
+      fullName(u),
       u.username,
       u.role === 'admin' ? 'Admin' : 'User',
       activePill(u, state.user?.id === u.id),
@@ -116,7 +117,15 @@ function questionPreview(body: string) {
   const count = Math.ceil(words.length * 0.75);
   return words.length > count ? words.slice(0, count).join(' ') + '…' : body;
 }
-function tableBody(openRewards:(id:number)=>void) {
+function QuestionSort({mobile=false}:{mobile?:boolean}){
+  const next=state.questionAscending?'giảm dần':'tăng dần';
+  return <button type="button" className={mobile?'button question-sort-mobile':'question-sort'}
+    data-action="question-sort" title={'Sắp xếp ID '+next} aria-label={'Sắp xếp ID '+next}>
+    ID <span aria-hidden="true">{state.questionAscending?'↑':'↓'}</span>
+    {mobile&&(state.questionAscending?'Tăng dần':'Giảm dần')}
+  </button>;
+}
+function tableBody(openRewards:(id:number)=>void, scoped:AdminQuestion[]) {
   const t = tables[state.adminTab as Table];
   const search = state.search
     .normalize('NFD')
@@ -127,14 +136,16 @@ function tableBody(openRewards:(id:number)=>void) {
   }
   const dataSet = state.adminData;
   if (!dataSet) return null;
-  const allowedCourses = new Set(dataSet.courses.filter(c=>(!state.questionMajor || c.major===state.questionMajor) && (!state.questionCourse || c.id===state.questionCourse)).map(c=>c.id));
   const rows =
     state.adminTab === 'majors'
       ? rowsFor(dataSet.majors, tables.majors.rows)
       : state.adminTab === 'courses'
         ? rowsFor(dataSet.courses, tables.courses.rows)
         : state.adminTab === 'questions'
-          ? rowsFor(dataSet.questions.filter(q=>allowedCourses.has(q.course)), tables.questions.rows)
+          ? rowsFor(scoped.filter(q=>
+              (!state.questionLesson||q.lesson===state.questionLesson)&&
+              (!state.questionType||questionType(q)===state.questionType)
+            ), tables.questions.rows)
           : rowsFor(dataSet.users, tables.users.rows);
   const data = rows.filter(({ cells }) =>
     cells
@@ -145,6 +156,9 @@ function tableBody(openRewards:(id:number)=>void) {
       .toLowerCase()
       .includes(search),
   );
+  if(state.adminTab==='questions'){
+    data.sort((a,b)=>state.questionAscending?a.item.id-b.item.id:b.item.id-a.item.id);
+  }
   state.tablePage=Math.min(state.tablePage,Math.max(0,Math.ceil(data.length/state.limit)-1));
   const start = state.tablePage * state.limit;
   const page = data.slice(start, start + state.limit);
@@ -153,7 +167,9 @@ function tableBody(openRewards:(id:number)=>void) {
       <div className="scroll-table">
         <table data-table={state.adminTab}>
           <thead>
-            <tr>{renderList(t.columns.map((c) => <th>{c}</th>))}</tr>
+            <tr>{renderList(t.columns.map((c,i) => state.adminTab==='questions'&&i===0
+              ? <th scope="col" aria-sort={state.questionAscending?'ascending':'descending'}><QuestionSort/></th>
+              : <th>{c}</th>))}</tr>
           </thead>
           <tbody>
             {page.length ? renderList(
@@ -161,7 +177,7 @@ function tableBody(openRewards:(id:number)=>void) {
                 <tr>
                   {renderList(cells.map((value, index) => <td data-label={t.columns[index]}>
                     {state.adminTab === 'questions' && index === 1 && typeof value === 'string'
-                      ? <span title={value}>{questionPreview(value)}</span>
+                      ? <><small className="qb-type">{questionTypeLabel(item as AdminQuestion)}</small><span title={value}>{questionPreview(value)}</span></>
                       : value}
                   </td>))}
                   <td data-label={t.columns[t.columns.length - 1]}>
@@ -200,7 +216,16 @@ function tableBody(openRewards:(id:number)=>void) {
     </>
   );
 }
+export function scopedQuestions(){
+  const data=state.adminData!;
+  const courses=new Set(data.courses.filter(c=>
+    (!state.questionMajor||c.major===state.questionMajor)&&(!state.questionCourse||c.id===state.questionCourse)
+  ).map(c=>c.id));
+  return data.questions.filter(q=>courses.has(q.course));
+}
 function tableView(openRewards:(id:number)=>void) {
+  const scoped=state.adminTab==='questions'?scopedQuestions():[];
+  const lessons=state.questionCourse?[...new Set(scoped.map(q=>q.lesson))].sort((a,b)=>a-b):[];
   const t = tables[state.adminTab as Table];
   return (
     <>
@@ -221,6 +246,14 @@ function tableView(openRewards:(id:number)=>void) {
             <option value={0}>Tất cả ngành</option>{state.adminData!.majors.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
           <label>Môn học<select id="question-course" value={state.questionCourse}>
             <option value={0}>Tất cả môn</option>{state.adminData!.courses.filter(c=>!state.questionMajor || c.major===state.questionMajor).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          {state.questionCourse>0&&<label>Bài<select id="question-lesson" value={state.questionLesson} disabled={!lessons.length}>
+            <option value={0}>{lessons.length?'Tất cả bài':'Chưa có bài'}</option>
+            {lessons.map(n=><option key={n} value={n}>Bài {n}</option>)}
+          </select></label>}
+          <label>Kiểu câu hỏi<select id="question-type" value={state.questionType}>
+            <option value="">Tất cả kiểu câu hỏi</option>
+            {Object.entries(questionTypes).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+          </select></label>
         </div>}
         <div className="table-tools">
           <label>
@@ -229,6 +262,10 @@ function tableView(openRewards:(id:number)=>void) {
             </select>{' '}
             mục mỗi trang
           </label>
+          {state.adminTab==='questions'&&<>
+            {button('Xóa bộ lọc','clear-question-filters',{kind:'quiet'})}
+            <QuestionSort mobile/>
+          </>}
           <label className="search">
             {icon('search')}
             <input
@@ -240,7 +277,7 @@ function tableView(openRewards:(id:number)=>void) {
             />
           </label>
         </div>
-        <div id="table-data">{tableBody(openRewards)}</div>
+        <div id="table-data">{tableBody(openRewards,scoped)}</div>
       </section>
     </>
   );
@@ -254,13 +291,12 @@ function profile() {
       <div className="profile-grid">
         <section className="tile admin-card">
           <h2>
-            {state.user!.last ?? ''} {titleName()}
+            {titleName()}
           </h2>
           <p>Tài khoản: {state.user!.username ?? ''}</p>
         </section>
         <form className="tile admin-card form-stack" data-form="profile">
-          {input('Tên', 'first', state.user!.first)}
-          {input('Họ', 'last', state.user!.last)}
+          {fullNameInput(state.user!)}
           <label className="check">
             <input type="checkbox" id="profile-change" name="change" /> Đổi mật khẩu
           </label>

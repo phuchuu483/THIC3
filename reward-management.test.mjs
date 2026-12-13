@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 
-test('Quản lý vật phẩm và huy hiệu theo tài khoản', async () => {
+test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
   process.env.STUDY_DB = ':memory:';
   process.env.HOST = '127.0.0.1';
   delete process.env.STUDY_ADMIN_PASSWORD;
@@ -113,6 +113,31 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async () => {
     await request(admin,endpoint,{version:assigned.version},200,'DELETE');
     assert.ok(!(await request(admin,catalog)).some(d=>d.id===entry.id));
     assert.ok((await request(user,'/student-rewards?course='+ic3)).badges.items.find(b=>b.image===entry.id).earned);
+    await t.test('Số dư và họ tên của tài khoản mới',async()=>{
+      const account={username:'opening',fullName:'  Nguyễn  Minh Hạnh ',role:'user',password:'abc',confirm:'abc',grants:[]};
+      const users='/admin/users';
+      for(const invalid of [{points:-1},{coins:0.5},{fullName:'   '}]){
+        await request(admin,users,{...account,...invalid},400);
+      }
+      const created=await request(admin,users,{...account,points:180,coins:27});
+      const session=await login(account.username,account.password);
+      const view=()=>request(session,'/student-rewards');
+      const balance=await view();
+      assert.equal(balance.points,180);
+      assert.equal(balance.balance,27);
+      assert.equal(balance.log.find(row=>row.title==='Xu ban đầu')?.amount,27);
+      assert.ok(!balance.rankings.some(row=>row.id===created.id));
+      await request(admin,users+'/'+created.id,{...account,password:'',confirm:'',coins:999,points:999},200,'PUT');
+      assert.equal((await view()).balance,27);
+      assert.equal((await view()).points,180);
+      const profile=await request(session,'/profile',{fullName:'Lê  Gia An'});
+      assert.equal(profile.last+' '+profile.first,'Lê Gia An');
+      await request(admin,users,{...account,username:'no-credit',fullName:'An'});
+      const empty=await request(await login('no-credit',account.password),'/student-rewards');
+      assert.equal(empty.points,0);
+      assert.equal(empty.balance,0);
+      assert.deepEqual(empty.log,[]);
+    });
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

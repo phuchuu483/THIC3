@@ -1,3 +1,7 @@
+import {TrainingNotes,usePendingNotes,NoteBody,type TrainingReply} from './training-notes';
+import {choiceCount} from '../answer-code.mjs';
+import {BulkInput} from './bulk-input';
+import {parseBulkQuestions} from './bulk-questions';
 import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
 import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
 import {ShopManager} from './shop-manager';
@@ -40,11 +44,11 @@ import {
   icon,
   button,
   actionIcon,
+  fullNameInput,
   titleName,
   fmtPercent,
   fmtTime,
   fmtDate,
-  letter,
   dayKey,
   monthKey,
   cssActive,
@@ -60,12 +64,13 @@ import {
 import {RewardProvider,Shop,WalletButton,StudentAvatar} from './rewards';
 import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course} from './course-pages';
 import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
-import { activityLabel, tables, AdminView } from './admin';
+import { activityLabel, tables, AdminView, scopedQuestions } from './admin';
 import { createRef, useEffect, useRef, useState } from 'react';
-import {StructuredAnswer,draftIssue} from './structured-answer';
+import {QuestionEditor,questionPayload,questionTypes} from './question-editor';
+import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { Clock, LiveContent, QuestionOptions } from './controls';
+import { Clock, LiveContent } from './controls';
 import { GiftCodes } from './gift-codes';
 const app = document.querySelector<HTMLElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
@@ -529,7 +534,7 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
 function UserNoticeBell() {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [feed, setFeed] = useState<{ unread: number; items: { id: number; body: string; sent: number; seen: number }[] } | null>(null);
+  const [feed, setFeed] = useState<{ unread: number; items: { id: number; body: string; sent: number; seen: number; trainingNote:number|null }[] } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let version = 0;
@@ -568,6 +573,20 @@ function UserNoticeBell() {
       window.dispatchEvent(new Event('user-notices-refresh'));
     } catch (error) { flash(errorMessage(error), true); }
   }
+  async function viewReply(noteId:number,noticeId:number,seen:number) {
+    try {
+      const note=await api<TrainingReply>('/training-notes/'+noteId);
+      if(dialog.open||!root.current)return;
+      root.current.querySelector('button')?.focus();
+      setOpen(false);
+      openModal('Ghi chú Training · Bài '+note.lesson,
+        <section className="training-notes tn-modal">
+          <strong>{note.courseName}</strong>
+          <NoteBody note={note}/>
+        </section>,{type:'training-notes'});
+      if(!seen)await markRead(noticeId);
+    } catch(error){flash(errorMessage(error),true);}
+  }
   return <div className="admin-header-tools user-notices" ref={root}>
     <button type="button" className={'admin-bell' + (count ? ' has-notices' : '')} onClick={() => setOpen(!open)}
       aria-expanded={open} aria-controls="user-notices-list" aria-label={count ? count + ' thông báo mới từ admin' : 'Thông báo từ admin'}>
@@ -577,7 +596,12 @@ function UserNoticeBell() {
       <strong>Thông báo từ admin</strong>
       {failed ? <p>Chưa tải được thông báo.</p> : !feed || (!feed.items.length && count) ? <p>Đang tải…</p> :
         !feed.items.length ? <p>Bạn chưa có thông báo.</p> : feed.items.map(item =>
-          <article key={item.id}><time>{fmtDate(item.sent)}</time><p>{item.body}</p>
+          item.trainingNote ? <button key={item.id} type="button" className="notice-training" data-unread={!item.seen}
+            onClick={()=>void viewReply(item.trainingNote!,item.id,item.seen)}>
+            <time>{fmtDate(item.sent)}</time>
+            <span>{item.body.replace('. Mở Ghi chú trong danh sách bài tập để xem.', '.')}</span>
+            <strong>Xem phản hồi {icon('right')}</strong>
+          </button> : <article key={item.id}><time>{fmtDate(item.sent)}</time><p>{item.body}</p>
             {!item.seen && <button type="button" onClick={() => void markRead(item.id)}>Đánh dấu đã đọc</button>}
           </article>)}
     </section>}
@@ -585,6 +609,14 @@ function UserNoticeBell() {
 }
 function ChatLauncher({ admin }: { admin: boolean }) {
   const [unread, setUnread] = useState(0);
+  const pending=usePendingNotes(api,admin);
+  const previousPending=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    if(pending!==undefined && previousPending.current!==undefined && pending>previousPending.current){
+      flash('Có ghi chú Training mới trong Hộp thư người dùng.');
+    }
+    previousPending.current=pending;
+  },[pending]);
   useEffect(() => {
     let request = 0;
     const update = async () => {
@@ -604,8 +636,9 @@ function ChatLauncher({ admin }: { admin: boolean }) {
       if(!admin) return;
       window.dispatchEvent(new Event('submissions-refresh'));
     }
-    events.onopen = () => {sync(true);refreshSubmissions();};
+    events.onopen = () => {sync(true);refreshSubmissions();if(admin)window.dispatchEvent(new Event('training-notes-refresh'));};
     events.onmessage = (event) => {
+      if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
       if(event.data==='submission'){refreshSubmissions();return;}
       if (event.data === 'notice') {
         if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
@@ -625,9 +658,12 @@ function ChatLauncher({ admin }: { admin: boolean }) {
     };
   }, [admin]);
   const title = admin ? 'Hộp thư người dùng' : 'Chat với admin';
-  return <div className={'chat-control' + (unread ? ' has-unread' : '')}>
-    {actionIcon(unread ? title + ' · ' + unread + ' tin nhắn chưa đọc' : title, 'chat', 'chat')}
-    {unread > 0 && <span className="chat-unread-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
+  const total=unread+(pending??0);
+  const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
+    (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
+  return <div className={'chat-control' + (total ? ' has-unread' : '')}>
+    {actionIcon(description, 'chat', 'chat')}
+    {total > 0 && <span className="chat-unread-count" aria-hidden="true">{total > 99 ? '99+' : total}</span>}
   </div>;
 }
 
@@ -689,7 +725,8 @@ matchMedia('(max-width: 1050px)').addEventListener('change', (event) => {
 function refreshReview(r: ReviewData) {
   if (state.page === 'review' && state.review === r && state.user) render();
 }
-async function chooseReviewAnswer(choice: number) {
+async function chooseReviewAnswer(choice: number | null) {
+  if(choice===null)return;
   const r = state.review;
   if (!r || !state.course) return;
   const q = r.items[r.position];
@@ -766,7 +803,7 @@ const chatEmoji = [
 ];
 function openChat(owner?: { id: number; name: string }) {
   if (state.admin && !owner) {
-    openModal(<><span className="mail-icon">✉</span><span>Hộp thư người dùng<small>Quản lý, trao đổi và gửi thông báo cho người dùng trong hệ thống</small></span></>,
+    openModal(<><span className="mail-icon">✉</span><span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
       <div data-mail-root=""><LiveContent ref={inboxContent} /></div>, {type:'chat'});
   } else if (owner) {
     openModal('Chat với ' + owner.name, chatPanel(owner), {type:'chat'});
@@ -886,7 +923,7 @@ async function refreshChat(reset = false, threadOnly = false) {
   if (inbox && !threadOnly) {
     const chats = await api<Thread[]>('/admin/chats');
     if (!inbox.isConnected || request !== chatRefresh) return;
-    inboxContent.current?.(<AdminInbox threads={chats} panel={chatPanel}
+    inboxContent.current?.(<AdminInbox api={api} threads={chats} panel={chatPanel}
       refresh={()=>void refreshChat(false,true).catch(error=>flash(errorMessage(error),true))} />);
   }
   const log = dialog.querySelector<HTMLElement>('.chat-log');
@@ -994,7 +1031,7 @@ async function displayResult(a: FinishedAttempt) {
       <div className="result">
         <h3>Đã hoàn thành lượt luyện tập</h3>
         <strong className="score">{fmtPercent(a.percent)}</strong>
-        <p>{a.correct} / {a.size} câu đúng · {fmtTime(a.duration)}</p>
+        <p>{a.correct} / {a.size} câu đúng · {a.wrong} câu sai · {fmtTime(a.duration)}</p>
         <div className="result-actions">{button('Đóng', 'close-modal', { kind: 'primary' })}</div>
       </div>,
     );
@@ -1033,17 +1070,22 @@ async function displayResult(a: FinishedAttempt) {
 }
 function warnSubmit() {
   if (!state.attempt) return;
-  const missing = state.attempt.answers.filter((x) => x === null).length;
-  if (!missing || state.attempt.mode === 'training') return submit();
+  const missing = state.attempt.answers.flatMap((answer,i) => answer === null ? [i] : []);
+  if (!missing.length) return submit();
   state.warning = true;
   openModal(
     'Bạn chưa làm hết bài',
     <div className="warning">
       <span className="warning-icon">{icon('alert')}</span>
       <p>
-        Bạn còn <b>{missing} câu</b> chưa trả lời.
+        Bạn còn <b>{missing.length} câu</b> chưa hoàn tất.
       </p>
-      <p>Các câu chưa trả lời sẽ được tính sai.</p>
+      <p>Chọn số câu để quay lại làm tiếp.</p>
+      <div className="missing-questions" role="group" aria-label="Các câu chưa hoàn tất">
+        {missing.map(i => <button key={i} type="button" data-action="position" data-index={i}
+          aria-label={'Đến câu ' + (i+1)}>{i+1}</button>)}
+      </div>
+      <p>Nếu tiếp tục nộp, các câu bỏ trống hoặc chưa trả lời đủ sẽ được tính sai.</p>
       <div className="result-actions">
         {button('Quay lại làm bài', 'cancel-submit')}
         {button('Tiếp tục nộp', 'confirm-submit', { kind: 'primary' })}
@@ -1063,24 +1105,23 @@ function toggleBookmark() {
   scheduleProgress(a, i);
 }
 let positionSave: Promise<boolean> | null = null;
-function chooseAnswer(choice: number) {
+function chooseAnswer(choice: number | null) {
   const a = state.attempt;
   if (!a || state.busy || a.ended) return;
   const index = a.position;
   if (a.mode === 'training' && (a.answers[index] !== null || pendingChoices.has(index))) return;
+  if(choice===null && a.mode==='training')return;
   pendingChoices.set(index, choice);
   scheduleProgress(a, a.position);
 }
-function canAdvance(target:number) {
- const review=state.page==='review'?state.review:null;
- const attempt=state.page==='attempt'?state.attempt:null;
- const owner=review??attempt;
- if(!owner) return true;
- for(let i=owner.position;i<target;i++){
-  const q=review?review.items[i]:attempt!.questions[i];
+function canAdvanceReview(target:number) {
+ const review=state.review;
+ if(!review) return true;
+ for(let i=review.position;i<target;i++){
+  const q=review.items[i];
   if(!q) break;
-  const choice=review?review.results[i]?.choice:pendingChoices.get(i)??attempt!.answers[i];
-  const issue=draftIssue(owner,q) || (choice==null?'Em hãy hoàn tất câu này trước khi tiếp tục.':'');
+  const choice=review.results[i]?.choice;
+  const issue=draftIssue(review,q) || (choice==null?'Em hãy hoàn tất câu này trước khi tiếp tục.':'');
   if(issue){flash('Câu '+(i+1)+'. '+issue,true);return false;}
  }
  return true;
@@ -1097,7 +1138,6 @@ function moveToQuestion(index: number) {
     a.position === index
   )
     return;
-  if (!canAdvance(index)) return;
   const previous = a.position;
   a.position = index;
   scheduleProgress(a, previous);
@@ -1262,67 +1302,43 @@ function coursePreview(item?: AdminCourse) {
   div.textContent =
     total + ' câu đang mở · ' + (item && old !== next ? old + ' bài → ' : '') + next + ' bài. ' + detail;
 }
+function resetQuestionList(){
+  state.questionAscending=false;
+  state.questionLesson=0;
+  state.questionType='';
+  state.tablePage=0;
+  state.search='';
+  const search=document.querySelector<HTMLInputElement>('#table-search');
+  if(search)search.value='';
+}
+function showNewestQuestions(courseId:number){
+  resetQuestionList();
+  const course=state.adminData?.courses.find(c=>c.id===courseId);
+  if(state.questionCourse)state.questionCourse=courseId;
+  if(state.questionMajor&&course)state.questionMajor=course.major;
+}
 function openBulkQuestions() {
   if (!state.adminData) return;
   const courses = renderList(
     state.adminData.courses.map((c) => <option value={c.id}>{courseLabel(c)}</option>),
   );
-  const example =
-    'Mục tiêu của quản lý tồn kho là gì?\nA. Cân bằng chi phí và mức phục vụ\nB. Luôn giữ tồn kho tối đa\nĐáp án: A\nGiải thích: Cần đáp ứng nhu cầu với chi phí hợp lý.';
   openModal(
     'Thêm hàng loạt câu hỏi',
     <form data-form="bulk-questions" data-draft="bulk-questions">
       <div className="form-stack modal-fields">
         <label>
           Môn học
-          <select name="course" required>
+          <select name="course" required defaultValue={state.questionCourse||undefined}>
             {courses}
           </select>
         </label>
-        <label>
-          Danh sách câu hỏi
-          <textarea name="questions" rows={12} required placeholder={example ?? ''}></textarea>
-        </label>
-        <small>
-          Mỗi câu theo mẫu trên, cách nhau một dòng trống. Có thể thêm dòng “Nguồn: …” sau phần giải thích.
-          Câu mới được mở và xếp bài theo thứ tự nhập.
-        </small>
+        <BulkInput/>
         <p className="form-error" aria-live="polite"></p>
       </div>
       {editFooter()}
     </form>,
     { wide: true, type: 'edit' },
   );
-}
-function parseBulkQuestions(text: string) {
-  return text
-    .trim()
-    .split(/\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*/)
-    .map((block, index) => {
-      const [body, ...lines] = block.split(/\r?\n/).map((line) => line.trim());
-      const options = [];
-      while (lines.length) {
-        const option = /^([A-Z])[.)]\s*(.+)$/i.exec(lines[0]);
-        if (!option) break;
-        if (option[1].toUpperCase() !== letter(options.length))
-          throw Error('Câu ' + (index + 1) + ': ghi lựa chọn lần lượt A, B, C…');
-        options.push(option[2]);
-        lines.shift();
-      }
-      const answer = /^Đáp án\s*:\s*([A-Z])\s*$/iu.exec(lines.shift() || '');
-      const explanation = /^Giải thích\s*:\s*(.+)$/iu.exec(lines.shift() || '');
-      const sourceLine = lines.shift();
-      const source = sourceLine && /^Nguồn\s*:\s*(.+)$/iu.exec(sourceLine);
-      if (!answer || !explanation || lines.length || (sourceLine && !source))
-        throw Error('Câu ' + (index + 1) + ': kiểm tra định dạng đáp án, giải thích và nguồn theo mẫu.');
-      return {
-        body,
-        options,
-        answer: answer[1].toUpperCase().charCodeAt(0) - 65,
-        explanation: explanation[1],
-        source: source?.[1] || '',
-      };
-    });
 }
 function isTable(tab: unknown): tab is Table {
   return typeof tab === 'string' && Object.hasOwn(tables, tab);
@@ -1390,7 +1406,7 @@ function editItem(id: number) {
       <>
         <label>
           Môn học
-          <select name="course" defaultValue={item?.course}>
+          <select name="course" defaultValue={item?.course??(state.questionCourse||undefined)}>
             {renderList(state.adminData.courses.map((c) => <option value={c.id}>{courseLabel(c)}</option>))}
           </select>
         </label>
@@ -1401,18 +1417,7 @@ function editItem(id: number) {
           Câu hỏi
           <textarea name="body" required maxLength={4000} rows={2} defaultValue={item?.body ?? ''} />
         </label>
-        <fieldset>
-          <legend>Câu trả lời</legend>
-          <small>Chọn đáp án đúng</small>
-          {item?.interaction?<StructuredAnswer key={item.id} q={item} selected={draft?.has("correct")&&Number(draft.get("correct"))>=0?Number(draft.get("correct")):item.answer} editing/>:<div id="option-list">
-            <QuestionOptions
-              values={draft?.has('option')?draft.getAll('option').map(String):item?.options ?? ['', '', '', '']}
-              correct={item?.answer}
-              plus={icon('plus')}
-              trash={icon('trash')}
-            />
-          </div>}
-        </fieldset>
+        <QuestionEditor item={item} draft={draft}/>
         <label>
           Diễn giải đáp án
           <textarea
@@ -1434,8 +1439,7 @@ function editItem(id: number) {
           <div>Ngày tạo <b>{fmtDate(item.created)}</b></div>
         </div>}
         {item && <BalanceEditor id={item.id}/>}
-        {input('Họ', 'last', item?.last)}
-        {input('Tên', 'first', item?.first)}
+        {fullNameInput(item)}
         {input('Tài khoản', 'username', item?.username, 'text', {
           required: true,
           maxLength: 48,
@@ -1450,8 +1454,20 @@ function editItem(id: number) {
         </label>
         {passwordInput(item ? 'Mật khẩu mới' : 'Mật khẩu', 'password', !item)}
         {passwordInput('Nhập lại mật khẩu', 'confirm', !item)}
+        {!item&&<fieldset>
+          <legend>Số dư ban đầu</legend>
+          <div className="balance-fields">
+            {input('Điểm','points',0,'number',{min:0,max:2147483647,step:1,placeholder:'0'})}
+            {input('Xu','coins',0,'number',{min:0,max:2147483647,step:1,placeholder:'0'})}
+          </div>
+          <small className="muted">Để trống sẽ tính là 0. Số dư ban đầu không cộng vào xếp hạng.</small>
+        </fieldset>}
         <fieldset>
           <legend>Quyền truy cập môn học</legend>
+          <label className="check grant-all">
+            <input type="checkbox" id="grant-all" /> Chọn tất cả
+            <small aria-live="polite" id="grant-total" />
+          </label>
           <div className="grant-list">
             {renderList(
               state.adminData.courses.map((c) => (
@@ -1480,11 +1496,15 @@ function editItem(id: number) {
       </div>
       {editFooter()}
     </form>,
-    { type: 'edit' },
+    { type: 'edit', wide:tab==='questions' },
   );
   if (tab === 'courses') coursePreview(state.adminData.courses.find((x) => x.id === id));
 
-  if (tab === 'users') syncAccountPassword(dialog.querySelector('form')!);
+  if (tab === 'users') {
+    const form=dialog.querySelector('form')!;
+    syncAccountPassword(form);
+    syncGrants(form);
+  }
 }
 const balanceLabels = {
   rankPoints: 'Điểm xếp hạng',
@@ -1554,6 +1574,19 @@ function BalanceEditor({id}: {id:number}) {
       {permit && <small>Nhập số mới rồi bấm Lưu trong vòng 5 phút. Bỏ chọn để hủy điều chỉnh.</small>}
     </>}
   </fieldset>;
+}
+function syncGrants(form:HTMLFormElement,selectAll?:boolean) {
+  const master=form.querySelector<HTMLInputElement>('#grant-all')!;
+  const boxes=form.querySelectorAll<HTMLInputElement>('input[name=grants]');
+  let selected=0;
+  for(const box of boxes){
+    if(selectAll!==undefined)box.checked=selectAll;
+    if(box.checked)selected++;
+  }
+  master.disabled=!boxes.length;
+  master.checked=selected>0&&selected===boxes.length;
+  master.indeterminate=selected>0&&selected<boxes.length;
+  form.querySelector('#grant-total')!.textContent=selected+' / '+boxes.length+' môn';
 }
 function syncAccountPassword(form: HTMLFormElement) {
   const minimum = form.querySelector<HTMLSelectElement>('[name=role]')!.value === 'user' ? 1 : 8;
@@ -1685,7 +1718,7 @@ function Learning() {
   const Page = views[state.page];
   return (
     <RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
-      <Page onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
+      <Page api={api} onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
     </Layout></RewardProvider>
   );
 }
@@ -1735,6 +1768,12 @@ async function loadHome(id: number, landing=courseLanding) {
   rememberStudyLocation();
   render();
 }
+function syncQuestionCourse(id:number) {
+  const course=state.adminData?.courses.find(c=>c.id===id);
+  state.questionCourse=course?.id??0;
+  if(course)state.questionMajor=course.major;
+  if(!course||(state.questionLesson&&!scopedQuestions().some(q=>q.lesson===state.questionLesson)))state.questionLesson=0;
+}
 async function loadAdmin(saved?:ReloadPosition) {
   state.adminData = await api<AdminData>('/admin/data');
   state.tablePage = saved?.tablePage??0;
@@ -1743,8 +1782,13 @@ async function loadAdmin(saved?:ReloadPosition) {
     state.search=saved.search;
     state.limit=saved.limit;
     state.questionMajor=state.adminData.majors.some(m=>m.id===saved.questionMajor)?saved.questionMajor:0;
-    state.questionCourse=state.adminData.courses.some(c=>c.id===saved.questionCourse)?saved.questionCourse:0;
+    state.questionAscending=saved.questionAscending===true;
+    state.questionCourse=saved.questionCourse;
+    state.questionLesson=saved.questionLesson??0;
+    state.questionType=Object.hasOwn(questionTypes,saved.questionType)?saved.questionType:'';
   }
+  if(!state.adminData.majors.some(m=>m.id===state.questionMajor))state.questionMajor=0;
+  syncQuestionCourse(state.questionCourse);
   render();
 }
 async function loadHistory(lesson: number, mode?: string, saved?:ReloadPosition) {
@@ -1794,7 +1838,7 @@ async function resumeStudy(saved:ReloadPosition){
     review.marks=new Set(previous.marks);
     for(const [i,q] of review.items.entries()){
       const choice=choices.get(q.id);
-      if(choice!==undefined && q.answer!==undefined && q.options[choice]!==undefined){
+      if(choice!==undefined && q.answer!==undefined && Number.isSafeInteger(choice)&&choice>=0&&choice<choiceCount(q)){
         review.results[i]={choice,feedback:{...q,correct:choice===q.answer}};
       }
     }
@@ -1902,8 +1946,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       if (!u) return;
       const fields = (
         <>
-          {input('Họ', 'last', u.last, 'text', { required: true, maxLength: 70 })}
-          {input('Tên', 'first', u.first, 'text', { required: true, maxLength: 70 })}
+          {fullNameInput(u)}
           {input('Tên tài khoản', 'username', u.username, 'text', {
             required: true,
             maxLength: 48,
@@ -1989,6 +2032,17 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       render();
       if (state.adminTab === 'users') await refreshActivity();
       break;
+    case 'clear-question-filters':
+      state.questionMajor=0;
+      state.questionCourse=0;
+      resetQuestionList();
+      render();
+      break;
+    case 'question-sort':
+      state.questionAscending=!state.questionAscending;
+      state.tablePage=0;
+      render();
+      break;
     case 'table-page':
       state.tablePage += Number(element.dataset.delta);
       render();
@@ -2039,10 +2093,13 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       );
       break;
     }
+    case 'lesson-notes':
+      if(state.course)openModal('Ghi chú Training · Bài '+lesson,
+        <TrainingNotes api={api} course={state.course.id} lesson={lesson}/>,{type:'training-notes'});
+      return;
     case 'start':
       return start(element.dataset.mode, Number.isFinite(lesson) ? lesson : null);
     case 'submit':
-      if(state.attempt && !canAdvance(state.attempt.position+1)) return;
       return warnSubmit();
     case 'cancel-submit':
       state.warning = false;
@@ -2108,7 +2165,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return openReview('?attempt=' + id);
     case 'review-position':
       if (!state.review) return;
-      if(!canAdvance(index)) return;
+      if(!canAdvanceReview(index)) return;
       state.review.position = index;
       render();
       break;
@@ -2133,7 +2190,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       break;
     case 'review-next':
       if (!state.review) return;
-      if(!canAdvance(state.review.position+1)) return;
+      if(!canAdvanceReview(state.review.position+1)) return;
       state.review.position++;
       render();
       break;
@@ -2249,7 +2306,18 @@ function handleClick(event: ReactMouseEvent) {
     return;
   }
   if (el.dataset.action === 'position') {
+    if (state.busy) return;
+    const fromWarning = dialog.open && dialog.contains(el) && state.warning;
+    if (fromWarning) {
+      state.warning = false;
+      dialog.close();
+    }
     moveToQuestion(Number(el.dataset.index));
+    if (fromWarning) requestAnimationFrame(() => {
+      const exercise = app.querySelector<HTMLElement>('.exam-grid .exercise');
+      exercise?.querySelector<HTMLElement>('h2')?.focus({preventScroll:true});
+      exercise?.scrollIntoView({block:'start'});
+    });
     return;
   }
   if (el.dataset.action === 'bookmark') {
@@ -2353,7 +2421,7 @@ document.addEventListener('keydown', (event) => {
     attemptPage &&
     state.attempt?.mode !== 'mock' &&
     event.key === 'Enter' &&
-    !event.target.closest?.('.sidebar,.topbar,.chat-control,.structured-answer,.choice')
+    !event.target.closest?.('.sidebar,.topbar,.chat-control,.structured-answer,.choice,.training-notes')
   ) {
     event.preventDefault();
     if (!event.repeat)
@@ -2385,6 +2453,9 @@ function pauseAdminEditor(){
   }
   return true;
 }
+dialog.addEventListener('close',()=>{
+  if(!dialog.open && (dialog.dataset.type==='training-notes'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
+});
 dialog.addEventListener('click',event=>{
   if(outsideDialog(event,dialog))pauseAdminEditor();
 });
@@ -2413,10 +2484,30 @@ function handleInput(event: SyntheticEvent) {
 }
 function handleChange(event: SyntheticEvent) {
   if (!(event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement)) return;
-  if(event.target.id==='question-major' || event.target.id==='question-course'){
-    if(event.target.id==='question-major'){state.questionMajor=Number(event.target.value);state.questionCourse=0;}
-    else state.questionCourse=Number(event.target.value);
-    state.tablePage=0;render();return;
+  if(event.target.closest('.question-filters')){
+    const {id,value}=event.target;
+    switch(id){
+      case 'question-major':
+        state.questionMajor=Number(value);
+        state.questionCourse=0;
+        state.questionLesson=0;
+        break;
+      case 'question-course':
+        state.questionLesson=0;
+        syncQuestionCourse(Number(value));
+        if(!state.questionCourse)state.questionMajor=0;
+        break;
+      case 'question-lesson':state.questionLesson=Number(value);break;
+      case 'question-type':state.questionType=value;break;
+      default:return;
+    }
+    state.tablePage=0;
+    render();
+    return;
+  }
+  if(event.target instanceof HTMLInputElement && event.target.form?.dataset.tab==='users' &&
+    (event.target.id==='grant-all'||event.target.name==='grants')){
+    syncGrants(event.target.form,event.target.id==='grant-all'?event.target.checked:undefined);
   }
   if (event.target.name === 'role' && event.target.form?.dataset.tab === 'users') {
     syncAccountPassword(event.target.form);
@@ -2508,6 +2599,7 @@ function handleSubmit(event: FormEvent) {
         if (new TextEncoder().encode(JSON.stringify(batch)).length > 100000)
           throw Error('Danh sách vượt 100 KB. Hãy chia thành các nhóm nhỏ hơn.');
         const { added } = await api<{ added: number }>('/admin/questions/bulk', 'POST', batch);
+        showNewestQuestions(batch.course);
         dialog.close();
         await loadAdmin();
         flash('Đã thêm ' + added + ' câu hỏi.');
@@ -2530,18 +2622,15 @@ function handleSubmit(event: FormEvent) {
           testingSeconds: data.testingSeconds ? Number(data.testingSeconds) : null,
         });
       if (tab === 'questions') {
-        if (!info.has('correct')) throw new Error('Chọn một đáp án đúng.');
-        Object.assign(data, {
-          course: Number(data.course),
-          options: info.getAll('option'),
-          answer: Number(data.correct),
-        });
+        Object.assign(data,{course:Number(data.course),answerSpec:questionPayload(data.answerDraft)});
+        delete data.answerDraft;
       }
       if (tab === 'users') {
         if(form.querySelector('.balance-unlock')){
           throw new Error('Hãy mở khóa bằng mật khẩu quản trị viên hoặc bỏ chọn điều chỉnh điểm, xu và Streak.');
         }
         Object.assign(data, { grants: info.getAll('grants').map(Number) });
+        if(!id)Object.assign(data,{points:Number(data.points||0),coins:Number(data.coins||0)});
         if(data.balancePermit){
           const permit:BalancePermit=JSON.parse(data.balancePermit);
           const values=Object.fromEntries(Object.keys(balanceLabels).map(key=>[key,Number(data[key])]));
@@ -2551,6 +2640,7 @@ function handleSubmit(event: FormEvent) {
         }
       }
       await api('/admin/' + tab + (id ? '/' + id : ''), id ? 'PUT' : 'POST', data);
+      if(tab==='questions'&&!id)showNewestQuestions(Number(data.course));
       dialog.close();
       await loadAdmin();
       flash('Đã lưu thay đổi.');
