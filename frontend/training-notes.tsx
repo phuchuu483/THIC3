@@ -152,7 +152,13 @@ function Reply({api,note,drafts}:{api:Api;note:Ticket;drafts:Map<number,string>}
   <NoteBody note={note}/>
   {!note.reply&&!confirming&&<>
    <label>Giải đáp cho học sinh<textarea rows={5} maxLength={5000} value={text} disabled={busy}
-    placeholder="Nhập lời giải thích…" onChange={e=>{setText(e.target.value);drafts.set(note.id,e.target.value);}}/></label>
+    placeholder="Enter để gửi, Shift + Enter để xuống dòng"
+    onKeyDown={e=>{
+     if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.nativeEvent.isComposing||e.nativeEvent.keyCode===229)return;
+     e.preventDefault();
+     if(!e.repeat)void send();
+    }}
+    onChange={e=>{setText(e.target.value);drafts.set(note.id,e.target.value);}}/></label>
    <button className="button primary" disabled={busy||!text.trim()} onClick={send}>{icon('send')} Gửi phản hồi</button>
   </>}
  </article>;
