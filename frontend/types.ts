@@ -5,6 +5,7 @@ export type AdminTab = Table | 'achievements' | 'shop-manager' | 'home' | 'profi
 export interface User {
   id: number;
   username: string;
+  email: string|null;
   first: string;
   last: string;
   role: 'admin' | 'user';

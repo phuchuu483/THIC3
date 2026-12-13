@@ -1,0 +1,9 @@
+CREATE TRIGGER IF NOT EXISTS revision_admin_exam_alerts_INSERT AFTER INSERT ON admin_exam_alerts BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_admin_exam_alerts_UPDATE AFTER UPDATE ON admin_exam_alerts BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_admin_exam_alerts_DELETE AFTER DELETE ON admin_exam_alerts BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_admin_devices_INSERT AFTER INSERT ON admin_devices BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_admin_devices_UPDATE AFTER UPDATE ON admin_devices BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_admin_devices_DELETE AFTER DELETE ON admin_devices BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_exam_mail_INSERT AFTER INSERT ON exam_mail BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_exam_mail_UPDATE AFTER UPDATE ON exam_mail BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS revision_exam_mail_DELETE AFTER DELETE ON exam_mail BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END;

@@ -1,3 +1,4 @@
+import {pushChat,deliverMail,cloudDelivery,mailReady} from '../../admin-delivery.mjs';
 import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
 import { createHash } from 'node:crypto';
 import { createApi, fail } from '../../api.mjs';
@@ -54,7 +55,8 @@ function chatEvents(remote,key,request) {
  }),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store'}});
 }
 
-export async function onRequest({request,env}) {
+export async function onRequest(context) {
+ const {request,env}=context;
  const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
  const url=new URL(request.url), method=request.method;
  try {
@@ -98,12 +100,18 @@ export async function onRequest({request,env}) {
    if (saved) return Response.json(saved,{headers});
   }
   const req={method,headers:{cookie},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
+  let message,checkMail=false;
   const value=await withDatabase(env.DB,adapter=>{
-   const {api,userOf,expireAll}=createApi({...adapter,secureCookie:true,notifyChat(){}});
+   message=undefined;
+   const {api,userOf,expireAll}=createApi({...adapter,env,secureCookie:true,queuePush(id){message=id;},notifyChat(owner,event){if(event==='submission')checkMail=true;}});
    const user=userOf(req);
    if (user?.role==='admin' && /^\/api\/admin\/(?:users\/\d+\/)?results$/.test(url.pathname) && method==='GET') expireAll();
    return api(req,{setHeader:(name,value)=>headers.set(name,value)},url,user,data);
   },{expectWrite:method==='POST' && url.pathname==='/api/attempts'});
+  const delivery=cloudDelivery(env.DB);
+  if(message)context.waitUntil(pushChat(delivery,env,message));
+  if(mailReady(env)&&(checkMail||url.pathname==='/api/admin/alerts'||url.pathname==='/api/session'))
+   context.waitUntil(deliverMail(delivery,env));
   if(url.pathname.startsWith('/api/ui-image/')){ headers.set('Content-Type','image/png');return new Response(Uint8Array.from(atob(value.png),c=>c.charCodeAt(0)),{headers}); }
   return Response.json(value,{headers});
  } catch (error) {

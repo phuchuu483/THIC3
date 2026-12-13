@@ -1,3 +1,4 @@
+import {syncChatBadge} from './admin-alerts';
 import {TrainingNotes,usePendingNotes,NoteBody,type TrainingReply} from './training-notes';
 import {choiceCount} from '../answer-code.mjs';
 import {BulkInput} from './bulk-input';
@@ -44,7 +45,7 @@ import {
   icon,
   button,
   actionIcon,
-  fullNameInput,
+  fullNameInput,emailInput,
   titleName,
   fmtPercent,
   fmtTime,
@@ -609,6 +610,18 @@ function UserNoticeBell() {
 }
 function ChatLauncher({ admin }: { admin: boolean }) {
   const [unread, setUnread] = useState(0);
+  const lastUnread=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    if(!admin)return;
+    function inbox(){if(!dialog.open)void openChat().catch(e=>flash(errorMessage(e),true));}
+    function onPush(e:MessageEvent){if(e.data?.kind==='open-inbox')inbox();}
+    const url=new URL(location.href);
+    if(url.searchParams.get('inbox')==='1'){
+      url.searchParams.delete('inbox');history.replaceState(history.state,'',url);inbox();
+    }
+    navigator.serviceWorker?.addEventListener('message',onPush);
+    return ()=>navigator.serviceWorker?.removeEventListener('message',onPush);
+  },[admin]);
   const pending=usePendingNotes(api,admin);
   const previousPending=useRef<number|undefined>(undefined);
   useEffect(()=>{
@@ -622,7 +635,14 @@ function ChatLauncher({ admin }: { admin: boolean }) {
     const update = async () => {
       const current = ++request;
       const result = await api<{ unread: number }>(admin ? '/admin/chat-unread' : '/chat/unread');
-      if (current === request) setUnread(result.unread);
+      if (current !== request)return;
+      if(admin){
+        syncChatBadge(result.unread);
+        if(lastUnread.current!==undefined&&result.unread>lastUnread.current&&!dialog.open&&!document.hidden)
+          flash('Hộp thư có '+result.unread+' tin nhắn chưa đọc từ học sinh.');
+        lastUnread.current=result.unread;
+      }
+      setUnread(result.unread);
     };
     const updateCount = () => { void update().catch(() => {}); };
     const sync = (reset: boolean) => {
@@ -685,7 +705,7 @@ function Layout({ children }: { children: ReactNode }) {
               <div className="admin-banner-title">
                 {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Học sinh online</h1><p>Theo dõi học sinh đang trực tuyến và bài các em đang làm.</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
-              <AdminHeaderTools name={titleName()} fetchHistory={fetchNoticeHistory} />
+              <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
           ) : (
             <div className="clock-controls">
@@ -1440,6 +1460,7 @@ function editItem(id: number) {
         </div>}
         {item && <BalanceEditor id={item.id}/>}
         {fullNameInput(item)}
+        {emailInput(item?.email)}
         {input('Tài khoản', 'username', item?.username, 'text', {
           required: true,
           maxLength: 48,
@@ -1939,6 +1960,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return toggleSound();
     case 'logout':
       await api('/logout', 'POST', {});
+      syncChatBadge(0);
       location.replace('/');
       break;
     case 'personal-profile': {
@@ -1947,6 +1969,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const fields = (
         <>
           {fullNameInput(u)}
+          {emailInput(u.email)}
           {input('Tên tài khoản', 'username', u.username, 'text', {
             required: true,
             maxLength: 48,

@@ -1,3 +1,5 @@
+import {existsSync} from 'node:fs';
+import {deliverMail,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync } from 'node:crypto';
@@ -12,6 +14,7 @@ const defaultFile = fileURLToPath(new URL('data/study.sqlite', root));
 const file = process.env.STUDY_DB || defaultFile;
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
+export function closeDatabase(){db.close();}
 const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replaceAll('đ','d');
 db.function('search_text',{deterministic:true},searchText);
 db.exec([
@@ -103,10 +106,20 @@ transact(()=>{
  db.exec(readFileSync(new URL('cloud/achievements.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/reward-actions.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/streak-adjustments.sql',root),'utf8'));
+ if(!get("SELECT 1 FROM pragma_table_info('users') WHERE name='email'")) db.exec(readFileSync(new URL('cloud/admin-alerts.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/major-ui.sql',root),'utf8'));
 });
 
-const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({query,get,run,transact,notifyChat,secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
+const alertsEnv=new URL('./.env.alerts',root);
+if(import.meta.main && existsSync(alertsEnv))process.loadEnvFile(alertsEnv);
+const delivery={rows:query,write:(sql,...args)=>run(sql,...args).changes};
+function flushMail(){
+ if(import.meta.main)void deliverMail(delivery,process.env).catch(()=>console.warn('Mail queue unavailable'));
+}
+function queuePush(id){
+ if(import.meta.main)void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
+}
+const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({query,get,run,transact,notifyChat,queuePush,env:process.env,secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
 if (get('SELECT 1 FROM question_id_watermark LIMIT 1')) transact(pruneDeletedQuestions);
 const chatListeners=new Map();
 function listenToChat(res,user) {
@@ -117,6 +130,7 @@ function listenToChat(res,user) {
  res.on('close',()=>{ clearInterval(pulse); chatListeners.delete(res); });
 }
 function notifyChat(owner,change='changed') {
+ if(change==='submission')flushMail();
  for (const [res,key] of chatListeners) {
   const viewer=get('SELECT u.id,u.role FROM sessions s JOIN users u ON u.id=s.user WHERE s.key=? AND s.expires>? AND u.active=1',key,now());
   if (!viewer) res.end();
@@ -187,6 +201,7 @@ if (import.meta.main) {
  setInterval(()=>{
   try {
    expireAll();
+   flushMail();
   } catch (error) { console.error(error); }
  },15_000).unref();
 }

@@ -1,3 +1,5 @@
+import {useExamAlerts,ExamAlerts} from './admin-alerts';
+import type {Api} from './studio-model';
 import { useEffect, useRef, useState } from 'react';
 import { Clock } from './controls';
 import { fmtDate, icon } from './shared';
@@ -8,12 +10,15 @@ export function BellIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16c1.4-1.5 1.8-3.4 1.8-6a5.2 5.2 0 0 1 10.4 0c0 2.6.4 4.5 1.8 6l.6.9H4.4zM10 20a2.3 2.3 0 0 0 4 0M12 3V2"/></svg>;
 }
 type Props = {
+  api:Api;
   name: string;
   fetchHistory: () => Promise<SentNotice[]>;
 };
 
-export function AdminHeaderTools({ name, fetchHistory }: Props) {
+export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
   const [panel, setPanel] = useState<Panel | null>(null);
+  const alerts=useExamAlerts(api,panel==='notifications');
+  const unread=alerts.feed?.unread??0;
   const [history, setHistory] = useState<SentNotice[] | null>(null);
   const [failed, setFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -73,8 +78,9 @@ export function AdminHeaderTools({ name, fetchHistory }: Props) {
     <button className="admin-bell" ref={bell} aria-label="Thông báo"
       aria-expanded={panel === 'notifications'} aria-controls="admin-notifications"
       onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')}>
-      <BellIcon />
+      <BellIcon />{unread>0&&<span className="bell-count">{unread>99?'99+':unread}</span>}
     </button>
+    {alerts.toast&&!panel&&<div role="status" className="admin-result-toast">{alerts.toast}</div>}
     <div className="clock"><Clock icon={icon('clock')} /></div>
     <button className="admin-avatar" ref={account} aria-label={'Tài khoản admin · '+name} aria-expanded={panel === 'account'}
       aria-controls="admin-account-panel" onClick={() => setPanel(panel === 'account' ? null : 'account')}>
@@ -87,6 +93,7 @@ export function AdminHeaderTools({ name, fetchHistory }: Props) {
     </section>}
     {<section hidden={panel!=='notifications'} inert={panel!=='notifications'} className="admin-flyout" id="admin-notifications" aria-label="Thông báo">
       <button className="notice-compose" data-action="compose-group-notice" onClick={()=>setPanel(null)}>{icon('send')}Gửi thông báo</button>
+      <ExamAlerts api={api} alerts={alerts}/>
       <strong>Thông báo đã gửi</strong>
       {failed ? <p>Tạm thời chưa tải được thông báo.</p> : history === null ? <p>Đang tải…</p> : !history.length ? <p>Chưa có thông báo đã gửi.</p> :
         history.map(row => <article className="sent-notice" key={row.id}>

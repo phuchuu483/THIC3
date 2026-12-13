@@ -2101,9 +2101,23 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .tn-panels {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:1rem}
 .tn-list,.tn-detail {padding:1rem;overflow-wrap:anywhere}
 .tn-items {max-height:62vh}
+.tn-row {display:grid;grid-template-columns:2.25rem minmax(0,1fr);align-items:stretch}
+.tn-bulk {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;justify-content:space-between}
+.tn-row label,.tn-bulk label {display:flex;align-items:center;cursor:pointer;min-height:42px}
+.tn-bulk label {gap:.6rem;font-size:.9rem;font-weight:700}
+.tn-row input[type=checkbox],.tn-bulk input[type=checkbox] {width:19px;height:19px;min-height:0;flex:none;margin:0 .2rem;accent-color:#286537;cursor:pointer}
+.tn-bulk .tn-bulk-delete {color:#a82518;background:#fff3ee;border:1px solid #efc4b8;font-size:.9rem}
+.tn-bulk .tn-bulk-delete:hover {background:#ffe2d8}
 .tn-items button {display:grid;text-align:left;gap:.3rem;background:#fffdf6;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:.75rem;overflow-wrap:anywhere}
 .tn-items button:hover,.tn-items button[aria-pressed=true] {border-color:#68945d;background:#eef5de}
 .tn-items button[aria-pressed=true] {box-shadow:inset 4px 0 #52854f}
+.tn-title,.tn-confirm>div {display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.tn-title h2 {min-width:0;margin:0}
+.tn-title .tn-delete {flex:none;width:44px;height:44px;color:#b42318;background:#fff4ef;border:1px solid #efc4b8;border-radius:12px}
+.tn-title .tn-delete:hover,.tn-title .tn-delete[aria-expanded=true] {background:#ffe2d8}
+.tn-confirm {display:grid;gap:.5rem;padding:.8rem;color:#8b271c;background:#fff4ef;border:1px solid #efc4b8;border-radius:12px}
+.tn-confirm>div {justify-content:flex-end;flex-wrap:wrap}
+.tn-confirm .tn-remove {background:#b42318;color:white;border-color:#b42318}
 .tn-detail textarea {margin-top:.4rem}
 .tn-detail .button {justify-self:end}
 .hv-row-end:has([data-action=lesson-notes]) {flex-wrap:wrap}
@@ -2142,3 +2156,16 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .notice-training strong {display:flex;align-items:center;gap:.35rem;color:var(--green);font-size:.9rem}
 .notice-training strong svg {width:1rem;height:1rem}
 .tn-modal>strong {overflow-wrap:anywhere}
+
+.admin-header-tools .admin-bell:has(.bell-count){background:#fff0cc;color:#874611}
+#admin-notifications {width:min(23rem,91vw)}
+.exam-alerts,.exam-alert-list,.device-alert,.exam-alerts article {display:grid;gap:.35rem;min-width:0}
+.exam-alerts {padding:.5rem;border-block:1px solid var(--line)}
+.device-alert button,.exam-alerts article button {display:flex;gap:.4rem;align-items:center;justify-content:center;font-weight:650;color:var(--green);background:var(--wash);border:1px solid var(--line);border-radius:.6rem;padding:.55rem;cursor:pointer}
+.exam-alerts article button {font-size:.84rem;padding:.35rem;background:#fff}
+.exam-alert-list {max-height:32vh;overflow:auto}
+.exam-alerts article {border:1px solid var(--line);border-radius:.7rem;padding:.65rem;font-size:.9rem;overflow-wrap:anywhere}
+.exam-alerts article[data-new=true]{background:#eef5e4;border-left:4px solid #418646}
+.exam-alerts time,.device-alert span,.mail-status {font-size:.8rem;color:#5d695d;white-space:normal;overflow-wrap:anywhere}
+.mail-status {color:#8b4706}
+.admin-result-toast {position:fixed;top:5rem;right:1rem;z-index:30;max-width:min(22rem,90vw);border-radius:.8rem;box-shadow:var(--shadow);padding:.9rem;background:#164b32;color:white;overflow-wrap:anywhere}

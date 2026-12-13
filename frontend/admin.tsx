@@ -14,7 +14,7 @@ import {
   fmtDate,
   disabled,
   fullName,
-  fullNameInput,
+  fullNameInput,emailInput,
   passwordInput,
 } from './shared';
 const tables = {
@@ -297,6 +297,7 @@ function profile() {
         </section>
         <form className="tile admin-card form-stack" data-form="profile">
           {fullNameInput(state.user!)}
+          {emailInput(state.user!.email)}
           <label className="check">
             <input type="checkbox" id="profile-change" name="change" /> Đổi mật khẩu
           </label>

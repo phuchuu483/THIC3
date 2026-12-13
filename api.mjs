@@ -1,3 +1,4 @@
+import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
 import {choiceCount,decodeChoice,encodeChoice,fixedColumns} from './answer-code.mjs';
 import {rewards} from './student-rewards.mjs';
 import {liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
@@ -23,7 +24,7 @@ const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 import { subjectStudio } from './subject-ui.mjs';
 const failures = new Map();
 const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
-export function createApi({query,get,run,transact,notifyChat,secureCookie}) {
+export function createApi({query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
 const wallet=rewards({query,get,run,transact,fail});
 const studio = subjectStudio({query,get,run,transact,fail});
 function required(value, label, max = 200) {
@@ -49,7 +50,7 @@ function userOf(req) {
  if (now() - user.seen > 20_000) run('UPDATE users SET seen=? WHERE id=?',now(),user.id);
  return { ...user, sessionKey };
 }
-const cleanUser = user => ({ id:user.id, first:user.first, last:user.last, username:user.username, role:user.role });
+const cleanUser = user => ({ id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
 const publicCookie = (value, seconds) => 'study_session=' + value + '; Path=/; HttpOnly; SameSite=Lax' + (seconds === null ? '' : '; Max-Age=' + seconds) + (secureCookie ? '; Secure' : '');
 function access(user, id) {
  const course = get('SELECT c.*,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds FROM courses c LEFT JOIN course_timing t ON t.course=c.id WHERE c.id=? AND c.active=1',id);
@@ -176,6 +177,16 @@ function finish(candidate, time = now()) {
     a.mode==='training'?3:10,Math.min(time,a.deadline??time));
   }
   if (a.mode === 'testing' || a.mode === 'mock') {
+   const student=get("SELECT trim(last||' '||first) AS name,username FROM users WHERE id=? AND role='user'",a.user);
+   if(student){
+    run("INSERT INTO admin_exam_alerts(viewer,attempt) SELECT id,? FROM users WHERE role='admin' AND active=1",a.id);
+    const course=get('SELECT name FROM courses WHERE id=?',a.course).name;
+    const mode=a.mode==='mock'?'Thi thử':'Testing · Bài '+a.lesson;
+    const ended=Math.min(time,a.deadline??time);
+    const summary=[student.name+' ('+student.username+')',course+' · '+mode,'Đúng '+correct+'/'+questions.length+' câu ('+Math.round(100*correct/questions.length)+'%)',
+      'Nộp lúc '+new Date(ended).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' · Mã bài làm #'+a.id].join('\n');
+    run('INSERT INTO exam_mail(id,attempt,summary,due) VALUES(?,?,?,?)',randomBytes(16).toString('hex'),a.id,summary,now());
+   }
    run(`INSERT INTO mistakes(user,course,question,lesson,snapshot,choice)
     SELECT a.user,a.course,item.value->>'$.id',COALESCE((q.slot+c.size-1)/c.size,item.value->>'$.lesson'),
      item.value,ans.value FROM attempts a JOIN courses c ON c.id=a.course
@@ -307,7 +318,7 @@ function adminData() {
   majors:query('SELECT m.id,m.name,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
-  users:wallet.withStreaks(query('SELECT id,username,first,last,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
+  users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
  };
 }
 function courseWrite(data,id) {
@@ -467,6 +478,14 @@ async function unlockBalances(actor,id,data){
  const expires=now()+300000;
  return {before,expires,signature:adjustmentSignature(actor,id,expires,before)};
 }
+function optionalEmail(value){
+ if(value==null||value==='')return null;
+ if(typeof value!=='string')fail(400,'Email không hợp lệ.');
+ const email=value.trim();
+ if(!email)return null;
+ if(email.length>254||!/^\S+@[^\s@]+\.[^\s@.]+$/.test(email)||email.split('@').length!==2)fail(400,'Email không hợp lệ.');
+ return email;
+}
 function accountNames(data) {
  if(data.fullName===undefined)return {first:required(data.first,'Tên',70),last:required(data.last,'Họ',70)};
  const name=required(data.fullName,'Họ và tên',141).replace(/\s+/g,' ');
@@ -475,6 +494,7 @@ function accountNames(data) {
 }
 async function userWrite(actor,data,id) {
  const {first,last}=accountNames(data);
+ const email=optionalEmail(data.email);
  const points=id?0:count(data.points??0,0,2147483647,'Điểm ban đầu');
  const coins=id?0:count(data.coins??0,0,2147483647,'Xu ban đầu');
  const username = accountName(data.username);
@@ -495,12 +515,12 @@ async function userWrite(actor,data,id) {
   if (get('SELECT id FROM users WHERE username=? AND id<>?',username,id||0)) fail(409,'Tên tài khoản đã tồn tại.');
   if (id) {
    if (!get('SELECT id FROM users WHERE id=?',id)) fail(404,'Không tìm thấy tài khoản.');
-   run('UPDATE users SET first=?,last=?,username=?,role=?,active=COALESCE(?,active),password=COALESCE(?,password) WHERE id=?',first,last,username,data.role,data.active===undefined?null:flag(data.active),encoded,id);
+   run('UPDATE users SET email=CASE WHEN ? THEN ? ELSE email END,first=?,last=?,username=?,role=?,active=COALESCE(?,active),password=COALESCE(?,password) WHERE id=?',Number(data.email!==undefined),email,first,last,username,data.role,data.active===undefined?null:flag(data.active),encoded,id);
    if (encoded || !flag(data.active)) run('DELETE FROM sessions WHERE user=?',id);
    run('DELETE FROM grants WHERE user=?',id);
   } else {
    id=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM users),0),COALESCE((SELECT highest_deleted FROM user_id_watermark),0))+1 AS id').id;
-   run('INSERT INTO users(id,username,first,last,password,role,created,opening_coins) VALUES (?,?,?,?,?,?,?,?)',id,username,first,last,encoded,data.role,now(),coins);
+   run('INSERT INTO users(id,username,first,last,password,role,created,opening_coins,email) VALUES (?,?,?,?,?,?,?,?,?)',id,username,first,last,encoded,data.role,now(),coins,email);
    if(points)run('UPDATE point_balance SET amount=? WHERE owner=?',points,id);
   }
   for (const course of new Set(data.grants)) run('INSERT INTO grants VALUES (?,?)',id,course);
@@ -771,6 +791,7 @@ async function api(req,res,url,user,data) {
     return message;
    });
    notifyChat(owner);
+   if(!reply&&user.role==='user')queuePush(Number(inserted.lastInsertRowid));
    return {id:Number(inserted.lastInsertRowid),reply,body,sent};
   }
  }
@@ -782,16 +803,17 @@ async function api(req,res,url,user,data) {
  }
  if ((path==='/api/profile'||path==='/api/admin/profile')&&method==='POST') {
    if (path==='/api/admin/profile' && user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+   const email=data.email===undefined?user.email:optionalEmail(data.email);
    const username=data.username===undefined?user.username:accountName(data.username);
    const {first,last}=accountNames(data);
    if (data.change && data.password!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
    const encoded=data.change ? await hash(password(data.password)) : null;
    transact(()=>{
     if (get('SELECT id FROM users WHERE username=? AND id<>?',username,user.id)) fail(409,'Tên tài khoản đã tồn tại.');
-    run('UPDATE users SET first=?,last=?,username=?,password=COALESCE(?,password) WHERE id=?',first,last,username,encoded,user.id);
+    run('UPDATE users SET email=?,first=?,last=?,username=?,password=COALESCE(?,password) WHERE id=?',email,first,last,username,encoded,user.id);
     if (encoded) run('DELETE FROM sessions WHERE user=? AND key<>?',user.id,user.sessionKey);
    });
-   return cleanUser({...user,first,last,username});
+   return cleanUser({...user,first,last,username,email});
  }
  const imageMatch=/^\/api\/ui-image\/(\d+)$/.exec(path);
  if(imageMatch && method==='GET'){
@@ -801,6 +823,32 @@ async function api(req,res,url,user,data) {
  }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(path==='/api/admin/alerts'&&method==='GET'){
+   expireAll();
+   const items=query(`SELECT a.id,a.ended,a.mode,a.lesson,a.correct,json_array_length(a.questions) AS total,
+    c.name AS course,trim(u.last||' '||u.first) AS student,u.username,r.seen
+    FROM admin_exam_alerts r JOIN attempts a ON a.id=r.attempt JOIN users u ON u.id=a.user
+    JOIN courses c ON c.id=a.course WHERE r.viewer=? ORDER BY r.seen,a.ended DESC,a.id DESC LIMIT 40`,user.id);
+   return {items,unread:get('SELECT count(*) AS n FROM admin_exam_alerts WHERE viewer=? AND seen=0',user.id).n,
+    publicKey:pushReady(env)?env.VAPID_PUBLIC_KEY:null,mail:mailReady(env),
+    pending:get('SELECT count(*) AS n FROM exam_mail WHERE sent IS NULL').n};
+  }
+  if(path==='/api/admin/alerts/read'&&method==='POST'){
+   run('UPDATE admin_exam_alerts SET seen=1 WHERE viewer=? AND attempt=?',user.id,count(data.id,1,Number.MAX_SAFE_INTEGER,'Bài làm'));
+   return {};
+  }
+  if(path==='/api/admin/devices'&&method==='POST'){
+   if(!pushReady(env))fail(503,'Máy chủ chưa cấu hình Web Push.');
+   if(!validDevice(data))fail(400,'Đăng ký thông báo không hợp lệ.');
+   run(`INSERT INTO admin_devices(endpoint,session_key,subscription) VALUES(?,?,?)
+    ON CONFLICT(endpoint) DO UPDATE SET session_key=excluded.session_key,subscription=excluded.subscription`,
+    data.endpoint,user.sessionKey,json({endpoint:data.endpoint,keys:{p256dh:data.keys.p256dh,auth:data.keys.auth}}));
+   return {ok:true};
+  }
+  if(path==='/api/admin/devices'&&method==='DELETE'){
+   run('DELETE FROM admin_devices WHERE session_key=? AND endpoint=?',user.sessionKey,required(data.endpoint,'Thiết bị',4096));
+   return {ok:true};
+  }
   if(path==='/api/admin/training-notes'&&method==='GET'){
    if(url.searchParams.has('count'))return get('SELECT COUNT(*) AS pending FROM training_notes WHERE reply IS NULL');
    return query(`SELECT n.id,n.body,n.sent,n.reply,n.replied,n.lesson,c.name AS course,u.username,
@@ -808,6 +856,27 @@ async function api(req,res,url,user,data) {
     JOIN courses c ON c.id=n.course ORDER BY n.reply IS NULL DESC,n.id DESC`);
   }
   const replyNote=/^\/api\/admin\/training-notes\/(\d+)$/.exec(path);
+  if((replyNote||path==='/api/admin/training-notes') && method==='DELETE'){
+   const ids=replyNote?[Number(replyNote[1])]:data.ids;
+   const status=replyNote?'all':data.status;
+   if(!Array.isArray(ids)||!ids.length||ids.some(id=>!Number.isSafeInteger(id)||id<1)||
+      new Set(ids).size!==ids.length||!['all','waiting','done'].includes(status))
+    fail(400,'Danh sách ghi chú hoặc trạng thái không hợp lệ.');
+   const selected=json(ids);
+   const owners=transact(()=>{
+    const notes=query('SELECT owner,reply IS NOT NULL AS answered FROM training_notes WHERE id IN (SELECT value FROM json_each(?))',selected);
+    if(replyNote&&!notes.length)fail(404,'Ghi chú không còn tồn tại.');
+    if(notes.length!==ids.length||notes.some(n=>status!=='all'&&!!n.answered!==(status==='done')))
+     fail(409,'Danh sách đã thay đổi. Hãy tải lại và chọn lại ghi chú.');
+    run('DELETE FROM user_notices WHERE training_note IN (SELECT value FROM json_each(?))',selected);
+    run('DELETE FROM training_notes WHERE id IN (SELECT value FROM json_each(?))',selected);
+    return new Set(notes.map(n=>n.owner));
+   });
+   notifyChat(null,'training-notes');
+   notifyChat(owners,'training-notes');
+   notifyChat(owners,'notice');
+   return {ok:true,deleted:ids.length};
+  }
   if(replyNote && method==='POST'){
    const reply=required(data.reply,'Phản hồi',5000);
    const owner=transact(()=>{

@@ -124,14 +124,35 @@ function Reply({api,note,drafts}:{api:Api;note:Ticket;drafts:Map<number,string>}
    window.dispatchEvent(new Event(eventName));
   }catch(e){setBusy(false);setError(message(e));}
  }
+ const [confirming,setConfirming]=useState(false);
+ async function remove(){
+  if(busy)return;
+  setBusy(true);
+  setError('');
+  try{
+   await api(inbox+'/'+note.id,'DELETE',{});
+   drafts.delete(note.id);
+   window.dispatchEvent(new Event(eventName));
+  }catch(e){setBusy(false);setError(message(e));}
+ }
  return <article className="tile tn-detail">
+  <div className="tn-title">
   <h2>{note.student} <small>· {note.username}</small></h2>
+   <button type="button" className="icon-button tn-delete" title="Xóa ghi chú" aria-label="Xóa ghi chú Training"
+    aria-expanded={confirming} disabled={busy} onClick={()=>setConfirming(!confirming)}>{icon('trash')}</button>
+  </div>
   <strong>{note.course} · Training · Bài {note.lesson}</strong>
+  {confirming&&<div className="tn-confirm" role="group" aria-label="Xác nhận xóa ghi chú">
+   <strong>Xóa ghi chú này?</strong>
+   <span>Ghi chú{note.reply?' cùng phản hồi và thông báo liên quan':''} sẽ bị xóa vĩnh viễn ở cả phía admin và học sinh.</span>
+   <div><button type="button" className="button quiet" disabled={busy} onClick={()=>setConfirming(false)}>Hủy</button>
+    <button type="button" className="button tn-remove" disabled={busy} onClick={remove}>Xóa ghi chú</button></div>
+  </div>}
+  {error&&<span role="alert">{error}</span>}
   <NoteBody note={note}/>
-  {!note.reply&&<>
+  {!note.reply&&!confirming&&<>
    <label>Giải đáp cho học sinh<textarea rows={5} maxLength={5000} value={text} disabled={busy}
     placeholder="Nhập lời giải thích…" onChange={e=>{setText(e.target.value);drafts.set(note.id,e.target.value);}}/></label>
-   {error&&<span role="alert">{error}</span>}
    <button className="button primary" disabled={busy||!text.trim()} onClick={send}>{icon('send')} Gửi phản hồi</button>
   </>}
  </article>;
@@ -145,6 +166,34 @@ export function TrainingInbox({api}:{api:Api}){
  const [status,setStatus]=useState('all');
  const rows=(data??[]).filter(n=>(status==='all'||(status==='done')===!!n.reply)&&
    [n.student,n.username,n.course,'Bài '+n.lesson,n.body].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+ const [checked,setChecked]=useState(new Set<number>());
+ const [confirmation,confirmSelection]=useState('');
+ const [deleting,setDeleting]=useState(false);
+ const [feedback,setFeedback]=useState('');
+ const ids=rows.filter(n=>checked.has(n.id)).map(n=>n.id);
+ const all=rows.length>0&&ids.length===rows.length;
+ const signature=ids.join(',');
+ const confirming=!!signature&&confirmation===signature;
+ function choose(next:Set<number>){
+  setChecked(next);
+  confirmSelection('');
+  setFeedback('');
+ }
+ async function removeSelected(){
+  if(!confirming||deleting)return;
+  setDeleting(true);
+  try{
+   const result=await api<{deleted:number}>(inbox,'DELETE',{ids,status});
+   for(const id of ids)drafts.current.delete(id);
+   choose(new Set());
+   setFeedback('Đã xóa '+result.deleted+' ghi chú.');
+   window.dispatchEvent(new Event(eventName));
+  }catch(e){
+   setFeedback(message(e));
+   confirmSelection('');
+   refresh();
+  }finally{setDeleting(false);}
+ }
  const current=rows.find(n=>n.id===selected)??rows[0];
  useEffect(()=>{if(current)select(current.id);},[current?.id]);
  return <div className="tn-inbox">
@@ -152,16 +201,40 @@ export function TrainingInbox({api}:{api:Api}){
   {error&&<div role="alert">{error}</div>}
   <div className="tn-panels">
    <section className="tile tn-list">
-    <input type="search" aria-label="Tìm ghi chú" placeholder="Tìm học sinh, môn, bài, nội dung…" value={search} onChange={e=>filter(e.target.value)}/>
-    <div className="tn-tools"><select aria-label="Trạng thái phản hồi" value={status} onChange={e=>setStatus(e.target.value)}>
+    <input type="search" aria-label="Tìm ghi chú" placeholder="Tìm học sinh, môn, bài, nội dung…" value={search} disabled={deleting} onChange={e=>{filter(e.target.value);choose(new Set());}}/>
+    <div className="tn-tools"><select aria-label="Trạng thái phản hồi" value={status} disabled={deleting} onChange={e=>{setStatus(e.target.value);choose(new Set());}}>
      <option value="all">Tất cả ({data?.length??0})</option>
      <option value="waiting">Chờ trả lời ({data?.filter(n=>!n.reply).length??0})</option>
      <option value="done">Đã trả lời</option>
     </select><button className="button quiet" onClick={refresh}>Tải lại</button></div>
-    <div className="tn-items">{rows.map(n=><button key={n.id} aria-pressed={current?.id===n.id} onClick={()=>select(n.id)}>
+    <div className="tn-bulk">
+     <label><input type="checkbox" checked={all} disabled={deleting||!rows.length}
+      ref={el=>{if(el)el.indeterminate=!!ids.length&&!all;}}
+      onChange={()=>choose(new Set(all?[]:rows.map(n=>n.id)))}/>
+      Chọn tất cả theo bộ lọc ({rows.length})</label>
+     {!!ids.length&&!confirming&&<button type="button" disabled={deleting} className="button tn-bulk-delete"
+      onClick={()=>confirmSelection(signature)}>{icon('trash')} Xóa đã chọn ({ids.length})</button>}
+    </div>
+    {confirming&&<div className="tn-confirm" role="group" aria-label="Xác nhận xóa nhiều ghi chú">
+     <strong>Xóa {ids.length} ghi chú đã chọn?</strong>
+     <span>Ghi chú, phản hồi và thông báo liên quan sẽ bị xóa vĩnh viễn ở cả phía admin và học sinh.</span>
+     <div><button type="button" className="button quiet" disabled={deleting} onClick={()=>confirmSelection('')}>Hủy</button>
+      <button type="button" className="button tn-remove" disabled={deleting} onClick={removeSelected}>
+       {deleting?'Đang xóa…':'Xóa '+ids.length+' ghi chú'}</button></div>
+    </div>}
+    {feedback&&<small role="status">{feedback}</small>}
+    <div className="tn-items">{rows.map(n=><div className="tn-row" key={n.id}>
+     <label><input type="checkbox" disabled={deleting} checked={checked.has(n.id)}
+      aria-label={'Chọn ghi chú #'+n.id+' của '+n.student+' · Bài '+n.lesson}
+      onChange={e=>{
+       const next=new Set(checked);
+       if(e.target.checked)next.add(n.id);else next.delete(n.id);
+       choose(next);
+      }}/></label>
+     <button type="button" aria-pressed={current?.id===n.id} onClick={()=>select(n.id)}>
      <strong>{n.student} · {n.username}</strong><span>{n.course} · Bài {n.lesson}</span>
      <small>{fmtDate(n.sent)} · {n.reply?'Đã trả lời':'Chờ trả lời'}</small>
-    </button>)}</div>
+    </button></div>)}</div>
     {!rows.length&&!error&&<p>{data?'Không có ghi chú phù hợp.':'Đang tải…'}</p>}
    </section>
    {current&&<Reply key={current.id} api={api} note={current} drafts={drafts.current}/>}
