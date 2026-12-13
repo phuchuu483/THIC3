@@ -152,7 +152,6 @@ function Reply({api,note,drafts}:{api:Api;note:Ticket;drafts:Map<number,string>}
   <NoteBody note={note}/>
   {!note.reply&&!confirming&&<>
    <label>Giải đáp cho học sinh<textarea rows={5} maxLength={5000} value={text} disabled={busy}
-    placeholder="Enter để gửi, Shift + Enter để xuống dòng"
     onKeyDown={e=>{
      if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.nativeEvent.isComposing||e.nativeEvent.keyCode===229)return;
      e.preventDefault();
