@@ -885,6 +885,13 @@ function chatPanel(owner?: {id:number;name:string}, draft = '') {
         <textarea
           aria-label="Tin nhắn"
           id="chat-message"
+          onKeyDown={e => {
+            if (e.defaultPrevented || e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey ||
+                e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+            e.preventDefault();
+            const input = e.currentTarget;
+            if (!e.repeat && input.value.trim() && !input.form?.hidden) input.form?.requestSubmit();
+          }}
           defaultValue={draft}
           name="body"
           maxLength={2000}
@@ -2440,21 +2447,6 @@ document.addEventListener('keydown', (event) => {
     }
     return;
   }
-  if (
-    event.target instanceof HTMLTextAreaElement &&
-    event.target.id === 'chat-message' &&
-    event.key === 'Enter' &&
-    !event.shiftKey &&
-    !event.ctrlKey &&
-    !event.altKey &&
-    !event.metaKey &&
-    !event.isComposing &&
-    event.keyCode !== 229
-  ) {
-    event.preventDefault();
-    if (!event.repeat && event.target.value.trim()) event.target.form?.requestSubmit();
-    return;
-  }
   const attemptPage = state.page === 'attempt' && state.attempt;
   if (dialog.open || state.admin || (!attemptPage && state.page !== 'review')) return;
   if (
@@ -2628,6 +2620,7 @@ function handleSubmit(event: FormEvent) {
         const log = dialog.querySelector<HTMLElement>('.chat-log');
         if (!log?.dataset.path) return;
         const draft = form.querySelector<HTMLTextAreaElement>('[name=body]')!.value;
+        if (form.hidden || !draft.trim()) return;
         await api(log.dataset.path!, 'POST', { body: draft });
         const input = form.querySelector<HTMLTextAreaElement>('[name=body]')!;
         if (input.value === draft) {
