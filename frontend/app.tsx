@@ -321,7 +321,7 @@ function Sidebar() {
       >
         {icon('user')} Quản lý người dùng
       </button>
-      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{icon('group')}Học sinh online</button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{icon('group')}Tình trạng hoạt động</button>
       <button className={'nav-entry'+cssActive(state.adminTab,'submissions')} data-action="admin-tab" data-tab="submissions">
         {icon('clipboard')} Quản lý bài làm
       </button>
@@ -658,6 +658,7 @@ function ChatLauncher({ admin }: { admin: boolean }) {
     }
     events.onopen = () => {sync(true);refreshSubmissions();if(admin)window.dispatchEvent(new Event('training-notes-refresh'));};
     events.onmessage = (event) => {
+      if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
       if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
       if(event.data==='submission'){refreshSubmissions();return;}
       if (event.data === 'notice') {
@@ -703,7 +704,7 @@ function Layout({ children }: { children: ReactNode }) {
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Học sinh online</h1><p>Theo dõi học sinh đang trực tuyến và bài các em đang làm.</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p>Theo dõi trạng thái kết nối, bài đang làm và lần hoạt động gần nhất của từng học sinh.</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1690,23 +1691,50 @@ function refreshMedia() {
   setBackground();
   render();
 }
-const activityTab=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+function newActivityTab(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+let activityTab=newActivityTab();
 let activityQueue=Promise.resolve();
-function reportAttempt(attempt:number|null){
- activityQueue=activityQueue.then(async()=>{await api('/session/activity','POST',{tab:activityTab,attempt});}).catch(()=>{});
+function reportAttempt(attempt:number|null,changed=false){
+ const tab=activityTab;
+ activityQueue=activityQueue.then(async()=>{await api('/session/activity','POST',{tab,attempt,changed});}).catch(()=>{});
 }
 function StudentCatalog() {
   return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
 }
 function Learning() {
- const viewing=state.user?.role==='user' && state.page==='attempt' ? state.attempt?.id : null;
+ const student=state.user?.role==='user'?state.user.id:null;
+ const viewing=state.page==='attempt'?state.attempt?.id??null:null;
  useEffect(()=>{
-  if(!viewing)return;
-  const report=()=>reportAttempt(document.hidden?null:viewing);
-  report();const timer=setInterval(()=>{if(!document.hidden)report();},15000);
+  if(!student)return;
+  let away=false;
+  const report=()=>{if(!away)reportAttempt(viewing);};
+  const restore=()=>{
+   if(!away)return;
+   away=false;
+   activityTab=newActivityTab();
+   reportAttempt(viewing,true);
+  };
+  const leave=()=>{
+   away=true;
+   const body=new Blob([JSON.stringify({tab:activityTab,attempt:null,closed:true})],{type:'application/json'});
+   if(!navigator.sendBeacon?.('/api/session/activity',body)){
+    void fetch('/api/session/activity',{method:'POST',body,keepalive:true}).catch(()=>{});
+   }
+  };
+  reportAttempt(viewing,true);
+  const timer=setInterval(report,15000);
   document.addEventListener('visibilitychange',report);
-  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',report);reportAttempt(null);};
- },[viewing]);
+  window.addEventListener('pagehide',leave);
+  window.addEventListener('pageshow',restore);
+  return ()=>{
+   clearInterval(timer);
+   document.removeEventListener('visibilitychange',report);
+   window.removeEventListener('pagehide',leave);
+   window.removeEventListener('pageshow',restore);
+  };
+ },[student,viewing]);
   if (!state.user) return <Login />;
   if (state.admin)
     return (

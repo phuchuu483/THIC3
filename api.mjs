@@ -617,7 +617,9 @@ async function api(req,res,url,user,data) {
  if(path==='/api/session/activity' && method==='POST'){
   const statement=liveReport(user.sessionKey,data,now());
   if(!statement) fail(400,'Trạng thái không hợp lệ.');
-  run(...statement);return {};
+  const changed=run(...statement).changes;
+  if(changed&&(data.closed||data.changed))notifyChat(null,'presence');
+  return {};
  }
  if (path==='/api/session/active'&&method==='GET') return {active:true};
  if (path==='/api/admin/notices' && method==='GET') {
@@ -798,6 +800,7 @@ async function api(req,res,url,user,data) {
  if (path==='/api/logout'&&method==='POST') {
   run('DELETE FROM sessions WHERE key=?',user.sessionKey);
   run('UPDATE users SET seen=? WHERE id=?',now(),user.id);
+  if(user.role==='user')notifyChat(null,'presence');
   res.setHeader('Set-Cookie',publicCookie('',0));
   return {};
  }
