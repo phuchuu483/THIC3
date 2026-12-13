@@ -1,3 +1,5 @@
+import {usePageState} from './reload-position';
+import {outsideDialog} from './admin-drafts';
 import { useEffect, useRef, useState } from 'react';
 import type { AdminCourse, Major, SubjectUI } from './types';
 import { icon } from './shared';
@@ -91,7 +93,7 @@ function Editor({
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
-  const [id, setId] = useState(majors[0].id);
+  const [id, setId] = usePageState('course-studio.id',majors[0].id);
   const selectedMajor = majors.find(m => m.id === id) ?? majors[0];
   const members = courses.filter(c => c.major === selectedMajor.id);
   const [previewId, setPreviewId] = useState<number>();
@@ -100,13 +102,13 @@ function Editor({
   const saved = record(selectedMajor.id);
   const baseline = initial(catalog, saved);
   const [draft, setDraft] = useState(baseline),
-    [tab, setTab] = useState(1),
-    [search, setSearch] = useState(''),
+    [tab, setTab] = usePageState('course-studio.tab',1),
+    [search, setSearch] = usePageState('course-studio.search',''),
     
     [status, setStatus] = useState('');
   const [showPreview, setShowPreview] = useState(false),
-    [device, setDevice] = useState(1280),
-    [compare, setCompare] = useState(false),
+    [device, setDevice] = usePageState('course-studio.device',1280),
+    [compare, setCompare] = usePageState('course-studio.compare',false),
     [source, setSource] = useState(''),
     [busy, setBusy] = useState(false);
   const [packName, setPackName] = useState(''),
@@ -511,8 +513,12 @@ function Editor({
         <footer className="picker-actions"><button className="button soft" data-action="studio-add-major">
           <img src="/assets/course-ui-plus.svg" alt=""/> Thêm ngành học
         </button>
-        <button className="button" onClick={()=>{setSource('');cloneDialog.current?.showModal()}}><img src="/assets/course-ui-copy.svg" alt=""/> Nhân bản cấu hình</button></footer>
-        <dialog className="picker-clone" ref={cloneDialog} aria-label="Nhân bản cấu hình"><h2>Nhân bản cấu hình</h2><p>Ngành nhận: {selectedMajor.name}</p><label>
+        <button className="button" onClick={()=>cloneDialog.current?.showModal()}><img src="/assets/course-ui-copy.svg" alt=""/> Nhân bản cấu hình</button></footer>
+        <dialog className="picker-clone" ref={cloneDialog} aria-label="Nhân bản cấu hình"
+          onClick={event=>{if(outsideDialog(event.nativeEvent,event.currentTarget))event.currentTarget.close();}}>
+          <header className="dialog-head"><h2>Nhân bản cấu hình</h2>
+            <button className="icon-button" aria-label="Đóng và bỏ bản nháp" onClick={()=>{setSource('');cloneDialog.current?.close();}}>×</button>
+          </header><p>Ngành nhận: {selectedMajor.name}</p><label>
           Nhân bản cấu hình từ
           <select value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="">Chọn ngành nguồn</option>
@@ -530,11 +536,11 @@ function Editor({
           disabled={!source}
           onClick={() => {
             setDraft({ ...initial(catalog, record(Number(source))), enabled: true });
-            cloneDialog.current?.close();flash('Đã sao chép vào bản đang chỉnh.');
+            setSource('');cloneDialog.current?.close();flash('Đã sao chép vào bản đang chỉnh.');
           }}
         >
           Sao chép
-        </button><button className="button" onClick={()=>cloneDialog.current?.close()}>Đóng</button></dialog>
+        </button></dialog>
       </section>
       <section className="studio-panel theme-editor">
         <header className="studio-action-header">

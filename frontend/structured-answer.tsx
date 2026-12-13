@@ -65,7 +65,7 @@ function AnswerPicker({row,labels,value,onChange}:{
 function AnswerMark({right,label,chosen}:{right:boolean;label:string;chosen:boolean}){
  const description=right?'Đúng':'Sai';
  return <span className={'answer-mark '+(right?'is-right':'is-wrong')} title={description}>
-  <b aria-hidden="true">{right?'✓':'×'}</b><span>{label}</span>{chosen && <small className="chosen-note">Em chọn</small>}<span className="grade-description"> · {description}</span>
+  <b aria-hidden="true">{right?'✓':'✗'}</b><span><strong>{chosen ? (right ? 'Em chọn đúng' : 'Em chọn sai') : 'Đáp án đúng'}: </strong>{label}</span>
  </span>;
 }
 

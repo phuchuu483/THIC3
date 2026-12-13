@@ -1,7 +1,7 @@
 import initSQLite from 'sql.js/dist/sql-wasm-browser.js';
 import wasm from 'sql.js/dist/sql-wasm-browser.wasm';
 
-const tables = ['users','user_notices','notice_history','majors','courses','course_timing','questions','sessions','grants','attempts','training_bookmarks','mistakes','calendar_notes',
+const tables = ['users','point_balance','coin_balance','rank_points','rank_coins','Streak','streak_adjustments','shop_products','achievements','student_rewards','reward_actions','user_notices','notice_history','majors','courses','course_timing','questions','sessions','grants','attempts','training_bookmarks','mistakes','calendar_notes',
  'ui_templates','ui_theme_packs','ui_assets','major_ui_configs','major_ui_config_versions','subject_ui_configs','subject_ui_config_versions','chat_messages','chat_unread','gift_codes','course_id_watermark','question_id_watermark','user_id_watermark'];
 const revisionSQL = 'SELECT revision FROM app_revision WHERE id=1';
 let sqlite;
@@ -20,7 +20,8 @@ async function loadDatabase(remote) {
   const snapshot = await remote.batch([
    remote.prepare(revisionSQL),
    remote.prepare('SELECT sql FROM sqlite_schema WHERE type IN (\'table\',\'index\') AND tbl_name IN ('+names+') AND sql IS NOT NULL ORDER BY type DESC').bind(...tables),
-   ...tables.map(table=>remote.prepare('SELECT * FROM '+table))
+   ...tables.map(table=>remote.prepare('SELECT * FROM '+table)),
+   remote.prepare("SELECT sql FROM sqlite_schema WHERE (type='view' AND name='attempt_points') OR (type='trigger' AND name IN ('wallet_new_user','wallet_exam_points','wallet_streak','wallet_transaction')) ORDER BY type DESC")
   ]);
   for (const row of snapshot[1].results) local.run(row.sql);
   tables.forEach((table,i)=>{
@@ -31,6 +32,7 @@ async function loadDatabase(remote) {
    try { for (const row of rows) insert.run(keys.map(key=>row[key])); }
    finally { insert.free(); }
   });
+  for (const row of snapshot.at(-1).results) local.run(row.sql);
   local.run('PRAGMA foreign_keys=ON');
   return {local, revision:snapshot[0].results[0].revision};
  } catch (error) { local.close(); throw error; }

@@ -1,3 +1,5 @@
+import {usePageState} from './reload-position';
+import {keepDraft,restoreDraft,outsideDialog,discardDraft} from './admin-drafts';
 import { useEffect, useRef, useState } from 'react';
 
 import type { Gift } from './types';
@@ -11,14 +13,21 @@ type Props = {
 };
 
 export function GiftCodes({ gifts, api, refresh, flash, icons }: Props) {
-  const [search, setSearch] = useState('');
-  const [limit, setLimit] = useState(10);
-  const [page, setPage] = useState(0);
+  const [search, setSearch] = usePageState('gift-codes.search','');
+  const [limit, setLimit] = usePageState('gift-codes.limit',10);
+  const [page, setPage] = usePageState('gift-codes.page',0);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const draftKey='gift:'+(editor?.gift?.id??'add');
+  function pause(){
+    if(busy||!dialog.current)return;
+    if(editor?.kind==='edit')keepDraft(draftKey,dialog.current.querySelector('form')!);
+    close();
+  }
   useEffect(() => {
+    if(editor?.kind==='edit'&&dialog.current)restoreDraft(draftKey,dialog.current.querySelector('form')!);
     if (editor) dialog.current?.showModal();
   }, [editor]);
 
@@ -36,6 +45,7 @@ export function GiftCodes({ gifts, api, refresh, flash, icons }: Props) {
     setError('');
     try {
       await api('/admin/giftcodes' + (id === undefined ? '' : '/' + id), method, data);
+      if(id!==undefined)discardDraft('gift:'+id);
       close();
       await refresh();
       flash(message);
@@ -187,9 +197,10 @@ export function GiftCodes({ gifts, api, refresh, flash, icons }: Props) {
         <dialog
           ref={dialog}
           aria-labelledby="gift-dialog-title"
+          onClick={e=>{if(outsideDialog(e.nativeEvent,e.currentTarget))pause();}}
           onCancel={(e) => {
             e.preventDefault();
-            if (!busy) close();
+            pause();
           }}
         >
           <header className="dialog-head">
@@ -277,15 +288,13 @@ export function GiftCodes({ gifts, api, refresh, flash, icons }: Props) {
               </p>
             </div>
             <div className="dialog-footer">
-              <button type="button" className="button quiet" disabled={busy} onClick={close}>
-                Đóng
-              </button>
+              {editor.kind==='delete'&&<button type="button" className="button quiet" disabled={busy} onClick={close}>Đóng</button>}
               <button
                 type="submit"
                 className={'button ' + (editor.kind === 'delete' ? 'danger' : 'primary')}
                 disabled={busy}
               >
-                {editor.kind === 'delete' ? 'Xóa' : 'Chấp nhận'}
+                {editor.kind === 'delete' ? 'Xóa' : 'Lưu gift code'}
               </button>
             </div>
           </form>

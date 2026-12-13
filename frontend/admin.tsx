@@ -1,4 +1,6 @@
-import type { Major, AdminCourse, AdminQuestion, AdminUser, Table, ResultLesson } from './types';
+import {UserRewards,type RewardApi} from './user-rewards';
+import {useState} from 'react';
+import type { Major, AdminCourse, AdminQuestion, AdminUser, Table } from './types';
 import type { ReactNode } from 'react';
 
 import {
@@ -8,8 +10,6 @@ import {
   button,
   actionIcon,
   titleName,
-  fmtPercent,
-  fmtTime,
   fmtDate,
   disabled,
   input,
@@ -61,19 +61,23 @@ const tables = {
   users: {
     title: 'User',
     name: 'User',
-    columns: ['Họ', 'Tên', 'Tài khoản', 'Role', 'Trạng thái', 'Hoạt động', 'Ngày tạo', 'Thao tác'],
+    columns: ['Họ', 'Tên', 'Tài khoản', 'Role', 'Trạng thái', 'Điểm', 'Xu', 'Streak', 'Thao tác'],
     rows: (u: AdminUser) => [
       u.last,
       u.first,
       u.username,
       u.role === 'admin' ? 'Admin' : 'User',
       activePill(u, state.user?.id === u.id),
-      <div data-activity={u.id}>{activityLabel(u)}</div>,
-      fmtDate(u.created),
+      u.points.toLocaleString('vi-VN'),
+      u.coins.toLocaleString('vi-VN'),
+      <span className="admin-streak" data-active={u.streak>0} title="Chuỗi ngày học liên tiếp">
+        <img src="/assets/streak-flame.png" alt="" width="22" height="24" />
+        {u.streak.toLocaleString('vi-VN')} ngày
+      </span>,
     ],
   },
 };
-function activityLabel(user: AdminUser) {
+export function activityLabel(user: AdminUser) {
   if (user.online) return <span className="activity online">Online</span>;
   const minutes = Math.max(0, Math.floor((Date.now() - user.seen) / 60000));
   const lastSeen = !user.seen
@@ -112,7 +116,7 @@ function questionPreview(body: string) {
   const count = Math.ceil(words.length * 0.75);
   return words.length > count ? words.slice(0, count).join(' ') + '…' : body;
 }
-function tableBody() {
+function tableBody(openRewards:(id:number)=>void) {
   const t = tables[state.adminTab as Table];
   const search = state.search
     .normalize('NFD')
@@ -141,6 +145,7 @@ function tableBody() {
       .toLowerCase()
       .includes(search),
   );
+  state.tablePage=Math.min(state.tablePage,Math.max(0,Math.ceil(data.length/state.limit)-1));
   const start = state.tablePage * state.limit;
   const page = data.slice(start, start + state.limit);
   return (
@@ -161,6 +166,7 @@ function tableBody() {
                   </td>))}
                   <td data-label={t.columns[t.columns.length - 1]}>
                     <div className="table-actions">
+                      {state.adminTab==='users'&&<button type="button" className="icon-button" title="Vật phẩm & thành tích" aria-label="Vật phẩm & thành tích" data-rewards={item.id} onClick={()=>openRewards(item.id)}>{icon('bag')}</button>}
                       {actionIcon('Chỉnh sửa', 'edit', 'edit-item', { 'data-id': item.id })}
                       {actionIcon('Xóa', 'trash', 'delete-item', {
                         'data-id': item.id,
@@ -194,7 +200,7 @@ function tableBody() {
     </>
   );
 }
-function tableView() {
+function tableView(openRewards:(id:number)=>void) {
   const t = tables[state.adminTab as Table];
   return (
     <>
@@ -234,7 +240,7 @@ function tableView() {
             />
           </label>
         </div>
-        <div id="table-data">{tableBody()}</div>
+        <div id="table-data">{tableBody(openRewards)}</div>
       </section>
     </>
   );
@@ -271,7 +277,8 @@ function profile() {
     </>
   );
 }
-function AdminView() {
+function AdminView({api}:{api:RewardApi}) {
+  const [owner,setOwner]=useState<number|null>(null);
   if (state.adminTab === 'profile') return profile();
   if (!state.adminData) return <p>Đang tải dữ liệu…</p>;
 
@@ -288,133 +295,8 @@ function AdminView() {
       </button>)}</div>
     </section>;
   }
-  if (state.adminTab === 'results') return adminResults();
-  return tableView();
-}
-const resultModes = { training: 'Training', testing: 'Testing', mock: 'Thi Thử' };
-const resultLessonName = (a: Pick<ResultLesson, 'course' | 'lesson'>) =>
-  a.course + ' · ' + (a.lesson ? 'Bài ' + a.lesson : 'Thi thử');
-function adminResults() {
-  const options = renderList(
-    state.adminData!.users.map((u) => (
-      <option value={u.id}>{u.last + ' ' + u.first + ' (' + u.username + ')'}</option>
-    )),
-  );
-  const list = state.resultList;
-  const lessons = renderList(
-    state.resultLessons.map((a) => {
-      const key = a.id + '-' + (a.lesson || 0);
-      return <option value={key}>{resultLessonName(a) ?? ''}</option>;
-    }),
-  );
-  let content: ReactNode = 'Đang tải kết quả…';
-  if (list && !list.total) content = 'Không có lượt làm phù hợp.';
-  if (list?.total) {
-    const rows = renderList(
-      list.rows.map((a) => (
-        <tr>
-          <td data-label="Thời gian">{fmtDate(a.ended)}</td>
-          <td data-label="Tên">{a.last + ' ' + a.first}</td>
-          <td data-label="Bài">{resultLessonName(a) ?? ''}</td>
-          <td data-label="Chế độ">{resultModes[a.mode]}</td>
-          <td data-label="Điểm">
-            <span>{a.correct}/{a.size} ({fmtPercent(a.percent)})</span>
-          </td>
-          <td data-label="Thời gian làm bài">{fmtTime(Math.round((a.ended - a.started) / 1000))}</td>
-          <td data-label="Thao tác">{actionIcon('Xóa lượt làm', 'trash', 'result-delete', { 'data-id': a.id })}</td>
-        </tr>
-      )),
-    );
-    content = (
-      <>
-        <div className="scroll-table">
-          <table>
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Tên</th>
-                <th>Bài</th>
-                <th>Chế độ</th>
-                <th>Điểm</th>
-                <th>Thời gian làm bài</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>{rows}</tbody>
-          </table>
-        </div>
-        <footer className="table-footer">
-          <span>
-            {list.total} lượt làm · Trang {list.page + 1}/{Math.ceil(list.total / list.pageSize)}
-          </span>
-          <div>
-            {actionIcon('Trang trước', 'left', 'result-page', {
-              'data-delta': '-1',
-              ...disabled(list.page === 0),
-            })}
-            {actionIcon('Trang sau', 'right', 'result-page', {
-              'data-delta': '1',
-              ...disabled((list.page + 1) * list.pageSize >= list.total),
-            })}
-          </div>
-        </footer>
-      </>
-    );
-  }
-  const toolbar = (
-    <div className="table-tools">
-      <label>
-        <select id="result-limit" defaultValue={state.resultLimit} aria-label="Số mục mỗi trang">
-          {renderList([10, 20, 50].map((n) => <option value={n}>{n}</option>))}
-        </select>{' '}
-        mục mỗi trang
-      </label>
-      <label className="search">
-        {icon('search')}
-        <input
-          id="result-search"
-          type="search"
-          placeholder="Tìm kiếm…"
-          aria-label="Tìm kiếm kết quả"
-          maxLength={200}
-          defaultValue={state.resultSearch ?? ''}
-        />
-      </label>
-    </div>
-  );
-  return (
-    <>
-      <div className="admin-title">
-        <h1>Lịch sử kết quả</h1>
-      </div>
-      <section className="tile admin-card recent-results">
-        <h2>Các lượt làm gần đây</h2>
-        <div className="result-filters">
-          <label>
-            Người dùng
-            <select id="result-owner" defaultValue={state.resultOwner}>
-              <option value="0">Tất cả người dùng</option>
-              {options}
-            </select>
-          </label>
-          <label>
-            Bài
-            <select id="result-lesson" defaultValue={state.resultLesson}>
-              <option value={''}>Tất cả bài</option>
-              {lessons}
-            </select>
-          </label>
-        </div>
-        {button('Xóa tất cả lịch sử của người dùng', 'results-clear', {
-          kind: 'danger',
-          symbol: 'trash',
-          attrs: disabled(!state.resultOwner),
-        })}
-        {toolbar}
-        {content}
-      </section>
-    </>
-  );
+  const person=state.adminTab==='users'&&state.adminData.users.find(u=>u.id===owner);
+  return <>{tableView(setOwner)}{person&&<UserRewards key={person.id} user={person} api={api} close={()=>setOwner(null)}/>}</>;
 }
 
-export { tables, profile, AdminView, resultModes, resultLessonName };
+export { tables, profile, AdminView };

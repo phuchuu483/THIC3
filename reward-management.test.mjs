@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+
+test('Quản lý vật phẩm và huy hiệu theo tài khoản', async () => {
+  process.env.STUDY_DB = ':memory:';
+  process.env.HOST = '127.0.0.1';
+  delete process.env.STUDY_ADMIN_PASSWORD;
+  const { handleRequest } = await import('./server.mjs');
+  const server = createServer(handleRequest);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const login = async (username, password) => {
+    const r = await fetch(origin + '/api/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    assert.equal(r.status, 200);
+    return r.headers.get('set-cookie').split(';')[0];
+  };
+  const request = async (cookie, path, body, status = 200, method = body ? 'POST' : 'GET') => {
+    const r = await fetch(origin + '/api' + path, {
+      method,
+      headers: { cookie, 'content-type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const result = await r.json();
+    assert.equal(r.status, status, JSON.stringify(result));
+    return result;
+  };
+  try {
+    const admin = await login('admin', '1'),
+      user = await login('user', 'UserLocal2026!');
+    const owner = (await request(admin, '/admin/chats')).find(row => row.username === 'user').id;
+    const path='/admin/users/'+owner+'/rewards';
+    await request(user,path,undefined,403);
+    const start=await request(admin,path);
+    const course=path+'?course='+start.course;
+    const wallet=()=>request(user,'/student-rewards?course='+start.course);
+    const product=v=>v.products.find(p=>p.id==='tech');
+    const edit=(action,v,extra={},status=200)=>request(admin,course,{
+      action,adminPassword:'1',target:'tech',version:product(v).version,created:product(v).created,...extra
+    },status);
+    await edit('gift',start,{adminPassword:'invalid'},403);
+    const gift=await edit('gift',start);
+    assert.equal(gift.coins,start.coins);
+    assert.equal(product(gift).stock,product(start).stock-1);
+    assert.equal(product(await wallet()).owned,true);
+    await edit('gift',start,{},409);
+    await edit('take',gift,{refund:true},400);
+    const worn=await edit('wear',gift);
+    assert.equal(product(await wallet()).equipped,true);
+    const cleared=await edit('default',worn);
+    assert.equal(product(cleared).equipped,0);
+    const removed=await edit('take',cleared);
+    assert.equal(product(removed).stock,product(start).stock);
+    assert.equal(product(await wallet()).owned,false);
+    const buy=()=>request(user,'/student-rewards',{id:'tech'});
+    await buy();
+    const paid=await request(admin,path);
+    const original=product(paid).paid;
+    assert.equal(paid.coins,start.coins-original);
+    const refunded=await edit('take',paid,{refund:true});
+    assert.equal(refunded.coins,start.coins);
+    assert.equal(refunded.rankCoins,start.rankCoins);
+    assert.equal(refunded.rankPoints,start.rankPoints);
+    assert.equal(refunded.points,start.points);
+    await edit('take',paid,{refund:true},409);
+    await buy();
+    const kept=await edit('take',await request(admin,path));
+    assert.equal(kept.coins,start.coins-original);
+    const badge=(action,view)=>request(admin,course,{action,target:view.badges[0].image,version:view.badges[0].version,adminPassword:'1'});
+    const grant=await badge('grant',kept);
+    assert.equal((await wallet()).badges.items[0].earned,true);
+    const deny=await badge('deny',grant);
+    assert.equal((await wallet()).badges.items[0].earned,false);
+    const reset=await badge('auto',deny);
+    assert.equal(reset.badges[0].earned,start.badges[0].earned);
+    assert.equal(reset.history.length,9);
+    assert.ok(reset.history.every(h=>h.username==='admin'));
+    const major=(await request(admin,'/admin/majors',{name:'Tin học quốc tế'})).id;
+    const ic3=(await request(admin,'/admin/courses',{name:'IC3 Spark Level 3',major,size:25})).id;
+    await request(admin,path+'?course='+ic3,undefined,409);
+    const account=(await request(admin,'/admin/data')).users.find(u=>u.id===owner);
+    await request(admin,'/admin/users/'+owner,{...account,active:true,grants:[...account.grants,ic3]},200,'PUT');
+    const spark=path+'?course='+ic3;
+    const ic3View=await request(admin,spark);
+    assert.equal(ic3View.badges[0].image,'streak');
+    await request(admin,spark,{action:'grant',target:'streak',version:0,adminPassword:'1'});
+    assert.equal((await request(user,'/student-rewards?course='+ic3)).badges.items[0].earned,true);
+    assert.equal((await wallet()).badges.items[0].mode,'auto');
+    await request(admin,spark,{action:'deny',target:'streak',version:0,adminPassword:'1'},409);
+    const catalog='/admin/achievements';
+    await request(user,catalog,undefined,403);
+    const definitions=await request(admin,catalog);
+    assert.equal(definitions.length,8);
+    const entry=definitions.find(d=>d.id==='inbound');
+    const endpoint=catalog+'/'+entry.id;
+    await request(admin,endpoint,{...entry,goal:0},400,'PUT');
+    assert.ok(!('original' in entry || 'sale' in entry || 'price' in entry));
+    const updated=await request(admin,endpoint,{...entry,scope:'course:'+ic3,metric:'manual',title:'Thử trao',stock:1},200,'PUT');
+    assert.equal(updated.find(d=>d.id===entry.id).version,entry.version+1);
+    assert.ok(!(await wallet()).badges.items.some(b=>b.image===entry.id));
+    const adminView=await request(admin,spark);
+    const custom=adminView.badges.find(b=>b.image===entry.id);
+    assert.equal(custom.title,'Thử trao');
+    assert.equal(custom.manual,true);
+    await request(admin,spark,{action:'grant',target:entry.id,version:custom.version,adminPassword:'1'});
+    const assigned=(await request(admin,catalog)).find(d=>d.id===entry.id);
+    assert.equal(assigned.stock,0);
+    await request(admin,endpoint,{version:entry.version},409,'DELETE');
+    await request(admin,endpoint,{version:assigned.version},200,'DELETE');
+    assert.ok(!(await request(admin,catalog)).some(d=>d.id===entry.id));
+    assert.ok((await request(user,'/student-rewards?course='+ic3)).badges.items.find(b=>b.image===entry.id).earned);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

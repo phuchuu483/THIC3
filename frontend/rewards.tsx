@@ -1,0 +1,204 @@
+import {usePageState} from './reload-position';
+import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
+import {state,icon} from './shared';
+
+import {ProductPrice, type Product as CatalogProduct} from './shop-manager';
+type Product=CatalogProduct & {owned:boolean;equipped:boolean};
+type Member={id:number;name:string;coins:number;avatar:string|null};
+export type RewardBadge={image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
+type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
+type Mission={id:string;title:string;target:number;unit:string;reward:number;current:number};
+type Wallet={points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;items:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
+type Store={exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
+const Context=createContext<Store|null>(null);
+const art=(name:string)=>'/assets/hv-'+name;
+const format=(n:number)=>n.toLocaleString('vi-VN');
+export function RewardProvider({children,course,page}:{children:ReactNode;course?:number;page:string}) {
+  const [data,setData]=useState<Wallet|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
+  const url='/api/student-rewards'+(course?'?course='+course:'');
+  useEffect(()=>{
+    const abort=new AbortController();
+    fetch(url,{signal:abort.signal}).then(async r=>{if(!r.ok)throw Error('Không tải được ví xu.');return await r.json() as Wallet;})
+    .then(d=>{if(!abort.signal.aborted){setData(d);setError('');}}).catch(e=>{if(!abort.signal.aborted){setData(null);setError(e.message);}});
+    return ()=>abort.abort();
+  },[url,page,revision]);
+  const resetAt=data?.missions?.endsAt;
+  useEffect(()=>{
+    if(!resetAt)return;
+    const refresh=()=>setRevision(v=>v+1);
+    const visible=()=>{if(!document.hidden)refresh();};
+    const timer=window.setTimeout(refresh,Math.min(86400000,Math.max(1000,resetAt-Date.now()+100)));
+    document.addEventListener('visibilitychange',visible);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',visible);};
+  },[resetAt,page]);
+  async function updateWallet(body:object) {
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const result=await r.json();if(!r.ok)throw Error(result.error||'Chưa đổi được vật phẩm.');
+    setData(result);setRevision(v=>v+1);
+  }
+  const redeem=(id:string,wear:boolean,price:number)=>updateWallet({id,wear,price});
+  const exchange=(points:number,requestId:string)=>updateWallet({action:"exchange",points,requestId});
+  return <Context.Provider value={{data,error,refresh:()=>setRevision(v=>v+1),redeem,exchange}}>{children}</Context.Provider>;
+}
+function Load(){const w=useContext(Context);return <p role="status">{w?.error||'Đang tải…'} {w?.error&&<button className="button" onClick={w.refresh}>Thử lại</button>}</p>;}
+export function StudentAvatar(){const w=useContext(Context);const p=w?.data?.products.find(p=>p.equipped);return <img className="student-avatar" src={p?.image??art('avatar.png')} width="42" height="42" alt=""/>;}
+export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'shop'}){
+ const wallet=useContext(Context)?.data;
+ if(part==='balance')return <button className="tile stat stat--coins" data-action="rewards-shop"><img src={art('coins.png')} alt=""/><div><small>Số xu hiện có</small><strong>{wallet?format(wallet.balance):'…'} xu</strong></div></button>;
+ if(part==='exchange')return <section className="tile card"><header className="card-head"><img alt="" src={art('ic3-conversion.png')}/><h2>Điểm → Xu</h2></header>
+ <div className="exchange-rule"><b>Training</b><span>→</span><strong>3 xu</strong></div><div className="exchange-rule"><b>Testing đạt 90%</b><span>→</span><strong>10 xu</strong></div><small>Thưởng lần đầu cho mỗi bài và chế độ.</small></section>;
+ if(part==='activity')return <section className="tile card"><header className="card-head"><img alt="" src={art('clock.png')}/><h2>Hoạt động gần đây</h2></header>
+ {wallet?<ul className="activity">{wallet.log.slice(0,5).map((r,i)=><li key={i}><div><strong>{r.title}</strong><small>{new Date(r.created).toLocaleDateString('vi-VN')}</small></div><b>{r.amount>0?'+':''}{format(r.amount)} xu</b></li>)}</ul>:<Load/>}</section>;
+ return <section className="tile card shop"><header className="card-head shop-head"><h2>Cửa hàng đổi thưởng</h2><button className="button soft" data-action="rewards-shop">Vào Cửa hàng ngay →</button></header>
+ <div className="shop-row"><div className="shop-mascot"><img alt="" src={art('ic3-puzzle.png')}/></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img alt="" src={p.image}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
+}
+export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={art('coins.png')} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
+function Ranking(){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
+ if(!w)return null;
+ const [period,setPeriod]=usePageState('rewards.period','week');
+ const d=w.data;
+ const metric=period==='points'?'points':'coins';
+ const unit=metric==='coins'?'xu':'điểm';
+ const board=period==='week'?d?.board??[]:(d?.rankings??[])
+   .filter(m=>m[metric]>0).sort((a,b)=>b[metric]-a[metric])
+   .map(m=>({...m,coins:m[metric]}));
+ const me=board.findIndex(m=>m.id===state.user?.id);
+ return <div className="hv-board">
+   <header><h2>🏆 Bảng xếp hạng</h2>
+    {!!board.length&&<button onClick={()=>setAll(v=>!v)} aria-expanded={all}>{all?'Thu gọn':'Xem chi tiết'}</button>}
+   </header>
+   <select aria-label="Loại xếp hạng" value={period} onChange={e=>{setPeriod(e.target.value);setAll(false);}}>
+    <option value="week">Xu tuần này · {state.course?.name}</option>
+    <option value="points">Điểm tích lũy · Tất cả các môn</option>
+    <option value="coins">Xu tích lũy · Tất cả các môn</option>
+   </select>
+   {!d?<Load/>:!board.length?<p>Chưa có học viên được xếp hạng.</p>:<>
+    <ol className="hv-podium">{board.slice(0,3).map((m,i)=><li key={m.id} data-rank={i+1}>
+     <span>{i===0?'♛ ':''}#{i+1}</span><img alt="" src={m.avatar??art('rank-'+(i+1)+'.png')}/>
+     <b>{m.name}</b><strong>{format(m.coins)} {unit}</strong>
+    </li>)}</ol>
+    {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}>{m.name} <b>{format(m.coins)} {unit}</b></li>)}</ol>}
+   </>}
+   {d&&<div className="hv-my-rank">Hạng của bạn <b>{me>=0?'#'+(me+1):'Chưa xếp hạng'}</b>
+    {me>=0&&<strong>{format(board[me].coins)} {unit}</strong>}</div>}
+ </div>;
+}
+export function DailyMissions(){
+ const w=useContext(Context);
+ const tasks=w?.data?.missions?.items;
+ return <section className="tile hv-board hv-missions"><header><h2><img alt="" src={art('mission.png')}/> Nhiệm vụ ngày</h2></header>
+ {w?.data&&<p className="study-streak">🔥 Chuỗi học {w.data.streak.current} ngày · Kỷ lục {w.data.streak.best} ngày</p>}
+ {tasks?<><ul>{tasks.map(m=><li key={m.id}>
+  <span className="hv-task-check" aria-label={m.current>=m.target?'Đã hoàn thành':'Chưa hoàn thành'}>{m.current>=m.target?'☑':'☐'}</span>
+  <div><b>{m.title}</b><progress value={m.current} max={m.target} aria-label={m.title}/><small>{m.current}/{m.target} {m.unit}</small></div>
+  <strong>+{m.reward} xu</strong></li>)}</ul><small>Tính chung các môn trong ngày. Thời gian học tính từ các lượt làm bài đã kết thúc.</small></>:<Load/>}</section>;
+}
+export function AwardsPanel(){
+ const w=useContext(Context);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const course=state.courses.find(c=>c.id===state.course?.id);
+ const stats=w?.data?.badges;
+ const badges=stats?.items??[];
+ const ready=stats&&stats.course===course?.id;
+ return <section className="tile hv-awards" aria-label="Xếp hạng và thành tích"><Ranking/>
+   <div className="hv-board hv-badges"><header><h2><span aria-hidden="true">🏅</span> Thành tích &amp; Huy hiệu</h2>
+   <button type="button" onClick={()=>dialog.current?.showModal()} disabled={!ready}>Xem tất cả</button></header>
+   {ready&&!badges.length?<p>Chưa có huy hiệu cho môn này.</p>:ready?<ul className="hv-badge-grid">{badges.map(({image,src,title,earned})=><li key={image} className={earned?'earned':''}>
+     <img src={src} alt=""/><span>{title}</span><span className="sr-only">{earned?'Đã đạt':'Chưa đạt'}</span>
+   </li>)}</ul>:<Load/>}
+   <dialog className="hv-badge-dialog" ref={dialog} aria-label="Tất cả huy hiệu" onClick={e=>{if(e.target===dialog.current)dialog.current?.close();}}>
+    <div><header><h2>Thành tích &amp; Huy hiệu</h2><button className="button" type="button" onClick={()=>dialog.current?.close()}>Đóng</button></header>
+    <p>{course?.name}</p><ul>{ready&&badges.map(({image,src,title,earned,current,goal,rule,mode,description,youtube,manual})=><li key={image}><img alt="" src={src}/><div><b>{title}</b><p>{rule}</p>{description&&<p>{description}</p>}{youtube&&<a href={youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}<small>{earned?'✓ Đã đạt':mode==='deny'?'Đã thu hồi':manual?'Chưa được trao':'Chưa đạt · '+current+'/'+goal}</small></div></li>)}</ul></div>
+   </dialog></div></section>;
+}
+const faces=['📚','🧮','💻','🎧','🎓','📦'];
+function shuffle(){const cards=[...faces,...faces];for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}return cards;}
+function Memory(){const [cards,setCards]=useState(shuffle),[open,setOpen]=useState<number[]>([]),[matched,setMatched]=useState<number[]>([]);
+ useEffect(()=>{if(open.length!==2)return;const t=setTimeout(()=>{if(cards[open[0]]===cards[open[1]])setMatched(m=>[...m,...open]);setOpen([]);},700);return ()=>clearTimeout(t);},[open,cards]);
+ return <section className="tile hv-board"><h2>Game trí nhớ</h2><p role="status">{matched.length===12?'Bạn đã tìm đủ 6 cặp!':'Lật hai thẻ để tìm một cặp giống nhau.'}</p>
+ <div className="hv-memory">{cards.map((face,i)=>{const visible=open.includes(i)||matched.includes(i);return <button key={i} className="button" aria-label={'Thẻ '+(i+1)+(visible?' '+face:'')} disabled={visible||open.length===2} onClick={()=>setOpen(prev=>[...prev,i])}>{visible?face:'?'}</button>;})}</div>
+ <button className="button" onClick={()=>{setOpen([]);setMatched([]);setCards(shuffle());}}>Chơi lại</button></section>;}
+function PurchaseDialog({item,balance,busy,message,onClose,onConfirm}:{item:Product;balance:number;busy:boolean;message:string;onClose:()=>void;onConfirm:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close();},[]);
+ return <dialog className="purchase-dialog" ref={ref} aria-labelledby="purchase-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}}>
+  <img alt="" src={item.image}/><h2 id="purchase-title">{item.title}</h2>
+  <dl>{[['Giá',item.price],['Số dư hiện tại',balance],['Số dư sau khi đổi',balance-item.price]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{format(Number(value))} xu</dd></div>)}</dl>
+  {message&&<p role="status">{message}</p>}<footer><button className="button" disabled={busy} onClick={onClose}>Hủy</button><button className="button primary" disabled={busy||balance<item.price} onClick={onConfirm}>Xác nhận đổi xu</button></footer>
+ </dialog>;
+}
+function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
+ const [amount,setAmount]=useState('10');
+ const [busy,setBusy]=useState(false);
+ const [notice,setNotice]=useState('');
+ const retry=useRef<{points:number;id:string}|null>(null);
+ const points=Number(amount);
+ const valid=Number.isSafeInteger(points)&&points>=10&&points%10===0&&points<=wallet.points;
+ async function convert(){
+  if(busy||!valid)return;
+  setBusy(true);
+  try{
+   if(retry.current?.points!==points)retry.current={points,id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')};
+   await store.exchange(points,retry.current.id);
+   retry.current=null;
+   setNotice('Đã đổi '+format(points)+' điểm thành '+format(points/10)+' xu.');
+   setAmount('10');
+  }catch(error){
+   setNotice(error instanceof Error?error.message:'Chưa đổi được điểm.');
+  }finally{setBusy(false);}
+ }
+ return <section className="tile point-exchange">
+  <div><h2>{format(wallet.points)} điểm khả dụng</h2><small>Testing và Thi thử · 10 điểm mỗi câu đúng, nhân đôi khi đúng toàn bộ.<br/>10 điểm = 1 xu</small></div>
+  <label>Điểm muốn đổi<input type="number" min={10} step={10} max={wallet.points} value={amount}
+   disabled={busy||wallet.points<10} onChange={e=>{setAmount(e.target.value);setNotice('');}}/></label>
+  <button type="button" className="button primary" disabled={busy||!valid} onClick={convert}>
+   {busy?'Đang đổi…':valid?'Đổi lấy '+format(points/10)+' xu':'Đổi điểm'}
+  </button>
+  <small role="status">{notice|| (wallet.points<10?'Cần thêm '+(10-wallet.points)+' điểm để đổi 1 xu.':!valid?'Chọn bội số của 10 trong số điểm khả dụng.':'Đổi điểm và mua hàng vẫn giữ nguyên thành tích xếp hạng.')}</small>
+ </section>;
+}
+export function Shop(){const w=useContext(Context)!;const [tab,setTab]=usePageState('rewards.tab','all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
+ async function act(p:Product){setBusy(true);try{await w.redeem(p.id,p.owned,p.price);setPending('');setMessage(p.owned?'Đã dùng avatar '+p.title:'Đã mở khóa '+p.title);}catch(e){w.refresh();setPending('');setMessage(e instanceof Error?e.message:'Chưa đổi được vật phẩm.');}finally{setBusy(false);}}
+ const d=w.data;
+ const catalog=d?.products.filter(p=>p.active&&!p.archived)??[];
+ const categories=Array.from(new Set(catalog.map(p=>p.category).filter(Boolean)));
+ const visibleProducts=tab==='owned'?d?.products.filter(p=>p.owned)??[]:
+   catalog.filter(p=>tab==='all'||(p.category?'category:'+p.category:p.kind)===tab);
+ return <div className="hv-course-page reward-store">
+ <header className="shop-hero shop-hero--art">
+  <div className="shop-hero-art" aria-hidden><img src={art('shop.webp')} alt=""/></div>
+  <div className="shop-hero-text"><span className="shop-hero-icon" aria-hidden>{icon('ticket')}</span><div>
+  <h1>Cửa hàng đổi xu</h1><p>Dùng xu để mở khóa trò chơi và vật phẩm của bạn.</p></div></div>
+ </header>
+ {!d?<Load/>:<>
+ <section className="shop-wallet" aria-label="Ví xu của bạn">
+  <div className="shop-balance"><img className="shop-balance-ic" alt="" src={art('coins.png')}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>
+  <div className="shop-wallet-mascot" aria-hidden><img alt="" src={art('shop-cat.png')}/></div>
+  <p className="shop-bubble">Hoàn thành nhiệm vụ ngày để nhận thêm xu.</p>
+  <div className="shop-wallet-gifts" aria-hidden><img alt="" src={art('shop-gifts.webp')}/></div>
+ </section><Exchange wallet={d} store={w}/><nav className="shop-tabs" aria-label="Danh mục cửa hàng">{[['all','Tất cả'],['game','Trò chơi'],['avatar','Avatar'],['item','Vật phẩm'],...categories.map(name=>['category:'+name,name]),['owned','Đã sở hữu']].map(([k,label])=><button key={k} className="shop-tab" aria-pressed={tab===k} onClick={()=>{setTab(k);setPending('');}}>{icon(k==='all'?'layers':k==='avatar'?'user':k==='owned'?'check':'ticket')}{label}</button>)}</nav>
+ <section aria-label="Vật phẩm">
+  <div className="shop-grid hv-goods">
+   {visibleProducts.map(p=>
+    <article className="product" key={p.id}>
+      <div className="reward-thumb"><img alt="" src={p.image}/></div>
+      <h3>{p.title}</h3>
+      {p.description&&<p>{p.description}</p>}
+      {p.youtube&&<a href={p.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
+      {p.owned?<b>Đã sở hữu</b>:<>
+        <ProductPrice {...p}/>
+        <small>{p.stock?'Còn '+p.stock+' sản phẩm':'Hết hàng'}</small>
+      </>}
+      {p.owned ? p.kind==='game'&&p.id==='memory'?
+        <button className="button primary" onClick={()=>setPlay(v=>!v)}>{play?'Đóng trò chơi':'Chơi ngay'}</button>:
+        p.kind==='avatar'&&<button className="button primary" disabled={busy||p.equipped} onClick={()=>void act(p)}>
+          {p.equipped?'Đang dùng':'Dùng avatar'}
+        </button> :
+        <button className="button primary" disabled={busy||!p.stock||d.balance<p.price}
+          onClick={()=>{setMessage('');setPending(p.id);}}>
+          {!p.stock?'Hết hàng':d.balance<p.price?'Chưa đủ xu':'Đổi xu'}
+        </button>}
+    </article>)}
+  </div>
+ {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;
+}

@@ -1,3 +1,4 @@
+import {usePageState} from './reload-position';
 import {useEffect,useState} from 'react';
 import {fmtDate} from './shared';
 import type {AdminCourse,Mode} from './types';
@@ -11,9 +12,9 @@ export function OnlineStudents({api,courses}:{api:<T>(path:string)=>Promise<T>;c
  const [rows,setRows]=useState<Student[]|null>(null);
  const [error,setError]=useState('');
  const [refresh,setRefresh]=useState(0);
- const [filters,setFilters]=useState(defaults);
- const [page,setPage]=useState(0);
- const [limit,setLimit]=useState(10);
+ const [filters,setFilters]=usePageState('online-students.filters',defaults);
+ const [page,setPage]=usePageState('online-students.page',0);
+ const [limit,setLimit]=usePageState('online-students.limit',10);
  useEffect(()=>{
   let live=true,busy=false;
   async function sync(){

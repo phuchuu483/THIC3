@@ -5,12 +5,6 @@ function renderList(items: ReactNode[]) {
   return items.length ? Children.toArray(items) : null;
 }
 const state: State = {
-  resultOwner: 0,
-  resultLesson: '',
-  resultLessons: [],
-  resultList: null,
-  resultLimit: 10,
-  resultSearch: '',
   user: null,
   admin: location.pathname.startsWith('/admin'),
   adminTab: 'appearance',
@@ -47,6 +41,8 @@ const state: State = {
   readBookmarks: false,
 };
 const icons: Record<string, string> = {
+  medal: 'M7 2h10l3 5-5 5M9 12 4 7l3-5m1 0 5 9m3-9-4 7m5 7a5 5 0 1 1-10 0 5 5 0 0 1 10 0z',
+  bag: 'M4 9a8 8 0 0 1 16 0v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9 2V1h6v1M7 21v-7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7M8 16h8',
   group: 'M3 20v-2c0-3 3-5 7-5s7 2 7 5v2M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM16 4a3 3 0 0 1 0 6m2 4c2.5.4 4 2 4 4v2',
   layers: 'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
   send: 'm2 10 20-7-7 19-4-8-9-4zm9 4L22 3',
@@ -167,9 +163,9 @@ function input(
 function editFooter() {
   return (
     <div className="dialog-footer">
-      {button('Đóng', 'close-modal')}
+      {!state.admin && button('Đóng', 'close-modal')}
       <button className="button primary" type="submit">
-        Chấp nhận
+        {state.admin ? "Lưu" : "Chấp nhận"}
       </button>
     </div>
   );

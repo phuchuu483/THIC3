@@ -1,3 +1,6 @@
+import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
+import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
+import {ShopManager} from './shop-manager';
 import { AdminInbox } from './admin-inbox';
 import { AdminHeaderTools, BellIcon, type SentNotice } from './admin-header-tools';
 import { CourseStudio } from './course-studio';
@@ -12,7 +15,6 @@ import type {
   Session,
   Thread,
   Conversation,
-  Results,
   AttemptDataUnion,
   CompactProgress,
   FinishedAttempt,
@@ -55,8 +57,10 @@ import {
   pendingChoices,
   pendingMarks,
 } from './shared';
+import {RewardProvider,Shop,WalletButton,StudentAvatar} from './rewards';
+import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course} from './course-pages';
 import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
-import { tables, AdminView, resultModes, resultLessonName } from './admin';
+import { activityLabel, tables, AdminView } from './admin';
 import { createRef, useEffect, useRef, useState } from 'react';
 import {StructuredAnswer,draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
@@ -174,7 +178,9 @@ function calendar() {
         {cells}
       </div>
       <p className="calendar-key">
-        <i></i> Một lượt <i></i> Từ hai lượt cùng bài <span className="note-key">Có ghi chú</span>
+        <span><i className="level-1" />Một lượt</span>
+        <span><i className="level-2" />Từ hai lượt cùng bài</span>
+        <span className="note-key">Có ghi chú</span>
       </p>
     </section>
   );
@@ -243,17 +249,15 @@ function courseNavigation() {
   return renderList(
     Array.from(groups, ([id, courses]) => {
       const open = !state.foldedMajors.has(id);
-      const links = renderList(
-        courses.map((c) => (
-          <button
-            className={'nav-entry' + String(cssActive(state.course?.id, c.id))}
-            data-action="course"
-            data-id={c.id}
-          >
-            {c.name ?? ''}
-          </button>
-        )),
+      const courseButton = (c: Course, label = c.name) => (
+        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action="course" data-id={c.id}>{label}</button>
       );
+      const groups=courseFamilies(courses);
+      const links=courses.filter(c=>!familyOf(c)).map(c=>courseButton(c));
+      for(const [name,levels] of groups){
+        links.push(<details key={'family-'+name} className="spark-levels"><summary>{name}</summary>
+          {levels.map(c=>courseButton(c,'Level '+levelOf(c)))}</details>);
+      }
       return (
         <section className="nav-major">
           <button
@@ -273,6 +277,10 @@ function courseNavigation() {
     }),
   );
 }
+function StudentBrand() {
+  return <div className="student-brand"><img src="/assets/hv-brand.png" width="44" height="44" alt="" /><div><strong>Học Vui</strong>{isIc3Course(state.courses.find(c=>c.id===state.course?.id)) && <small className="ic3-brand-sub">Học · Luyện · Nhận xu · Chơi</small>}</div></div>;
+}
+
 function Sidebar() {
   const menu = state.admin ? (
     <>
@@ -280,7 +288,8 @@ function Sidebar() {
         {icon('house')} Trang chủ
       </button>
       <div className="admin-course-group">
-        <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen} aria-controls="admin-course-submenu">
+
+      <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen} aria-controls="admin-course-submenu">
           {icon('book')} Quản lý môn học {icon('chevron')}
         </button>
         <div id="admin-course-submenu" className="course-accordion" inert={!state.menuOpen}>
@@ -313,19 +322,18 @@ function Sidebar() {
       <button className={'nav-entry' + cssActive(state.adminTab, 'packs')} data-action="admin-tab" data-tab="packs">
         {icon('bookmark')} Gói chủ đề
       </button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'shop-manager')} data-action="admin-tab" data-tab="shop-manager">
+        {icon('bag')} Quản lý vật phẩm
+      </button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'achievements')} data-action="admin-tab" data-tab="achievements">
+        {icon('medal')} Quản lý thành tích
+      </button>
       <button
         className={'nav-entry' + String(cssActive(state.adminTab, 'giftcodes'))}
         data-action="admin-tab"
         data-tab="giftcodes"
       >
         {icon('ticket')} Gift code
-      </button>
-      <button
-        className={'nav-entry' + String(cssActive(state.adminTab, 'results'))}
-        data-action="admin-tab"
-        data-tab="results"
-      >
-        {icon('history')} Lịch sử kết quả
       </button>
       <button className={'nav-entry' + cssActive(state.adminTab, 'appearance')} data-action="admin-tab" data-tab="appearance">
         {icon('gear')} Cấu hình giao diện
@@ -336,10 +344,16 @@ function Sidebar() {
     </>
   ) : (
     <>
+      {state.course && <button className={'nav-entry' + (state.page==='home'?' active':'')} data-action="student-home">{icon('house')} Trang chủ</button>}
       <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen}>
-        {icon('book')} Môn học {icon('chevron')}
+        {icon('book')} Khóa học {icon('chevron')}
       </button>
-      <div className="course-accordion" inert={!state.menuOpen}><div className="course-accordion-clip"><div className="nav-sub">{courseNavigation() || <p className="muted">Chưa được cấp môn học.</p>}</div></div></div>
+      <div className="course-accordion" inert={!state.menuOpen}>
+        <div className="course-accordion-clip">
+          <div className="nav-sub">{courseNavigation() || <p className="muted">Chưa được cấp môn học.</p>}</div>
+        </div>
+      </div>
+      <button className={'nav-entry'+(state.page==='shop'?' active':'')} data-action="rewards-shop">{icon('ticket')} Cửa hàng</button>
       {mediaButtons()}
       {state.home?.ui?.flags.calendar !== false && calendar()}
       {state.user?.role === 'admin' ? (
@@ -354,11 +368,14 @@ function Sidebar() {
   return (
     <aside className="sidebar" aria-label="Điều hướng" {...(state.collapsed ? { hidden: true } : {})}>
       {state.admin && <button type="button" className="admin-brand" aria-label="Học Vui · Trang chủ quản trị" data-action="admin-tab" data-tab="home"><img src="/assets/studio-bieu-tuong-dau-chan-meo.png" alt="" /><div><strong>Học Vui</strong><small>Quản trị hệ thống</small></div></button>}
+      {!state.admin && <StudentBrand />}
       {!state.admin && <div className="account">
-        <b>Xin chào bạn {titleName()}</b>
+        <StudentAvatar/>
+        <div className="student-profile"><small>{state.user?.role === 'admin' ? 'Quản trị viên' : 'Học viên'}</small><b>{titleName()}</b></div>
         {actionIcon('Thông tin cá nhân', 'gear', 'personal-profile')}
         {actionIcon('Đăng xuất', 'logout', 'logout')}
       </div>}
+      {!state.admin && <WalletButton/>}
       {!state.admin && presenceMarkup()}
       <nav>{menu}</nav>
       {state.admin && presenceMarkup()}
@@ -441,7 +458,9 @@ function Login() {
     <main className="login-view" {...events}>
       <div className="login-media">{mediaButtons()}</div>
       <form className="login-card" data-form="login">
-        <h1>Xin chào, ôn tập nhé</h1>
+        <StudentBrand />
+        <img className="student-login-mascot" alt="" src="/assets/hv-login-cat.png" />
+        <h1>Xin chào, cùng học nhé!</h1>
         <label>
           Tên đăng nhập
           <input name="username" autoComplete="username" required maxLength={48} />
@@ -466,8 +485,10 @@ function Login() {
 }
 const fetchNoticeHistory = () => api<SentNotice[]>('/admin/notices');
 function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: number }) {
-  const [scope, setScope] = useState('user');
-  const [target, setTarget] = useState(userId ?? 0);
+  const draftKey='notice:'+(userId??'group');
+  const draft=readDraft(draftKey);
+  const [scope, setScope] = useState(String(draft?.get('scope')??'user'));
+  const [target, setTarget] = useState(userId ?? Number(draft?.get('recipient')??0));
   const users = catalog.users.filter(user => user.role === 'user');
   const options = scope === 'major' ? catalog.majors : scope === 'course'
     ? catalog.courses.map(course => ({id:course.id, name:courseLabel(course)}))
@@ -478,7 +499,7 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
     if (scope === 'major') return user.grants.some(id => majorCourses.has(id));
     return scope === 'course' ? user.grants.includes(target) : user.id === target;
   }).length;
-  return <form data-form="notice"><div className="notice-fields">
+  return <form data-form="notice" data-draft={draftKey}><div className="notice-fields">
     {userId ? <input type="hidden" name="scope" value="user" /> :
       <fieldset className="notice-scopes"><legend>Phạm vi gửi</legend><div>
         {([['all','Tất cả','group'],['major','Theo ngành','layers'],['course','Theo môn','book'],['user','Theo người dùng','user']]).map(([value,label,symbol]) =>
@@ -500,7 +521,7 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
     <p className="form-error" role="alert" />
     </div><footer className="notice-footer">
       <div role="status">{icon('group')}<span><b>{recipients} người nhận</b><small>Dự kiến</small></span></div>
-      {button('Hủy','close-modal')}
+
       <button className="button primary" type="submit" disabled={!recipients}>{icon('send')}Gửi thông báo</button>
     </footer>
   </form>;
@@ -582,7 +603,6 @@ function ChatLauncher({ admin }: { admin: boolean }) {
     function refreshSubmissions() {
       if(!admin) return;
       window.dispatchEvent(new Event('submissions-refresh'));
-      if(state.adminTab==='results') void loadResults(state.resultList?.page??0).catch(()=>{});
     }
     events.onopen = () => {sync(true);refreshSubmissions();};
     events.onmessage = (event) => {
@@ -612,10 +632,14 @@ function ChatLauncher({ admin }: { admin: boolean }) {
 }
 
 function Layout({ children }: { children: ReactNode }) {
+  const viewRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id]);
+  const course = state.courses.find(item => item.id === state.course?.id);
+  const logistics = /logistics?|logictics|kho vận|kho hàng/i.test([course?.majorName, course?.name].join(' '));
   return (
-    <div {...events} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+    <div {...events} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : isIc3Course(course) ? 'ic3' : logistics ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       <Sidebar />
-      <div className="content">
+      <div className="content" ref={viewRef}>
         <header className="topbar">
           {actionIcon(state.collapsed ? 'Hiện sidebar' : 'Ẩn sidebar', 'menu', 'sidebar', {
             'aria-expanded': !state.collapsed,
@@ -721,6 +745,8 @@ function openModal(
       </div>,
     ),
   );
+  const form=dialog.querySelector<HTMLFormElement>('form[data-draft]');
+  if(state.admin && form?.dataset.draft)restoreDraft(form.dataset.draft,form);
   if (!dialog.open) dialog.showModal();
 }
 const chatEmoji = [
@@ -942,7 +968,7 @@ function renderAttempt() {
   if (!a) return;
   if (a.ended !== null) return displayResult(a);
   const grid = state.page === 'attempt' && document.querySelector<HTMLElement>('#main-content .exam-grid');
-  if (grid) render();
+  if (grid) window.dispatchEvent(new Event('attempt-progress-render'));
   else {
     state.page = 'attempt';
     render();
@@ -984,6 +1010,9 @@ async function displayResult(a: FinishedAttempt) {
         {message}
         <img src={'/assets/' + String(pass ? 'passed' : 'retry') + '.webp'} alt={''} width="39" height="39" />
       </div>
+      <p><strong>+{a.points.toLocaleString('vi-VN')} điểm</strong>
+        {a.correct === a.size && ' · Đúng toàn bộ, đã nhân đôi điểm!'}
+      </p>
       <div className="result-metrics">
         {resultMetric('Số câu đúng', a.correct + ' / ' + a.size)}
         {resultMetric('Số câu sai', a.wrong + ' / ' + a.size, 'wrong')}
@@ -1075,8 +1104,7 @@ function moveToQuestion(index: number) {
 }
 function scheduleProgress(a: AttemptDataUnion, previous: number) {
   if (!positionSave) {
-    positionSave = Promise.resolve()
-      .then(() => saveLatestProgress(a, previous))
+    positionSave = saveLatestProgress(a, previous)
       .finally(() => {
         positionSave = null;
       });
@@ -1205,7 +1233,7 @@ async function refreshActivity() {
   const users = state.adminData?.users;
   if (!users || state.adminTab !== 'users') return;
   const updates = new Map(
-    (await api<Pick<AdminUser, 'id' | 'seen' | 'online'>[]>('/admin/activity')).map((u) => [u.id, u]),
+    (await api<Pick<AdminUser, 'id' | 'seen' | 'online' | 'points' | 'coins' | 'streak'>[]>('/admin/activity')).map((u) => [u.id, u]),
   );
   if (users !== state.adminData?.users) return;
   for (const user of users) {
@@ -1213,40 +1241,6 @@ async function refreshActivity() {
     if (update) Object.assign(user, update);
   }
   if (state.adminTab === 'users') render();
-}
-let resultRequest = 0,
-  searchTimer: number;
-async function loadResults(page = 0) {
-  const request = ++resultRequest;
-  const owner = state.resultOwner,
-    lesson = state.resultLesson;
-  const search = state.resultSearch;
-  const list = await api<Results>(
-    '/admin/results?' +
-      new URLSearchParams({
-        owner: String(owner),
-        lesson,
-        page: String(page),
-        search,
-        limit: String(state.resultLimit),
-      }),
-  );
-  if (request !== resultRequest || state.resultSearch !== search || state.adminTab !== 'results') return;
-  state.resultLessons = list.lessons;
-  if (lesson && !list.lessons.some((a) => a.id + '-' + (a.lesson || 0) === lesson)) {
-    state.resultLesson = '';
-    return loadResults();
-  }
-  const field = document.activeElement instanceof HTMLInputElement ? document.activeElement : null;
-  const selection =
-    field?.id === 'result-search' ? ([field.selectionStart, field.selectionEnd] as const) : null;
-  state.resultList = list;
-  render();
-  if (selection) {
-    const input = document.querySelector<HTMLInputElement>('#result-search');
-    input?.focus({ preventScroll: true });
-    input?.setSelectionRange(...selection);
-  }
 }
 function coursePreview(item?: AdminCourse) {
   const div = dialog.querySelector<HTMLElement>('#course-preview');
@@ -1277,7 +1271,7 @@ function openBulkQuestions() {
     'Mục tiêu của quản lý tồn kho là gì?\nA. Cân bằng chi phí và mức phục vụ\nB. Luôn giữ tồn kho tối đa\nĐáp án: A\nGiải thích: Cần đáp ứng nhu cầu với chi phí hợp lý.';
   openModal(
     'Thêm hàng loạt câu hỏi',
-    <form data-form="bulk-questions">
+    <form data-form="bulk-questions" data-draft="bulk-questions">
       <div className="form-stack modal-fields">
         <label>
           Môn học
@@ -1338,6 +1332,8 @@ function editItem(id: number) {
   if (!isTable(tab) || !state.adminData) return;
   const t = tables[tab];
   const item = state.adminData[tab].find((x) => x.id === id);
+  const draftKey=tab+':'+(item?.id??'add');
+  const draft=readDraft(draftKey);
   let fields: ReactNode = '';
   if (tab === 'majors')
     fields = input('Tên ngành', 'name', state.adminData.majors.find((x) => x.id === id)?.name);
@@ -1408,9 +1404,9 @@ function editItem(id: number) {
         <fieldset>
           <legend>Câu trả lời</legend>
           <small>Chọn đáp án đúng</small>
-          {item?.interaction?<StructuredAnswer key={item.id} q={item} selected={item.answer} editing/>:<div id="option-list">
+          {item?.interaction?<StructuredAnswer key={item.id} q={item} selected={draft?.has("correct")&&Number(draft.get("correct"))>=0?Number(draft.get("correct")):item.answer} editing/>:<div id="option-list">
             <QuestionOptions
-              values={item?.options ?? ['', '', '', '']}
+              values={draft?.has('option')?draft.getAll('option').map(String):item?.options ?? ['', '', '', '']}
               correct={item?.answer}
               plus={icon('plus')}
               trash={icon('trash')}
@@ -1433,6 +1429,11 @@ function editItem(id: number) {
     const item = state.adminData.users.find((x) => x.id === id);
     fields = (
       <>
+        {item && <div className="user-dates">
+          <div>Hoạt động {activityLabel(item)}</div>
+          <div>Ngày tạo <b>{fmtDate(item.created)}</b></div>
+        </div>}
+        {item && <BalanceEditor id={item.id}/>}
         {input('Họ', 'last', item?.last)}
         {input('Tên', 'first', item?.first)}
         {input('Tài khoản', 'username', item?.username, 'text', {
@@ -1472,7 +1473,7 @@ function editItem(id: number) {
   }
   openModal(
     (item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
-    <form data-form="admin-item" data-tab={tab} data-id={item?.id || ''}>
+    <form data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
         <p className="form-error" aria-live="polite"></p>
@@ -1484,6 +1485,75 @@ function editItem(id: number) {
   if (tab === 'courses') coursePreview(state.adminData.courses.find((x) => x.id === id));
 
   if (tab === 'users') syncAccountPassword(dialog.querySelector('form')!);
+}
+const balanceLabels = {
+  rankPoints: 'Điểm xếp hạng',
+  points: 'Điểm hiện tại',
+  rankCoins: 'Xu xếp hạng',
+  coins: 'Xu hiện tại',
+  streak: 'Streak (ngày)',
+};
+type BalancePermit = {
+  before: Record<keyof typeof balanceLabels, number>;
+  expires: number;
+  signature: string;
+};
+function BalanceEditor({id}: {id:number}) {
+  const [enabled,setEnabled]=useState(false);
+  const [permit,setPermit]=useState<BalancePermit|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const password=useRef<HTMLInputElement>(null);
+  async function unlock(){
+    const field=password.current;
+    if(!field || busy)return;
+    if(!field.value){setError('Hãy nhập mật khẩu quản trị viên.');field.focus();return;}
+    setBusy(true);
+    try{
+      const result=await api<BalancePermit>('/admin/users/'+id+'/unlock-balances','POST',{
+        enabled,adminPassword:field.value
+      });
+      setPermit(result);
+      setError('');
+    }catch(e){
+      setError(errorMessage(e));
+    }finally{
+      field.value='';
+      setBusy(false);
+    }
+  }
+  return <fieldset className="balance-editor">
+    <label className="check">
+      <input type="checkbox" checked={enabled} disabled={busy} onChange={e=>{
+        setEnabled(e.target.checked);
+        setPermit(null);
+        setError('');
+      }}/>
+      Điều chỉnh điểm, xu và Streak
+    </label>
+    {enabled && <>
+      <p className="balance-caution">Điều này có thể làm mất đi tính công bằng của học sinh, cân nhắc kĩ nhé</p>
+      {!permit && <div className="balance-unlock">
+        <label>Mật khẩu quản trị viên
+          <input ref={password} type="password" autoComplete="current-password" maxLength={128} disabled={busy}
+            onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void unlock();}}}/>
+        </label>
+        <button type="button" className="button primary" disabled={busy} onClick={unlock}>
+          {busy?'Đang kiểm tra…':'Mở khóa'}
+        </button>
+      </div>}
+      {error && <small role="alert">{error}</small>}
+      {permit && <input type="hidden" name="balancePermit" value={JSON.stringify(permit)}/>}
+      <div className="balance-fields">
+        {(Object.keys(balanceLabels) as (keyof typeof balanceLabels)[]).map(key=>
+          <label key={key}>{balanceLabels[key]}
+            <input key={permit?.signature??'locked'} type="number" required min={0} max={2147483647} step={1}
+              placeholder="Đang khóa" disabled={!permit} name={key} defaultValue={permit?.before[key]}/>
+          </label>)}
+      </div>
+      {permit && <small>Nhập số mới rồi bấm Lưu trong vòng 5 phút. Bỏ chọn để hủy điều chỉnh.</small>}
+    </>}
+  </fieldset>;
 }
 function syncAccountPassword(form: HTMLFormElement) {
   const minimum = form.querySelector<HTMLSelectElement>('[name=role]')!.value === 'user' ? 1 : 8;
@@ -1571,6 +1641,9 @@ let activityQueue=Promise.resolve();
 function reportAttempt(attempt:number|null){
  activityQueue=activityQueue.then(async()=>{await api('/session/activity','POST',{tab:activityTab,attempt});}).catch(()=>{});
 }
+function StudentCatalog() {
+  return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
+}
 function Learning() {
  const viewing=state.user?.role==='user' && state.page==='attempt' ? state.attempt?.id : null;
  useEffect(()=>{
@@ -1584,7 +1657,7 @@ function Learning() {
   if (state.admin)
     return (
       <Layout>
-        {state.adminTab === 'online' ? <OnlineStudents api={api} courses={state.adminData?.courses ?? []}/> : state.adminTab === 'submissions' && state.adminData ? <SubmissionManager api={api} courses={state.adminData.courses} /> : state.adminTab === 'giftcodes' && state.adminData ? (
+        {state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <OnlineStudents api={api} courses={state.adminData?.courses ?? []}/> : state.adminTab === 'submissions' && state.adminData ? <SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
           <GiftCodes
             gifts={state.adminData.giftcodes}
             api={api}
@@ -1594,12 +1667,15 @@ function Learning() {
           />
         ) : (
           state.adminData && (state.adminTab === 'appearance' || state.adminTab === 'packs') ?
-          <CourseStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash} managePacks={state.adminTab === 'packs'} /> : <AdminView />
+          <CourseStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash} managePacks={state.adminTab === 'packs'} /> : <AdminView api={api} key={state.adminTab}/>
         )}
       </Layout>
     );
   const views = {
+    shop: Shop,
     home: Home,
+    catalog: StudentCatalog,
+    lessons: ExerciseList,
     history: History,
     readback: Readback,
     reviewOverview: ReviewOverview,
@@ -1608,9 +1684,9 @@ function Learning() {
   };
   const Page = views[state.page];
   return (
-    <Layout>
+    <RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
       <Page onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
-    </Layout>
+    </Layout></RewardProvider>
   );
 }
 function render() {
@@ -1620,11 +1696,29 @@ function render() {
 function rememberStudyLocation() {
   const a = state.attempt;
   history.replaceState(
-    { study: { user: state.user?.id, course: state.course?.id, attempt: a?.id, started: a?.started } },
+    { study: { landing:courseLanding, page:state.page, levels:showSparkLevels, user: state.user?.id, course: state.course?.id, attempt: a?.id, started: a?.started } },
     '',
   );
 }
-async function loadHome(id: number) {
+let catalogDetails: HomeData[] = [];
+let showSparkLevels = false;
+let courseLanding: 'home'|'lessons' = 'home';
+async function openCatalog(id:number, levels:boolean) {
+  const result=await api<{courses:Course[];selected:number|null;details:HomeData[]}>('/student-catalog?course='+id);
+  state.courses=result.courses;
+  catalogDetails=result.details;
+  const selected=result.details.find(h=>h.course.id===result.selected);
+  state.home=selected??null;
+  state.course=selected?.course??null;
+  showSparkLevels=levels && id===result.selected;
+  state.attempt=null;
+  state.page='catalog';
+  if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
+  rememberStudyLocation();
+  render();
+  window.scrollTo(0,0);
+}
+async function loadHome(id: number, landing=courseLanding) {
   try {
     state.home = await api<HomeData>('/courses/' + id);
     state.course = state.home.course;
@@ -1636,24 +1730,32 @@ async function loadHome(id: number) {
     state.home = null;
   }
   state.attempt = null;
-  state.page = 'home';
+  courseLanding = state.home ? landing : 'home';
+  state.page = courseLanding;
   rememberStudyLocation();
   render();
 }
-async function loadAdmin() {
+async function loadAdmin(saved?:ReloadPosition) {
   state.adminData = await api<AdminData>('/admin/data');
-  state.tablePage = 0;
+  state.tablePage = saved?.tablePage??0;
+  if(saved && (isTable(saved.adminTab)||['home','profile','online','submissions','achievements','shop-manager','appearance','packs','giftcodes'].includes(saved.adminTab))){
+    state.adminTab=saved.adminTab;
+    state.search=saved.search;
+    state.limit=saved.limit;
+    state.questionMajor=state.adminData.majors.some(m=>m.id===saved.questionMajor)?saved.questionMajor:0;
+    state.questionCourse=state.adminData.courses.some(c=>c.id===saved.questionCourse)?saved.questionCourse:0;
+  }
   render();
 }
-async function loadHistory(lesson: number, mode?: string) {
+async function loadHistory(lesson: number, mode?: string, saved?:ReloadPosition) {
   state.lesson = mode === 'mock' ? null : lesson;
   state.history = await openRead<HistoryItem[]>(historyPath(lesson, mode));
-  state.historyPage = 0;
-  state.historyLimit = 10;
-  state.historySearch = '';
-  state.selected = state.history[0];
+  state.historyPage=saved?.historyPage??0;
+  state.historyLimit=saved?.historyLimit??10;
+  state.historySearch=saved?.historySearch??'';
+  state.selected=state.history.find(a=>a.id===saved?.selected && a.started===saved.started)??state.history[0];
   state.page = 'history';
-  render();
+  if(!saved)render();
 }
 async function openReview(filter: string) {
   if (!state.course) return;
@@ -1662,6 +1764,44 @@ async function openReview(filter: string) {
   state.review = { items, filter, position: 0, results: [], marks: new Set(), saving: new Set() };
   state.page = 'review';
   render();
+}
+async function resumeStudy(saved:ReloadPosition){
+  if(saved.page==='shop'){state.page='shop';render();return true;}
+  if(!state.course)return false;
+  if(saved.page==='history'||saved.page==='readback'){
+    await loadHistory(saved.lesson??0,saved.lesson===null?'mock':'testing',saved);
+    const selected=state.selected;
+    if(selected && selected.id===saved.selected && selected.started===saved.started && saved.page==='readback'){
+      const a=await api<AttemptDataUnion>('/attempts/'+selected.id);
+      if(a.ended && a.started===selected.started && a.course===state.course.id){
+        const indices=a.questions.map((_,i)=>i).filter(i=>!saved.readBookmarks||a.marks.includes(i));
+        if(indices.length){
+          state.readback=a;
+          state.readBookmarks=saved.readBookmarks;
+          state.readIndices=indices;
+          state.readIndex=indices.includes(saved.readIndex)?saved.readIndex:indices[0];
+          state.page='readback';
+        }
+      }
+    }
+  }else if(saved.page==='reviewOverview'){
+    state.page='reviewOverview';
+  }else if(saved.page==='review' && saved.review){
+    const previous=saved.review;
+    await openReview(previous.filter);
+    const review=state.review!;
+    const choices=new Map(previous.choices.map(c=>[c.id,c.choice]));
+    review.marks=new Set(previous.marks);
+    for(const [i,q] of review.items.entries()){
+      const choice=choices.get(q.id);
+      if(choice!==undefined && q.answer!==undefined && q.options[choice]!==undefined){
+        review.results[i]={choice,feedback:{...q,correct:choice===q.answer}};
+      }
+    }
+    review.position=Math.max(0,review.items.findIndex(q=>q.id===previous.id));
+  }else return false;
+  render();
+  return true;
 }
 async function boot() {
   const study = location.pathname === '/study' || location.pathname === '/study/';
@@ -1683,27 +1823,55 @@ async function boot() {
     location.replace(state.user?.role === 'admin' ? '/admin' : '/study');
     return;
   }
-  if (state.admin && state.user?.role === 'admin') return loadAdmin();
+  if (state.admin && state.user?.role === 'admin') {
+    const position=takePosition();
+    await loadAdmin(position);
+    if(position)restoreScroll(position);
+    return;
+  }
   state.admin = false;
   if (data.courses) {
     state.courses = data.courses;
     state.home = data.home ?? null;
     state.course = data.home?.course || null;
     if(data.home?.ui?.sidebar === false) state.collapsed=true;
-    if (saved?.user === state.user?.id && saved.course === state.course?.id && saved.attempt) {
-      try {
-        const a = await api<AttemptDataUnion>('/attempts/' + saved.attempt);
-        if (a.course === saved.course && a.started === saved.started && !a.ended) {
-          state.attempt = a;
-          clockOffset = a.serverTime - Date.now();
-          return renderAttempt();
-        }
-      } catch (error) {
-        if (errorStatus(error) !== 404 && errorStatus(error) !== 410) throw error;
+    const position=takePosition();
+    try{
+      if(position && position.month!==monthKey(state.month)){
+        const [year,month]=position.month.split('-').map(Number);
+        state.month=new Date(year,month-1,1);
+        state.notes=await api<Record<string,string>>('/calendar-notes?month='+monthKey(state.month));
       }
+      if(position && !saved?.attempt){
+        courseLanding=saved?.landing==='lessons'?'lessons':'home';
+        if(await resumeStudy(position))return;
+      }
+      if(saved?.user===data.user.id && state.course && saved.course===state.course.id){
+        courseLanding=saved.landing==='lessons'?'lessons':'home';
+        if(saved.attempt){
+          const a=await api<AttemptDataUnion>('/attempts/'+saved.attempt);
+          if(a.course===saved.course && a.started===saved.started && !a.ended){
+            state.attempt=a;
+            clockOffset=a.serverTime-Date.now();
+            return renderAttempt();
+          }
+        }else if(saved.page==='catalog'){
+          return await openCatalog(state.course.id,!!saved.levels);
+        }else if(saved.page==='lessons'||saved.page==='shop'){
+          state.page=saved.page;
+        }
+      }
+      rememberStudyLocation();
+      render();
+    }catch(error){
+      const status=errorStatus(error);
+      if(status!==403 && status!==404 && status!==410)throw error;
+      state.page='home';
+      rememberStudyLocation();
+      render();
+    }finally{
+      if(position&&state.page===position.page)restoreScroll(position);
     }
-    rememberStudyLocation();
-    return render();
   }
   state.courses = await api<Course[]>('/courses');
   if (state.courses.length) return loadHome(state.courses[0].id);
@@ -1745,7 +1913,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       );
       openModal(
         'Thông tin cá nhân',
-        <form data-form="personal-profile">
+        <form data-form="personal-profile" data-draft={state.admin?"personal-profile":undefined}>
           <div className="form-stack modal-fields">
             {fields}
             <label className="check">
@@ -1790,85 +1958,37 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     }
     case 'day-note':
       return openDayNote(element.dataset.day!);
+    case 'catalog':
+    case 'levels':
+      return openCatalog(id,action==='levels');
+    case 'rewards-shop':
+      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
+      state.attempt=null;
+      state.page='shop';
+      rememberStudyLocation();
+      render();
+      window.scrollTo(0,0);
+      return;
+    case 'student-home':
+      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
+      return state.course ? loadHome(state.course.id,'home') : undefined;
     case 'course':
       if (matchMedia('(max-width: 1050px)').matches) state.collapsed = true;
-      return loadHome(id);
+      await loadHome(id,'lessons');
+      window.scrollTo(0,0);
+      return;
     case 'home':
       return state.course ? loadHome(state.course.id) : undefined;
     case 'admin-tab':
       const tab = element.dataset.tab;
-      if (!isTable(tab) && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'results' && tab !== 'profile' && tab !== 'appearance' && tab !== 'packs' && tab !== 'home') return;
+      if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'appearance' && tab !== 'packs' && tab !== 'home') return;
       state.adminTab = tab;
       state.search = '';
       state.tablePage = 0;
       if (matchMedia('(max-width:1050px)').matches) state.collapsed = true;
       render();
       if (state.adminTab === 'users') await refreshActivity();
-      if (state.adminTab === 'results') await loadResults();
       break;
-    case 'result-page':
-      return loadResults((state.resultList?.page ?? 0) + Number(element.dataset.delta));
-    case 'results-clear': {
-      const owner = state.adminData?.users.find((u) => u.id === state.resultOwner);
-      if (!owner) break;
-      openModal(
-        'Xóa tất cả lịch sử kết quả?',
-        <div className="warning">
-          <p>
-            Xóa vĩnh viễn tất cả lượt đã nộp, lượt đang làm và toàn bộ câu sai cần ôn của{' '}
-            <b>{owner.last + ' ' + owner.first + ' (' + owner.username + ')'}</b>, ở tất cả các môn? Thống kê
-            và tiến độ làm bài sẽ được đặt lại.
-          </p>
-          <div className="result-actions">
-            {button('Hủy', 'close-modal')}
-            {button('Xóa tất cả', 'results-clear-confirm', {
-              kind: 'danger',
-              attrs: { 'data-id': owner.id },
-            })}
-          </div>
-        </div>,
-      );
-      break;
-    }
-    case 'results-clear-confirm': {
-      const { deleted, mistakes } = await api<{ deleted: number; mistakes: number }>(
-        '/admin/users/' + id + '/results',
-        'DELETE',
-        {},
-      );
-      dialog.close();
-      await loadResults();
-      flash('Đã xóa ' + deleted + ' lượt làm bài và ' + mistakes + ' mục ôn sai.');
-      break;
-    }
-    case 'result-delete': {
-      const a = state.resultList?.rows.find((row) => row.id === id);
-      if (!a) return;
-      openModal(
-        'Xóa lượt làm bài?',
-        <div className="warning">
-          <p>
-            Xóa kết quả {resultModes[a.mode]} môn <b>{resultLessonName(a) ?? ''}</b> của{' '}
-            <b>{a.username ?? ''}</b> lúc {fmtDate(a.ended)}? Lượt này sẽ bị xóa khỏi lịch sử và thống kê. Các
-            câu sai chỉ thuộc lượt này cũng được gỡ khỏi danh sách ôn.
-          </p>
-          <div className="result-actions">
-            {button('Hủy', 'close-modal')}
-            {button('Xóa lượt làm', 'result-confirm', { kind: 'danger', attrs: { 'data-id': id } })}
-          </div>
-        </div>,
-      );
-      break;
-    }
-    case 'result-confirm': {
-      const a = state.resultList?.rows.find((row) => row.id === id);
-      if (!a) return;
-      await api('/admin/users/' + a.user + '/results/' + id, 'DELETE', { ended: a.ended });
-      dialog.close();
-      await loadResults(state.resultList?.page ?? 0);
-      flash('Đã xóa lượt làm bài.');
-      break;
-    }
     case 'table-page':
       state.tablePage += Number(element.dataset.delta);
       render();
@@ -1906,15 +2026,6 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'delete-confirm': {
       const tab = state.adminTab;
       await api('/admin/' + tab + '/' + id, 'DELETE', {});
-      if (tab === 'users') {
-        if (state.resultOwner === id) state.resultOwner = 0;
-        state.resultList = null;
-      }
-      if (tab === 'courses') {
-        if (state.resultLesson.startsWith(id + '-')) state.resultLesson = '';
-        state.resultLessons = state.resultLessons.filter((lesson) => lesson.id !== id);
-        state.resultList = null;
-      }
       dialog.close();
       await loadAdmin();
       flash(
@@ -2032,14 +2143,14 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'delete-notice': {
       const remove=element.dataset.action==='delete-notice';
       return openModal(remove?'Xóa thông báo đã gửi':'Sửa thông báo đã gửi',
-        <form data-form="change-notice" data-id={id} data-remove={remove} data-sent={element.dataset.sent} data-previous={element.dataset.body}>
+        <form data-form="change-notice" data-draft={remove?undefined:"edit-notice:"+id} data-id={id} data-remove={remove} data-sent={element.dataset.sent} data-previous={element.dataset.body}>
           <div className="notice-fields">
             {remove ? <><p>Thông báo sẽ bị xóa khỏi lịch sử và danh sách thông báo của người nhận.</p>
               <blockquote className="notice-excerpt">{element.dataset.body}</blockquote></> :
               <label>Nội dung thông báo<textarea name="body" rows={4} maxLength={2000} required defaultValue={element.dataset.body} /></label>}
             <small>{element.dataset.count} người nhận ban đầu</small>
             <p className="form-error" role="alert" />
-          </div><footer className="notice-footer">{button('Hủy','close-modal')}
+          </div><footer className="notice-footer">{remove&&button('Hủy','close-modal')}
             <button className={'button '+(remove?'danger':'primary')} type="submit">{remove?'Xóa thông báo':'Lưu thay đổi'}</button>
           </footer>
         </form>,{type:'notice'});
@@ -2265,7 +2376,20 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (!event.repeat && control && !control.disabled) control.click();
 });
+function pauseAdminEditor(){
+  const form=dialog.querySelector<HTMLFormElement>('form[data-draft]');
+  if(!state.admin || !form?.dataset.draft)return false;
+  if(!state.busy){
+    keepDraft(form.dataset.draft,form);
+    dialog.close();
+  }
+  return true;
+}
+dialog.addEventListener('click',event=>{
+  if(outsideDialog(event,dialog))pauseAdminEditor();
+});
 dialog.addEventListener('cancel', (event) => {
+  if(pauseAdminEditor()){event.preventDefault();return;}
   if (dialog.dataset.type !== 'warning') return;
   event.preventDefault();
   perform(() => handleAction('cancel-submit', dialog));
@@ -2276,13 +2400,6 @@ function handleInput(event: SyntheticEvent) {
     state.historySearch = event.target.value;
     state.historyPage = 0;
     render();
-  }
-  if (event.target.id === 'result-search') {
-    state.resultSearch = event.target.value;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      if (state.adminTab === 'results') loadResults().catch((error) => flash(errorMessage(error), true));
-    }, 200);
   }
   if (event.target.id === 'table-search') {
     state.search = event.target.value;
@@ -2303,14 +2420,6 @@ function handleChange(event: SyntheticEvent) {
   }
   if (event.target.name === 'role' && event.target.form?.dataset.tab === 'users') {
     syncAccountPassword(event.target.form);
-  }
-  if (['result-owner', 'result-lesson', 'result-limit'].includes(event.target.id)) {
-    if (event.target.id === 'result-owner') state.resultOwner = Number(event.target.value);
-    else if (event.target.id === 'result-limit') state.resultLimit = Number(event.target.value);
-    else state.resultLesson = event.target.value;
-    state.resultList = null;
-    render();
-    loadResults().catch((error) => flash(errorMessage(error), true));
   }
   if (event.target.id === 'history-limit') {
     state.historyLimit = Number(event.target.value);
@@ -2389,7 +2498,9 @@ function handleSubmit(event: FormEvent) {
       }
       if (form.dataset.form === 'login') {
         const user = await api<User>('/login', 'POST', { ...data, remember: info.has('remember') });
-        return location.replace(user.role === 'admin' ? '/admin' : '/study');
+        if(user.role==='admin')return location.replace('/admin');
+        history.replaceState(null,'','/study');
+        return boot();
       }
       if (form.dataset.form === 'bulk-questions') {
         const questions = parseBulkQuestions(data.questions);
@@ -2426,7 +2537,19 @@ function handleSubmit(event: FormEvent) {
           answer: Number(data.correct),
         });
       }
-      if (tab === 'users') Object.assign(data, { grants: info.getAll('grants').map(Number) });
+      if (tab === 'users') {
+        if(form.querySelector('.balance-unlock')){
+          throw new Error('Hãy mở khóa bằng mật khẩu quản trị viên hoặc bỏ chọn điều chỉnh điểm, xu và Streak.');
+        }
+        Object.assign(data, { grants: info.getAll('grants').map(Number) });
+        if(data.balancePermit){
+          const permit:BalancePermit=JSON.parse(data.balancePermit);
+          const values=Object.fromEntries(Object.keys(balanceLabels).map(key=>[key,Number(data[key])]));
+          Object.assign(data,{adjustment:{...permit,enabled:true,values}});
+          delete data.balancePermit;
+          for(const key of Object.keys(balanceLabels))delete data[key];
+        }
+      }
       await api('/admin/' + tab + (id ? '/' + id : ''), id ? 'PUT' : 'POST', data);
       dialog.close();
       await loadAdmin();
