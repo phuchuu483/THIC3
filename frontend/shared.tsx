@@ -22,6 +22,9 @@ const state: State = {
   limit: 10,
   questionMajor: 0,
   questionCourse: 0,
+  questionLesson: 0,
+  questionType: '',
+  questionAscending: false,
   tablePage: 0,
   sound: false,
   month: new Date(),
@@ -104,7 +107,13 @@ const actionIcon = (text: string, symbol: string, action: string, attrs: object 
 const progress = (value: number, max = 100) => (
   <progress value={value} max={max} aria-label="Tiến độ"></progress>
 );
-const titleName = () => state.user?.first ?? '';
+export function fullName(user?:{first:string;last:string}|null){
+  return user ? (user.last+' '+user.first).trim() : '';
+}
+export function fullNameInput(user?:{first:string;last:string}){
+  return input('Họ và tên','fullName',fullName(user),'text',{required:true,maxLength:141,autoComplete:'name'});
+}
+const titleName = () => fullName(state.user);
 const fmtPercent = (n: number | null) => Math.round(n ?? 0) + '%';
 const hourFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1, roundingMode: 'ceil' });
 const fmtTime = (n: number) =>
@@ -126,7 +135,7 @@ const resultMetric = (label: string, value: ReactNode, variant = '') => (
     <strong>{value}</strong>
   </div>
 );
-const pendingChoices = new Map<number, number>();
+const pendingChoices = new Map<number, number | null>();
 const pendingMarks = new Map<number, boolean>();
 function passwordInput(label: string, name: string, requiredFlag = false) {
   return (

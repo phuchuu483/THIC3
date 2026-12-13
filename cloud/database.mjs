@@ -1,7 +1,7 @@
 import initSQLite from 'sql.js/dist/sql-wasm-browser.js';
 import wasm from 'sql.js/dist/sql-wasm-browser.wasm';
 
-const tables = ['users','point_balance','coin_balance','rank_points','rank_coins','Streak','streak_adjustments','shop_products','achievements','student_rewards','reward_actions','user_notices','notice_history','majors','courses','course_timing','questions','sessions','grants','attempts','training_bookmarks','mistakes','calendar_notes',
+const tables = ['users','point_balance','coin_balance','rank_points','rank_coins','Streak','streak_adjustments','shop_products','achievements','student_rewards','reward_actions','user_notices','notice_history','majors','courses','course_timing','questions','sessions','grants','attempts','training_bookmarks','training_notes','mistakes','calendar_notes',
  'ui_templates','ui_theme_packs','ui_assets','major_ui_configs','major_ui_config_versions','subject_ui_configs','subject_ui_config_versions','chat_messages','chat_unread','gift_codes','course_id_watermark','question_id_watermark','user_id_watermark'];
 const revisionSQL = 'SELECT revision FROM app_revision WHERE id=1';
 let sqlite;

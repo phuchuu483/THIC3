@@ -1,3 +1,4 @@
+import {choiceCount,decodeChoice,encodeChoice,fixedColumns} from './answer-code.mjs';
 import {rewards} from './student-rewards.mjs';
 import {liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
 import { createHmac, createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
@@ -79,9 +80,42 @@ function shuffle(items) {
  }
  return items;
 }
-function shuffleOptions(q) {
- const order=shuffle(q.options.map((_,i)=>i));
- return {...q,options:order.map(i=>q.options[i]),answer:order.indexOf(q.answer)};
+// Use the last displayed order as the reference, or the authored order on first use.
+function freshOrder(values,previous){
+ const order=shuffle(values.map((_,i)=>i));
+ if(order.length<2)return order;
+ const reference=previous??values;
+ const fixed=order.map((i,pos)=>values[i]===reference[pos]?pos:-1).filter(pos=>pos>=0);
+ if(fixed.length===1){
+  const at=fixed[0],other=(at+1+randomInt(order.length-1))%order.length;
+  [order[at],order[other]]=[order[other],order[at]];
+ }else if(fixed.length>1){
+  shuffle(fixed);
+  const first=order[fixed[0]];
+  for(let i=1;i<fixed.length;i++)order[fixed[i-1]]=order[fixed[i]];
+  order[fixed.at(-1)]=first;
+ }
+ return order;
+}
+function shuffleOptions(q,previous){
+ const spec=q.interaction;
+ const labels=spec?.labels??q.options;
+ const order=(spec&&fixedColumns(spec))||freshOrder(labels,previous?.interaction?.labels??previous?.options);
+ const shuffled=order.map(i=>labels[i]);
+ if(!spec)return {...q,options:shuffled,answer:order.indexOf(q.answer)};
+ const rowOrder=freshOrder(spec.rows,previous?.interaction?.rows);
+ const mapped=decodeChoice(q,q.answer).map(i=>order.indexOf(i));
+ const solution=spec.kind==='multi'?mapped.sort((a,b)=>a-b):rowOrder.map(i=>mapped[i]);
+ const answer=encodeChoice(q,solution);
+ if(answer<0)return q;
+ return {...q,interaction:{...spec,labels:shuffled,rows:rowOrder.map(i=>spec.rows[i])},answer};
+}
+function reviewKey(q){
+ const spec=q.interaction;
+ if(!spec)return json([q.body,q.image,[...q.options].sort(),q.options[q.answer]]);
+ const solution=decodeChoice(q,q.answer).map(i=>spec.labels[i]);
+ const pairs=spec.kind==='multi'?solution:spec.rows.map((row,i)=>json([row,solution[i]]));
+ return json([q.body,q.image,spec.kind,spec.limit,!!spec.distinct,[...spec.labels].sort(),pairs.sort()]);
 }
 function pruneDeletedQuestions() {
  run('DELETE FROM mistakes WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.id=mistakes.question)');
@@ -193,8 +227,17 @@ function start(user,data) {
  }
  if (!chosen.length) fail(400,'Bài này chưa có câu hỏi đang mở.');
  const signature=signatureFor(chosen);
- if (data.mode==='testing') shuffle(chosen);
- if (data.mode!=='mock') chosen=chosen.map(shuffleOptions);
+ if(data.mode!=='mock'){
+  const last=get(`SELECT questions FROM attempts WHERE user=? AND course=? AND mode=? AND lesson=? AND ended IS NOT NULL
+   ORDER BY started DESC,id DESC LIMIT 1`,user.id,course.id,data.mode,lesson);
+  const prior=last?parse(last.questions):undefined;
+  const byId=new Map(prior?.map(q=>[q.id,q]));
+  if(data.mode==='testing'){
+   const order=freshOrder(chosen.map(q=>q.id),prior?.map(q=>q.id));
+   chosen=order.map(i=>chosen[i]);
+  }
+  chosen=chosen.map(q=>shuffleOptions(q,byId.get(q.id)));
+ }
  let marks=[];
  if (data.mode==='training') {
   const saved=new Set(query('SELECT question FROM training_bookmarks WHERE user=? AND question IN (SELECT value FROM json_each(?))',user.id,json(chosen.map(q=>q.id))).map(b=>b.question));
@@ -289,12 +332,64 @@ function courseWrite(data,id) {
  return { id };
  });
 }
+// Keep the single numeric choice used by attempts, grading and review snapshots.
+function encodeAnswer(spec,image){
+ if(!spec||!['choice','select','matrix'].includes(spec.kind))fail(400,'Kiểu câu hỏi không hợp lệ.');
+ const {kind}=spec;
+ if(!Array.isArray(spec.labels)||spec.labels.length<2||spec.labels.length>26)fail(400,'Nhập 2–26 lựa chọn.');
+ const labels=spec.labels.map(label=>required(label,'Lựa chọn',1500));
+ if(new Set(labels).size!==labels.length)fail(400,'Các lựa chọn không được trùng nhau.');
+ if(!Array.isArray(spec.solution)||!spec.solution.length||spec.solution.length>26)fail(400,'Hãy chọn đáp án đúng.');
+ const solution=spec.solution.map((v,i)=>count(v,0,labels.length-1,'Đáp án '+(i+1)));
+ const multi=kind==='choice';
+ const distinct=kind==='select'&&spec.distinct===true;
+ if((multi||distinct)&&new Set(solution).size!==solution.length)fail(400,'Mỗi phương án chỉ được chọn một lần.');
+ if(multi&&solution.length===1)return {options:image?{options:labels,image}:labels,answer:solution[0]};
+ if(!multi&&(!Array.isArray(spec.rows)||spec.rows.length!==solution.length))fail(400,'Chọn đáp án đúng cho từng dòng.');
+ const rows=multi?[]:spec.rows.map(r=>required(r,'Nội dung dòng',4000));
+ const interaction={kind:multi?'multi':kind,rows,labels,distinct};
+ if(kind==='matrix'&&spec.custom===true)interaction.custom=true;
+ if(kind==='matrix'&&labels.length**rows.length>16384){
+  if(!Number.isSafeInteger(labels.length**rows.length))fail(400,'Bảng quá lớn. Hãy giảm số dòng hoặc tách thành hai câu.');
+  interaction.compact=true;
+  const options={options:[],interaction,...(image?{image}:{})};
+  return {options,answer:encodeChoice(options,solution)};
+ }
+ if(multi)solution.sort((a,b)=>a-b);
+ const options=[];
+ const tuple=[];
+ function visit(){
+  if(tuple.length===solution.length){
+   if(options.length>=16384)fail(400,'Quá nhiều tổ hợp đáp án. Hãy giảm số dòng, số lựa chọn hoặc tách câu hỏi.');
+   options.push(tuple.join(','));
+   return;
+  }
+  const first=multi&&tuple.length?tuple.at(-1)+1:0;
+  const end=multi?labels.length-(solution.length-tuple.length)+1:labels.length;
+  for(let i=first;i<end;i++){
+   if(distinct&&tuple.includes(i))continue;
+   tuple.push(i);
+   visit();
+   tuple.pop();
+  }
+ }
+ visit();
+ const answer=options.indexOf(solution.join(','));
+ if(answer<0)fail(400,'Đáp án không hợp lệ.');
+ if(multi)interaction.limit=solution.length;
+ return {options:{options,interaction,...(image?{image}:{})},answer};
+}
 function questionFields(data, stored) {
  if (!data || typeof data!=='object') fail(400,'Nội dung câu hỏi không hợp lệ.');
  const body = required(data.body,'Câu hỏi',4000);
+ if(data.answerSpec!==undefined){
+  return {body,...encodeAnswer(data.answerSpec,stored?.image),
+   explanation:required(data.explanation,'Diễn giải đáp án',6000),
+   source:typeof data.source==='string'?data.source.trim().slice(0,250):''};
+ }
  if (!stored?.interaction && (!Array.isArray(data.options) || data.options.length < 2 || data.options.length > 26)) fail(400,'Nhập 2–26 lựa chọn.');
  const options = stored?.interaction ? stored.options : data.options.map(o=>required(o,'Lựa chọn',1500));
- const answer = count(data.answer,0,options.length-1,'Đáp án');
+ const answer = count(data.answer,0,(stored?.interaction?choiceCount(stored):options.length)-1,'Đáp án');
  const explanation = required(data.explanation,'Diễn giải đáp án',6000);
  const source = typeof data.source==='string' ? data.source.trim().slice(0,250) : '';
  return {body,options,answer,explanation,source};
@@ -330,8 +425,10 @@ function questionWrite(data,id) {
   let {options}=fields;
   const {body,answer,explanation}=fields;
   const source=data.source===undefined && saved?saved.source:fields.source;
-  if(stored?.interaction) options=stored;
-  else if(stored?.image) options={options,image:stored.image};
+  if(data.answerSpec===undefined){
+   if(stored?.interaction) options=stored;
+   else if(stored?.image) options={options,image:stored.image};
+  }
   if (id) {
    const old = get('SELECT * FROM questions WHERE id=?',id);
    if (!old) fail(404,'Không tìm thấy câu hỏi.');
@@ -370,9 +467,16 @@ async function unlockBalances(actor,id,data){
  const expires=now()+300000;
  return {before,expires,signature:adjustmentSignature(actor,id,expires,before)};
 }
+function accountNames(data) {
+ if(data.fullName===undefined)return {first:required(data.first,'Tên',70),last:required(data.last,'Họ',70)};
+ const name=required(data.fullName,'Họ và tên',141).replace(/\s+/g,' ');
+ const space=name.indexOf(' ');
+ return space<0?{last:'',first:name}:{last:name.slice(0,space),first:name.slice(space+1)};
+}
 async function userWrite(actor,data,id) {
- const first = required(data.first,'Tên',70);
- const last = required(data.last,'Họ',70);
+ const {first,last}=accountNames(data);
+ const points=id?0:count(data.points??0,0,2147483647,'Điểm ban đầu');
+ const coins=id?0:count(data.coins??0,0,2147483647,'Xu ban đầu');
  const username = accountName(data.username);
  if (!['admin','user'].includes(data.role)) fail(400,'Role không hợp lệ.');
  if (id===actor.id && (data.role!=='admin'||!flag(data.active))) fail(400,'Không thể tự gỡ quyền admin hoặc tự tắt tài khoản.');
@@ -396,7 +500,8 @@ async function userWrite(actor,data,id) {
    run('DELETE FROM grants WHERE user=?',id);
   } else {
    id=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM users),0),COALESCE((SELECT highest_deleted FROM user_id_watermark),0))+1 AS id').id;
-   run('INSERT INTO users(id,username,first,last,password,role,created) VALUES (?,?,?,?,?,?,?)',id,username,first,last,encoded,data.role,now());
+   run('INSERT INTO users(id,username,first,last,password,role,created,opening_coins) VALUES (?,?,?,?,?,?,?,?)',id,username,first,last,encoded,data.role,now(),coins);
+   if(points)run('UPDATE point_balance SET amount=? WHERE owner=?',points,id);
   }
   for (const course of new Set(data.grants)) run('INSERT INTO grants VALUES (?,?)',id,course);
   return { id };
@@ -548,7 +653,7 @@ async function api(req,res,url,user,data) {
  }
  if (path==='/api/notices' && method==='GET') {
   const {unread}=get('SELECT COUNT(*) AS unread FROM user_notices WHERE recipient=? AND seen=0',user.id);
-  const items=url.searchParams.has('list') ? query('SELECT id,body,sent,seen FROM user_notices WHERE recipient=? ORDER BY seen,id DESC LIMIT 50',user.id) : [];
+  const items=url.searchParams.has('list') ? query('SELECT id,body,sent,seen,training_note AS trainingNote FROM user_notices WHERE recipient=? ORDER BY seen,id DESC LIMIT 50',user.id) : [];
   return {unread,items};
  }
  if (path==='/api/notices/read' && method==='POST') {
@@ -570,6 +675,27 @@ async function api(req,res,url,user,data) {
    result.home=course?skillHome(user,access(user,course.id)):null;
   }
   return result;
+ }
+ const trainingReply=/^\/api\/training-notes\/(\d+)$/.exec(path);
+ if(trainingReply && method==='GET'){
+  const note=get(`SELECT id,course,lesson,body,sent,reply,replied FROM training_notes
+   WHERE id=? AND owner=? AND reply IS NOT NULL`,Number(trainingReply[1]),user.id);
+  if(!note)fail(404,'Không tìm thấy phản hồi cho ghi chú này.');
+  return {...note,courseName:access(user,note.course).name};
+ }
+ const trainingNotes=/^\/api\/training-notes\/(\d+)\/(\d+)$/.exec(path);
+ if(trainingNotes && (method==='GET'||method==='POST')){
+  const course=access(user,Number(trainingNotes[1]));
+  const lesson=count(Number(trainingNotes[2]),1,100000,'Bài Training');
+  const scope=[user.id,course.id,lesson];
+  if(method==='POST'){
+   if(!get("SELECT 1 FROM attempts WHERE user=? AND course=? AND lesson=? AND mode='training'",...scope))
+    fail(400,'Hãy mở bài Training trước khi gửi ghi chú.');
+   const body=required(data.body,'Ghi chú',5000);
+   run('INSERT INTO training_notes(owner,course,lesson,body,sent) VALUES(?,?,?,?,?)',...scope,body,now());
+   notifyChat(user.id,'training-notes');
+  }
+  return query('SELECT id,body,sent,reply,replied FROM training_notes WHERE owner=? AND course=? AND lesson=? ORDER BY id DESC',...scope);
  }
  if (path==='/api/calendar-notes' && method==='GET') return monthNotes(url.searchParams.get('month'));
  const noteDay=/^\/api\/calendar-notes\/(\d{4}-\d{2}-\d{2})$/.exec(path)?.[1];
@@ -657,7 +783,7 @@ async function api(req,res,url,user,data) {
  if ((path==='/api/profile'||path==='/api/admin/profile')&&method==='POST') {
    if (path==='/api/admin/profile' && user.role!=='admin') fail(403,'Trang này dành cho Admin.');
    const username=data.username===undefined?user.username:accountName(data.username);
-   const first=required(data.first,'Tên',70), last=required(data.last,'Họ',70);
+   const {first,last}=accountNames(data);
    if (data.change && data.password!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
    const encoded=data.change ? await hash(password(data.password)) : null;
    transact(()=>{
@@ -675,6 +801,29 @@ async function api(req,res,url,user,data) {
  }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(path==='/api/admin/training-notes'&&method==='GET'){
+   if(url.searchParams.has('count'))return get('SELECT COUNT(*) AS pending FROM training_notes WHERE reply IS NULL');
+   return query(`SELECT n.id,n.body,n.sent,n.reply,n.replied,n.lesson,c.name AS course,u.username,
+    u.last || ' ' || u.first AS student FROM training_notes n JOIN users u ON u.id=n.owner
+    JOIN courses c ON c.id=n.course ORDER BY n.reply IS NULL DESC,n.id DESC`);
+  }
+  const replyNote=/^\/api\/admin\/training-notes\/(\d+)$/.exec(path);
+  if(replyNote && method==='POST'){
+   const reply=required(data.reply,'Phản hồi',5000);
+   const owner=transact(()=>{
+    const note=get('SELECT n.*,c.name FROM training_notes n JOIN courses c ON c.id=n.course WHERE n.id=?',Number(replyNote[1]));
+    if(!note)fail(404,'Ghi chú không còn tồn tại.');
+    if(note.reply)fail(409,'Ghi chú này đã được trả lời. Hãy tải lại danh sách.');
+    const replied=now();
+    run('UPDATE training_notes SET reply=?,replied=?,responder=? WHERE id=?',reply,replied,user.id,note.id);
+    run('INSERT INTO user_notices(recipient,body,sent,training_note) VALUES(?,?,?,?)',note.owner,
+     'Admin đã trả lời ghi chú Training · Bài '+note.lesson+' · '+note.name+'.',replied,note.id);
+    return note.owner;
+   });
+   notifyChat(owner,'training-notes');
+   notifyChat(new Set([owner]),'notice');
+   return {ok:true};
+  }
   if(path==='/api/admin/ui'||path.startsWith('/api/admin/ui/')) return studio.route(path,method,data,user);
   const rewardRoute=/^\/api\/admin\/users\/(\d+)\/rewards$/.exec(path);
   if(rewardRoute){
@@ -924,12 +1073,12 @@ async function api(req,res,url,user,data) {
   if (method==='POST'&&courseMatch[2]==='review') {
    const q=reviewItems(user,course,url).find(q=>q.id===data.question);
    if (!q) fail(404,'Câu hỏi này không có trong lượt ôn.');
-   const choice=count(data.choice,0,q.options.length-1,'Lựa chọn');
+   const choice=count(data.choice,0,choiceCount(q)-1,'Lựa chọn');
    const correct=choice===q.answer;
    const queued=get('SELECT snapshot FROM mistakes WHERE user=? AND course=? AND question=?',user.id,course.id,q.id);
    if (correct && queued) {
     const original=parse(queued.snapshot);
-    if (original.body===q.body && original.options[original.answer]===q.options[q.answer] && json([...original.options].sort())===json([...q.options].sort())) {
+    if (reviewKey(original)===reviewKey(q)) {
      run('DELETE FROM mistakes WHERE user=? AND course=? AND question=?',user.id,course.id,q.id);
     }
    }
@@ -944,7 +1093,6 @@ async function api(req,res,url,user,data) {
   if (data.started!==undefined && data.started!==a.started) fail(410,'Lượt làm này đã được đóng.');
   if (data.version!==undefined && data.version!==a.signature) return {...visibleAttempt(a),updated:true};
   if (method==='POST'&&attemptMatch[2]==='submit') {
-   if (a.mode==='training'&&!a.ended&&parse(a.answers).includes(null)) fail(400,'Hãy trả lời hết câu để hoàn tất Training.');
    return visibleAttempt(finish(a));
   }
   if (method==='PATCH'&&!attemptMatch[2]) return transact(()=>{
@@ -953,7 +1101,8 @@ async function api(req,res,url,user,data) {
    const position=data.position===undefined ? a.position : count(data.position,0,questions.length-1,'Vị trí');
    if (data.index!==undefined) {
     const i=count(data.index,0,questions.length-1,'Câu hỏi');
-    if (data.choice!==undefined && (a.mode!=='training'||answers[i]===null)) answers[i]=count(data.choice,0,questions[i].options.length-1,'Lựa chọn');
+    if (data.choice===null && a.mode!=='training' && questions[i].interaction) answers[i]=null;
+    else if (data.choice!==undefined && (a.mode!=='training'||answers[i]===null)) answers[i]=count(data.choice,0,choiceCount(questions[i])-1,'Lựa chọn');
     if (a.mode==='training' && typeof data.mark==='boolean') {
      if (data.mark) run('INSERT OR IGNORE INTO training_bookmarks(user,question) SELECT ?,id FROM questions WHERE id=?',user.id,questions[i].id);
      else run('DELETE FROM training_bookmarks WHERE user=? AND question=?',user.id,questions[i].id);

@@ -1,4 +1,4 @@
-const initialCoins=1250;
+const legacyWelcomeCoins=1250;
 import { randomUUID } from 'node:crypto';
 const productSelect='SELECT *, COALESCE(sale,original) AS price FROM shop_products';
 function youtubeVideo(link){
@@ -278,7 +278,8 @@ export function rewards({get,query,run,transact,fail}) {
     GROUP BY u.id ORDER BY coins DESC,u.id`,course,week):[];
   const log=query(`SELECT CASE WHEN amount=0 THEN 'Được tặng · '||title ELSE title END AS title,amount,created FROM student_rewards WHERE owner=?
     UNION ALL SELECT 'Hoàn xu · '||title,refund,created FROM reward_actions WHERE owner=? AND refund>0 ORDER BY created DESC LIMIT 30`,id,id);
-  if(log.length<30)log.push({title:'Xu chào mừng',amount:initialCoins,created:user.created});
+  const opening=user.opening_coins??legacyWelcomeCoins;
+  if(log.length<30&&opening>0)log.push({title:user.opening_coins==null?'Xu chào mừng':'Xu ban đầu',amount:opening,created:user.created});
   const streak=studyDays(timeline(id));
   const points=get('SELECT amount FROM point_balance WHERE owner=?',id).amount;
   const rankings=query(`SELECT u.id,trim(u.last||' '||u.first) AS name,c.amount AS coins,p.amount AS points,

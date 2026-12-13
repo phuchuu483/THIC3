@@ -1,0 +1,56 @@
+﻿Thiết bị nào dùng để nhập văn bản?
+A. Bàn phím
+B. Màn hình
+C. Loa
+Đáp án: A
+Giải thích: Bàn phím dùng để nhập chữ và số.
+Nguồn: Tin học cơ bản
+
+Chọn các thiết bị đầu vào.
+A. Chuột
+B. Máy in
+C. Bàn phím
+D. Loa
+Đáp án: A, C
+Giải thích: Chuột và bàn phím gửi dữ liệu vào máy tính.
+
+Xác định các nhận định đúng hoặc sai về tệp.
+Loại: Đúng/Sai
+1. Một thư mục có thể chứa nhiều tệp.
+2. Đổi tên tệp sẽ xóa nội dung của tệp.
+Đáp án: Đúng, Sai
+Giải thích: Đổi tên không làm mất nội dung tệp.
+
+Em có nên làm những việc sau khi sử dụng máy tính?
+Loại: Có/Không
+1. Lưu bài trước khi tắt máy.
+2. Chia sẻ mật khẩu với bạn bè.
+Đáp án: Có, Không
+Giải thích: Nên lưu bài và giữ bí mật mật khẩu.
+
+Ghép từng thiết bị với chức năng phù hợp.
+Loại: Dropdown
+A. Nhập văn bản
+B. Hiển thị hình ảnh
+C. Phát âm thanh
+1. Màn hình
+2. Loa
+3. Bàn phím
+Không lặp: Có
+Đáp án: B, C, A
+Giải thích: Màn hình hiển thị hình ảnh, loa phát âm thanh và bàn phím nhập văn bản.
+
+Chọn nhóm phù hợp cho từng thiết bị.
+Loại: Bảng
+A. Nhập dữ liệu
+B. Hiển thị
+C. Lưu trữ
+D. Phát âm thanh
+E. In ấn
+1. Bàn phím
+2. Loa
+3. Màn hình
+4. Ổ cứng
+5. Máy in
+Đáp án: A, D, B, C, E
+Giải thích: Bàn phím nhập dữ liệu, loa phát âm thanh, màn hình hiển thị, ổ cứng lưu trữ và máy in dùng để in ấn.

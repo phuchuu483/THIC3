@@ -95,8 +95,11 @@ transact(()=>{
  if (!get("SELECT 1 FROM pragma_table_info('courses') WHERE name='major'")) db.exec(readFileSync(new URL('cloud/majors.sql',root),'utf8'));
  if(!get("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='student_rewards'")) db.exec(readFileSync(new URL('cloud/student-rewards.sql',root),'utf8'));
  if(!get("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='wallet_exam_points'")) db.exec(readFileSync(new URL('cloud/student-wallet.sql',root),'utf8'));
+ if(!get("SELECT 1 FROM pragma_table_info('users') WHERE name='opening_coins'")) db.exec(readFileSync(new URL('cloud/account-opening.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/shop-products.sql',root),'utf8'));
  if(!get("SELECT 1 FROM pragma_table_info('shop_products') WHERE name='active'")) db.exec(readFileSync(new URL('cloud/shop-settings.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/training-notes.sql',root),'utf8'));
+ if(!get("SELECT 1 FROM pragma_table_info('user_notices') WHERE name='training_note'")) db.exec(readFileSync(new URL('cloud/training-note-links.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/achievements.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/reward-actions.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/streak-adjustments.sql',root),'utf8'));

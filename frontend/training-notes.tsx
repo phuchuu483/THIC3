@@ -1,0 +1,170 @@
+import {useEffect,useRef,useState} from 'react';
+import {icon,fmtDate,state} from './shared';
+import type {Api} from './studio-model';
+
+type Note={id:number; body:string; sent:number; reply:string|null; replied:number|null};
+type Ticket=Note & {course:string;lesson:number;student:string;username:string};
+const inbox='/admin/training-notes';
+const eventName='training-notes-refresh';
+const message=(error:unknown)=>error instanceof Error?error.message:'Không thể kết nối. Hãy thử lại.';
+
+function useNotes<T>(api:Api,path:string,enabled=true){
+ const [data,setData]=useState<T>();
+ const [error,setError]=useState('');
+ const [version,setVersion]=useState(0);
+ useEffect(()=>{
+  if(!enabled)return;
+  let active=true;
+  const refresh=()=>setVersion(n=>n+1);
+  api<T>(path).then(result=>{if(active){setData(result);setError('');}})
+    .catch(e=>{if(active)setError(message(e));});
+  window.addEventListener(eventName,refresh);
+  window.addEventListener('focus',refresh);
+  return ()=>{active=false;window.removeEventListener(eventName,refresh);window.removeEventListener('focus',refresh);};
+ },[api,path,version,enabled]);
+ return {data,error,refresh:()=>setVersion(n=>n+1)};
+}
+
+export function usePendingNotes(api:Api,enabled=true){
+ return useNotes<{pending:number}>(api,inbox+'?count=1',enabled).data?.pending;
+}
+
+export type TrainingReply=Note & {lesson:number;courseName:string};
+export function NoteBody({note}:{note:Note}){
+ return <div className="tn-body">
+  <small>{fmtDate(note.sent)} · {note.reply?'Đã trả lời':'Chờ trả lời'}</small>
+  <p>{note.body}</p>
+  {note.reply&&<div className="tn-reply"><strong>{icon('chat')} Admin</strong> <small>{fmtDate(note.replied!)}</small><p>{note.reply}</p></div>}
+ </div>;
+}
+
+type Drafts=Record<string,string>;
+function loadDrafts(key:string):Drafts{
+ try{
+  const stored=localStorage.getItem(key);
+  if(!stored)return {};
+  if(stored.startsWith('training-v2:')){
+   const parsed=JSON.parse(stored.slice('training-v2:'.length));
+   if(parsed&&typeof parsed==='object'&&Object.values(parsed).every(v=>typeof v==='string'))return parsed;
+  }
+  return {general:stored};
+ }catch{return {};}
+}
+
+export function TrainingNotes({api,course,lesson,position}:{api:Api;course:number;lesson:number;position?:number}){
+ const path='/training-notes/'+course+'/'+lesson;
+ const key='study:notes:'+state.user!.id+path;
+ const {data,error,refresh}=useNotes<Note[]>(api,path);
+ const [drafts,setDrafts]=useState<Drafts>(()=>loadDrafts(key));
+ const [busy,setBusy]=useState(false);
+ const [status,setStatus]=useState('');
+ const inline=position!==undefined;
+ const current=inline?String(position+1):'general';
+ const others=Object.keys(drafts).filter(id=>id!==current);
+ const label=(id:string)=>id==='general'?'Ghi chú chung':'Câu '+id;
+ const body=Object.entries(drafts).filter(([,value])=>value.trim())
+  .map(([id,value])=>id==='general'?value.trim():label(id)+': '+value.trim()).join('\n');
+ function save(next:Drafts){
+  setDrafts(next);
+  try{
+   if(Object.keys(next).length)localStorage.setItem(key,'training-v2:'+JSON.stringify(next));
+   else localStorage.removeItem(key);
+   setStatus(Object.keys(next).length?'Đã lưu nháp trên thiết bị này':'');
+  }catch{setStatus('Không lưu được bản nháp trên thiết bị này.');}
+ }
+ function field(id:string){
+  return <textarea key={id} rows={id===current?4:2} maxLength={5000} aria-label={'Ghi chú · '+label(id)}
+   value={drafts[id]??''} disabled={busy} placeholder={id==='general'?'Nhập ghi chú chung…':label(id)+': Em chưa hiểu phần nào?'}
+   onChange={e=>{
+    const next={...drafts};
+    if(e.target.value)next[id]=e.target.value;else delete next[id];
+    save(next);
+   }}/>;
+ }
+ async function send(){
+  if(!body||body.length>5000||busy)return;
+  setBusy(true);
+  try{
+   await api(path,'POST',{body});
+   save({});
+   setStatus('Đã gửi ghi chú cho admin.');
+   refresh();
+  }catch(e){setStatus(message(e));}
+  finally{setBusy(false);}
+ }
+ return <section className={'training-notes'+(inline?'':' tn-modal')} aria-label="Ghi chú Training">
+  {inline&&<div className="tn-heading"><strong>{icon('edit')} Ghi chú · Bài {lesson}</strong>
+   <span className="tn-current" aria-live="polite">{label(current)}</span></div>}
+  {(inline||Object.keys(drafts).length||data?.length)?<>
+   {field(current)}
+   {others.length>0&&<details className="tn-other" key={"other-"+current}>
+    <summary>Ghi chú khác trong bài ({others.length})</summary>
+    {others.map(id=><label key={id}>{label(id)}{field(id)}</label>)}
+   </details>}
+   <small role="status">{body.length>5000?'Ghi chú vượt quá 5.000 ký tự. Em hãy rút gọn trước khi gửi.':status||(inline?'Ghi chú tự chuyển theo câu em đang xem.':'Em có thể gửi thêm thắc mắc về bài này.')}</small>
+   <button className="button primary" type="button" disabled={busy||!body||body.length>5000} onClick={send}>{icon('send')} {busy?'Đang gửi…':'Gửi tất cả cho admin'}</button>
+  </>:null}
+  {error&&<div role="alert">{error} <button className="button quiet" onClick={refresh}>Thử lại</button></div>}
+  {!data&&!error&&<small>Đang tải ghi chú…</small>}
+  {data?.length?<div className="tn-history"><strong>Đã gửi ({data.length})</strong>
+    {data.map(note=><NoteBody key={note.id} note={note}/>)}</div>:!inline&&data&&<p>Chưa có ghi chú đã gửi. Mở Training để ghi lại thắc mắc của em.</p>}
+ </section>;
+}
+
+function Reply({api,note,drafts}:{api:Api;note:Ticket;drafts:Map<number,string>}){
+ const [text,setText]=useState(()=>drafts.get(note.id)??'');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ async function send(){
+  if(!text.trim()||busy)return;
+  setBusy(true);
+  try{
+   await api(inbox+'/'+note.id,'POST',{reply:text});
+   drafts.delete(note.id);
+   window.dispatchEvent(new Event(eventName));
+  }catch(e){setBusy(false);setError(message(e));}
+ }
+ return <article className="tile tn-detail">
+  <h2>{note.student} <small>· {note.username}</small></h2>
+  <strong>{note.course} · Training · Bài {note.lesson}</strong>
+  <NoteBody note={note}/>
+  {!note.reply&&<>
+   <label>Giải đáp cho học sinh<textarea rows={5} maxLength={5000} value={text} disabled={busy}
+    placeholder="Nhập lời giải thích…" onChange={e=>{setText(e.target.value);drafts.set(note.id,e.target.value);}}/></label>
+   {error&&<span role="alert">{error}</span>}
+   <button className="button primary" disabled={busy||!text.trim()} onClick={send}>{icon('send')} Gửi phản hồi</button>
+  </>}
+ </article>;
+}
+
+export function TrainingInbox({api}:{api:Api}){
+ const {data,error,refresh}=useNotes<Ticket[]>(api,inbox);
+ const [selected,select]=useState(0);
+ const drafts=useRef(new Map<number,string>());
+ const [search,filter]=useState('');
+ const [status,setStatus]=useState('all');
+ const rows=(data??[]).filter(n=>(status==='all'||(status==='done')===!!n.reply)&&
+   [n.student,n.username,n.course,'Bài '+n.lesson,n.body].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+ const current=rows.find(n=>n.id===selected)??rows[0];
+ useEffect(()=>{if(current)select(current.id);},[current?.id]);
+ return <div className="tn-inbox">
+
+  {error&&<div role="alert">{error}</div>}
+  <div className="tn-panels">
+   <section className="tile tn-list">
+    <input type="search" aria-label="Tìm ghi chú" placeholder="Tìm học sinh, môn, bài, nội dung…" value={search} onChange={e=>filter(e.target.value)}/>
+    <div className="tn-tools"><select aria-label="Trạng thái phản hồi" value={status} onChange={e=>setStatus(e.target.value)}>
+     <option value="all">Tất cả ({data?.length??0})</option>
+     <option value="waiting">Chờ trả lời ({data?.filter(n=>!n.reply).length??0})</option>
+     <option value="done">Đã trả lời</option>
+    </select><button className="button quiet" onClick={refresh}>Tải lại</button></div>
+    <div className="tn-items">{rows.map(n=><button key={n.id} aria-pressed={current?.id===n.id} onClick={()=>select(n.id)}>
+     <strong>{n.student} · {n.username}</strong><span>{n.course} · Bài {n.lesson}</span>
+     <small>{fmtDate(n.sent)} · {n.reply?'Đã trả lời':'Chờ trả lời'}</small>
+    </button>)}</div>
+    {!rows.length&&!error&&<p>{data?'Không có ghi chú phù hợp.':'Đang tải…'}</p>}
+   </section>
+   {current&&<Reply key={current.id} api={api} note={current} drafts={drafts.current}/>}
+  </div>
+ </div>;
+}
