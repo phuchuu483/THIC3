@@ -1,0 +1,314 @@
+const initialCoins=1250;
+import { randomUUID } from 'node:crypto';
+const productSelect='SELECT *, COALESCE(sale,original) AS price FROM shop_products';
+function youtubeVideo(link){
+ try{
+  const url=new URL(link);
+  if(url.protocol!=='https:' || url.username || url.password)return false;
+  if(url.hostname==='youtu.be')return /^\/[a-zA-Z0-9_-]{11}\/?$/.test(url.pathname);
+  if(!['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(url.hostname))return false;
+  return url.pathname==='/watch' ? /^[a-zA-Z0-9_-]{11}$/.test(url.searchParams.get('v')||'') :
+   /^\/(shorts|embed|live)\/[a-zA-Z0-9_-]{11}\/?$/.test(url.pathname);
+ }catch{return false;}
+}
+export function rewards({get,query,run,transact,fail}) {
+ const balance=id=>get('SELECT amount FROM coin_balance WHERE owner=?',id).amount;
+ function exchange(user,points,requestId){
+  if(!Number.isSafeInteger(points)||points<10||points%10!==0)fail(400,'Số điểm cần đổi phải là bội số của 10.');
+  if(typeof requestId!=='string'||!/^[a-z0-9-]{16,64}$/i.test(requestId))fail(400,'Mã giao dịch không hợp lệ.');
+  transact(()=>{
+   const entry='exchange:'+requestId;
+   const prior=get('SELECT amount FROM student_rewards WHERE owner=? AND entry=?',user.id,entry);
+   if(prior){
+    if(prior.amount!==points/10)fail(409,'Mã giao dịch đã được sử dụng.');
+    return;
+   }
+   if(get('SELECT amount FROM point_balance WHERE owner=?',user.id).amount<points)fail(400,'Số dư điểm chưa đủ.');
+   run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,entry,'Đổi '+points+' điểm',points/10,Date.now());
+  });
+ }
+ function timeline(owner){
+  const filter=owner===undefined?'':' WHERE owner=?';
+  const args=owner===undefined?[]:[owner,owner];
+  return query(`SELECT owner,day,NULL AS adjustment FROM Streak${filter}
+   UNION ALL SELECT owner,day,value FROM streak_adjustments${filter}
+   ORDER BY owner,day,adjustment`,...args);
+ }
+ function withStreaks(users){
+  const grouped=new Map();
+  for(const row of timeline()){
+   if(!grouped.has(row.owner))grouped.set(row.owner,[]);
+   grouped.get(row.owner).push(row);
+  }
+  return users.map(user=>({...user,streak:studyDays(grouped.get(user.id)??[]).current}));
+ }
+ function studyDays(days){
+  const today=Math.floor((Date.now()+25200000)/86400000);
+  let current=0,best=0,previous=-2;
+  for(const {day,adjustment} of days){
+   current=adjustment ?? (day===previous+1?current+1:1);
+   best=Math.max(current,best);
+   previous=day;
+  }
+  return {current:previous<today-1?0:current,best};
+ }
+ function manageProducts(method,id,data,achievement=false){
+  const table=achievement?'achievements':'shop_products';
+  const select=achievement?'SELECT id,title,image,kind,category,scope,metric,goal,stock,description,youtube,active,archived,version FROM achievements':productSelect;
+  const noun=achievement?'thành tích':'sản phẩm';
+  const list=()=>query(select+' WHERE archived=0 ORDER BY rowid DESC');
+  if(method==='GET'&&!id)return list();
+  if(!(id?['PUT','PATCH','DELETE']:['POST']).includes(method))fail(405,'Thao tác không hợp lệ.');
+  return transact(()=>{
+   const old=id?get(select+' WHERE id=? AND archived=0',id):null;
+   if(id&&!old)fail(404,'Mục này đã bị xóa.');
+   if(old && data.version!==old.version)fail(409,'Dữ liệu hoặc tồn kho vừa thay đổi. Hãy tải lại danh sách.');
+   if(method==='PATCH'){
+    if(typeof data.active!=='boolean')fail(400,'Chọn trạng thái mở hoặc khóa.');
+    run('UPDATE '+table+' SET active=?,version=version+1 WHERE id=?',Number(data.active),id);
+    return list();
+   }
+   if(method==='DELETE'){
+    run('UPDATE '+table+' SET archived=1,version=version+1 WHERE id=?',id);
+    return list();
+   }
+   function text(value,max){
+    if(typeof value!=='string'||value.trim().length>max)fail(400,'Nội dung không hợp lệ hoặc vượt quá '+max+' ký tự.');
+    return value.trim();
+   }
+   const title=text(data.title,100),description=text(data.description??'',1200),youtube=text(data.youtube??'',500);
+   const {image,stock}=data;
+   if(!title)fail(400,'Nhập tên '+noun+'.');
+   if(youtube&&!youtubeVideo(youtube))fail(400,'Hãy nhập đường dẫn video YouTube hợp lệ (https).');
+   const asset=typeof image==='string' && /^\/api\/ui-image\/(\d+)$/.exec(image);
+   if(!image || (image!==old?.image && (!asset || !get("SELECT 1 FROM ui_assets WHERE id=? AND url LIKE 'data:image/png;base64,%'",Number(asset[1])))))fail(400,'Hãy tải ảnh '+noun+' lên.');
+   if(!(achievement&&stock===null)&&(!Number.isSafeInteger(stock)||stock<0||stock>2147483647))fail(400,'Số lượng phải là số nguyên từ 0 đến 2.147.483.647.');
+   const kind=achievement?'item':data.kind??old?.kind;
+   if(!['item','avatar','game'].includes(kind))fail(400,'Loại sản phẩm không hợp lệ.');
+   const category=kind==='item'?text(data.category??old?.category??'',60):'';
+   if(!achievement&&['avatar','trò chơi','vật phẩm','đã sở hữu','tất cả'].includes(category.toLocaleLowerCase('vi')))fail(400,'Tên loại đã có trong danh sách.');
+   const fields=[title,image,stock,description,youtube,kind,category];
+   const columns=['title','image','stock','description','youtube','kind','category'];
+   if(achievement){
+    const {scope,metric,goal}=data;
+    const course=typeof scope==='string'&&/^course:([1-9]\d*)$/.exec(scope);
+    if(!['ic3','logistics','all'].includes(scope)&&!(course&&get('SELECT 1 FROM courses WHERE id=?',Number(course[1]))))fail(400,'Phạm vi môn học không hợp lệ.');
+    if(!['manual','training','testing','coins','streak'].includes(metric)||!Number.isSafeInteger(goal)||goal<1||goal>2147483647)fail(400,'Điều kiện đạt không hợp lệ.');
+    fields.push(scope,metric,goal);
+    columns.push('scope','metric','goal');
+   }else{
+    const {original,sale=null}=data;
+    if(!Number.isSafeInteger(original)||original<1||original>2147483647)fail(400,'Giá cũ không hợp lệ.');
+    if(sale!==null&&(!Number.isSafeInteger(sale)||sale<1||sale>=original))fail(400,'Giá mới phải lớn hơn 0 và thấp hơn giá cũ.');
+    fields.push(original,sale);
+    columns.push('original','sale');
+   }
+   if(old){
+    run('UPDATE '+table+' SET '+columns.map(c=>c+'=?').join(',')+',version=version+1 WHERE id=?',...fields,id);
+    if(!achievement&&old.kind==='avatar'&&kind!=='avatar')run('UPDATE student_rewards SET equipped=0 WHERE entry=? AND equipped=1','shop:'+id);
+   }else{
+    run('INSERT INTO '+table+'('+columns.join(',')+',id) VALUES('+columns.map(()=>'?').join(',')+',?)',...fields,randomUUID());
+   }
+   return list();
+  });
+ }
+ function purchase(user,id,wear,price) {
+  if(typeof id!=='string')fail(400,'Sản phẩm không hợp lệ.');
+  transact(()=>{
+   const p=get(productSelect+' WHERE id=?',id);
+   if(!p)fail(404,'Không tìm thấy vật phẩm.');
+   const key='shop:'+id;
+   const owned=get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',user.id,key);
+   if(wear){
+    if(!owned||p.kind!=='avatar')fail(400,'Bạn cần mở khóa avatar trước.');
+    run('UPDATE student_rewards SET equipped=0 WHERE owner=? AND equipped=1',user.id);
+    run('UPDATE student_rewards SET equipped=1 WHERE owner=? AND entry=?',user.id,key);
+   }else if(!owned){
+    if(!p.active || p.archived || !p.stock)fail(409,'Sản phẩm đã hết hàng hoặc ngừng bán.');
+    if(price!==undefined && price!==p.price)fail(409,'Giá đã thay đổi. Hãy kiểm tra lại trước khi mua.');
+    if(balance(user.id)<p.price)fail(400,'Số dư xu chưa đủ.');
+    run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',id);
+    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,key,p.title,-p.price,Date.now());
+   }
+  });
+ }
+ function badgeItems(owner,course,stats){
+  const subject=get('SELECT c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=?',course);
+  if(!subject)return [];
+  const group=/logistics?|logictics|kho vận|kho hàng/i.test(subject.majorName+' '+subject.name)?'logistics':'ic3';
+  const latest=query(`SELECT id,target,action FROM reward_actions WHERE id IN
+    (SELECT MAX(id) FROM reward_actions WHERE owner=? AND course=? GROUP BY target)`,owner,course);
+  const defs=query(`SELECT * FROM achievements WHERE (active=1 AND archived=0 AND scope IN ('all',?,?))
+    OR id IN (SELECT value FROM json_each(?)) ORDER BY rowid DESC`,group,'course:'+course,
+    JSON.stringify(latest.filter(r=>r.action==='grant').map(r=>r.target)));
+  return defs.map(b=>{
+   const last=latest.find(r=>r.target===b.id);
+   const mode=last?.action??'auto';
+   const {goal,metric}=b;
+   const rule={
+    manual:'Do quản trị viên trao',
+    streak:'Hoàn thành bài trong '+goal+' ngày liên tiếp',
+    training:'Hoàn thành '+goal+' bài Training khác nhau',
+    testing:'Đạt ít nhất 90% ở '+goal+' bài Testing khác nhau',
+    coins:'Tích lũy '+goal+' xu học tập trong môn'
+   }[metric];
+   return {image:b.id,src:b.image,title:b.title,goal,rule,description:b.description,youtube:b.youtube,
+    manual:metric==='manual',current:stats[metric]??0,mode,version:last?.id??0,canGrant:b.stock!==0,
+    earned:mode==='grant'||(mode==='auto'&&metric!=='manual'&&stats[metric]>=goal)};
+  });
+ }
+ function adminRewards(owner,course){
+  const account=balances(owner);
+  const courses=query(`SELECT c.id,c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major
+   JOIN users u ON u.id=? WHERE u.role='admin' OR EXISTS(SELECT 1 FROM grants g WHERE g.user=u.id AND g.course=c.id)
+   ORDER BY c.id`,owner);
+  const selected=course?courses.find(c=>c.id===course):courses[0];
+  if(course&&!selected)fail(409,'Môn học không còn thuộc tài khoản này.');
+  const products=query(`SELECT p.id,p.title,p.kind,p.category,p.image,p.stock,p.version,r.created,
+   -r.amount AS paid,r.equipped FROM shop_products p LEFT JOIN student_rewards r ON r.owner=? AND r.entry='shop:'||p.id
+   WHERE r.entry IS NOT NULL OR (p.active=1 AND p.archived=0 AND p.stock>0) ORDER BY r.created DESC,p.title`,owner);
+  const history=query('SELECT username,action,title,subject,refund,created FROM reward_actions WHERE owner=? ORDER BY id DESC',owner);
+  return {...account,courses,course:selected?.id??0,products,history,
+   badges:selected?badgeProgress(owner,selected.id,studyDays(timeline(owner)).best).items:[]};
+ }
+ function changeRewards(actor,owner,course,data){
+  return transact(()=>{
+   const {action,target,version}=data;
+   if(typeof target!=='string'||!target||!Number.isSafeInteger(version))fail(400,'Thiếu thông tin thay đổi.');
+   const created=Date.now();
+   let title,subject=null,refund=0;
+   const isBadge=['grant','deny','auto'].includes(action);
+   if(isBadge){
+    const view=adminRewards(owner,course);
+    const badge=view.badges.find(b=>b.image===target);
+    if(!course||!badge||badge.version!==version||action===badge.mode)fail(409,'Huy hiệu đã thay đổi. Hãy tải lại.');
+    if(action==='grant'){
+     if(badge.earned||!badge.canGrant)fail(409,'Huy hiệu đã đạt hoặc đã hết lượt trao.');
+     run('UPDATE achievements SET stock=stock-1,version=version+1 WHERE id=? AND stock IS NOT NULL',target);
+    }else if(badge.mode==='grant'){
+     run('UPDATE achievements SET stock=stock+1,version=version+1 WHERE id=? AND stock IS NOT NULL',target);
+    }
+    title=badge.title;
+    subject=view.courses.find(c=>c.id===course).name;
+   }else{
+    const product=get('SELECT * FROM shop_products WHERE id=?',target);
+    if(!product||product.version!==version)fail(409,'Sản phẩm đã thay đổi. Hãy tải lại.');
+    const entry='shop:'+target;
+    const item=get('SELECT * FROM student_rewards WHERE owner=? AND entry=?',owner,entry);
+    title=product.title;
+    if(action==='gift'){
+     if(item||!product.active||product.archived||!product.stock)fail(409,'Đã sở hữu hoặc sản phẩm không còn khả dụng.');
+     run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',target);
+     run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',owner,entry,title,0,created);
+    }else{
+     if(!item||item.created!==data.created)fail(409,'Vật phẩm đã thay đổi. Hãy tải lại.');
+     if(action==='take'){
+      if(data.refund===true){
+       if(item.amount>=0)fail(400,'Không thể hoàn xu cho quà tặng.');
+       refund=-item.amount;
+       // Refund the original spend without crediting earned coins or leaderboard totals.
+       run('UPDATE coin_balance SET amount=amount+? WHERE owner=?',refund,owner);
+      }
+      run('UPDATE student_rewards SET entry=?,equipped=0 WHERE owner=? AND entry=?','revoked:'+randomUUID(),owner,entry);
+      run('UPDATE shop_products SET stock=stock+1,version=version+1 WHERE id=?',target);
+     }else if(action==='wear'||action==='default'){
+      if(product.kind!=='avatar'||Boolean(item.equipped)!==(action==='default'))fail(409,'Ảnh đại diện đã thay đổi.');
+      run('UPDATE student_rewards SET equipped=0 WHERE owner=? AND equipped=1',owner);
+      if(action==='wear')run('UPDATE student_rewards SET equipped=1 WHERE owner=? AND entry=?',owner,entry);
+     }else fail(400,'Thao tác không hợp lệ.');
+    }
+   }
+   run(`INSERT INTO reward_actions(owner,actor,username,action,target,title,course,subject,refund,created)
+     VALUES(?,?,?,?,?,?,?,?,?,?)`,owner,actor.id,actor.username,action,target,title,isBadge?course:null,subject,refund,created);
+   return adminRewards(owner,course);
+  });
+ }
+ function badgeProgress(owner,course,best) {
+  if(!course)return null;
+  const totals=get(`SELECT COUNT(CASE WHEN entry LIKE 'earn:%:training' THEN 1 END) AS training,
+    COUNT(CASE WHEN entry LIKE 'earn:%:testing' THEN 1 END) AS testing,COALESCE(SUM(amount),0) AS coins
+    FROM student_rewards WHERE owner=? AND course=? AND amount>0`,owner,course);
+  const stats={...totals,course,streak:best};
+  return {...stats,items:badgeItems(owner,course,stats)};
+ }
+ function dailyMissions(owner, time) {
+  const dayMs=86400000, offset=7*3600000;
+  const day=Math.floor((time+offset)/dayMs);
+  const start=day*dayMs-offset;
+  const rows=query(`SELECT id,course,mode,started,ended,
+    NOT EXISTS(SELECT 1 FROM json_each(a.answers) WHERE value IS NULL) AS answered
+    FROM attempts a WHERE user=? AND ended>=? AND ended<=? ORDER BY ended,id`,owner,start,time);
+  const training=rows.find(a=>a.mode==='training'&&a.answered);
+  const testing=rows.find(a=>a.mode==='testing');
+  // Merge overlapping finished sessions so two simultaneous attempts count once.
+  const intervals=rows.slice().sort((a,b)=>a.started-b.started||a.ended-b.ended);
+  let end=start,total=0,minutesAward;
+  for(const a of intervals){
+    total+=Math.max(0,a.ended-Math.max(start,end,a.started));
+    end=Math.max(end,a.ended);
+    if(!minutesAward&&total>=1800000)minutesAward=a;
+  }
+  const tasks=[
+    {id:'training',title:'Làm ít nhất 1 bài tập',target:1,unit:'bài',reward:5,current:training?1:0,source:training},
+    {id:'testing',title:'Hoàn thành 1 bài kiểm tra',target:1,unit:'bài',reward:10,current:testing?1:0,source:testing},
+    {id:'minutes',title:'Học tối thiểu 30 phút',target:30,unit:'phút',reward:5,current:Math.min(30,Math.floor(total/60000)),source:minutesAward}
+  ];
+  const prefix='daily:'+day+':';
+  const paid=new Set(query('SELECT entry FROM student_rewards WHERE owner=? AND entry LIKE ?',owner,prefix+'%').map(r=>r.entry));
+  const items=tasks.map(({source,...m})=>{
+    const entry=prefix+m.id;
+    if(source && !paid.has(entry)){
+      run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',owner,entry,source.course,'Nhiệm vụ ngày · '+m.title,m.reward,source.ended);
+    }
+    if(paid.has(entry))m.current=m.target;
+    return m;
+  });
+  return {endsAt:start+dayMs,items};
+ }
+ function summary(user,course){
+  const missions=dailyMissions(user.id,Date.now());
+  const id=user.id;
+  const products=query(productSelect+" WHERE (active=1 AND archived=0) OR EXISTS(SELECT 1 FROM student_rewards WHERE owner=? AND entry='shop:'||shop_products.id) ORDER BY rowid",id);
+  const purchases=query("SELECT entry,equipped FROM student_rewards WHERE owner=? AND entry LIKE 'shop:%'",id);
+  const week=Math.floor((Date.now()+7*3600000+3*86400000)/(7*86400000))*7*86400000-3*86400000-7*3600000;
+  const board=course?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,SUM(r.amount) AS coins,
+    (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
+    FROM student_rewards r JOIN users u ON u.id=r.owner JOIN grants g ON g.user=u.id AND g.course=r.course
+    WHERE r.course=? AND r.created>=? AND r.amount>0 AND u.active=1 AND u.role='user'
+    GROUP BY u.id ORDER BY coins DESC,u.id`,course,week):[];
+  const log=query(`SELECT CASE WHEN amount=0 THEN 'Được tặng · '||title ELSE title END AS title,amount,created FROM student_rewards WHERE owner=?
+    UNION ALL SELECT 'Hoàn xu · '||title,refund,created FROM reward_actions WHERE owner=? AND refund>0 ORDER BY created DESC LIMIT 30`,id,id);
+  if(log.length<30)log.push({title:'Xu chào mừng',amount:initialCoins,created:user.created});
+  const streak=studyDays(timeline(id));
+  const points=get('SELECT amount FROM point_balance WHERE owner=?',id).amount;
+  const rankings=query(`SELECT u.id,trim(u.last||' '||u.first) AS name,c.amount AS coins,p.amount AS points,
+   (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
+   FROM users u JOIN rank_coins c ON c.owner=u.id JOIN rank_points p ON p.owner=u.id
+   WHERE u.active=1 AND u.role='user' AND (p.amount>0 OR c.amount>0) ORDER BY u.id`);
+  return {points,streak,rankings,missions,badges:badgeProgress(id,course,streak.best),balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
+ }
+ const accounts={points:'point_balance',rankPoints:'rank_points',coins:'coin_balance',rankCoins:'rank_coins'};
+ function balances(owner){
+  const values=get(`SELECT p.amount AS points,r.amount AS rankPoints,c.amount AS coins,k.amount AS rankCoins
+    FROM point_balance p JOIN rank_points r USING(owner) JOIN coin_balance c USING(owner)
+    JOIN rank_coins k USING(owner) WHERE p.owner=?`,owner);
+  if(!values)fail(404,'Không tìm thấy tài khoản.');
+  return {...values,streak:studyDays(timeline(owner)).current};
+ }
+ function adjust(owner,before,values){
+  const current=balances(owner);
+  for(const key of Object.keys(current)){
+   const value=values?.[key];
+   if(!Number.isSafeInteger(value)||value<0||value>2147483647)fail(400,'Hãy nhập số nguyên từ 0 đến 2.147.483.647.');
+   if(value===before[key])continue;
+   if(current[key]!==before[key])fail(409,'Dữ liệu vừa thay đổi. Hãy bỏ chọn rồi xác thực lại để xem giá trị mới.');
+   if(key==='streak'){
+    const day=Math.floor((Date.now()+25200000)/86400000);
+    run('INSERT INTO streak_adjustments(owner,day,value) VALUES(?,?,?) ON CONFLICT(owner,day) DO UPDATE SET value=excluded.value',owner,day,value);
+   }else{
+    run('UPDATE '+accounts[key]+' SET amount=? WHERE owner=?',value,owner);
+   }
+  }
+ }
+ return {adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
+}

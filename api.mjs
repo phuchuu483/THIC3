@@ -1,5 +1,6 @@
+import {rewards} from './student-rewards.mjs';
 import {liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
-import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHmac, createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 class HttpError extends Error { constructor(status,message) { super(message); this.status = status; } }
 const fail = (code, message) => { throw new HttpError(code, message); };
@@ -22,6 +23,7 @@ import { subjectStudio } from './subject-ui.mjs';
 const failures = new Map();
 const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
 export function createApi({query,get,run,transact,notifyChat,secureCookie}) {
+const wallet=rewards({query,get,run,transact,fail});
 const studio = subjectStudio({query,get,run,transact,fail});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';
@@ -134,6 +136,11 @@ function finish(candidate, time = now()) {
   changed=true;
   const correct = questions.filter((q,i)=>answers[i] === q.answer).length;
   run('UPDATE attempts SET ended=?,correct=?,percent=? WHERE id=?',Math.min(time,a.deadline ?? time),correct,100*correct/questions.length,a.id);
+  if(a.lesson!=null && ((a.mode==='training' && answers.every(v=>v!==null)) || (a.mode==='testing' && correct*100>=questions.length*90))) {
+   run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',
+    a.user,'earn:'+a.course+':'+a.lesson+':'+a.mode,a.course,(a.mode==='training'?'Training':'Testing')+' · Bài '+a.lesson,
+    a.mode==='training'?3:10,Math.min(time,a.deadline??time));
+  }
   if (a.mode === 'testing' || a.mode === 'mock') {
    run(`INSERT INTO mistakes(user,course,question,lesson,snapshot,choice)
     SELECT a.user,a.course,item.value->>'$.id',COALESCE((q.slot+c.size-1)/c.size,item.value->>'$.lesson'),
@@ -143,6 +150,7 @@ function finish(candidate, time = now()) {
      WHERE a.id=? AND ans.value IS NOT (item.value->>'$.answer')
      ON CONFLICT(user,course,question) DO UPDATE SET lesson=excluded.lesson,snapshot=excluded.snapshot,choice=excluded.choice`,a.id);
   }
+  wallet.dailyMissions(a.user,Math.min(time,a.deadline??time));
   return get('SELECT * FROM attempts WHERE id=?',a.id);
  });
  if(changed) notifyChat(null,'submission');
@@ -152,13 +160,19 @@ function expire(a) { return !a.ended && a.deadline && a.deadline <= now() ? fini
 function expireDue(user, course) {
  for (const a of query('SELECT * FROM attempts WHERE user=? AND course=? AND ended IS NULL AND deadline<=?',user.id,course.id,now())) finish(a);
 }
+function visibleQuestion(q, mode, graded) {
+ const { answer, explanation, source, previous, ...visible } = q;
+ if (graded) return { ...visible, answer, explanation, source };
+ // Training checks the first choice locally while the server persists it.
+ return mode === 'training' ? { ...visible, answer } : visible;
+}
 function visibleAttempt(a) {
  const answers = parse(a.answers);
- const questions = parse(a.questions).map((q,i)=>{
-  const { answer, explanation, source, previous, ...visible } = q;
-  return a.ended || (a.mode === 'training' && answers[i] !== null) ? { ...visible, answer, explanation, source } : visible;
- });
- return { ...summary(a,questions.length), version:a.signature, deadline:a.deadline, serverTime:now(), answers, marks:parse(a.marks), position:a.position, questions };
+ const questions = parse(a.questions).map((q,i) =>
+  visibleQuestion(q,a.mode,a.ended || (a.mode === 'training' && answers[i] !== null))
+ );
+ const points=a.ended ? get('SELECT points FROM attempt_points WHERE id=?',a.id)?.points ?? 0 : null;
+ return { ...summary(a,questions.length), points, version:a.signature, deadline:a.deadline, serverTime:now(), answers, marks:parse(a.marks), position:a.position, questions };
 }
 function start(user,data) {
  const course = access(user,data.course);
@@ -191,7 +205,7 @@ function start(user,data) {
  const id = Number(run('INSERT INTO attempts(user,course,lesson,signature,mode,questions,answers,marks,position,started,deadline) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
   user.id,course.id,lesson,signature,data.mode,json(chosen),json(chosen.map(()=>null)),json(marks),0,started,duration ? started+duration*1000 : null).lastInsertRowid);
  notifyChat(null,'submission');
- const questions=chosen.map(({answer,explanation,source,...visible})=>visible);
+ const questions=chosen.map(q=>visibleQuestion(q,data.mode,false));
  return {...summary({id,course:course.id,mode:data.mode,lesson,started,ended:null,correct:null,percent:null},questions.length),
   version:signature,deadline:duration?started+duration*1000:null,serverTime:now(),answers:questions.map(()=>null),marks,position:0,questions};
 }
@@ -250,7 +264,7 @@ function adminData() {
   majors:query('SELECT m.id,m.name,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
-  users:query('SELECT id,username,first,last,role,created,active,seen,('+onlineSql+') AS online FROM users ORDER BY id',now()-90_000,now()).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
+  users:wallet.withStreaks(query('SELECT id,username,first,last,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
  };
 }
 function courseWrite(data,id) {
@@ -336,6 +350,26 @@ function accountName(value) {
  if (!/^[a-zA-Z0-9_.-]{3,48}$/.test(username)) fail(400,'Tài khoản cần 3–48 ký tự và chỉ dùng chữ Latin, số, dấu chấm, gạch dưới hoặc gạch ngang.');
  return username;
 }
+function adjustmentSignature(actor,id,expires,before){
+ return createHmac('sha256',actor.password).update(json([actor.sessionKey,id,expires,before])).digest('hex');
+}
+async function verifyAdminPassword(actor,data){
+ const key='balance:'+actor.id;
+ const limit=failures.get(key);
+ if(limit?.until>now() && limit.count>=10)fail(429,'Vui lòng thử lại sau một phút.');
+ if(data.enabled!==true || !await matches(password(data.adminPassword,1),actor.password)){
+  if(!limit || limit.until<=now())failures.set(key,{until:now()+60000,count:1});
+  else limit.count++;
+  fail(403,'Mật khẩu quản trị viên chưa đúng.');
+ }
+ failures.delete(key);
+}
+async function unlockBalances(actor,id,data){
+ await verifyAdminPassword(actor,data);
+ const before=wallet.balances(id);
+ const expires=now()+300000;
+ return {before,expires,signature:adjustmentSignature(actor,id,expires,before)};
+}
 async function userWrite(actor,data,id) {
  const first = required(data.first,'Tên',70);
  const last = required(data.last,'Họ',70);
@@ -347,6 +381,13 @@ async function userWrite(actor,data,id) {
  if (changed && data.password!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
  const encoded = changed ? await hash(password(data.password,data.role==='user'?1:8)) : null;
  return transact(()=>{
+  if(data.adjustment!==undefined){
+   const {enabled,expires,before,signature,values}=data.adjustment??{};
+   const authorized=get("SELECT 1 FROM users u JOIN sessions s ON s.user=u.id WHERE u.id=? AND u.role='admin' AND u.active=1 AND u.password=? AND s.key=? AND s.expires>?",actor.id,actor.password,actor.sessionKey,now());
+   if(!id || !authorized || enabled!==true || !Number.isSafeInteger(expires) || expires<=now() ||
+      signature!==adjustmentSignature(actor,id,expires,before))fail(403,'Hãy xác thực lại mật khẩu quản trị viên.');
+   wallet.adjust(id,before,values);
+  }
   if (get('SELECT id FROM users WHERE username=? AND id<>?',username,id||0)) fail(409,'Tên tài khoản đã tồn tại.');
   if (id) {
    if (!get('SELECT id FROM users WHERE id=?',id)) fail(404,'Không tìm thấy tài khoản.');
@@ -377,26 +418,37 @@ function setAdminStatus(actor, table, id, open) {
  });
 }
 function deleteSubmission(attempt){
- const owner=attempt.user;
-     run('DELETE FROM attempts WHERE id=?',attempt.id);
-     if (attempt.ended===null || attempt.mode==='training') return {};
-     const answers=parse(attempt.answers);
-     const wrong=parse(attempt.questions).filter((q,i)=>q.answer!==answers[i]).map(q=>q.id);
-     const affected=query('SELECT question FROM mistakes WHERE user=? AND course=? AND question IN (SELECT value FROM json_each(?))',owner,attempt.course,json(wrong));
-     if (!affected.length) return {};
-     const ids=json(affected.map(row=>row.question));
-     run('DELETE FROM mistakes WHERE user=? AND course=? AND question IN (SELECT value FROM json_each(?))',owner,attempt.course,ids);
-     // Restore only still-pending questions from their latest remaining wrong attempt.
-     run(`INSERT INTO mistakes(user,course,question,lesson,snapshot,choice)
-      SELECT ?,?,qid,lesson,snapshot,choice FROM (
-       SELECT item.value->>'$.id' AS qid,COALESCE((q.slot+c.size-1)/c.size,item.value->>'$.lesson') AS lesson,
-        item.value AS snapshot,ans.value AS choice,
-        ROW_NUMBER() OVER (PARTITION BY item.value->>'$.id' ORDER BY a.ended DESC,a.id DESC) AS rank
-       FROM attempts a JOIN courses c ON c.id=a.course JOIN json_each(a.questions) item
-       JOIN json_each(a.answers) ans ON ans.key=item.key LEFT JOIN questions q ON q.id=item.value->>'$.id'
-       WHERE a.user=? AND a.course=? AND a.ended IS NOT NULL AND a.mode IN ('testing','mock')
-        AND item.value->>'$.id' IN (SELECT value FROM json_each(?)) AND ans.value IS NOT (item.value->>'$.answer')
-      ) WHERE rank=1`,owner,attempt.course,owner,attempt.course,ids);
+ deleteSubmissions([attempt]);
+}
+function deleteSubmissions(attempts){
+ const groups=new Map();
+ for(const attempt of attempts){
+  if(attempt.ended===null || attempt.mode==='training')continue;
+  const key=attempt.user+':'+attempt.course;
+  if(!groups.has(key))groups.set(key,{owner:attempt.user,course:attempt.course,wrong:new Set()});
+  const answers=parse(attempt.answers);
+  const {wrong}=groups.get(key);
+  parse(attempt.questions).forEach((q,i)=>{if(q.answer!==answers[i])wrong.add(q.id);});
+ }
+ run('DELETE FROM attempts WHERE id IN (SELECT value FROM json_each(?))',json(attempts.map(a=>a.id)));
+ for(const {owner,course,wrong} of groups.values())if(wrong.size)restoreMistakes(owner,course,[...wrong]);
+}
+function restoreMistakes(owner,course,wrong){
+  const affected=query('SELECT question FROM mistakes WHERE user=? AND course=? AND question IN (SELECT value FROM json_each(?))',owner,course,json(wrong));
+  if (!affected.length) return {};
+  const ids=json(affected.map(row=>row.question));
+  run('DELETE FROM mistakes WHERE user=? AND course=? AND question IN (SELECT value FROM json_each(?))',owner,course,ids);
+  // Restore only still-pending questions from their latest remaining wrong attempt.
+  run(`INSERT INTO mistakes(user,course,question,lesson,snapshot,choice)
+   SELECT ?,?,qid,lesson,snapshot,choice FROM (
+    SELECT item.value->>'$.id' AS qid,COALESCE((q.slot+c.size-1)/c.size,item.value->>'$.lesson') AS lesson,
+     item.value AS snapshot,ans.value AS choice,
+     ROW_NUMBER() OVER (PARTITION BY item.value->>'$.id' ORDER BY a.ended DESC,a.id DESC) AS rank
+    FROM attempts a JOIN courses c ON c.id=a.course JOIN json_each(a.questions) item
+    JOIN json_each(a.answers) ans ON ans.key=item.key LEFT JOIN questions q ON q.id=item.value->>'$.id'
+    WHERE a.user=? AND a.course=? AND a.ended IS NOT NULL AND a.mode IN ('testing','mock')
+     AND item.value->>'$.id' IN (SELECT value FROM json_each(?)) AND ans.value IS NOT (item.value->>'$.answer')
+   ) WHERE rank=1`,owner,course,owner,course,ids);
 
 }
 async function api(req,res,url,user,data) {
@@ -429,6 +481,13 @@ async function api(req,res,url,user,data) {
  if (!user) {
   if (path==='/api/session'&&method==='GET') return { user:null };
   fail(401,'Bạn cần đăng nhập.');
+ }
+ if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){
+  const course=Number(url.searchParams.get('course'))||0;
+  if(course)access(user,course);
+  if(method==='POST' && data.action==='exchange')wallet.exchange(user,data.points,data.requestId);
+  else if(method==='POST')wallet.purchase(user,data.id,data.wear===true,data.price);
+  return wallet.summary(user,course);
  }
  if(path==='/api/session/activity' && method==='POST'){
   const statement=liveReport(user.sessionKey,data,now());
@@ -617,6 +676,22 @@ async function api(req,res,url,user,data) {
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
   if(path==='/api/admin/ui'||path.startsWith('/api/admin/ui/')) return studio.route(path,method,data,user);
+  const rewardRoute=/^\/api\/admin\/users\/(\d+)\/rewards$/.exec(path);
+  if(rewardRoute){
+   const owner=Number(rewardRoute[1]);
+   const course=count(Number(url.searchParams.get('course')||0),0,Number.MAX_SAFE_INTEGER,'Môn học');
+   if(method==='GET')return wallet.adminRewards(owner,course);
+   if(method!=='POST')fail(405,'Thao tác không hợp lệ.');
+   await verifyAdminPassword(user,{adminPassword:data.adminPassword,enabled:true});
+   if(!get("SELECT 1 FROM users u JOIN sessions s ON s.user=u.id WHERE u.id=? AND u.role='admin' AND u.active=1 AND u.password=? AND s.key=? AND s.expires>?",user.id,user.password,user.sessionKey,now()))fail(403,'Phiên quản trị đã thay đổi.');
+   return wallet.changeRewards(user,owner,course,data);
+  }
+  const achievementRoute=/^\/api\/admin\/achievements(?:\/([a-z0-9-]+))?$/.exec(path);
+  if(achievementRoute)return wallet.manageProducts(method,achievementRoute[1],data,true);
+  const productRoute=/^\/api\/admin\/shop-products(?:\/([a-z0-9-]+))?$/.exec(path);
+  if(productRoute)return wallet.manageProducts(method,productRoute[1],data);
+  const unlock=/^\/api\/admin\/users\/(\d+)\/unlock-balances$/.exec(path);
+  if(unlock && method==='POST')return unlockBalances(user,Number(unlock[1]),data);
   if (path==='/api/admin/data'&&method==='GET') return adminData();
   const giftRoute=/^\/api\/admin\/giftcodes(?:\/(\d+))?$/.exec(path);
   if (giftRoute) {
@@ -666,11 +741,12 @@ async function api(req,res,url,user,data) {
    if (!row) fail(404,'Không tìm thấy lượt làm.');
    return visibleAttempt(expire(row));
   }
-  const submissions=path==='/api/admin/submissions' && method==='GET';
+  const selection=path==='/api/admin/submissions/selection' && (method==='GET'||method==='DELETE');
+  const submissions=selection || (path==='/api/admin/submissions' && method==='GET');
   if (submissions) expireAll();
   if (submissions || resultRoute || path==='/api/admin/results') {
    const owner=resultRoute?Number(resultRoute[1]):count(Number(url.searchParams.get('owner')||0),0,Number.MAX_SAFE_INTEGER,'Người dùng');
-   if (method==='GET' && !resultRoute?.[2]) {
+   if (selection || (method==='GET' && !resultRoute?.[2])) {
     const page=count(Number(url.searchParams.get('page')||0),0,10000000,'Trang');
     const pageSize=Number(url.searchParams.get('limit')||20);
     if (![10,20,50].includes(pageSize)) fail(400,'Số mục mỗi trang không hợp lệ.');
@@ -680,9 +756,6 @@ async function api(req,res,url,user,data) {
       const value=url.searchParams.get(key);
       if (value) {where.push('a.'+key+'=?');args.push(value);}
      }
-     const status=url.searchParams.get('status');
-     if (status==='active') where.push('a.ended IS NULL');
-     if (status==='done') where.push('a.ended IS NOT NULL');
     }
     if (owner) { where.push('a.user=?'); args.push(owner); }
     const lessonKey=url.searchParams.get('lesson');
@@ -701,13 +774,41 @@ async function api(req,res,url,user,data) {
      where.push('a.id IN (SELECT value FROM json_each(?))');
      args.push(json(candidates.filter(row=>searchText(row.label).includes(term)).map(row=>row.id)));
     }
-    const source=' FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user WHERE '+where.join(' AND ');
-    const total=get('SELECT COUNT(*) AS n'+source,...args).n;
+    const status=submissions?url.searchParams.get('status'):'done';
+    let source=' FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user WHERE '+where.join(' AND ');
+    const totals='SELECT COUNT(*) AS total,COUNT(a.ended) AS done'+source;
+    if(submissions && status==='active')source+=' AND a.ended IS NULL';
+    if(submissions && status==='done')source+=' AND a.ended IS NOT NULL';
+    if(selection){
+     if(status && !['active','done'].includes(status))fail(400,'Trạng thái không hợp lệ.');
+     if(method==='GET')return query('SELECT a.id,a.started'+source,...args).map(a=>[a.id,a.started]);
+     const items=data.items;
+     if(!Array.isArray(items)||!items.length||items.some(pair=>!Array.isArray(pair)||pair.length!==2||pair.some(n=>!Number.isSafeInteger(n)||n<=0))){
+      fail(400,'Danh sách bài làm không hợp lệ.');
+     }
+     const selected=new Map(items);
+     const result=transact(()=>{
+      const matches=query('SELECT a.*'+source+' AND a.id IN (SELECT value FROM json_each(?))',...args,json([...selected.keys()]));
+      if(matches.length!==items.length||matches.some(a=>selected.get(a.id)!==a.started)){
+       fail(409,'Danh sách đã thay đổi. Chưa xóa bài nào. Hãy chọn lại các bài làm.');
+      }
+      deleteSubmissions(matches);
+      return {deleted:matches.length};
+     });
+     notifyChat(null,'submission');
+     return result;
+    }
+    const counts=get(totals,...args);
+    const total=status==='active'?counts.total-counts.done:status==='done'?counts.done:counts.total;
     const current=Math.min(page,Math.max(0,Math.ceil(total/pageSize)-1));
     const rows=query(`SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,a.correct,a.percent,json_array_length(a.questions) AS size
       ${source}
-      ORDER BY ${submissions?'a.started':'a.ended'} DESC,a.id DESC LIMIT ? OFFSET ?`,...args,pageSize,current*pageSize);
-    if (submissions) return {rows,page:current,pageSize,total};
+      ORDER BY ${status==='done'?'a.ended':'a.started'} DESC,a.id DESC LIMIT ? OFFSET ?`,...args,pageSize,current*pageSize);
+    if (submissions) {
+     const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
+      ORDER BY c.name,c.id,a.lesson`);
+     return {rows,lessons,counts,page:current,pageSize,total};
+    }
     const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
       WHERE a.ended IS NOT NULL ORDER BY c.name,c.id,a.lesson`);
     return {rows,lessons,page:current,pageSize,total};
@@ -721,14 +822,16 @@ async function api(req,res,url,user,data) {
     });
    }
    if (method==='DELETE' && resultRoute && owner>0) {
-    return transact(()=>{
+    const cleared=transact(()=>{
      const deleted=run('DELETE FROM attempts WHERE user=?',owner).changes;
      const mistakes=run('DELETE FROM mistakes WHERE user=?',owner).changes;
      return {deleted,mistakes};
     });
+    notifyChat(null,'submission');
+    return cleared;
    }
   }
-  if (path==='/api/admin/activity'&&method==='GET') return query('SELECT id,seen,('+onlineSql+') AS online FROM users',now()-90_000,now());
+  if (path==='/api/admin/activity'&&method==='GET') return wallet.withStreaks(query('SELECT id,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins FROM users',now()-90_000,now()));
   if (method==='POST' && path==='/api/admin/questions/bulk') return addQuestions(data);
   const majorRoute=/^\/api\/admin\/majors(?:\/(\d+))?$/.exec(path);
   if (majorRoute) {
@@ -799,6 +902,12 @@ async function api(req,res,url,user,data) {
  function listCourses(user) { return user.role==='admin'
   ? query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.active=1 ORDER BY m.name,c.id')
   : query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major JOIN grants g ON g.course=c.id WHERE c.active=1 AND g.user=? ORDER BY m.name,c.id',user.id); }
+ if(path==='/api/student-catalog' && method==='GET'){
+  const courses=listCourses(user);
+  const selected=courses.find(c=>c.id===Number(url.searchParams.get('course')))??courses[0];
+  const details=selected?courses.filter(c=>c.major===selected.major).map(c=>skillHome(user,access(user,c.id))):[];
+  return {courses,selected:selected?.id??null,details};
+ }
  if (path==='/api/courses'&&method==='GET') return listCourses(user);
  const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review))?$/.exec(path);
  if (courseMatch) {
@@ -853,6 +962,15 @@ async function api(req,res,url,user,data) {
     if (data.mark===false&&marks.includes(i)) marks.splice(marks.indexOf(i),1);
    }
    run('UPDATE attempts SET answers=?,marks=?,position=? WHERE id=?',json(answers),json(marks),position,a.id);
+   if(data.compact===true){
+    const feedback=[];
+    if(a.mode==='training') answers.forEach((choice,index)=>{
+     if(choice===null)return;
+     const {answer,explanation,source}=questions[index];
+     feedback.push({index,answer,explanation,source});
+    });
+    return {compact:true,position,answers,marks,feedback};
+   }
    return visibleAttempt(attemptOf(user,a.id));
   });
  }

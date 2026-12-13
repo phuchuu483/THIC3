@@ -1,5 +1,8 @@
+import {isIc3Course} from './course-pages';
+import {AwardsPanel,DailyMissions,Ic3RewardBlock} from './rewards';
 import {StructuredAnswer,answerText} from './structured-answer';
 import type { HomeData, SubjectUI, Lesson, HistoryItem, Question, Feedback, AttemptDataUnion } from './types';
+import {useLayoutEffect,useReducer} from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   renderList,
@@ -83,26 +86,31 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
     );
   const { count, completionPercent, studyHours } = h.stats;
   const ui = h.ui?.enabled ? h.ui : null;
+  const ic3=!state.admin && isIc3Course(state.courses.find(c=>c.id===h.course.id)??h.course);
   const widgets: Record<string, ReactNode> = {
-    hero: <section className="tile hero">
+    hero: ic3 ? <section className="tile hero ic3-hero">
+        <div className="hero-art"><img alt="" src={ui?.banner||'/assets/hv-ic3.webp'}/></div>
+        <img className="hero-mascot" alt="" src={ui?.mascot||'/assets/hv-laptop.png'}/>
+        <div className="hero-text"><p>{ui?.greeting||greeting()}</p><h1>{h.course.name}</h1><small>Tin Học Quốc Tế</small></div>
+      </section> : <section className="tile hero">
         {ui?.banner && <img className="subject-banner" src={ui.banner} alt="" />}
         {ui?.mascot && <img className="subject-mascot" src={ui.mascot} alt="" />}
-        <h1>{ui?.courseIcon && <img className="subject-icon" src={ui.courseIcon} alt=""/>}{h.course.name ?? ''}</h1>
         <p>{ui?.greeting || greeting()}</p>
+        <h1>{ui?.courseIcon && <img className="subject-icon" src={ui.courseIcon} alt=""/>}{h.course.name ?? ''}</h1>
       </section>,
     ranking: ui?.flags.ranking && <section className="tile utility"><h2>Bảng xếp hạng Testing</h2>
       {h.ranking?.length ? <ol>{h.ranking.map((r,i)=><li key={i}>{r.name} · {fmtPercent(r.score)}</li>)}</ol> : <p>Chưa có kết quả Testing.</p>}</section>,
-    stats: ui?.flags.stats !== false && <div className="stats">
+    stats: ui?.flags.stats !== false && <div className="stats">{ic3 && <Ic3RewardBlock part="balance"/>}
         {stat('chart', 'Tỷ lệ hoàn thành', fmtPercent(completionPercent), 'success')}
         {stat('clipboard', 'Số lần làm bài', count)}
         {stat('clock', 'Số giờ làm bài', hourFormat.format(studyHours) + ' giờ')}
       </div>,
-    lessons: <div className="lesson-grid">
+    lessons: <section className="student-lessons"><h2>{icon('book')} Bài học trong khóa học</h2>{!state.admin && <button className="button hv-all" data-action="course" data-id={h.course.id}>Xem tất cả bài học →</button>}<div className="lesson-grid">
         {renderList(h.lessons.map(l => lessonCard(l, ui))) || (
           <section className="tile empty">Môn này chưa có câu hỏi đang mở.</section>
         )}
-      </div>,
-    extras: <div className="extras">
+      </div></section>,
+    extras: <div className="extras">{!state.admin && !ic3 && <><DailyMissions/><AwardsPanel/></>}
         <section className="tile utility">
           <h2>Bài cần hoàn thành</h2>
           <p>Đạt 90% là qua bài</p>
@@ -176,13 +184,30 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
       </div>
   };
   const order = ['hero', ...(ui?.widgets ?? ['stats','lessons','extras'])];
-  if (!ui) return <>{renderList(order.map(k=>widgets[k]))}</>;
+  const panels = order.map((key, index) => {
+    if(ic3 && key==='lessons')return <div key={key} className="dash-body">
+      <div className="dash-main">{widgets.lessons}<div className="modules"><Ic3RewardBlock part="exchange"/><DailyMissions/></div></div>
+      <div className="dash-side"><AwardsPanel/><Ic3RewardBlock part="activity"/></div>
+    </div>;
+    if(ic3)return widgets[key];
+    if (key === 'lessons' && order[index + 1] === 'extras') {
+      return <div className="student-home-body" key={key}>{widgets.lessons}{widgets.extras}</div>;
+    }
+    if (key === 'extras' && order[index - 1] === 'lessons') return null;
+    return widgets[key];
+  });
+  if(ic3){
+    if(!order.includes('lessons'))panels.push(<div key="rewards" className="modules"><DailyMissions/><AwardsPanel/></div>);
+    panels.push(<Ic3RewardBlock key="shop" part="shop"/>);
+  }
+  if(!ic3 && !state.admin && !order.includes('extras'))panels.push(<DailyMissions key="missions"/>,<AwardsPanel key="awards"/>);
+  if (!ui) return ic3 ? <div className="dash">{renderList(panels)}</div> : <>{renderList(panels)}</>;
   const style = { '--green':ui.color, '--subject-position':ui.position+'%', '--subject-brightness':ui.brightness+'%',
     '--subject-opacity':ui.opacity/100, '--subject-overlay':ui.overlay/100, '--subject-cols':ui.columns || undefined } as CSSProperties;
-  return <div className={'subject-dashboard density-'+ui.density} style={style}>
+  return <div className={'subject-dashboard density-'+ui.density+(ic3?' dash':'')} style={style}>
     {(ui.background || ui.mobile) && <picture className="subject-scenery">{ui.mobile && <source media="(max-width:680px)" srcSet={ui.mobile} />}
       <img src={ui.background || ui.mobile} alt="" /></picture>}
-    {renderList(order.map(k=>widgets[k]))}
+    {renderList(panels)}
   </div>;
 }
 function historyActions(a: HistoryItem) {
@@ -338,6 +363,7 @@ function historyResults() {
       </div>
     );
   const pages = Math.ceil(matches.length / state.historyLimit);
+  state.historyPage=Math.min(state.historyPage,pages-1);
   const start = state.historyPage * state.historyLimit;
   const list = matches.slice(start, start + state.historyLimit);
   const selected = list.find((a) => a.id === state.selected?.id) || list[0];
@@ -629,7 +655,7 @@ function attemptContent(a: AttemptDataUnion,onAnswer:(index:number)=>void) {
   const training = a.mode === 'training';
   const last = a.position === a.size - 1;
   const feedback =
-    training && q.answer !== undefined
+    training && chosen != null && q.answer !== undefined
       ? { answer: q.answer, explanation: q.explanation, source: q.source, correct: chosen === q.answer }
       : null;
   const answered = answers.filter((v) => v !== null).length;
@@ -671,6 +697,8 @@ function attemptContent(a: AttemptDataUnion,onAnswer:(index:number)=>void) {
   const navigator = (
     <section className="navigator">
       <h3>Danh sách câu hỏi</h3>
+      {isIc3Course(state.courses.find(c=>c.id===state.course?.id))&&<><details className="exam-shortcuts"><summary>Phím tắt</summary><p>← hoặc ↑ để về câu trước. → hoặc ↓ để sang câu tiếp theo.</p></details>
+        <label className="check ic3-mark-filter"><input type="checkbox"/> Chỉ xem câu đã đánh dấu</label></>}
       <div className="number-grid">
         {renderList(
           a.questions.map((item, i) => (
@@ -723,6 +751,12 @@ function timerMarkup() {
   );
 }
 function Attempt({onAnswer}:{onAnswer:(index:number)=>void}) {
+  const [,refresh]=useReducer((revision:number)=>revision+1,0);
+  useLayoutEffect(()=>{
+    window.addEventListener('attempt-progress-render',refresh);
+    return ()=>window.removeEventListener('attempt-progress-render',refresh);
+  },[]);
+
   const a = state.attempt;
   if (!a) return null;
   const title =

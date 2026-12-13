@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS streak_adjustments (
+ owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ day INTEGER NOT NULL,
+ value INTEGER NOT NULL CHECK(value>=0),
+ PRIMARY KEY(owner,day)
+);

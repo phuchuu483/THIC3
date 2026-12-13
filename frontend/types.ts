@@ -1,7 +1,7 @@
 export type Mode = 'training' | 'testing' | 'mock';
-export type Page = 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
+export type Page = 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
-export type AdminTab = Table | 'home' | 'profile' | 'results' | 'giftcodes' | 'appearance' | 'packs' | 'online' | 'submissions';
+export type AdminTab = Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'appearance' | 'packs' | 'online' | 'submissions';
 export interface User {
   id: number;
   username: string;
@@ -10,6 +10,9 @@ export interface User {
   role: 'admin' | 'user';
 }
 export interface AdminUser extends User {
+  streak: number;
+  points: number;
+  coins: number;
   active: number;
   online: 0 | 1;
   seen: number;
@@ -119,7 +122,7 @@ interface AttemptData extends Summary {
   compact?: false;
 }
 export type AttemptDataUnion = (AttemptData & OpenScore) | FinishedAttempt;
-export type FinishedAttempt = AttemptData & FinalScore & { questions: (Question & { answer: number })[] };
+export type FinishedAttempt = AttemptData & FinalScore & { points: number; questions: (Question & { answer: number })[] };
 export interface CompactProgress {
   compact: true;
   ended?: never;
@@ -148,25 +151,6 @@ export interface ResultLesson {
   id: number;
   course: string;
   lesson: number | null;
-}
-export interface ResultRow extends ResultLesson {
-  user: number;
-  first: string;
-  last: string;
-  username: string;
-  mode: Mode;
-  started: number;
-  ended: number;
-  correct: number;
-  percent: number;
-  size: number;
-}
-export interface Results {
-  rows: ResultRow[];
-  lessons: ResultLesson[];
-  page: number;
-  pageSize: number;
-  total: number;
 }
 export interface Presence {
   online: number;
@@ -199,12 +183,6 @@ export interface Conversation {
   canManageChat: boolean;
 }
 export interface State {
-  resultOwner: number;
-  resultLesson: string;
-  resultLessons: ResultLesson[];
-  resultList: Results | null;
-  resultLimit: number;
-  resultSearch: string;
   user: User | null;
   admin: boolean;
   adminTab: AdminTab;
