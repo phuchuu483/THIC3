@@ -135,7 +135,7 @@ export function OnlineStudents({api,courses,onSync}:{onSync:(text:string)=>void;
     <label>{icon('search')}<input type="search" aria-label="Tìm học sinh" placeholder="Tìm tên hoặc tài khoản…" value={filters.search} onChange={e=>filter('search',e.target.value)}/></label>
     <select aria-label="Môn học" value={filters.course} onChange={e=>filter('course',e.target.value)}><option value="">Môn học</option>{courses.map(c=><option key={c.id} value={c.id}>{c.majorName} · {c.name}</option>)}</select>
     <select aria-label="Chế độ" value={filters.mode} onChange={e=>filter('mode',e.target.value)}><option value="">Chế độ</option>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
-    <select aria-label="Kết nối" value={filters.connection??''} onChange={e=>filter('connection',e.target.value)}><option value="">Kết nối</option><option value="online">Online</option><option value="offline">Offline</option></select>
+    <select aria-label="Trạng thái" value={filters.connection??''} onChange={e=>filter('connection',e.target.value)}><option value="">Trạng thái</option><option value="online">Online</option><option value="offline">Offline</option></select>
     <select aria-label="Tình trạng bài" value={filters.status} onChange={e=>filter('status',e.target.value)}><option value="">Tình trạng bài</option><option value="active">Đang làm bài</option><option value="idle">Chưa mở bài</option><option value="interrupted">Mất tín hiệu</option></select>
     <button className="icon-button" title="Xóa bộ lọc" aria-label="Xóa bộ lọc" onClick={()=>{setFilters(defaults);setPage(0);}}>{icon('resetFilter')}</button>
    </div>
@@ -144,7 +144,7 @@ export function OnlineStudents({api,courses,onSync}:{onSync:(text:string)=>void;
       <button onClick={()=>{setFilters({...defaults,status:'interrupted'});setPage(0);}}>Xem danh sách</button>
      </div>}
    {rows===null?<p>{error?'Chưa có dữ liệu.':'Đang tải…'}</p>:students.length===0?<p className="online-empty">{total?'Không có học sinh phù hợp với bộ lọc.':'Chưa có tài khoản học sinh.'}</p>:<>
-    <table><thead><tr>{['Học sinh','Kết nối','Bài đang làm','Tiến độ','Hoạt động gần nhất','Thao tác'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+    <table><thead><tr>{['Học sinh','Trạng thái','Bài đang làm','Tiến độ','Hoạt động gần nhất','Thao tác'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
      <tbody>{students.slice(current*limit,(current+1)*limit).map(group=>{
       const s=group[0], name=fullName(s)||s.username;
       return <tr key={s.id}>
