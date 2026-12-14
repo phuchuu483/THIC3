@@ -1,3 +1,4 @@
+import {AdminDashboard} from './admin-dashboard';
 import {questionTypeLabel,questionTypes,questionType} from './question-editor';
 import {UserRewards,type RewardApi} from './user-rewards';
 import {useState} from 'react';
@@ -319,19 +320,7 @@ function AdminView({api}:{api:RewardApi}) {
   if (state.adminTab === 'profile') return profile();
   if (!state.adminData) return <p>Đang tải dữ liệu…</p>;
 
-  if (state.adminTab === 'home') {
-    const { courses, questions, users } = state.adminData;
-    return <section className="tile admin-card admin-home">
-      <div className="admin-title"><h1>Trang chủ</h1></div>
-      <div className="admin-home-links">{[
-        { tab: 'courses', label: 'Môn học', symbol: 'book', count: courses.length },
-        { tab: 'questions', label: 'Câu hỏi', symbol: 'clipboard', count: questions.length },
-        { tab: 'users', label: 'Tài khoản', symbol: 'user', count: users.length },
-      ].map(item => <button key={item.tab} className="button soft" data-action="admin-tab" data-tab={item.tab}>
-        {icon(item.symbol)} {item.label} <strong>{item.count}</strong>
-      </button>)}</div>
-    </section>;
-  }
+  if (state.adminTab === 'home') return <AdminDashboard data={state.adminData} api={api}/>;
   const person=state.adminTab==='users'&&state.adminData.users.find(u=>u.id===owner);
   return <>{tableView(setOwner)}{person&&<UserRewards key={person.id} user={person} api={api} close={()=>setOwner(null)}/>}</>;
 }

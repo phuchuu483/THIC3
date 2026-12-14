@@ -943,6 +943,17 @@ async function api(req,res,url,user,data) {
   }
   const resultRoute=/^\/api\/admin\/users\/(\d+)\/results(?:\/(\d+))?$/.exec(path);
   const submission=/^\/api\/admin\/submissions\/(\d+)$/.exec(path);
+  if(path==='/api/admin/dashboard' && method==='GET'){
+   // Bucket submissions by calendar day in Vietnam, irrespective of server timezone.
+   const day=86400000, offset=7*3600000;
+   const today=Math.floor((now()+offset)/day);
+   const daily=query(`SELECT CAST((ended+?)/? AS INTEGER) AS day,COUNT(*) AS total
+    FROM attempts WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
+   const recent=query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent
+    FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
+    WHERE a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
+   return {today,daily,recent};
+  }
   if(path==='/api/admin/online-students' && method==='GET') return query(...onlineStudentsQuery(now()));
   if(method==='DELETE' && (submission || path==='/api/admin/submissions')){
    const result=transact(()=>{

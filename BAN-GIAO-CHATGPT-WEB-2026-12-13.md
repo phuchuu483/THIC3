@@ -289,3 +289,11 @@ Chủ dự án thường mô tả bằng tiếng Việt và gửi ảnh để ch
 
 **Sau mỗi mốc mới**, cập nhật ngày, nhánh, commit, file đã sửa, thay đổi DB, lệnh kiểm tra, kết quả và việc còn lại. Không xem các ý tưởng mở rộng trước đây là công việc đã được giao lại.
 
+
+## 11. Trang chủ Admin · 14/12/2026
+
+Nhánh `chatgpt/admin-dashboard` dựa trên `phuchuu` tại `20156bb`. Trang chủ là tab mặc định khi vào Admin lần đầu. Tải lại vẫn khôi phục tab đã lưu. Giao diện nằm ở `frontend/admin-dashboard.tsx`, nối vào `frontend/admin.tsx`, `frontend/app.tsx`, `frontend/shared.tsx`, `public/style.css` và bản build `public/app.js`.
+
+`api.mjs` bổ sung GET `/api/admin/dashboard` dành cho admin. Thống kê theo ngày Việt Nam từ các lượt đã kết thúc, tối đa 30 ngày và 4 bài gần đây. Dùng API chat hiện có. Không thay đổi schema.
+
+Đã chạy npm run build, npm run check, node --test *.test.mjs, git diff --check, thử API SQLite trong bộ nhớ và kiểm tra Chromium 360–1920 px với dữ liệu mẫu. Chưa kiểm tra D1 hoặc triển khai production.

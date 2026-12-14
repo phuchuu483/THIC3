@@ -665,6 +665,7 @@ function ChatLauncher({ admin }: { admin: boolean }) {
         if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
         return;
       }
+      if (admin) window.dispatchEvent(new Event('dashboard-chat-refresh'));
       if (event.data === 'read' && !dialog.querySelector('[data-inbox]')) updateCount();
       else sync(event.data === 'reset');
     };
@@ -690,7 +691,7 @@ function ChatLauncher({ admin }: { admin: boolean }) {
 
 function Layout({ children }: { children: ReactNode }) {
   const viewRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id]);
+  useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab]);
   const course = state.courses.find(item => item.id === state.course?.id);
   const logistics = /logistics?|logictics|kho vận|kho hàng/i.test([course?.majorName, course?.name].join(' '));
   return (
@@ -2080,6 +2081,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return;
     case 'home':
       return state.course ? loadHome(state.course.id) : undefined;
+    case 'dashboard-add':
     case 'admin-tab':
       const tab = element.dataset.tab;
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'appearance' && tab !== 'packs' && tab !== 'home') return;
@@ -2088,7 +2090,8 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       state.tablePage = 0;
       if (matchMedia('(max-width:1050px)').matches) state.collapsed = true;
       render();
-      if (state.adminTab === 'users') await refreshActivity();
+      if (element.dataset.action === 'dashboard-add') editItem(0);
+      else if (state.adminTab === 'users') await refreshActivity();
       break;
     case 'clear-question-filters':
       state.questionMajor=0;

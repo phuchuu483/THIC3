@@ -7,7 +7,7 @@ function renderList(items: ReactNode[]) {
 const state: State = {
   user: null,
   admin: location.pathname.startsWith('/admin'),
-  adminTab: 'appearance',
+  adminTab: 'home',
   adminData: null,
   courses: [],
   course: null,
