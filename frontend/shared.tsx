@@ -44,6 +44,9 @@ const state: State = {
   readBookmarks: false,
 };
 const icons: Record<string, string> = {
+  studentCap:'m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7',
+  locked:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',
+  unlocked:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0',
   signal:'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0M12 20h.01',
   signalOff:'M2 2l20 20M2 8l2-1M9 5a16 16 0 0 1 13 3M5 12l3-2M14 10l5 2M8 16a6 6 0 0 1 6-1M12 20h.01',
   resetFilter:'M4 10a8 8 0 1 1 2 8M4 4v6h6',

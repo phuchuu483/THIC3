@@ -2338,3 +2338,94 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .exam-alerts time,.device-alert span,.mail-status {font-size:.8rem;color:#5d695d;white-space:normal;overflow-wrap:anywhere}
 .mail-status {color:#8b4706}
 .admin-result-toast {position:fixed;top:5rem;right:1rem;z-index:30;max-width:min(22rem,90vw);border-radius:.8rem;box-shadow:var(--shadow);padding:.9rem;background:#164b32;color:white;overflow-wrap:anywhere}
+
+/* Quản lý người dùng */
+.user-directory {display:grid;grid-template-columns:minmax(0,1fr);gap:1em;font-size:clamp(14px,1vw,17px)}
+.user-directory .online-summary button:first-child {border-color:#dedccc;background:#fffbf2;box-shadow:0 4px 14px #413a1710}
+.user-directory .online-summary button:first-child:hover {background:#f3fae7}
+.user-directory .online-summary button:nth-child(2) .live-icon {color:#7723af;background:#f0e3fe}
+.user-directory .online-summary button:nth-child(4) .live-icon {color:#a43c0a;background:#ffe5d0}
+.directory-panel {background:#fffbf2;padding:1.1em 1.3em;box-shadow:0 4px 16px #413a1710}
+.directory-panel .button {padding:.6em 1em;min-height:2.6em}
+.directory-filters {display:grid;grid-template-columns:1.55fr 1fr 1fr auto;gap:.85em;margin:1em 0}
+.directory-filters label {position:relative;min-width:0}
+.directory-filters label svg {position:absolute;top:50%;left:.7em;transform:translateY(-50%);pointer-events:none}
+.directory-panel :is(input,select,.icon-button) {font-size:.95em;min-height:2.65em;min-width:0;padding:.44em .75em}
+.directory-panel .icon-button {min-width:2.65em;padding:.38em}
+.directory-panel .directory-filters input {width:100%;padding-left:2.55em}
+.directory-panel .online-pager select {width:auto}
+.directory-table {font-size:.94em;font-variant-numeric:tabular-nums}
+.directory-table :is(th,td) {text-align:left;padding:.55em .6em;vertical-align:middle}
+.directory-table th {background:#e6efd6}
+.directory-table th:first-child {border-radius:10px 0 0 10px}
+.directory-table th:last-child {border-radius:0 10px 10px 0;text-align:center;width:10em}
+.directory-table td:first-child {width:24%;max-width:20em}
+.directory-table tbody tr:nth-child(even) {background:#faf9ee}
+.directory-table tbody tr:hover {background:#f0f5e6}
+.directory-table th button,.directory-table .live-person {color:inherit;border:0;background:none;padding:0;text-align:left}
+.directory-table th button {font-weight:700;min-height:1.7em}
+.directory-table th button span {color:#59754f}
+.directory-table .live-person {width:100%}
+.directory-table .live-person:hover strong {text-decoration:underline}
+.directory-table .live-person span {min-width:0;overflow-wrap:anywhere}
+.user-directory small {display:block;font-size:.9em;color:var(--muted);margin-top:.1em}
+.directory-role,.directory-table .status-toggle,.directory-value {display:inline-flex;align-items:center;gap:.38em;white-space:nowrap;font-weight:650}
+.directory-role,.directory-table .status-toggle {padding:.4em .7em;border-radius:2em;font-size:.9em;justify-content:center;min-height:2.15em}
+.directory-role {background:#e2efff;color:#174e9a}
+.directory-role[data-role=admin] {background:#f1e4fe;color:#7023a2}
+.directory-value span {color:#f7ad10;font-size:1.45em;line-height:1}
+.directory-value img {object-fit:contain}
+.directory-table .admin-streak {font-size:.93em}
+.directory-table .live-actions button:last-child {color:var(--red)}
+.directory-table .live-actions button:disabled {color:#737c73;opacity:.45}
+.account-detail .live-body {overflow-wrap:anywhere}
+.account-detail .live-body dl {margin:1em 0;padding:1em 0;border-block:1px solid var(--line)}
+.account-detail h2 {margin:0;font-size:1.2em}
+@media(min-width:1051px){
+ .admin-theme .content:has(.user-directory) .topbar {min-height:clamp(80px,11vh,120px);padding:.65rem 1rem}
+ .admin-theme .layout:has(.user-directory) .sidebar :is(.nav-entry,.nav-main) {min-height:38px;padding:7px 8px;gap:8px;font-size:14px}
+}
+@media(max-width:1430px){
+ .directory-panel {padding:.85em}
+ .directory-table :is(th,td) {padding:.55em .3em}
+ .directory-table .live-actions {gap:.25em}
+ .directory-table .live-person {gap:.38em}
+ .directory-table td:first-child {width:auto}
+}
+@media(max-width:970px),(min-width:1051px) and (max-width:1220px){
+ .user-directory .online-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em}
+ .directory-filters {grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:.5em}
+ .directory-filters label {grid-column:1/3}
+ .directory-filters select:last-of-type {grid-column:2/4}
+ .directory-filters button {grid-row:1;grid-column:3}
+ .directory-table,.directory-table tbody {display:block}
+ .directory-table thead,.directory-table thead tr {display:flex;justify-content:space-around;background:#e6efd6;border-radius:.6em}
+ .directory-table thead tr {width:100%}
+ .directory-table th:not([aria-sort]) {display:none}
+ .directory-table th {border:0}
+ .directory-table tbody tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:.55em .25em;padding:1em .25em;border-bottom:1px solid var(--line)}
+ .directory-table td {padding:0;border:0;min-width:0;text-align:center}
+ .directory-table td:first-child {grid-column:1/3;max-width:none}
+ .directory-table td:nth-child(3) {grid-column:1;grid-row:3;justify-self:start}
+ .directory-table td:nth-child(4) {grid-column:1;grid-row:2;justify-self:start}
+ .directory-table td:nth-child(5) {grid-column:2;grid-row:2}
+ .directory-table td:nth-child(6) {grid-column:3;grid-row:2;justify-self:end}
+ .directory-table td:nth-child(2) {justify-self:end}
+ .directory-table td:last-child {grid-column:2/4;justify-self:end}
+ .directory-table .live-actions .icon-button {min-width:40px;min-height:40px}
+ .directory-table .live-actions {gap:.6em}
+ .directory-role {white-space:normal;padding:.4em .45em}
+ .directory-value {white-space:normal;overflow-wrap:anywhere}
+ .user-directory .online-pager {padding:0;justify-content:center}
+ .user-directory .online-pager small {width:100%;text-align:center}
+ .admin-theme .layout:has(.user-directory) {padding-bottom:1em}
+ .layout:has(.user-directory) .chat-control {position:relative;right:auto;bottom:auto;justify-self:end;grid-column:-2/-1;margin:.5rem}
+}
+@media(max-width:545px){
+ .user-directory .live-head h2 {font-size:1.12em}
+ .user-directory .live-head .button {width:100%;font-size:.95em}
+ .directory-table .admin-streak {padding:.2em .45em;gap:.15em}
+ .directory-table .admin-streak img {width:1.4em}
+ .directory-value {font-size:.93em;gap:.2em}
+ .directory-value img {width:1.3em}
+}

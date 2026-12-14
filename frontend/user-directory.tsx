@@ -1,0 +1,133 @@
+import {useEffect,useRef,useState} from 'react';
+import {usePageState} from './reload-position';
+import {actionIcon,button,fmtDate,fullName,icon,state} from './shared';
+import type {AdminData,AdminUser} from './types';
+
+const metrics=[['points','Điểm'],['coins','Xu'],['streak','Streak']] as const;
+type Metric=typeof metrics[number][0];
+const defaults={search:'',role:'',status:'',sort:'' as Metric|'',ascending:false,page:0};
+const normalize=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim();
+const number=(n:number)=>n.toLocaleString('vi-VN');
+const roleName=(u:AdminUser)=>u.role==='admin'?'Quản trị viên':'Học sinh';
+const avatar=(u:AdminUser)=>u.avatar||(u.role==='admin'?'/assets/admin-profile-avatar.png':'/assets/hv-avatar.png');
+
+function AccountDetails({user:u,courses,close}:{user:AdminUser;courses:AdminData['courses'];close:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{ref.current?.showModal();},[]);
+ const granted=courses.filter(c=>u.grants.includes(c.id));
+ return <dialog className="account-detail" aria-label="Chi tiết tài khoản" ref={ref} onClose={close}>
+  <div className="dialog-head"><h2>Chi tiết tài khoản</h2>
+   <button className="icon-button" aria-label="Đóng" onClick={()=>ref.current?.close()}>{icon('cross')}</button>
+  </div>
+  <div className="live-body">
+   <div className="live-person"><img src={avatar(u)} alt=""/><div><strong>{fullName(u)}</strong><small>{u.username}</small></div></div>
+   <dl>
+    <dt>Vai trò</dt><dd>{roleName(u)}</dd>
+    <dt>Trạng thái</dt><dd>{u.active?'Mở':'Đã khóa'}</dd>
+    <dt>Email</dt><dd>{u.email||'Chưa có'}</dd>
+    <dt>Ngày tạo</dt><dd>{fmtDate(u.created)}</dd>
+    <dt>Hoạt động gần nhất</dt><dd>{u.online?'Online':u.seen?fmtDate(u.seen):'Chưa hoạt động'}</dd>
+    <dt>Điểm</dt><dd>{number(u.points)}</dd>
+    <dt>Xu</dt><dd>{number(u.coins)}</dd>
+    <dt>Streak</dt><dd>{number(u.streak)} ngày</dd>
+   </dl>
+   <strong>Quyền truy cập môn học</strong>
+   <p>{u.role==='admin'?'Tất cả môn học':granted.map(c=>c.name).join(' · ')||'Chưa cấp môn học'}</p>
+  </div>
+ </dialog>;
+}
+
+export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id:number)=>void}){
+ const {users}=data;
+ const [selected,setSelected]=useState<number|null>(null);
+ const [filters,setFilters]=usePageState('users.filters',defaults);
+ const [limit,setLimit]=usePageState('users.limit',state.limit);
+ const {role,status,sort,ascending}=filters;
+ const update=(patch:Partial<typeof defaults>)=>setFilters(prev=>({...prev,page:0,...patch}));
+ const adminCount=users.filter(u=>u.role==='admin').length;
+ const stats=[
+  ['Tổng tài khoản',users.length,'group','',''],
+  ['Quản trị viên',adminCount,'shield','admin',''],
+  ['Học sinh',users.length-adminCount,'studentCap','user',''],
+  ['Đã khóa',users.filter(u=>!u.active).length,'locked','','locked']
+ ] as const;
+ const query=normalize(filters.search);
+ const rows=users.filter(u=>(!role||role===u.role)&&(!status||status===(u.active?'open':'locked'))&&
+  (!query||normalize([fullName(u),u.username,roleName(u),u.role].join(' ')).includes(query)));
+ if(sort)rows.sort((a,b)=>(a[sort]-b[sort])*(ascending?1:-1)||a.id-b.id);
+ const pages=Math.max(1,Math.ceil(rows.length/limit));
+ const page=Math.min(filters.page,pages-1);
+ const start=page*limit;
+ const person=users.find(u=>u.id===selected);
+ return <section className="user-directory" aria-label="Quản lý người dùng">
+  <div className="online-summary">
+   {stats.map(([label,count,symbol,r,s])=>{
+    const active=role===r&&status===s;
+    return <button key={label} aria-pressed={active} onClick={()=>setFilters(active?defaults:{...defaults,role:r,status:s})}>
+     <span className="live-icon">{icon(symbol)}</span><span>{label}<strong>{count}</strong></span>
+    </button>;
+   })}
+  </div>
+  <div className="tile directory-panel">
+   <div className="live-head">
+    <h2>{icon('group')}Danh sách người dùng</h2>
+    {button('Thêm người dùng','add-item',{kind:'primary',symbol:'plus'})}
+   </div>
+   <div className="directory-filters">
+    <label>{icon('search')}<input aria-label="Tìm kiếm người dùng" type="search" placeholder="Tìm họ tên hoặc tài khoản…" value={filters.search} onChange={e=>update({search:e.target.value})}/></label>
+    <select aria-label="Vai trò" value={role} onChange={e=>update({role:e.target.value})}>
+     <option value="">Tất cả vai trò</option><option value="admin">Quản trị viên</option><option value="user">Học sinh</option>
+    </select>
+    <select aria-label="Trạng thái" value={status} onChange={e=>update({status:e.target.value})}>
+     <option value="">Tất cả trạng thái</option><option value="open">Mở</option><option value="locked">Đã khóa</option>
+    </select>
+    <button className="icon-button" title="Đặt lại bộ lọc và sắp xếp" aria-label="Đặt lại bộ lọc và sắp xếp" onClick={()=>setFilters(defaults)}>{icon('resetFilter')}</button>
+   </div>
+   <div id="table-data">
+    <table className="directory-table">
+     <thead><tr>
+      <th scope="col">Người dùng</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th>
+      {metrics.map(([key,label])=><th scope="col" key={key} aria-sort={key===sort?(ascending?'ascending':'descending'):'none'}>
+       <button title={'Sắp xếp theo '+label} onClick={()=>update({sort:key,ascending:key===sort&&!ascending})}>{label} <span aria-hidden="true">{key!==sort?'↕':ascending?'↑':'↓'}</span></button>
+      </th>)}
+      <th scope="col">Thao tác</th>
+     </tr></thead>
+     <tbody>{rows.slice(start,start+limit).map(u=>{
+      const own=u.id===state.user?.id;
+      const hint=own?'Tài khoản đang đăng nhập':u.active?'Khóa tài khoản':'Mở khóa tài khoản';
+      return <tr key={u.id}>
+       <td><button className="live-person" title="Xem chi tiết tài khoản" onClick={()=>setSelected(u.id)}>
+        <img src={avatar(u)} alt="" width="40" height="40"/><span><strong>{fullName(u)||u.username}</strong><small>{u.username}</small></span>
+       </button></td>
+       <td><span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span></td>
+       <td><button className={'pill status-toggle '+(u.active?'green':'amber')} disabled={own} data-action="toggle-status" data-id={u.id} title={hint} aria-label={hint+' '+u.username}>
+        {icon(u.active?'unlocked':'locked')}{u.active?'Mở':'Đã khóa'}
+       </button></td>
+       <td><span className="directory-value"><span aria-hidden="true">★</span>{number(u.points)}</span></td>
+       <td><span className="directory-value"><img src="/assets/hv-coins.png" alt="" width="20" height="20"/>{number(u.coins)}</span></td>
+       <td><span className="admin-streak" data-active={u.streak>0} title="Chuỗi ngày học liên tiếp">
+        <img src="/assets/streak-flame.png" alt="" width="22" height="24"/>{number(u.streak)} ngày
+       </span></td>
+       <td><div className="live-actions">
+        <button className="icon-button" title="Vật phẩm & thành tích" aria-label={'Vật phẩm & thành tích '+u.username} data-rewards={u.id} onClick={()=>openRewards(u.id)}>{icon('bag')}</button>
+        {actionIcon('Chỉnh sửa','edit','edit-item',{'data-id':u.id})}
+        {actionIcon('Xóa','trash','delete-item',{'data-id':u.id,disabled:own})}
+       </div></td>
+      </tr>;
+     })}</tbody>
+    </table>
+    {!rows.length&&<p className="online-empty">Không tìm thấy người dùng phù hợp.</p>}
+    <div className="online-pager">
+     <small>Hiển thị {rows.length?start+1:0}–{Math.min(start+limit,rows.length)} trong {rows.length} người dùng</small>
+     <select aria-label="Số mục mỗi trang" value={limit} onChange={e=>{setLimit(Number(e.target.value));update({page:0});}}>
+      {[10,20,50].map(n=><option key={n} value={n}>{n} / trang</option>)}
+     </select>
+     <button className="icon-button" disabled={!page} aria-label="Trang trước" onClick={()=>update({page:page-1})}>{icon('left')}</button>
+     <b>{page+1}{pages>1&&' / '+pages}</b>
+     <button className="icon-button" disabled={page+1>=pages} aria-label="Trang sau" onClick={()=>update({page:page+1})}>{icon('right')}</button>
+    </div>
+   </div>
+  </div>
+  {person&&<AccountDetails user={person} courses={data.courses} close={()=>setSelected(null)}/>}
+ </section>;
+}

@@ -29,7 +29,7 @@ const onlineStudentsSQL = `
    c.id AS courseId,c.name AS course
  FROM students u LEFT JOIN live ON live.user=u.id AND u.online=1
  LEFT JOIN attempts a ON a.id=live.attempt LEFT JOIN courses c ON c.id=a.course
- ORDER BY (a.id IS NOT NULL) DESC,u.interrupted DESC,u.online DESC,u.seen DESC,u.last,u.first,u.username,a.started DESC`;
+ ORDER BY u.online DESC,(a.id IS NOT NULL) DESC,u.interrupted DESC,u.seen DESC,u.last,u.first,u.username,a.started DESC`;
 
 export function onlineStudentsQuery(time) {
  // Background tabs may only run their timers once per minute.

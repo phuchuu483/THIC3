@@ -11,6 +11,7 @@ export interface User {
   role: 'admin' | 'user';
 }
 export interface AdminUser extends User {
+  avatar: string|null;
   streak: number;
   points: number;
   coins: number;

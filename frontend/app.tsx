@@ -705,7 +705,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1302,7 +1302,7 @@ async function refreshActivity() {
   const users = state.adminData?.users;
   if (!users || state.adminTab !== 'users') return;
   const updates = new Map(
-    (await api<Pick<AdminUser, 'id' | 'seen' | 'online' | 'points' | 'coins' | 'streak'>[]>('/admin/activity')).map((u) => [u.id, u]),
+    (await api<Pick<AdminUser, 'id' | 'avatar' | 'seen' | 'online' | 'points' | 'coins' | 'streak'>[]>('/admin/activity')).map((u) => [u.id, u]),
   );
   if (users !== state.adminData?.users) return;
   for (const user of users) {
@@ -1476,10 +1476,10 @@ function editItem(id: number) {
           autoComplete: 'off',
         })}
         <label>
-          Role
+          Vai trò
           <select name="role" defaultValue={item?.role}>
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
+            <option value="user">Học sinh</option>
+            <option value="admin">Quản trị viên</option>
           </select>
         </label>
         {passwordInput(item ? 'Mật khẩu mới' : 'Mật khẩu', 'password', !item)}
@@ -2119,14 +2119,29 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       break;
     case 'bulk-add':
       return openBulkQuestions();
+    case 'confirm-lock':
     case 'toggle-status': {
       const table = state.adminTab;
       if (!state.adminData || !isTable(table) || table === 'majors') return;
       const row = state.adminData[table].find((item) => item.id === id);
       if (!row) return;
+      if (table==='users') {
+        if (id===state.user?.id || !('username' in row)) return;
+        if (row.active && action!=='confirm-lock') {
+          return openModal('Xác nhận khóa tài khoản',<div className="warning">
+            <p>Khóa tài khoản <b>{row.username}</b>? Người dùng sẽ không thể đăng nhập cho đến khi tài khoản được mở lại.</p>
+            <div className="dialog-footer">
+              {button('Hủy','close-modal')}
+              {button('Khóa tài khoản','confirm-lock',{kind:'danger',attrs:{'data-id':id}})}
+            </div>
+          </div>);
+        }
+        if (action==='confirm-lock' && !row.active) return dialog.close();
+      }
       const status = await api<{ active: number }>('/admin/' + table + '/' + id, 'PATCH', {
         active: !row.active,
       });
+      if (action==='confirm-lock') dialog.close();
       row.active = status.active;
       const tableData = document.querySelector<HTMLElement>('#table-data');
       render();

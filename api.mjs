@@ -312,13 +312,14 @@ function reviewItems(user,course,url) {
  const lesson = Number(url.searchParams.get('lesson'));
  return mistakeList(user,course,lesson);
 }
+const equippedAvatar = '(SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6) WHERE sr.owner=users.id AND sr.equipped=1 LIMIT 1) AS avatar';
 function adminData() {
  return {
   giftcodes:query('SELECT id,code,percent,quantity,active FROM gift_codes ORDER BY code'),
   majors:query('SELECT m.id,m.name,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
-  users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
+  users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
  };
 }
 function courseWrite(data,id) {
@@ -1063,7 +1064,7 @@ async function api(req,res,url,user,data) {
     return cleared;
    }
   }
-  if (path==='/api/admin/activity'&&method==='GET') return wallet.withStreaks(query('SELECT id,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins FROM users',now()-90_000,now()));
+  if (path==='/api/admin/activity'&&method==='GET') return wallet.withStreaks(query('SELECT id,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users',now()-90_000,now()));
   if (method==='POST' && path==='/api/admin/questions/bulk') return addQuestions(data);
   const majorRoute=/^\/api\/admin\/majors(?:\/(\d+))?$/.exec(path);
   if (majorRoute) {

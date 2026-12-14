@@ -65,6 +65,7 @@ export function UserRewards({user,api,close}:{user:AdminUser;api:RewardApi;close
   try{
    const data=await api<View>(path+view.course,'POST',{...pending,adminPassword:form.get('password'),refund:form.has('refund')});
    setView(data);user.coins=data.coins;
+   user.avatar=data.products.find(p=>p.equipped)?.image??null;
    setNotice(actions[pending.action]+' thành công · '+pending.title);
    setPending(null);setSearch('');setKind('');
   }catch(e){setError(e instanceof Error?e.message:'Chưa lưu được thay đổi.');}

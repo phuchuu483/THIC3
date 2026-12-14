@@ -1,3 +1,4 @@
+import {UserDirectory} from './user-directory';
 import {AdminDashboard} from './admin-dashboard';
 import {questionTypeLabel,questionTypes,questionType} from './question-editor';
 import {UserRewards,type RewardApi} from './user-rewards';
@@ -14,7 +15,6 @@ import {
   titleName,
   fmtDate,
   disabled,
-  fullName,
   fullNameInput,emailInput,
   passwordInput,
 } from './shared';
@@ -61,23 +61,7 @@ const tables = {
       activePill(q),
     ],
   },
-  users: {
-    title: 'User',
-    name: 'User',
-    columns: ['Họ và tên', 'Tài khoản', 'Role', 'Trạng thái', 'Điểm', 'Xu', 'Streak', 'Thao tác'],
-    rows: (u: AdminUser) => [
-      fullName(u),
-      u.username,
-      u.role === 'admin' ? 'Admin' : 'User',
-      activePill(u, state.user?.id === u.id),
-      u.points.toLocaleString('vi-VN'),
-      u.coins.toLocaleString('vi-VN'),
-      <span className="admin-streak" data-active={u.streak>0} title="Chuỗi ngày học liên tiếp">
-        <img src="/assets/streak-flame.png" alt="" width="22" height="24" />
-        {u.streak.toLocaleString('vi-VN')} ngày
-      </span>,
-    ],
-  },
+  users: {name:'người dùng'},
 };
 export function activityLabel(user: AdminUser) {
   if (user.online) return <span className="activity online">Online</span>;
@@ -96,9 +80,9 @@ export function activityLabel(user: AdminUser) {
     </>
   );
 }
-function activePill(item: { active: number; id: number }, ownAccount = false) {
+function activePill(item: { active: number; id: number }) {
   const current = item.active ? 'Mở' : 'Khóa';
-  const hint = ownAccount ? 'Tài khoản đang đăng nhập' : item.active ? 'Bấm để khóa' : 'Bấm để mở';
+  const hint = item.active ? 'Bấm để khóa' : 'Bấm để mở';
   return (
     <button
       type="button"
@@ -107,7 +91,6 @@ function activePill(item: { active: number; id: number }, ownAccount = false) {
       data-id={item.id}
       title={hint}
       aria-label={String(current) + ' · ' + String(hint)}
-      {...disabled(ownAccount)}
     >
       {current}
     </button>
@@ -126,8 +109,8 @@ function QuestionSort({mobile=false}:{mobile?:boolean}){
     {mobile&&(state.questionAscending?'Tăng dần':'Giảm dần')}
   </button>;
 }
-function tableBody(openRewards:(id:number)=>void, scoped:AdminQuestion[]) {
-  const t = tables[state.adminTab as Table];
+function tableBody(scoped:AdminQuestion[]) {
+  const t = tables[state.adminTab as Exclude<Table,'users'>];
   const search = state.search
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -142,12 +125,10 @@ function tableBody(openRewards:(id:number)=>void, scoped:AdminQuestion[]) {
       ? rowsFor(dataSet.majors, tables.majors.rows)
       : state.adminTab === 'courses'
         ? rowsFor(dataSet.courses, tables.courses.rows)
-        : state.adminTab === 'questions'
-          ? rowsFor(scoped.filter(q=>
+        : rowsFor(scoped.filter(q=>
               (!state.questionLesson||q.lesson===state.questionLesson)&&
               (!state.questionType||questionType(q)===state.questionType)
-            ), tables.questions.rows)
-          : rowsFor(dataSet.users, tables.users.rows);
+            ), tables.questions.rows);
   const data = rows.filter(({ cells }) =>
     cells
       .filter((x) => typeof x !== 'object')
@@ -183,11 +164,9 @@ function tableBody(openRewards:(id:number)=>void, scoped:AdminQuestion[]) {
                   </td>))}
                   <td data-label={t.columns[t.columns.length - 1]}>
                     <div className="table-actions">
-                      {state.adminTab==='users'&&<button type="button" className="icon-button" title="Vật phẩm & thành tích" aria-label="Vật phẩm & thành tích" data-rewards={item.id} onClick={()=>openRewards(item.id)}>{icon('bag')}</button>}
                       {actionIcon('Chỉnh sửa', 'edit', 'edit-item', { 'data-id': item.id })}
                       {actionIcon('Xóa', 'trash', 'delete-item', {
                         'data-id': item.id,
-                        ...disabled(state.adminTab === 'users' && item.id === state.user?.id),
                       })}
                     </div>
                   </td>
@@ -224,10 +203,10 @@ export function scopedQuestions(){
   ).map(c=>c.id));
   return data.questions.filter(q=>courses.has(q.course));
 }
-function tableView(openRewards:(id:number)=>void) {
+function tableView() {
   const scoped=state.adminTab==='questions'?scopedQuestions():[];
   const lessons=state.questionCourse?[...new Set(scoped.map(q=>q.lesson))].sort((a,b)=>a-b):[];
-  const t = tables[state.adminTab as Table];
+  const t = tables[state.adminTab as Exclude<Table,'users'>];
   return (
     <>
       <div className="admin-title">
@@ -278,7 +257,7 @@ function tableView(openRewards:(id:number)=>void) {
             />
           </label>
         </div>
-        <div id="table-data">{tableBody(openRewards,scoped)}</div>
+        <div id="table-data">{tableBody(scoped)}</div>
       </section>
     </>
   );
@@ -321,8 +300,9 @@ function AdminView({api}:{api:RewardApi}) {
   if (!state.adminData) return <p>Đang tải dữ liệu…</p>;
 
   if (state.adminTab === 'home') return <AdminDashboard data={state.adminData} api={api}/>;
-  const person=state.adminTab==='users'&&state.adminData.users.find(u=>u.id===owner);
-  return <>{tableView(setOwner)}{person&&<UserRewards key={person.id} user={person} api={api} close={()=>setOwner(null)}/>}</>;
+  if(state.adminTab!=='users') return tableView();
+  const person=state.adminData.users.find(u=>u.id===owner);
+  return <><UserDirectory data={state.adminData} openRewards={setOwner}/>{person&&<UserRewards key={person.id} user={person} api={api} close={()=>setOwner(null)}/>}</>;
 }
 
 export { tables, profile, AdminView };

@@ -51,7 +51,11 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     await edit('take',gift,{refund:true},400);
     const worn=await edit('wear',gift);
     assert.equal(product(await wallet()).equipped,true);
+    const avatar=async()=> (await request(admin,'/admin/activity')).find(u=>u.id===owner).avatar;
+    assert.equal(await avatar(),product(worn).image);
+    assert.equal((await request(admin,'/admin/data')).users.find(u=>u.id===owner).avatar,product(worn).image);
     const cleared=await edit('default',worn);
+    assert.equal(await avatar(),null);
     assert.equal(product(cleared).equipped,0);
     const removed=await edit('take',cleared);
     assert.equal(product(removed).stock,product(start).stock);

@@ -305,3 +305,9 @@ Làm việc trực tiếp trên `phuchuu`, mốc nền `5283d94`. Theo yêu cầ
 Giao diện `frontend/online-students.tsx`, `frontend/app.tsx`, `frontend/shared.tsx`, `public/style.css` và `public/app.js` có lọc nhanh, tiến độ, nhắn tin và chi tiết từng bài đang mở. `cloud/live-presence.mjs` dùng chung cho SQLite và D1, không thay schema. Cảnh báo khi mất tín hiệu từ 75 giây đến trước 10 phút kể từ lần báo cuối trên bài chưa kết thúc và phiên còn hiệu lực. Không khẳng định nguyên nhân mất kết nối. Trang cập nhật 2 giây/lần khi đang hiển thị.
 
 Đã chạy npm run build, npm run check, node --test *.test.mjs (8 đạt, gồm live-presence.test.mjs và subject-ui.test.mjs), git diff --check. Kiểm tra giao diện Chromium với dữ liệu mẫu 360–1920 px. Chưa chạy trên D1 hay deploy.
+
+## 13. Quản lý người dùng và sắp xếp hoạt động · 14/12/2026
+
+Nhánh phuchuu, mốc nền 53d946a. Giao diện mới trong frontend/user-directory.tsx, tích hợp qua admin.tsx, app.tsx, shared.tsx, types.ts, user-rewards.tsx, public/style.css và public/app.js. Hỗ trợ lọc, sắp xếp số dư và Streak, xem chi tiết từ avatar, xác nhận khóa và xóa. api.mjs trả avatar đang trang bị. cloud/live-presence.mjs ưu tiên Online đang làm bài, Online chưa mở bài, Offline mất tín hiệu, Offline khác. Trong mỗi nhóm, người hoạt động gần nhất đứng trước. Không thay đổi schema.
+
+Đã kiểm tra npm run build, npm run check, node --test *.test.mjs (9 đạt, gồm live-presence.test.mjs và reward-management.test.mjs), git diff --check, Chromium 360–1920 px với SQLite tạm. Chưa deploy hay kiểm thử trên D1.
