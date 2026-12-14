@@ -297,3 +297,11 @@ Nhánh `chatgpt/admin-dashboard` dựa trên `phuchuu` tại `20156bb`. Trang ch
 `api.mjs` bổ sung GET `/api/admin/dashboard` dành cho admin. Thống kê theo ngày Việt Nam từ các lượt đã kết thúc, tối đa 30 ngày và 4 bài gần đây. Dùng API chat hiện có. Không thay đổi schema.
 
 Đã chạy npm run build, npm run check, node --test *.test.mjs, git diff --check, thử API SQLite trong bộ nhớ và kiểm tra Chromium 360–1920 px với dữ liệu mẫu. Chưa kiểm tra D1 hoặc triển khai production.
+
+## 12. Tình trạng hoạt động · 14/12/2026
+
+Làm việc trực tiếp trên `phuchuu`, mốc nền `5283d94`. Theo yêu cầu mới, các lần sau kiểm tra, build và push vào phuchuu. Chủ dự án chủ động tích hợp vào main.
+
+Giao diện `frontend/online-students.tsx`, `frontend/app.tsx`, `frontend/shared.tsx`, `public/style.css` và `public/app.js` có lọc nhanh, tiến độ, nhắn tin và chi tiết từng bài đang mở. `cloud/live-presence.mjs` dùng chung cho SQLite và D1, không thay schema. Cảnh báo khi mất tín hiệu từ 75 giây đến trước 10 phút kể từ lần báo cuối trên bài chưa kết thúc và phiên còn hiệu lực. Không khẳng định nguyên nhân mất kết nối. Trang cập nhật 2 giây/lần khi đang hiển thị.
+
+Đã chạy npm run build, npm run check, node --test *.test.mjs (8 đạt, gồm live-presence.test.mjs và subject-ui.test.mjs), git diff --check. Kiểm tra giao diện Chromium với dữ liệu mẫu 360–1920 px. Chưa chạy trên D1 hay deploy.

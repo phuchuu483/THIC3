@@ -44,6 +44,9 @@ const state: State = {
   readBookmarks: false,
 };
 const icons: Record<string, string> = {
+  signal:'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0M12 20h.01',
+  signalOff:'M2 2l20 20M2 8l2-1M9 5a16 16 0 0 1 13 3M5 12l3-2M14 10l5 2M8 16a6 6 0 0 1 6-1M12 20h.01',
+  resetFilter:'M4 10a8 8 0 1 1 2 8M4 4v6h6',
   medal: 'M7 2h10l3 5-5 5M9 12 4 7l3-5m1 0 5 9m3-9-4 7m5 7a5 5 0 1 1-10 0 5 5 0 0 1 10 0z',
   bag: 'M4 9a8 8 0 0 1 16 0v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9 2V1h6v1M7 21v-7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7M8 16h8',
   group: 'M3 20v-2c0-3 3-5 7-5s7 2 7 5v2M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM16 4a3 3 0 0 1 0 6m2 4c2.5.4 4 2 4 4v2',

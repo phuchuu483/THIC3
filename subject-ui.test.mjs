@@ -159,6 +159,14 @@ test('SQLite, API và các phiên bản giao diện độc lập theo môn', asy
     assert.equal((await activity())[0].attempt,null);
     await pulse(testing.id);
     assert.equal((await activity())[0].attempt,testing.id);
+    const position=Math.min(1,testing.questions.length-1);
+    await request(user,'/attempts/'+testing.id,{index:0,choice:0,position},200,'PATCH');
+    const [progress]=await activity();
+    assert.equal(progress.size,testing.questions.length);
+    assert.equal(progress.answered,1);
+    assert.equal(progress.position,position);
+    assert.equal(progress.interrupted,0);
+    assert.ok(!('answers' in progress || 'questions' in progress));
     await pulse(null);
     assert.equal((await activity())[0].attempt,null);
     await pulse(testing.id);

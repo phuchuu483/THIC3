@@ -689,7 +689,7 @@ function ChatLauncher({ admin }: { admin: boolean }) {
   </div>;
 }
 
-function Layout({ children }: { children: ReactNode }) {
+function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
   const viewRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab]);
   const course = state.courses.find(item => item.id === state.course?.id);
@@ -705,7 +705,7 @@ function Layout({ children }: { children: ReactNode }) {
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p>Theo dõi trạng thái kết nối, bài đang làm và lần hoạt động gần nhất của từng học sinh.</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1712,6 +1712,7 @@ function StudentCatalog() {
   return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
 }
 function Learning() {
+ const [activityStatus,setActivityStatus]=useState('');
  const student=state.user?.role==='user'?state.user.id:null;
  const viewing=state.page==='attempt'?state.attempt?.id??null:null;
  useEffect(()=>{
@@ -1746,8 +1747,8 @@ function Learning() {
   if (!state.user) return <Login />;
   if (state.admin)
     return (
-      <Layout>
-        {state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <OnlineStudents api={api} courses={state.adminData?.courses ?? []}/> : state.adminTab === 'submissions' && state.adminData ? <SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
+      <Layout activityStatus={activityStatus}>
+        {state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
           <GiftCodes
             gifts={state.adminData.giftcodes}
             api={api}
