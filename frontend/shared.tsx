@@ -7,7 +7,7 @@ function renderList(items: ReactNode[]) {
 const state: State = {
   user: null,
   admin: location.pathname.startsWith('/admin'),
-  adminTab: 'appearance',
+  adminTab: 'home',
   adminData: null,
   courses: [],
   course: null,
@@ -109,6 +109,9 @@ const progress = (value: number, max = 100) => (
 );
 export function fullName(user?:{first:string;last:string}|null){
   return user ? (user.last+' '+user.first).trim() : '';
+}
+export function emailInput(email?:string|null){
+  return input('Email (không bắt buộc)','email',email??'','email',{maxLength:254,placeholder:'ten@example.com',autoComplete:'email'});
 }
 export function fullNameInput(user?:{first:string;last:string}){
   return input('Họ và tên','fullName',fullName(user),'text',{required:true,maxLength:141,autoComplete:'name'});

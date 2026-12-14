@@ -91,6 +91,37 @@ try {
   const postAttempt=async(path,body)=>(await fetch(origin+'/api/'+path,{method:'POST',headers:{cookie:studentCookie,'content-type':'application/json'},body:JSON.stringify(body)})).json();
   const submission=await postAttempt('attempts',{mode:'testing',lesson:1,course:adminData.courses[0].id});
   assert.ok(submission.id);
+  const learner=adminData.users.find(u=>u.username==='user');
+  const expectActivity=async (expected,online=1)=>{
+    for(let i=0;i<40;i++){
+      const response=await fetch(origin+'/api/admin/online-students',{headers:{cookie:cookie.join('=')}});
+      const row=(await response.json()).find(u=>u.id===learner.id);
+      if(row?.online===online && row.attempt===expected)return;
+      await delay(75);
+    }
+    assert.fail('Trạng thái bài đang mở không khớp: '+expected);
+  };
+  await cmd('Network.setCookie',{name:cookie[0],value:studentCookie.split('=')[1],url:origin});
+  await cmd('Page.enable');
+  const savedAttempt={study:{user:learner.id,course:submission.course,attempt:submission.id,started:submission.started}};
+  const init=await cmd('Page.addScriptToEvaluateOnNewDocument',{source:'history.replaceState('+JSON.stringify(savedAttempt)+", '')"});
+  await cmd('Page.navigate',{url:origin+'/study'});
+  await ready("!!document.querySelector('.exam-grid')");
+  await cmd('Page.removeScriptToEvaluateOnNewDocument',init);
+  await expectActivity(submission.id);
+  const background=await cmd('Target.createTarget',{url:'about:blank'});
+  await ready('document.hidden');
+  await delay(500);
+  await expectActivity(submission.id);
+  await cmd('Target.closeTarget',background);
+  await ready('!document.hidden');
+  await expectActivity(submission.id);
+  await cmd('Page.navigate',{url:'about:blank'});
+  await expectActivity(null,0);
+  await postAttempt('session/activity',{tab:'student-home-tab',attempt:null});
+  await expectActivity(null);
+  await cmd('Network.setCookie',{name:cookie[0],value:cookie[1],url:origin});
+  console.log('Chuyển tab giữ trạng thái làm bài, rời trang xóa trạng thái: đạt');
   await postAttempt('attempts/'+submission.id+'/submit',{});
   const message = await fetch(origin+'/api/chat',{method:'POST',headers:{cookie:studentCookie,'content-type':'application/json'},body:JSON.stringify({body:'Em cần hỗ trợ bài học.'})});
   assert.equal(message.status,200);
@@ -127,9 +158,35 @@ try {
     await js("document.querySelector('[data-tab=online]').click()");
     await ready("document.querySelector('.online-students tbody')?.textContent.includes('Chưa mở bài')");
     assert.ok(await js("(()=>{const cell=document.querySelector('.online-panel td:last-child');const label=innerWidth>650?getComputedStyle(document.querySelector('.online-panel th:last-child')):getComputedStyle(cell,'::before');return label.textAlign===getComputedStyle(cell).textAlign})()"),'Căn tiêu đề và ngày giờ hoạt động');
-    assert.equal(await js("document.querySelector('.admin-banner-title h1').textContent"),'Học sinh online');
+    assert.equal(await js("document.querySelector('.admin-banner-title h1').textContent"),'Tình trạng hoạt động');
+    assert.equal(await js("Array.from(document.querySelectorAll('.online-panel th'),el=>el.textContent).join('|')"),'Học sinh|Tình trạng|Bài đang làm|Trạng thái|Hoạt động gần nhất');
     assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));
-    await js("const status=document.querySelector('.online-filters label:last-of-type select');status.value='active';status.dispatchEvent(new Event('change',{bubbles:true}))");
+    assert.equal(await js("document.querySelector('.connection-state').textContent"),'Online');
+    if(width===2560){
+      const login2=await fetch(origin+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'user',password:'UserLocal2026!'})});
+      const session2=login2.headers.get('set-cookie').split(';')[0];
+      const send=(path,data)=>fetch(origin+'/api/'+path,{method:'POST',headers:{cookie:session2,'content-type':'application/json'},body:JSON.stringify(data)});
+      const exercise=await (await send('attempts',{mode:'training',course:submission.course,lesson:1})).json();
+      await send('session/activity',{tab:'student-other-device',attempt:exercise.id,changed:true});
+      await ready("document.querySelector('.online-status')?.textContent==='Đang làm bài'");
+      const stop=Date.now();
+      await postAttempt('session/activity',{tab:'student-home-tab',attempt:null,closed:true});
+      await expectActivity(exercise.id);
+      await send('logout',{});
+      await ready("document.querySelector('.connection-state')?.textContent==='Offline' && document.querySelector('.online-status')?.textContent==='Chưa mở bài'");
+      console.log('Đóng tab và đăng xuất thiết bị cuối, admin cập nhật sau',Date.now()-stop,'ms');
+      // Remove this temporary in-memory attempt so the submission checks still target Testing.
+      const cleanup=await fetch(origin+'/api/admin/submissions/'+exercise.id,{method:'DELETE',
+        headers:{cookie:cookie.join('='),'content-type':'application/json'},body:JSON.stringify({started:exercise.started})});
+      assert.equal(cleanup.status,200);
+      await postAttempt('session/activity',{tab:'student-return-tab',attempt:null,changed:true});
+      await ready("document.querySelector('.connection-state')?.textContent==='Online'");
+    }
+    await js("const connection=document.querySelector('.online-filters label:last-of-type select');connection.value='offline';connection.dispatchEvent(new Event('change',{bubbles:true}))");
+    await ready("!document.querySelector('.connection-state[data-online=true]')");
+    await js("document.querySelector('.online-panel .submission-tools button').click()");
+    await ready("!!document.querySelector('.connection-state[data-online=true]')");
+    await js("const status=document.querySelector('.online-filters label:nth-of-type(4) select');status.value='active';status.dispatchEvent(new Event('change',{bubbles:true}))");
     await ready("document.querySelector('.online-empty')?.textContent.includes('bộ lọc')");
     await js("document.querySelector('.online-panel .submission-tools button').click()");
     await ready("!!document.querySelector('.online-students tbody tr')");
@@ -203,7 +260,7 @@ try {
     await ready(
       "Array.from(document.querySelectorAll('.theme-select img')).every(i=>i.complete && i.naturalWidth>0)"
     );
-    await ready("document.querySelector('.admin-avatar img')?.naturalWidth>0 && !document.querySelector('.admin-bell .bell-count')");
+    await ready("document.querySelector('.admin-avatar img')?.naturalWidth>0 && document.querySelector('.admin-bell .bell-count')?.textContent==='1'");
     await ready("document.querySelector('.chat-unread-count')?.textContent==='1'");
     await js("document.querySelector('.admin-bell').click()");
     await ready("document.querySelector('#admin-notifications')?.textContent.includes('Chưa có thông báo đã gửi.')");
@@ -294,8 +351,8 @@ try {
   await cmd('Page.navigate', {url:origin+'/admin'});
   await ready("document.querySelector('.chat-unread-count')?.textContent==='1'");
   await js("document.querySelector('[data-action=chat]').click()");
-  await ready("document.querySelector('.chat-thread .thread-unread')?.textContent==='1'");
-  await js("document.querySelector('.chat-thread').click()");
+  await ready("document.querySelector('.mail-row button > b')?.textContent==='1'");
+  await js("document.querySelector('.mail-row button:last-child').click()");
   await ready("!!document.querySelector('.chat-bubble') && !document.querySelector('.chat-unread-count')");
   const threadPath = await js("document.querySelector('.chat-log').dataset.path");
   await js("document.querySelector('[data-action=compose-notice]').click()");

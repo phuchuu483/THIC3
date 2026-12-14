@@ -1,3 +1,4 @@
+import {syncChatBadge} from './admin-alerts';
 import {TrainingNotes,usePendingNotes,NoteBody,type TrainingReply} from './training-notes';
 import {choiceCount} from '../answer-code.mjs';
 import {BulkInput} from './bulk-input';
@@ -44,7 +45,7 @@ import {
   icon,
   button,
   actionIcon,
-  fullNameInput,
+  fullNameInput,emailInput,
   titleName,
   fmtPercent,
   fmtTime,
@@ -320,7 +321,7 @@ function Sidebar() {
       >
         {icon('user')} Quản lý người dùng
       </button>
-      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{icon('group')}Học sinh online</button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{icon('group')}Tình trạng hoạt động</button>
       <button className={'nav-entry'+cssActive(state.adminTab,'submissions')} data-action="admin-tab" data-tab="submissions">
         {icon('clipboard')} Quản lý bài làm
       </button>
@@ -609,6 +610,18 @@ function UserNoticeBell() {
 }
 function ChatLauncher({ admin }: { admin: boolean }) {
   const [unread, setUnread] = useState(0);
+  const lastUnread=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    if(!admin)return;
+    function inbox(){if(!dialog.open)void openChat().catch(e=>flash(errorMessage(e),true));}
+    function onPush(e:MessageEvent){if(e.data?.kind==='open-inbox')inbox();}
+    const url=new URL(location.href);
+    if(url.searchParams.get('inbox')==='1'){
+      url.searchParams.delete('inbox');history.replaceState(history.state,'',url);inbox();
+    }
+    navigator.serviceWorker?.addEventListener('message',onPush);
+    return ()=>navigator.serviceWorker?.removeEventListener('message',onPush);
+  },[admin]);
   const pending=usePendingNotes(api,admin);
   const previousPending=useRef<number|undefined>(undefined);
   useEffect(()=>{
@@ -622,7 +635,14 @@ function ChatLauncher({ admin }: { admin: boolean }) {
     const update = async () => {
       const current = ++request;
       const result = await api<{ unread: number }>(admin ? '/admin/chat-unread' : '/chat/unread');
-      if (current === request) setUnread(result.unread);
+      if (current !== request)return;
+      if(admin){
+        syncChatBadge(result.unread);
+        if(lastUnread.current!==undefined&&result.unread>lastUnread.current&&!dialog.open&&!document.hidden)
+          flash('Hộp thư có '+result.unread+' tin nhắn chưa đọc từ học sinh.');
+        lastUnread.current=result.unread;
+      }
+      setUnread(result.unread);
     };
     const updateCount = () => { void update().catch(() => {}); };
     const sync = (reset: boolean) => {
@@ -638,12 +658,14 @@ function ChatLauncher({ admin }: { admin: boolean }) {
     }
     events.onopen = () => {sync(true);refreshSubmissions();if(admin)window.dispatchEvent(new Event('training-notes-refresh'));};
     events.onmessage = (event) => {
+      if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
       if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
       if(event.data==='submission'){refreshSubmissions();return;}
       if (event.data === 'notice') {
         if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
         return;
       }
+      if (admin) window.dispatchEvent(new Event('dashboard-chat-refresh'));
       if (event.data === 'read' && !dialog.querySelector('[data-inbox]')) updateCount();
       else sync(event.data === 'reset');
     };
@@ -669,7 +691,7 @@ function ChatLauncher({ admin }: { admin: boolean }) {
 
 function Layout({ children }: { children: ReactNode }) {
   const viewRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id]);
+  useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab]);
   const course = state.courses.find(item => item.id === state.course?.id);
   const logistics = /logistics?|logictics|kho vận|kho hàng/i.test([course?.majorName, course?.name].join(' '));
   return (
@@ -683,9 +705,9 @@ function Layout({ children }: { children: ReactNode }) {
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Học sinh online</h1><p>Theo dõi học sinh đang trực tuyến và bài các em đang làm.</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p>Theo dõi trạng thái kết nối, bài đang làm và lần hoạt động gần nhất của từng học sinh.</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
-              <AdminHeaderTools name={titleName()} fetchHistory={fetchNoticeHistory} />
+              <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
           ) : (
             <div className="clock-controls">
@@ -864,6 +886,13 @@ function chatPanel(owner?: {id:number;name:string}, draft = '') {
         <textarea
           aria-label="Tin nhắn"
           id="chat-message"
+          onKeyDown={e => {
+            if (e.defaultPrevented || e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey ||
+                e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+            e.preventDefault();
+            const input = e.currentTarget;
+            if (!e.repeat && input.value.trim() && !input.form?.hidden) input.form?.requestSubmit();
+          }}
           defaultValue={draft}
           name="body"
           maxLength={2000}
@@ -1440,6 +1469,7 @@ function editItem(id: number) {
         </div>}
         {item && <BalanceEditor id={item.id}/>}
         {fullNameInput(item)}
+        {emailInput(item?.email)}
         {input('Tài khoản', 'username', item?.username, 'text', {
           required: true,
           maxLength: 48,
@@ -1669,23 +1699,50 @@ function refreshMedia() {
   setBackground();
   render();
 }
-const activityTab=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+function newActivityTab(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+let activityTab=newActivityTab();
 let activityQueue=Promise.resolve();
-function reportAttempt(attempt:number|null){
- activityQueue=activityQueue.then(async()=>{await api('/session/activity','POST',{tab:activityTab,attempt});}).catch(()=>{});
+function reportAttempt(attempt:number|null,changed=false){
+ const tab=activityTab;
+ activityQueue=activityQueue.then(async()=>{await api('/session/activity','POST',{tab,attempt,changed});}).catch(()=>{});
 }
 function StudentCatalog() {
   return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
 }
 function Learning() {
- const viewing=state.user?.role==='user' && state.page==='attempt' ? state.attempt?.id : null;
+ const student=state.user?.role==='user'?state.user.id:null;
+ const viewing=state.page==='attempt'?state.attempt?.id??null:null;
  useEffect(()=>{
-  if(!viewing)return;
-  const report=()=>reportAttempt(document.hidden?null:viewing);
-  report();const timer=setInterval(()=>{if(!document.hidden)report();},15000);
+  if(!student)return;
+  let away=false;
+  const report=()=>{if(!away)reportAttempt(viewing);};
+  const restore=()=>{
+   if(!away)return;
+   away=false;
+   activityTab=newActivityTab();
+   reportAttempt(viewing,true);
+  };
+  const leave=()=>{
+   away=true;
+   const body=new Blob([JSON.stringify({tab:activityTab,attempt:null,closed:true})],{type:'application/json'});
+   if(!navigator.sendBeacon?.('/api/session/activity',body)){
+    void fetch('/api/session/activity',{method:'POST',body,keepalive:true}).catch(()=>{});
+   }
+  };
+  reportAttempt(viewing,true);
+  const timer=setInterval(report,15000);
   document.addEventListener('visibilitychange',report);
-  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',report);reportAttempt(null);};
- },[viewing]);
+  window.addEventListener('pagehide',leave);
+  window.addEventListener('pageshow',restore);
+  return ()=>{
+   clearInterval(timer);
+   document.removeEventListener('visibilitychange',report);
+   window.removeEventListener('pagehide',leave);
+   window.removeEventListener('pageshow',restore);
+  };
+ },[student,viewing]);
   if (!state.user) return <Login />;
   if (state.admin)
     return (
@@ -1939,6 +1996,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return toggleSound();
     case 'logout':
       await api('/logout', 'POST', {});
+      syncChatBadge(0);
       location.replace('/');
       break;
     case 'personal-profile': {
@@ -1947,6 +2005,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const fields = (
         <>
           {fullNameInput(u)}
+          {emailInput(u.email)}
           {input('Tên tài khoản', 'username', u.username, 'text', {
             required: true,
             maxLength: 48,
@@ -2022,6 +2081,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return;
     case 'home':
       return state.course ? loadHome(state.course.id) : undefined;
+    case 'dashboard-add':
     case 'admin-tab':
       const tab = element.dataset.tab;
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'appearance' && tab !== 'packs' && tab !== 'home') return;
@@ -2030,7 +2090,8 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       state.tablePage = 0;
       if (matchMedia('(max-width:1050px)').matches) state.collapsed = true;
       render();
-      if (state.adminTab === 'users') await refreshActivity();
+      if (element.dataset.action === 'dashboard-add') editItem(0);
+      else if (state.adminTab === 'users') await refreshActivity();
       break;
     case 'clear-question-filters':
       state.questionMajor=0;
@@ -2389,21 +2450,6 @@ document.addEventListener('keydown', (event) => {
     }
     return;
   }
-  if (
-    event.target instanceof HTMLTextAreaElement &&
-    event.target.id === 'chat-message' &&
-    event.key === 'Enter' &&
-    !event.shiftKey &&
-    !event.ctrlKey &&
-    !event.altKey &&
-    !event.metaKey &&
-    !event.isComposing &&
-    event.keyCode !== 229
-  ) {
-    event.preventDefault();
-    if (!event.repeat && event.target.value.trim()) event.target.form?.requestSubmit();
-    return;
-  }
   const attemptPage = state.page === 'attempt' && state.attempt;
   if (dialog.open || state.admin || (!attemptPage && state.page !== 'review')) return;
   if (
@@ -2577,6 +2623,7 @@ function handleSubmit(event: FormEvent) {
         const log = dialog.querySelector<HTMLElement>('.chat-log');
         if (!log?.dataset.path) return;
         const draft = form.querySelector<HTMLTextAreaElement>('[name=body]')!.value;
+        if (form.hidden || !draft.trim()) return;
         await api(log.dataset.path!, 'POST', { body: draft });
         const input = form.querySelector<HTMLTextAreaElement>('[name=body]')!;
         if (input.value === draft) {
