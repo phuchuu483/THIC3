@@ -311,3 +311,11 @@ Giao diện `frontend/online-students.tsx`, `frontend/app.tsx`, `frontend/shared
 Nhánh phuchuu, mốc nền 53d946a. Giao diện mới trong frontend/user-directory.tsx, tích hợp qua admin.tsx, app.tsx, shared.tsx, types.ts, user-rewards.tsx, public/style.css và public/app.js. Hỗ trợ lọc, sắp xếp số dư và Streak, xem chi tiết từ avatar, xác nhận khóa và xóa. api.mjs trả avatar đang trang bị. cloud/live-presence.mjs ưu tiên Online đang làm bài, Online chưa mở bài, Offline mất tín hiệu, Offline khác. Trong mỗi nhóm, người hoạt động gần nhất đứng trước. Không thay đổi schema.
 
 Đã kiểm tra npm run build, npm run check, node --test *.test.mjs (9 đạt, gồm live-presence.test.mjs và reward-management.test.mjs), git diff --check, Chromium 360–1920 px với SQLite tạm. Chưa deploy hay kiểm thử trên D1.
+
+## 14. Quản lý bài làm · 14/12/2026
+
+Nhánh phuchuu, nền 2df7c32. Giao diện trong frontend/submission-manager.tsx, app.tsx, shared.tsx, public/style.css và public/app.js. Bảng và chi tiết cập nhật khi có sự kiện hoặc sau 5 giây lúc tab hiển thị. Có chế độ toàn màn hình và xem từng câu. frontend/user-directory.tsx dùng nhãn Khóa.
+
+api.mjs dùng ngày bắt đầu theo giờ Việt Nam, áp dụng bộ lọc cho thống kê, lựa chọn và xuất. Menu xóa theo tài khoản hoặc toàn bộ vẫn áp dụng cho mọi lượt thuộc phạm vi đó và có xác nhận riêng. frontend/submission-export.ts dùng fflate để xuất XLSX theo bộ lọc trên mọi trang. package.json và package-lock.json đã đổi, chạy npm.cmd ci khi đồng bộ. Không thay schema.
+
+Kiểm tra npm run build (Vite cảnh báo kích thước app.js trên 500 kB), npm run check, node --test *.test.mjs gồm submissions.test.mjs, git diff --check. Đã kiểm tra Chromium 360–1920 px với SQLite tạm, phân trang, xem từng câu, cập nhật tiến độ, xác nhận và hủy xóa, mở lại file Excel. Chưa kiểm thử D1 hay deploy.

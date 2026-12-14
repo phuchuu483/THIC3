@@ -23,7 +23,7 @@ function AccountDetails({user:u,courses,close}:{user:AdminUser;courses:AdminData
    <div className="live-person"><img src={avatar(u)} alt=""/><div><strong>{fullName(u)}</strong><small>{u.username}</small></div></div>
    <dl>
     <dt>Vai trò</dt><dd>{roleName(u)}</dd>
-    <dt>Trạng thái</dt><dd>{u.active?'Mở':'Đã khóa'}</dd>
+    <dt>Trạng thái</dt><dd>{u.active?'Mở':'Khóa'}</dd>
     <dt>Email</dt><dd>{u.email||'Chưa có'}</dd>
     <dt>Ngày tạo</dt><dd>{fmtDate(u.created)}</dd>
     <dt>Hoạt động gần nhất</dt><dd>{u.online?'Online':u.seen?fmtDate(u.seen):'Chưa hoạt động'}</dd>
@@ -49,7 +49,7 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
   ['Tổng tài khoản',users.length,'group','',''],
   ['Quản trị viên',adminCount,'shield','admin',''],
   ['Học sinh',users.length-adminCount,'studentCap','user',''],
-  ['Đã khóa',users.filter(u=>!u.active).length,'locked','','locked']
+  ['Khóa',users.filter(u=>!u.active).length,'locked','','locked']
  ] as const;
  const query=normalize(filters.search);
  const rows=users.filter(u=>(!role||role===u.role)&&(!status||status===(u.active?'open':'locked'))&&
@@ -79,7 +79,7 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
      <option value="">Tất cả vai trò</option><option value="admin">Quản trị viên</option><option value="user">Học sinh</option>
     </select>
     <select aria-label="Trạng thái" value={status} onChange={e=>update({status:e.target.value})}>
-     <option value="">Tất cả trạng thái</option><option value="open">Mở</option><option value="locked">Đã khóa</option>
+     <option value="">Tất cả trạng thái</option><option value="open">Mở</option><option value="locked">Khóa</option>
     </select>
     <button className="icon-button" title="Đặt lại bộ lọc và sắp xếp" aria-label="Đặt lại bộ lọc và sắp xếp" onClick={()=>setFilters(defaults)}>{icon('resetFilter')}</button>
    </div>
@@ -101,7 +101,7 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
        </button></td>
        <td><span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span></td>
        <td><button className={'pill status-toggle '+(u.active?'green':'amber')} disabled={own} data-action="toggle-status" data-id={u.id} title={hint} aria-label={hint+' '+u.username}>
-        {icon(u.active?'unlocked':'locked')}{u.active?'Mở':'Đã khóa'}
+        {icon(u.active?'unlocked':'locked')}{u.active?'Mở':'Khóa'}
        </button></td>
        <td><span className="directory-value"><span aria-hidden="true">★</span>{number(u.points)}</span></td>
        <td><span className="directory-value"><img src="/assets/hv-coins.png" alt="" width="20" height="20"/>{number(u.coins)}</span></td>

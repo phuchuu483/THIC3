@@ -982,9 +982,20 @@ async function api(req,res,url,user,data) {
    if (selection || (method==='GET' && !resultRoute?.[2])) {
     const page=count(Number(url.searchParams.get('page')||0),0,10000000,'Trang');
     const pageSize=Number(url.searchParams.get('limit')||20);
-    if (![10,20,50].includes(pageSize)) fail(400,'Số mục mỗi trang không hợp lệ.');
+    if (![10,20,50].includes(pageSize) && !(submissions && pageSize===6)) fail(400,'Số mục mỗi trang không hợp lệ.');
     const where=[submissions?"1=1":'a.ended IS NOT NULL'], args=[];
     if (submissions) {
+     // A single start-date range applies to counts, selection, export and deletion.
+     const from=url.searchParams.get('from'),to=url.searchParams.get('to');
+     if(from && to && from>to)fail(400,'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.');
+     for(const value of [from,to]){
+      if(!value)continue;
+      const stamp=Date.parse(value+'T00:00:00Z');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==value)
+       fail(400,'Ngày không hợp lệ.');
+     }
+     if(from){where.push('a.started>=?');args.push(Date.parse(from+'T00:00:00+07:00'));}
+     if(to){where.push('a.started<?');args.push(Date.parse(to+'T00:00:00+07:00')+86400000);}
      for (const key of ['course','mode']) {
       const value=url.searchParams.get(key);
       if (value) {where.push('a.'+key+'=?');args.push(value);}
@@ -1034,9 +1045,17 @@ async function api(req,res,url,user,data) {
     const counts=get(totals,...args);
     const total=status==='active'?counts.total-counts.done:status==='done'?counts.done:counts.total;
     const current=Math.min(page,Math.max(0,Math.ceil(total/pageSize)-1));
-    const rows=query(`SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,a.correct,a.percent,json_array_length(a.questions) AS size
-      ${source}
-      ORDER BY ${status==='done'?'a.ended':'a.started'} DESC,a.id DESC LIMIT ? OFFSET ?`,...args,pageSize,current*pageSize);
+    const sort=submissions?url.searchParams.get('sort'):null;
+    const direction=url.searchParams.get('direction')==='asc'?'ASC':'DESC';
+    const progress='(SELECT COUNT(*) FROM json_each(a.answers) WHERE value IS NOT NULL)';
+    const order=sort==='progress'?'1.0*answered/NULLIF(json_array_length(a.questions),0) '+direction:
+     sort==='score'?'(a.percent IS NULL) ASC,a.percent '+direction:
+     sort==='time'?'a.started '+direction:(status==='done'?'a.ended':'a.started')+' DESC';
+    const sql=`SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,a.correct,a.percent,json_array_length(a.questions) AS size
+      ${submissions?', '+progress+' AS answered':''}
+      ${source} ORDER BY ${order},a.id DESC`;
+    if(submissions && url.searchParams.get('export')==='1')return query(sql,...args);
+    const rows=query(sql+' LIMIT ? OFFSET ?',...args,pageSize,current*pageSize);
     if (submissions) {
      const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
       ORDER BY c.name,c.id,a.lesson`);
