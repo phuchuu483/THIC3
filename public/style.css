@@ -2374,7 +2374,7 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 }
 @container (max-width:710px){
  .exam-grid {gap:.4em;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1fr) minmax(0,.65fr) 6em 2em}
- .exam-row .live-person img {display:none}
+ .exam-row .live-person img {width:2em;height:2em}
  .exam-heading .exam-actions {margin-left:auto}
 }
 @container (max-width:515px){
@@ -2384,7 +2384,7 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
  .exam-labels span:first-of-type::after {content:"Chọn tất cả theo bộ lọc";font-size:.85rem}
  .exam-entry {grid-template-columns:1.6em minmax(0,1fr) 2.25em}
  .exam-row {grid-column:2;grid-template-columns:minmax(0,1fr) auto;gap:.45em}
- .exam-row .live-person img {display:block}
+ .exam-row .live-person img {width:2.4em;height:2.4em}
  .exam-progress {grid-area:2/2;padding:0}
  .exam-status {grid-area:1/2}
  .exam-status .pill {white-space:nowrap}
