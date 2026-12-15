@@ -3443,7 +3443,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
  .cd-panel td:last-child .cd-actions{justify-content:flex-end}
  .cd-panel td:nth-child(3):before,.cd-panel td:nth-child(4):before,.cd-panel td:nth-child(5):before{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
  .cd-panel td:nth-child(3):before{content:"Số câu/bài"}
- .cd-panel td:nth-child(4):before{content:"Testing"}
+ .cd-panel:not(.md-panel) td:nth-child(4):before{content:"Testing"}
  .cd-panel td:nth-child(5):before{content:"Thi thử"}
 }
 @container (max-width:500px){
@@ -3456,3 +3456,74 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
  .cd-panel td:nth-child(2),.cd-panel td:first-child{grid-column:1/-1}
 }
 @media(max-width:540px){.logo-library{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Ngành học */
+.md-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.md-stats button[aria-pressed=true]{outline:2px solid var(--green)}
+.md-panel header label,.md-mode,.md-bottom,.md-add,.md-link,.md-cover span{display:flex;align-items:center;gap:8px}
+.md-panel header label{position:relative;flex:1 1 230px;max-width:360px;min-width:0}
+.md-panel header label svg{position:absolute;left:12px}
+.md-panel header input{padding-left:40px;width:100%;min-width:0}
+.md-mode{gap:2px;border:1px solid var(--line);border-radius:12px;padding:3px}
+.md-mode button{display:grid;place-items:center;padding:10px;border:none;background:none;color:var(--green);border-radius:9px}
+.md-mode button[aria-pressed=true]{background:var(--green);color:white}
+.md-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.5cqw,24px)}
+.md-grid article{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:17px;overflow:hidden;background:#fffefa;box-shadow:0 4px 10px #5c49200c;min-width:0}
+.md-cover{--wash:#e8f5d7;position:relative;isolation:isolate;background:var(--wash);padding:20px;display:flex;align-items:center;min-height:clamp(132px,12cqw,196px);overflow:hidden}
+.md-cover[data-kind=warehouse]{--wash:#fff0d6}
+.md-cover[data-kind=tech]{--wash:#dfedff}
+.md-cover img,.md-cover:after{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-2}
+.md-cover img[data-custom=false]{width:60%;left:auto}
+.md-cover[data-kind=tech] img[data-custom=false]{object-fit:contain;width:50%;padding:5px}
+.md-cover:after{content:'';background:linear-gradient(90deg,var(--wash) 35%,transparent 74%);z-index:-1}
+.md-cover>div{width:61%;overflow-wrap:anywhere}
+.md-cover strong{font-size:clamp(21px,2.1cqw,34px);line-height:1.2;text-shadow:0 1px 3px white}
+.md-cover span{margin-top:12px;flex-wrap:wrap}
+.md-cover small{background:#fffef6ed;border:1px solid #173b2633;padding:4px 9px;border-radius:8px;font-weight:650;color:var(--ink)}
+.md-cover small+small{background:#e7f6cd}
+.logo-picker .md-cover{border-radius:12px;min-height:140px}
+.md-subjects,.md-grid .md-bottom{margin:0 clamp(12px,1.4cqw,20px)}
+.md-subjects{flex:1;display:flex;flex-direction:column;padding-bottom:12px;gap:4px}
+.md-subjects .cd-name{width:100%;padding:7px 0;font-size:clamp(15px,1.25cqw,20px)}
+.md-subjects .cd-name+.cd-name{border-top:1px solid var(--line)}
+.md-subjects .cd-name>span:nth-child(2){flex:1;min-width:0}
+.md-subjects .course-logo{width:48px;height:48px}
+.md-subjects .cd-name:only-of-type .course-logo,.md-subjects .cd-name:nth-last-child(2):first-child .course-logo{width:72px;height:72px}
+.md-add,.md-link{color:var(--green);font-weight:700;border:none;background:none;padding:6px 0;font-size:.94rem}
+.md-add{border:1px dashed #7aab71;justify-content:center;border-radius:10px;padding:9px;margin:auto 0}
+.md-link:hover{text-decoration:underline}
+.md-add:hover{background:#eff8df}
+.md-bottom{justify-content:space-between;flex-wrap:wrap}
+.md-grid .md-bottom{border-top:1px solid var(--line);padding:12px 0}
+.md-list .md-add{padding:6px}
+.md-list{overflow-x:auto}
+.md-list td:nth-child(2){white-space:normal;overflow-wrap:anywhere;font-weight:700}
+.md-list td:first-child,.md-list th:first-child{width:7%}
+.md-list td:last-child{width:43%}
+@container(max-width:940px){
+ .md-list td:nth-child(3):before{content:'Số môn học'}
+ .md-list td:last-child{grid-column:1/-1;width:auto}
+ .md-list td:first-child{grid-column:auto;width:auto}
+ .md-list td:first-child:before{content:'ID '}
+ .md-panel .md-list tbody tr{grid-template-columns:auto minmax(0,1fr) auto}
+ .md-list td:nth-child(2){grid-column:auto}
+ .md-panel .md-list thead{display:none}
+ .md-panel header h2{width:100%}
+ .md-panel header label{max-width:none}
+}
+@container(max-width:815px){
+ .md-grid{grid-template-columns:minmax(0,1fr)}
+ .md-stats button{flex-direction:column;align-items:flex-start;font-size:13px}
+ .md-stats b{margin-top:auto}
+ .md-stats span{display:flex;flex-direction:column;flex:1}
+}
+@container(max-width:540px){
+ .md-panel header label{flex-basis:100%}
+ .md-panel header{justify-content:space-between}
+ .md-panel header .button{padding:9px;font-size:14px}
+ .md-cover{padding:12px}
+ .md-cover small{font-size:12px;padding:4px}
+ .md-stats button{padding:8px}
+ .md-mode button{padding:7px}
+ .md-list .md-bottom{justify-content:flex-start}
+}

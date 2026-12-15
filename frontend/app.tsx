@@ -7,6 +7,7 @@ import {choiceCount} from '../answer-code.mjs';
 import {BulkInput} from './bulk-input';
 import {parseBulkQuestions} from './bulk-questions';
 import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
+import {MajorEditor} from './major-directory';
 import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
 import {ShopManager} from './shop-manager';
 import { AdminInbox } from './admin-inbox';
@@ -857,7 +858,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1552,16 +1553,16 @@ function openBulkQuestions() {
 function isTable(tab: unknown): tab is Table {
   return typeof tab === 'string' && Object.hasOwn(tables, tab);
 }
-function editItem(id: number,copy?:AdminCourse) {
+function editItem(id: number,copy?:AdminCourse,majorId?:number) {
   const tab = state.adminTab;
   if (!isTable(tab) || !state.adminData) return;
   const t = tables[tab];
   const item = state.adminData[tab].find((x) => x.id === id);
-  const draftKey=tab+':'+(copy?'copy-'+copy.id:item?.id??'add');
+  const draftKey=tab+':'+(copy?'copy-'+copy.id:majorId?'add-'+majorId:item?.id??'add');
   const draft=readDraft(draftKey);
   let fields: ReactNode = '';
   if (tab === 'majors')
-    fields = input('Tên ngành', 'name', state.adminData.majors.find((x) => x.id === id)?.name);
+    fields = <MajorEditor major={state.adminData.majors.find(x=>x.id===id)} api={api} draft={draft}/>;
   else if (tab === 'courses') {
     const item = copy?{...copy,name:copy.name+' (bản sao)',logo:copy.logo||suggestedLogo(copy.name)}:state.adminData.courses.find((x) => x.id === id);
     const sizeField = input('Số câu mỗi bài (20–50)', 'size', item?.size || 20, 'number', {
@@ -1588,7 +1589,7 @@ function editItem(id: number,copy?:AdminCourse) {
     const majorField = (
       <label>
         Tên ngành
-        <select name="major" defaultValue={item?.major} required>
+        <select name="major" defaultValue={item?.major??majorId} required>
           {renderList(majors.map((m) => <option value={m.id}>{m.name ?? ''}</option>))}
         </select>
       </label>
@@ -1808,6 +1809,10 @@ function promptDelete(id: number) {
   if (!state.adminData || !isTable(state.adminTab)) return;
   const row = state.adminData[state.adminTab].find((x) => x.id === id);
   if (!row) return;
+  if(state.adminTab==='majors'){
+    const total=state.adminData.courses.filter(c=>c.major===id).length;
+    if(total)return flash('Ngành này còn '+total+' môn học. Hãy chuyển các môn sang ngành khác trước khi xóa.',true);
+  }
   openModal(
     'Xác nhận xóa',
     <div className="warning">
@@ -2276,12 +2281,13 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'admin-tab':
       const tab = element.dataset.tab;
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
+      state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
       state.adminTab = tab;
       state.search = '';
       state.tablePage = 0;
       if (matchMedia('(max-width:1050px)').matches) state.collapsed = true;
       render();
-      if (element.dataset.action === 'dashboard-add') editItem(0);
+      if (element.dataset.action === 'dashboard-add') editItem(0,undefined,Number(element.dataset.major)||undefined);
       else if (state.adminTab === 'users') await refreshActivity();
       break;
     case 'clear-question-filters':
@@ -2891,6 +2897,7 @@ function handleSubmit(event: FormEvent) {
       }
       const tab = form.dataset.tab,
         id = form.dataset.id;
+      if(tab==='majors'&&data.bannerBusy)throw Error('Vui lòng chờ tải xong ảnh bìa.');
       if(tab==='courses'&&data.logoBusy)throw Error('Vui lòng chờ tải xong biểu tượng.');
       delete data.logoChoice;
       if (tab === 'courses')

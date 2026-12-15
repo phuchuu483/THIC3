@@ -13,7 +13,8 @@ function field(c:AdminCourse,key:Sort){
 }
 export function CourseDirectory({data}:{data:AdminData}){
   const [search,find]=useState('');
-  const [major,group]=useState(0);
+  const [major,group]=useState(state.courseMajor??0);
+  useLayoutEffect(()=>{state.courseMajor=undefined},[]);
   const [status,filter]=useState('');
   const [size,limit]=useState(10);
   const [sort,order]=useState<Sort>('id');

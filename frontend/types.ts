@@ -22,6 +22,7 @@ export interface AdminUser extends User {
   grants: number[];
 }
 export interface Major {
+  banner?: string|null;
   id: number;
   name: string;
   total: number;
@@ -214,6 +215,7 @@ export interface State {
   questionLesson: number;
   questionType: string;
   questionAscending: boolean;
+  courseMajor?: number;
   tablePage: number;
   sound: boolean;
   month: Date;

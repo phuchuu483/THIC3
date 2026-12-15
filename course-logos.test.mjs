@@ -53,12 +53,24 @@ test('Logo theo ID giữ nguyên sau đổi tên, sao chép, thêm môn và mở
     await request(route,{...base,logo:'https://example.org/logo.png'},'PUT',400);
     const image='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==';
     const {url}=await request('admin/ui/assets',{name:'Mẫu',image});
+    const majors='admin/majors';
+    await request(majors,{name:'Ngoài',banner:'https://example.org/banner.jpg'},'POST',400);
+    const {id:major}=await request(majors,{name:'Ngành mới',banner:url});
+    const majorRoute=majors+'/'+major;
+    await request(majorRoute,{name:'Ngành đổi tên'},'PUT');
+    await request(majors+'/'+original.major,{},'DELETE',409);
     await request(route,{...base,logo:url},'PUT');
     const clone=await request('admin/courses',{...base,name:'Bản sao',logo:url});
     await request('admin/courses',{...base,name:'Môn mới'});
     await request(route,{...base,name:'Đổi tên lần nữa'},'PUT');
     await stop();
     await start();
+    const current=async()=> (await request('admin/data')).majors.find(m=>m.id===major);
+    assert.equal((await current()).banner,url);
+    await request(majorRoute,{name:'Ngành đổi tên',banner:''},'PUT');
+    assert.equal((await current()).banner,null);
+    await request(majorRoute,{},'DELETE');
+    assert.equal(await current(),undefined);
     const list=(await request('admin/data')).courses;
     assert.equal(list.find(c=>c.id===id).logo,url);
     assert.equal((await request('courses')).find(c=>c.id===id).logo,url);
@@ -95,6 +107,12 @@ test('Trang quản trị, chọn khóa và trang học dùng cùng biểu tượ
     state.user={first:'Hữu',last:'Phúc'};
     state.courses=[course];state.course=course;state.home=home;state.tablePage=0;
     const render=(component,props)=>renderToStaticMarkup(createElement(component,props));
+    const {MajorDirectory,MajorEditor}=await server.ssrLoadModule('/frontend/major-directory.tsx');
+    const majors=[{id:1,name:course.majorName,total:1},{id:2,name:'Mới',total:0,banner:'/api/ui-image/123'}];
+    const cards=render(MajorDirectory,{data:{majors,courses:[course]}});
+    for(const part of ['hv-laptop.png','/api/ui-image/123','data-major="2"','Dạng bảng','IC3 Spark Level 2','0 môn học'])
+      assert.ok(cards.includes(part),part);
+    assert.ok(render(MajorEditor,{}).includes('hv-lab.webp'));
     const directory=render(CourseDirectory,{data:{courses:[course],majors:[{id:1,name:course.majorName}]}});
     for(const action of ['toggle-status','course-questions','copy-course','edit-item','delete-item'])
       assert.ok(directory.includes('data-action="'+action+'"'));
