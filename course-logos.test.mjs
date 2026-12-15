@@ -113,6 +113,11 @@ test('Trang quản trị, chọn khóa và trang học dùng cùng biểu tượ
     for(const part of ['hv-laptop.png','/api/ui-image/123','data-major="2"','Dạng bảng','IC3 Spark Level 2','0 môn học'])
       assert.ok(cards.includes(part),part);
     assert.ok(render(MajorEditor,{}).includes('hv-lab.webp'));
+    assert.ok(existsSync('public/assets/hv-english.webp'));
+    for(const name of ['Tiếng Anh','tieng   anh','English']){
+      assert.ok(render(MajorEditor,{major:{name}}).includes('hv-english.webp'));
+      assert.ok(render(MajorEditor,{major:{name,banner:'/api/ui-image/987'}}).includes('src="/api/ui-image/987"'));
+    }
     const directory=render(CourseDirectory,{data:{courses:[course],majors:[{id:1,name:course.majorName}]}});
     for(const action of ['toggle-status','course-questions','copy-course','edit-item','delete-item'])
       assert.ok(directory.includes('data-action="'+action+'"'));

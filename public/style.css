@@ -3471,6 +3471,14 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .md-cover img,.md-cover:after{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-2}
 .md-cover img[data-custom=false]{width:60%;left:auto}
 .md-cover[data-kind=tech] img[data-custom=false]{object-fit:contain;width:50%;padding:5px}
+.md-cover[data-kind=english]{--wash:#d9efff}
+.md-cover[data-kind=english] img[data-custom=false]{
+ width:auto;max-width:none;height:100%;right:0;left:auto;
+ mask-image:linear-gradient(90deg,transparent,#000 35%);
+}
+.md-cover[data-kind=english]:has(img[data-custom=false]):after{
+ background:linear-gradient(90deg,var(--wash) 23%,transparent 52%);
+}
 .md-cover:after{content:'';background:linear-gradient(90deg,var(--wash) 35%,transparent 74%);z-index:-1}
 .md-cover>div{width:61%;overflow-wrap:anywhere}
 .md-cover strong{font-size:clamp(21px,2.1cqw,34px);line-height:1.2;text-shadow:0 1px 3px white}
@@ -3543,8 +3551,16 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .bank-stats button:nth-child(3) i{color:#9f500b;background:#ffedc2}
 .bank-stats button:last-child i{color:#7633ad;background:#eee2ff}
 .bank-stats button[aria-pressed=true]{border-color:#659f59;box-shadow:inset 0 0 0 1px #659f59}
-.bank-panel .bank-tools{margin:0;grid-template-columns:1.6fr 1.15fr 1.25fr .8fr 1.1fr auto;gap:10px;font-size:clamp(14px,1.12cqw,18px)}
+.bank-panel .bank-tools{margin:0;grid-template-columns:1.55fr minmax(11.5em,1.25fr) 1.25fr .8fr 1.1fr auto;gap:10px;font-size:clamp(14px,1.12cqw,18px)}
 .bank-tools select{padding-right:1.4em}
+.bank-tools #question-major{align-self:stretch;padding-inline:.75em 1.25em}
+.bank-scroll .bank-major{text-align:center;vertical-align:middle}
+.bank-scroll td.bank-major{min-width:10em;white-space:normal}
+.bank-major span{
+ display:inline-block;max-width:100%;padding:.3em .65em;border-radius:9px;
+ color:#24543d;background:#e7f2e5;line-height:1.35;font-weight:600;font-size:.94em;
+ text-wrap:balance;overflow-wrap:anywhere;
+}
 .bank-panel .icon-button{border-radius:10px}
 .bank-scroll{overflow:auto;border-radius:12px}
 .bank-scroll table{font-size:clamp(14px,1.12cqw,18px)}
@@ -3583,6 +3599,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
  .bank-scroll td{padding:5px;border:0}
  .bank-scroll .bank-text{min-width:0;flex-basis:100%;order:1}
  .bank-scroll .bank-meta{min-width:0;color:var(--muted)}
+ .bank-scroll td.bank-major{min-width:0;max-width:100%;text-align:left}
  .bank-scroll td:last-child{margin-left:auto;order:2}
  .bank-panel footer span{width:100%}
 }

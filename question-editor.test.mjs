@@ -251,6 +251,8 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     state.questionStatus='';
     const render=()=>renderToStaticMarkup(createElement(QuestionBank,{scoped}));
     assert.match(render(),/<th>Môn học<\/th>/);
+    assert.match(render(),/class="bank-major" scope="col">Ngành học/);
+    assert.match(render(),/class="bank-meta bank-major"><span>Tin học/);
     state.questionCourse=state.questionMajor=1;
     const html=render();
     assert.match(html,/>STT ↑/);
@@ -265,6 +267,7 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     assert.match(render(),/<td>1<\/td>.*?data-id="360"/);
     state.tablePage=0;state.search='day la';
     assert.match(render(),/<td>1<\/td>.*?data-id="36"/);
+    assert.doesNotMatch(html,/class="bank-major"/);
     assert.doesNotMatch(html,/<th>(Môn học|Ngành học)<\/th>/);
     for(const action of ['preview-question','copy-question','edit-item','delete-item','toggle-status'])assert.ok(html.includes('data-action="'+action+'"'));
     assert.match(renderToStaticMarkup(createElement(QuestionPreview,{question:q})),/Câu trả lời/);

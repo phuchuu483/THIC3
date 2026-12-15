@@ -9,8 +9,10 @@ const fold=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().re
 
 function Cover({name,banner,major}:{name:string;banner?:string|null;major?:Major}){
   const [failed,setFailed]=useState('');
-  const kind=/logi[sc]tic|kho van/.test(fold(name))?'warehouse':/tin hoc|ic3/.test(fold(name))?'tech':'general';
-  const fallback={warehouse:'hv-warehouse-cover.webp',tech:'hv-laptop.png',general:'hv-lab.webp'}[kind];
+  const normalized=fold(name).trim().replace(/\s+/g,' ');
+  const kind=/\b(tieng anh|english)\b/.test(normalized)?'english':
+    /logi[sc]tic|kho van/.test(normalized)?'warehouse':/tin hoc|ic3/.test(normalized)?'tech':'general';
+  const fallback={english:'hv-english.webp',warehouse:'hv-warehouse-cover.webp',tech:'hv-laptop.png',general:'hv-lab.webp'}[kind];
   const custom=banner&&banner!==failed;
   return <div className="md-cover" data-kind={kind}>
     <img alt="" src={custom?banner:'/assets/'+fallback} data-custom={!!custom} onError={()=>setFailed(banner||'')}/>
