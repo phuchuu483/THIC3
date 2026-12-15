@@ -2465,24 +2465,16 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .tp dialog{padding:20px;color:inherit}
 .tp dialog[open]{display:grid;gap:16px}
 .tp dialog:not([open]){display:none!important}
-.tp>section .tp-demo{min-width:0;width:100%;max-width:100%;overflow:clip}
-.tp .tp-demo,.tp .tp-screen{grid-template-columns:minmax(0,1fr);min-width:0}
-.tp dialog.tp-preview-modal[open]{position:fixed;inset:0;margin:auto;width:min(96vw,1440px);max-width:96vw;max-height:94dvh;padding:clamp(10px,1.25vw,20px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
-.tp-preview-modal::backdrop{background:#101b32a8;backdrop-filter:blur(5px)}
-.tp-preview-modal .tp-screen{min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain}
-.tp-screen>div{margin-inline:auto}
-.tp-preview-modal .tp-brand{display:flex;align-items:center;gap:8px;font-size:1.4em;margin-right:auto}
-.tp-preview-modal .tp-brand img{width:1.65em}
-.tp-preview-modal .tp-demo .tp-hero{min-height:clamp(160px,min(34cqw,54dvh),460px)}
-.tp-preview-modal .tp-hero .tp-face{bottom:0;height:auto;width:min(44%,32cqw,52dvh);aspect-ratio:1}
-.tp-preview-modal .tp-modes img{height:clamp(32px,min(8cqw,11dvh),90px)}
-body:has(.tp-preview-modal[open]),.content:has(.tp-preview-modal[open]){overflow:hidden}
-@media(max-width:850px){.tp-preview-modal .tp-brand{display:none}}
-@media(max-width:520px){
- .tp-preview-modal>.tp-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
- .tp-preview-modal>.tp-row button.tp-end{grid-column:1/-1;grid-row:1;justify-self:end}
- .tp-preview-modal .tp-hero .tp-face{width:44%}
-}
+.tp .tp-demo{grid-template-columns:minmax(0,1fr);min-width:0;width:100%;margin-inline:auto}
+.tp[data-expanded=true]>section:not(.tp-subject),
+.tp[data-expanded=true]>.tp-subject>.tp-row:not(.tp-tools){display:none}
+.tp[data-expanded=true]>.tp-subject{grid-column:1/-1;justify-content:flex-start}
+.tp[data-expanded=true] .tp-demo .tp-hero{min-height:clamp(150px,min(34cqw,48dvh),460px)}
+.tp[data-expanded=true] .tp-hero .tp-face{bottom:0;height:auto;width:min(43%,32cqw,47dvh)}
+.tp[data-expanded=true] .tp-modes img{height:clamp(32px,min(8cqw,10dvh),90px)}
+.tp .tp-subject:fullscreen{overflow:auto;border-radius:0;justify-content:safe center}
+.tp .tp-subject:fullscreen .tp-tools{position:sticky;top:0;z-index:1;background:#fffcf5}
+@container (max-width:520px){.tp[data-expanded=true] .tp-hero .tp-face{width:44%}}
 .tp dialog label{display:grid;gap:6px}
 .tp dialog input{width:100%}
 .tp-demo{display:grid;gap:9px;container-type:inline-size}

@@ -17,7 +17,8 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     const markup=render();
     assert.equal(markup.match(/class="tp-demo"/g)?.length,1);
     assert.doesNotMatch(markup,/tp-preview-modal|tp-full|Nâng cao|data-tab="appearance"/);
-    assert.match(markup,/Toàn màn hình/);
+    assert.match(markup,/Phóng to/);
+    assert.match(markup,/data-expanded="false"/);
     for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'])
       assert.ok(markup.includes(label),label);
     for(const [scene,outfit] of ['spring','summer','autumn','winter'].entries()){
@@ -56,8 +57,8 @@ test('Server trả đúng phiên bản JS và CSS của Gói chủ đề',async(
       const bytes=Buffer.from(await res.arrayBuffer());
       hash.update(bytes);
       const content=bytes.toString();
-      assert.ok(content.includes('tp-preview-modal'));
-      assert.doesNotMatch(content,/tp-full|Nâng cao|Cấu hình giao diện/);
+      assert.ok(content.includes('tp-subject'));
+      assert.doesNotMatch(content,/tp-preview-modal|tp-full|Nâng cao|Cấu hình giao diện/);
     }
     assert.equal(hash.digest('hex').slice(0,12),version);
   }finally{server.close()}

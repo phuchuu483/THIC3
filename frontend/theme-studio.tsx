@@ -1,4 +1,4 @@
-import {useState,useRef,useEffect,useLayoutEffect} from 'react';
+import {useState,useRef,useEffect} from 'react';
 import {icon} from './shared';
 import {uploadImage,type Api} from './studio-model';
 import {freight,ThemeHero,ThemeModules,Mascot,sceneStyle} from './theme-art';
@@ -58,12 +58,35 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   const [all,applyAll]=useState(false),[busy,lock]=useState(false),[dirty,mark]=useState(false);
   const [dated,schedule]=useState(current===event),[start,from]=useState(event?.start??data.day),[end,to]=useState(event?.end??data.day);
   const [adding,add]=useState(0),[issue,report]=useState('');
-  const modal=useRef<HTMLDialogElement>(null),full=useRef<HTMLDialogElement>(null);
+  const modal=useRef<HTMLDialogElement>(null);
+  const panel=useRef<HTMLElement>(null);
+  const toggle=useRef<HTMLButtonElement>(null);
   const [width,size]=useState('100%');
   const [expanded,expand]=useState(false);
-  useLayoutEffect(()=>{
-    if(expanded&&!full.current?.open)full.current?.showModal();
+  const [fullscreen,setFullscreen]=useState(false);
+  useEffect(()=>{
+    if(!expanded)return;
+    const sync=()=>setFullscreen(document.fullscreenElement===panel.current);
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'&&!document.fullscreenElement){
+        expand(false);
+        toggle.current?.focus();
+      }
+    };
+    document.addEventListener('fullscreenchange',sync);
+    document.addEventListener('keydown',escape);
+    return ()=>{
+      document.removeEventListener('fullscreenchange',sync);
+      document.removeEventListener('keydown',escape);
+    };
   },[expanded]);
+  function changeSize(){
+    if(document.fullscreenElement===panel.current)void document.exitFullscreen();
+    setFullscreen(false);
+    size('100%');
+    expand(!expanded);
+    requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'nearest'}));
+  }
   const season=Math.floor((Number(data.day.slice(5,7))+9)%12/3);
   const theme={...draft,scene:draft.auto?season:draft.scene};
   const leave=()=>!busy && (!dirty||confirm('Bỏ thay đổi chưa lưu?'));
@@ -122,7 +145,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       modal.current!.querySelectorAll('input').forEach(el=>el.value='');
     }catch(e){report((e as Error).message)}finally{lock(false)}
   }
-  const preview=<div className="tp-demo">
+  const preview=<div className="tp-demo" style={{maxWidth:expanded?width:undefined}}>
     <ThemeHero title={title} subject={subject} theme={theme}/>
     <ThemeModules subject={subject} color={draft.color}/>
   </div>;
@@ -134,7 +157,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
         <b>{name}</b>
       </button>)}</div>;
   }
-  return <fieldset className="tp" disabled={busy}>
+  return <fieldset className="tp" data-expanded={expanded} disabled={busy}>
     <section>
       <div className="tp-row">
         {groups.slice(0,3).map((name,i)=><button key={name} aria-pressed={group===i} onClick={()=>tab(i)}>
@@ -144,10 +167,26 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       {grid(group)}
       {category(theme.scene)!==group&&<small>Đang xem trước {items.find(i=>i.group<3&&i.value===theme.scene)?.name}. Chọn một mẫu ở trên để thay đổi.</small>}
     </section>
-    <section>
-      <div className="tp-row"><h2>{icon('layers')}Xem trước theo môn</h2>
-        <button className="tp-end" aria-haspopup="dialog" onClick={()=>{size("100%");expand(true)}}>{icon('expand')}Toàn màn hình</button>
+    <section ref={panel} className="tp-subject" aria-label="Xem trước theo môn">
+      <div className="tp-row tp-tools">
+        <h2>{icon('layers')}Xem trước theo môn</h2>
+        {expanded&&<>
+          {['Máy tính','Máy tính bảng','Điện thoại'].map((name,i)=>{
+            const limit=['100%','768px','390px'][i];
+            return <button key={name} aria-pressed={width===limit} onClick={()=>size(limit)}>{name}</button>;
+          })}
+          {document.fullscreenEnabled&&<button onClick={async()=>{
+            try{
+              if(fullscreen)await document.exitFullscreen();
+              else await panel.current?.requestFullscreen();
+            }catch{flash('Trình duyệt không cho phép toàn màn hình.',true)}
+          }}>{fullscreen?'Thoát toàn màn hình':'Toàn màn hình'}</button>}
+        </>}
+        <button ref={toggle} className="tp-end" aria-expanded={expanded} onClick={changeSize}>
+          {icon(expanded?'cross':'expand')}{expanded?'Thu nhỏ':'Phóng to'}
+        </button>
       </div>
+      {!expanded&&<>
       <div className="tp-row tp-majors">{majors.map(m=><button key={m.id} aria-pressed={m.id===major}
         onClick={()=>{if(m.id!==major&&leave())switchTo(m.id,null)}}>
         <img alt="" src={'/assets/picker-'+(freight(m.name)?'kho-van':/tin học/i.test(m.name)?'tin-hoc':'khac')+'.png'}/>{label(m.name)}</button>)}</div>
@@ -155,7 +194,8 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
         <option value="">Cả ngành · {members.length} môn (giữ tùy chỉnh riêng)</option>
         {members.map(m=><option key={m.id} value={m.id}>{m.name}{data.choices.some(c=>c.course===m.id)?' · Riêng':''}</option>)}
       </select>}
-      {!expanded&&preview}
+      </>}
+      {preview}
       <div className="tp-row">
         {['#304cd4','#7730b5','#26713e','#ae4722'].map(color=><button key={color} aria-label={color} className="tp-dot" style={{background:color}} onClick={()=>change({color})}>{draft.color===color&&icon('check')}</button>)}
         <input aria-label="Màu tùy chỉnh" type="color" value={draft.color} onChange={e=>change({color:e.target.value})}/>
@@ -186,12 +226,6 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       {event&&<small>{data.day>event.end?'Đã kết thúc':activeEvent?'Đang áp dụng':'Đã lên lịch'} · {items.find(i=>i.group<3&&i.value===event.scene)?.name} · {event.start} → {event.end}</small>}
       <small>Giờ Việt Nam · Xuân từ tháng 3, hè từ tháng 6, thu từ tháng 9, đông từ tháng 12. Lịch riêng được ưu tiên đến hết ngày cuối, sau đó trở về gói thường.</small>
     </section>
-    {expanded&&<dialog ref={full} className="tp-preview-modal" aria-label="Xem trước giao diện học sinh" onClose={()=>expand(false)}>
-      <div className="tp-row"><strong className="tp-brand"><img src="/assets/studio-bieu-tuong-dau-chan-meo.png" alt=""/> Học Vui</strong>{['Máy tính','Máy tính bảng','Điện thoại'].map((n,i)=>
-        <button key={n} aria-pressed={width===['100%','768px','390px'][i]} onClick={()=>size(['100%','768px','390px'][i])}>{n}</button>)}
-        <button className="tp-end" onClick={()=>full.current?.close()}>Đóng {icon('cross')}</button></div>
-      <div className="tp-screen"><div style={{maxWidth:width}}>{preview}</div></div>
-    </dialog>}
     <dialog ref={modal} onCancel={e=>{if(busy)e.preventDefault()}}>
       <h2>{adding<3?'Tạo chủ đề':'Thêm linh vật'}</h2>
       <label>Nhóm<select value={adding} onChange={e=>add(+e.target.value)}>{groups.map((g,i)=>(i<3)===(adding<3)&&<option value={i} key={g}>{g}</option>)}</select></label>
