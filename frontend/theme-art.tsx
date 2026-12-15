@@ -27,8 +27,8 @@ export function Mascot({mascot,scene}:Pick<ThemeChoice,'mascot'|'scene'>) {
 }
 
 export const freight=(name:string)=>/logistics?|logictics|kho vận|kho hàng/i.test(name);
-export function ThemeHero({theme,title,subject,course,caption,children}:{
-  theme:ThemeChoice;title:string;subject:string;course?:number;caption?:string;children?:React.ReactNode
+export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
+  theme:ThemeChoice;title:string;subject:string;course?:number;caption?:string;children?:React.ReactNode;emblem?:React.ReactNode
 }){
   const track=freight(subject)?'port':/tin học|IC3|THQT/i.test(subject)?'lab':'other';
   return <section className="tp-hero" data-track={track}>
@@ -38,7 +38,7 @@ export function ThemeHero({theme,title,subject,course,caption,children}:{
     <Mascot {...theme}/>
     {children??<div className="tp-copy">
       {caption && <small>{caption}</small>}
-      <strong>{title}</strong>
+      <strong>{emblem}{title}</strong>
       {!caption && (course ? <button className="button" style={{background:theme.color}} data-action="course" data-id={course}>Vào học ›</button>
         : <span style={{background:theme.color}}>Vào học ›</span>)}
     </div>}

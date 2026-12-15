@@ -1,3 +1,4 @@
+import {CourseLogo} from './course-logo';
 import {useState,type ReactNode} from 'react';
 import type {HomeData,Lesson} from './types';
 import {titleName,fmtPercent,icon} from './shared';
@@ -44,7 +45,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
   }
   const intro=<div className="wh-intro">
     <span>{ui?.greeting||'Chào '+titleName()+'!'}</span>
-    <h1>{h.course.name}</h1>
+    <h1><CourseLogo course={h.course}/>{h.course.name}</h1>
     {ic3&&showLessons&&!next&&<button className="button wh-start" data-action="levels" data-id={h.course.id}>Chọn khóa học</button>}
     {showLessons&&next&&<>
       <p>Bài {next.number} · {topic(next)}</p>

@@ -27,6 +27,7 @@ export interface Major {
   total: number;
 }
 export interface Course {
+  logo?: string|null;
   id: number;
   name: string;
   major: number;

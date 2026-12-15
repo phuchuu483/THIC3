@@ -36,3 +36,8 @@ INSERT OR IGNORE INTO ui_assets(id,name,url) VALUES(11,'Kho vận · Mèo thủ 
 INSERT OR IGNORE INTO ui_assets(id,name,url) VALUES(12,'Tự động hóa · Xe nâng','/assets/theme-banner-smart.jpg');
 INSERT OR IGNORE INTO ui_assets(id,name,url) VALUES(13,'Chuỗi cung ứng · Cảng hàng','/assets/theme-banner-supply.jpg');
 INSERT OR IGNORE INTO ui_assets(id,name,url) VALUES(14,'Phân tích · Kho dữ liệu','/assets/theme-banner-stock.jpg');
+
+CREATE TABLE IF NOT EXISTS course_logos (
+ course INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE,
+ logo TEXT NOT NULL
+);

@@ -1,3 +1,4 @@
+import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
 import {choiceCount,decodeChoice,encodeChoice,fixedColumns} from './answer-code.mjs';
 import {rewards} from './student-rewards.mjs';
@@ -53,7 +54,7 @@ function userOf(req) {
 const cleanUser = user => ({ id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
 const publicCookie = (value, seconds) => 'study_session=' + value + '; Path=/; HttpOnly; SameSite=Lax' + (seconds === null ? '' : '; Max-Age=' + seconds) + (secureCookie ? '; Secure' : '');
 function access(user, id) {
- const course = get('SELECT c.*,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds FROM courses c LEFT JOIN course_timing t ON t.course=c.id WHERE c.id=? AND c.active=1',id);
+ const course = get('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds FROM courses c LEFT JOIN course_timing t ON t.course=c.id WHERE c.id=? AND c.active=1',id);
  if (!course || (user.role !== 'admin' && !get('SELECT 1 FROM grants WHERE user=? AND course=?',user.id,id))) fail(404,'Không tìm thấy môn học được cấp quyền.');
  return course;
 }
@@ -338,7 +339,7 @@ function adminData() {
  return {
   giftcodes:query('SELECT id,code,percent,quantity,active FROM gift_codes ORDER BY code'),
   majors:query('SELECT m.id,m.name,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
-  courses:query('SELECT c.*,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
+  courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
   users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
  };
@@ -357,10 +358,19 @@ function courseWrite(data,id) {
  const major=data.major??(id?get('SELECT major FROM courses WHERE id=?',id)?.major:available.length===1?available[0].id:null);
  if (!Number.isSafeInteger(major) || !get('SELECT id FROM majors WHERE id=?',major)) fail(400,'Chọn ngành của môn học.');
  const active = flag(data.active);
+ const previous=id?get('SELECT name FROM courses WHERE id=?',id):null;
+ let logo=data.logo;
+ if(logo!==undefined){
+  const upload=typeof logo==='string'&&/^\/api\/ui-image\/([1-9]\d*)$/.exec(logo);
+  if(!logos.some(([key])=>logo===key)&&!(upload&&get("SELECT id FROM ui_assets WHERE id=? AND url LIKE 'data:image/png;base64,%'",Number(upload[1]))))
+   fail(400,'Biểu tượng môn học không hợp lệ.');
+ }
  if (id) run('UPDATE courses SET name=?,size=?,major=?,active=COALESCE(?,active) WHERE id=?',name,size,major,data.active===undefined?null:active,id);
  else id = Number(run(`INSERT INTO courses(id,name,size,active,major)
   SELECT MAX(COALESCE((SELECT MAX(id) FROM courses),0),COALESCE((SELECT highest_deleted FROM course_id_watermark),0))+1,?,?,?,?`,name,size,active,major).lastInsertRowid);
  if (!get('SELECT id FROM courses WHERE id=?',id)) fail(404,'Không tìm thấy môn học.');
+ if(logo===undefined)run('INSERT OR IGNORE INTO course_logos(course,logo) VALUES(?,?)',id,suggestedLogo(previous?.name??name));
+ else run('INSERT INTO course_logos(course,logo) VALUES(?,?) ON CONFLICT(course) DO UPDATE SET logo=excluded.logo',id,logo);
  if (timing) run('INSERT INTO course_timing(course,mock_minutes,testing_minutes) VALUES (?,?,?) ON CONFLICT(course) DO UPDATE SET mock_minutes=excluded.mock_minutes,testing_minutes=excluded.testing_minutes',id,mock,testing);
  return { id };
  });
@@ -1177,8 +1187,8 @@ async function api(req,res,url,user,data) {
   }
  }
  function listCourses(user) { return user.role==='admin'
-  ? query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.active=1 ORDER BY m.name,c.id')
-  : query('SELECT c.id,c.name,c.major,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major JOIN grants g ON g.course=c.id WHERE c.active=1 AND g.user=? ORDER BY m.name,c.id',user.id); }
+  ? query('SELECT c.id,c.name,c.major,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.active=1 ORDER BY m.name,c.id')
+  : query('SELECT c.id,c.name,c.major,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major JOIN grants g ON g.course=c.id WHERE c.active=1 AND g.user=? ORDER BY m.name,c.id',user.id); }
  if(path==='/api/student-catalog' && method==='GET'){
   const courses=listCourses(user);
   const selected=courses.find(c=>c.id===Number(url.searchParams.get('course')))??courses[0];

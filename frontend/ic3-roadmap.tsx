@@ -1,3 +1,4 @@
+import {CourseLogo} from './course-logo';
 import {useRef, type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
 import {usePageState} from './reload-position';
@@ -66,7 +67,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
     }
   }
   return <div className="study-hub">
-    <header className="hub-hero"><h1>{course.name}</h1>{coursePicker}</header>
+    <header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1>{coursePicker}</header>
     <div className={'roadmap'+(level3?' spark-road':'')}>
       <section ref={path} className="road-path" aria-label="Lộ trình học">
         <header><h2>Lộ trình học</h2>{level3?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>

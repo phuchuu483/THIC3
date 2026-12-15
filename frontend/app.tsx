@@ -1,3 +1,5 @@
+import {suggestedLogo} from '../course-logos.mjs';
+import {CourseLogo,LogoPicker} from './course-logo';
 import {ThemeStudio} from './theme-studio';
 import {syncChatBadge} from './admin-alerts';
 import {TrainingNotes,usePendingNotes,NoteBody,type TrainingReply} from './training-notes';
@@ -258,7 +260,7 @@ function courseNavigation() {
     Array.from(groups, ([id, courses]) => {
       const open = !state.foldedMajors.has(id);
       const courseButton = (c: Course, label = c.name) => (
-        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action="student-home" data-id={c.id}>{label}</button>
+        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action="student-home" data-id={c.id}><CourseLogo course={c}/>{label}</button>
       );
       const groups=courseFamilies(courses);
       const links=courses.filter(c=>!familyOf(c)).map(c=>courseButton(c));
@@ -855,7 +857,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1550,18 +1552,18 @@ function openBulkQuestions() {
 function isTable(tab: unknown): tab is Table {
   return typeof tab === 'string' && Object.hasOwn(tables, tab);
 }
-function editItem(id: number) {
+function editItem(id: number,copy?:AdminCourse) {
   const tab = state.adminTab;
   if (!isTable(tab) || !state.adminData) return;
   const t = tables[tab];
   const item = state.adminData[tab].find((x) => x.id === id);
-  const draftKey=tab+':'+(item?.id??'add');
+  const draftKey=tab+':'+(copy?'copy-'+copy.id:item?.id??'add');
   const draft=readDraft(draftKey);
   let fields: ReactNode = '';
   if (tab === 'majors')
     fields = input('Tên ngành', 'name', state.adminData.majors.find((x) => x.id === id)?.name);
   else if (tab === 'courses') {
-    const item = state.adminData.courses.find((x) => x.id === id);
+    const item = copy?{...copy,name:copy.name+' (bản sao)',logo:copy.logo||suggestedLogo(copy.name)}:state.adminData.courses.find((x) => x.id === id);
     const sizeField = input('Số câu mỗi bài (20–50)', 'size', item?.size || 20, 'number', {
       required: true,
       min: '20',
@@ -1594,7 +1596,8 @@ function editItem(id: number) {
     fields = (
       <>
         {majorField}
-        {input('Tên môn học', 'name', item?.name)}
+        <LogoPicker course={item} draft={draft} api={api}/>
+        {copy&&<small>Chỉ sao chép cấu hình và biểu tượng. Môn mới chưa có câu hỏi hay học viên.</small>}
         <div className="course-fields">
           {sizeField}
           {testingField}
@@ -1696,7 +1699,7 @@ function editItem(id: number) {
     );
   }
   openModal(
-    (item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
+    copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
     <form data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
@@ -2300,6 +2303,17 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       state.adminTab='majors'; render(); editItem(0); break;
     case 'studio-add-course':
       state.adminTab='courses'; render(); editItem(0); break;
+    case 'course-questions':
+      resetQuestionList();
+      syncQuestionCourse(id);
+      state.adminTab='questions';
+      render();
+      return;
+    case 'copy-course': {
+      const source=state.adminData?.courses.find(c=>c.id===id);
+      if(source)editItem(0,source);
+      return;
+    }
     case 'add-item':
     case 'edit-item':
       editItem(id);
@@ -2877,6 +2891,8 @@ function handleSubmit(event: FormEvent) {
       }
       const tab = form.dataset.tab,
         id = form.dataset.id;
+      if(tab==='courses'&&data.logoBusy)throw Error('Vui lòng chờ tải xong biểu tượng.');
+      delete data.logoChoice;
       if (tab === 'courses')
         Object.assign(data, {
           major: Number(data.major),

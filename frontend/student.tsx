@@ -1,3 +1,4 @@
+import {CourseLogo} from './course-logo';
 import {ThemeHero,ThemeModules} from './theme-art';
 import {TrainingNotes} from './training-notes';
 import type {Api} from './studio-model';
@@ -96,13 +97,13 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
   const warehouse=!state.admin&&!ic3&&logistics(state.courses.find(c=>c.id===h.course.id)??h.course);
   const widgets: Record<string, ReactNode> = {
     hero: h.ui?.theme ? <div className="tp-demo">
-      <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id}/>
+      <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id} emblem={<CourseLogo course={h.course}/>}/>
       <ThemeModules subject={subject} color={h.ui.theme.color} course={h.course.id} flags={ui?.flags} widgets={ui?.widgets}/>
     </div> : <section className="tile hero">
         {ui?.banner && <img className="subject-banner" src={ui.banner} alt="" />}
         {ui?.mascot && <img className="subject-mascot" src={ui.mascot} alt="" />}
         <p>{ui?.greeting || greeting()}</p>
-        <h1>{ui?.courseIcon && <img className="subject-icon" src={ui.courseIcon} alt=""/>}{h.course.name ?? ''}</h1>
+        <h1><CourseLogo course={{name:h.course.name,logo:h.course.logo||ui?.courseIcon}}/>{h.course.name ?? ''}</h1>
       </section>,
     ranking: ui?.flags.ranking && <section className="tile utility"><h2>Bảng xếp hạng Testing</h2>
       {h.ranking?.length ? <ol>{h.ranking.map((r,i)=><li key={i}>{r.name} · {fmtPercent(r.score)}</li>)}</ol> : <p>Chưa có kết quả Testing.</p>}</section>,

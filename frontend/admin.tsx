@@ -1,3 +1,4 @@
+import {CourseDirectory} from './course-directory';
 import {UserDirectory} from './user-directory';
 import {AdminDashboard} from './admin-dashboard';
 import {questionTypeLabel,questionTypes,questionType} from './question-editor';
@@ -300,6 +301,7 @@ function AdminView({api}:{api:RewardApi}) {
   if (!state.adminData) return <p>Đang tải dữ liệu…</p>;
 
   if (state.adminTab === 'home') return <AdminDashboard data={state.adminData} api={api}/>;
+  if(state.adminTab==='courses')return <CourseDirectory data={state.adminData}/>;
   if(state.adminTab!=='users') return tableView();
   const person=state.adminData.users.find(u=>u.id===owner);
   return <><UserDirectory data={state.adminData} openRewards={setOwner}/>{person&&<UserRewards key={person.id} user={person} api={api} close={()=>setOwner(null)}/>}</>;
