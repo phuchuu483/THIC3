@@ -85,11 +85,13 @@ export interface Lesson {
   pending: Mode[];
 }
 export interface SubjectUI {
+ theme?: ThemeChoice | null;
  courseIcon?: string; illustration?: string; badge?: string;
  enabled: boolean; pack: number; color: string; banner: string; background: string; mobile: string; mascot: string;
  position: number; brightness: number; opacity: number; overlay: number; density: 'balanced'|'airy'|'compact';
  columns: number; sidebar: boolean; greeting: string; flags: Record<string,boolean>; widgets: string[];
 }
+export interface ThemeChoice {scene:number|string; mascot:number|string; color:string; auto:boolean}
 export interface HomeData {
   ranking?: {name:string;score:number}[];
   ui?: SubjectUI | null;
@@ -191,6 +193,7 @@ export interface State {
   adminData: AdminData | null;
   courses: Course[];
   course: CourseDetails | null;
+  lessonMode?: 'training'|'testing';
   home: HomeData | null;
   presence: Presence;
   page: Page;

@@ -72,3 +72,13 @@ Training, Testing, Thi thử, Ôn câu sai, Thống kê, Lịch luyện tập v�
 ## Bộ minh họa admin
 
 Thư mục `Asset UI admin` lưu 22 bản vẽ gốc. Trang admin dùng bản ảnh tối ưu trong `public/assets/studio-*`. Server local tự chạy `cloud/studio-art.sql` sau migration giao diện môn học để đăng ký thư viện và cập nhật hình mặc định cho bốn gói chuẩn. Bản nháp và phiên bản đã xuất bản được giữ riêng. Nếu dùng adapter D1 ở môi trường khác, cần áp dụng thêm migration này.
+
+## Gói chủ đề và linh vật · 15/12/2026
+
+Mở **Gói chủ đề**, chọn ngành và phạm vi, chọn nền, linh vật và màu. Xem trước có ba kích thước. **Đặt lại** bỏ phần đang chỉnh. **Gỡ chủ đề** xóa gói và lịch trong phạm vi đã xác nhận. Môn chưa đặt riêng dùng thiết lập ngành. Khi không có gói, hệ thống dùng giao diện cũ. Nút **Nâng cao** mở lại trình chỉnh bố cục, quyền module, bản nháp và lịch sử xuất bản cũ. Gói mới thay banner khi đang có hiệu lực và được lưu riêng với lịch sử này.
+
+- 12 nền, 9 linh vật có sẵn và 4 bộ trang phục. Sự kiện và chủ đề đặc biệt dùng lại các bộ theo mùa. Ảnh tải lên dùng nguyên trang phục trong ảnh. Chọn ảnh ngang cho chủ đề, PNG vuông trong suốt cho linh vật.
+- Một gói thường và một khoảng ngày ưu tiên cho mỗi phạm vi. Theo giờ Việt Nam, lịch kết thúc sau ngày cuối. Tự đổi theo mùa vào đầu tháng 3, 6, 9, 12. Máy chủ tính lại khi tải dữ liệu môn. Học sinh đang mở trang tải lại để nhận thay đổi.
+- Lưu cho cả ngành giữ các môn đặt riêng. Áp dụng gói thường cho toàn hệ thống thay cấu hình riêng. Lên lịch toàn hệ thống thay lịch riêng và giữ gói thường để dùng sau sự kiện.
+- Local tự tạo bảng khi khởi động. Với D1 đã có app_revision, chạy cloud/major-ui.sql rồi cloud/theme-studio-revision.sql trước khi cập nhật ứng dụng. Không tự deploy.
+- Kiểm tra bằng npm run build, npm run check và node --test *.test.mjs.

@@ -1,3 +1,4 @@
+import {ThemeHero} from './theme-art';
 import {usePageState} from './reload-position';
 
 import type { Course, HomeData, Lesson } from './types';
@@ -23,6 +24,7 @@ export function courseFamilies(courses:Course[]){
 const logistics = (course?: Course) => /logistics?|logictics|kho vận|kho hàng/i.test([course?.majorName,course?.name].join(' '));
 const majorTitle = (course: Course) => /^logictics$/i.test(course.majorName) ? 'Logistics' : course.majorName;
 function Banner({title,course,caption}:{title:string;course:Course;caption:string}) {
+  if(state.home?.course.id===course.id && state.home.ui?.theme) return <ThemeHero title={title} caption={caption} subject={course.majorName+" "+course.name} theme={state.home.ui.theme}/>;
   return <header className="hv-course-banner"><div><p>{caption}</p><h1>{title}</h1></div>
     <img alt="" src={logistics(course)?(title==='Bài tập & Kiểm tra'?'/assets/hv-list-logistics.webp':'/assets/hv-catalog-logistics.webp'):'/assets/hv-ic3.webp'} /></header>;
 }
@@ -67,7 +69,7 @@ export function ExerciseList() {
   const c=state.courses.find(item=>item.id===h?.course.id);
   const flags=h?.ui?.enabled?h.ui.flags:{};
   const modes=(['training','testing'] as const).filter(m=>flags[m]!==false);
-  const [tab,setTab]=usePageState<'training'|'testing'|'history'>('course-pages.tab',modes[0]??'history');
+  const [tab,setTab]=usePageState<'training'|'testing'|'history'>('course-pages.tab',state.lessonMode&&modes.includes(state.lessonMode)?state.lessonMode:modes[0]??'history');
   const [search,setSearch]=usePageState('course-pages.search','');
   if(!h||!c)return null;
   const title=tab==='training'?'Bài tập':tab==='testing'?'Bài kiểm tra':'Lịch sử Testing';

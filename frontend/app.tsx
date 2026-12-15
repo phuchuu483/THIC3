@@ -1,3 +1,4 @@
+import {ThemeStudio} from './theme-studio';
 import {syncChatBadge} from './admin-alerts';
 import {TrainingNotes,usePendingNotes,NoteBody,type TrainingReply} from './training-notes';
 import {choiceCount} from '../answer-code.mjs';
@@ -705,7 +706,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1757,8 +1758,8 @@ function Learning() {
             refresh={loadAdmin}
           />
         ) : (
-          state.adminData && (state.adminTab === 'appearance' || state.adminTab === 'packs') ?
-          <CourseStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash} managePacks={state.adminTab === 'packs'} /> : <AdminView api={api} key={state.adminTab}/>
+          state.adminData && state.adminTab === 'packs' ? <ThemeStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash}/> : state.adminData && state.adminTab === 'appearance' ?
+          <CourseStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash} managePacks /> : <AdminView api={api} key={state.adminTab}/>
         )}
       </Layout>
     );
@@ -2077,6 +2078,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return state.course ? loadHome(state.course.id,'home') : undefined;
     case 'course':
       if (matchMedia('(max-width: 1050px)').matches) state.collapsed = true;
+      state.lessonMode=element.dataset.mode==='testing'?'testing':'training';
       await loadHome(id,'lessons');
       window.scrollTo(0,0);
       return;

@@ -1,3 +1,4 @@
+import {themeStudio} from './theme-studio.mjs';
 import { inflateSync } from 'node:zlib';
 
 const featureKeys = [
@@ -88,6 +89,7 @@ function checkedPng(text, fail) {
   return Buffer.concat(chunks).toString('base64');
 }
 export function subjectStudio({ get, query, run, transact, fail }) {
+  const themes=themeStudio({get,query,run,transact,fail});
   const base = () => ({
     courseIcon: '',
     illustration: '',
@@ -160,6 +162,11 @@ export function subjectStudio({ get, query, run, transact, fail }) {
     return c;
   }
   function published(id) {
+    const config = publishedLayout(id);
+    const theme = themes.active(id);
+    return theme ? { ...(config ?? base()), theme } : config;
+  }
+  function publishedLayout(id) {
     const row = get(`SELECT COALESCE(m.published, s.published) AS published FROM courses c LEFT JOIN major_ui_configs m ON m.major=c.major LEFT JOIN subject_ui_configs s ON s.course=c.id WHERE c.id=?`, id);
     if (!row?.published) return null;
     try {
@@ -192,6 +199,7 @@ export function subjectStudio({ get, query, run, transact, fail }) {
     };
   }
   function route(path, method, data, user) {
+    if (path === '/api/admin/ui/themes') return themes.route(method,data);
     const majorScope = path === '/api/admin/ui/majors' || path.startsWith('/api/admin/ui/majors/');
     const scope = majorScope ? {table:'major_ui',key:'major',parent:'majors'} : {table:'subject_ui',key:'course',parent:'courses'};
     if ((path === '/api/admin/ui' || path === '/api/admin/ui/majors') && method === 'GET')

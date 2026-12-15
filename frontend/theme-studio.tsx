@@ -1,0 +1,201 @@
+import {useState,useRef,useEffect} from 'react';
+import {icon} from './shared';
+import {uploadImage,type Api} from './studio-model';
+import {freight,ThemeHero,ThemeModules,Mascot,sceneStyle} from './theme-art';
+import type {Major,AdminCourse,ThemeChoice} from './types';
+
+const path='/admin/ui/themes';
+const groups=['4 mùa','Sự kiện','Chủ đề đặc biệt','Động vật','Nhân vật đặc biệt'];
+const kinds=['season','event','special','animal','character'];
+const scenes=['Mùa xuân','Mùa hè','Mùa thu','Mùa đông','Tết Nguyên đán','Trung thu','Giáng sinh','Halloween','Vũ trụ','Đại dương','Cổ tích','Khủng long'];
+const faces=['Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'];
+type Art={name:string;value:string|number;group:number};
+const library:Art[]=[
+  ...scenes.map((name,value)=>({name,value,group:Math.floor(value/4)})),
+  ...faces.map((name,value)=>({name,value,group:value<5?3:4}))
+];
+type Settings={regular?:ThemeChoice;event?:ThemeChoice & {start:string;end:string}};
+type Data={revision:number;day:string;art:{asset:number;name:string;kind:string}[];
+  choices:{major:number|null;course:number|null;settings:Settings}[]};
+type Props={api:Api;flash:(message:string,error?:boolean)=>void;majors:Major[];courses:AdminCourse[]};
+function label(name:string){return /^logictics$/i.test(name)?'Logistics':name}
+
+export function ThemeStudio(props:Props){
+  const [data,set]=useState<Data>(),[error,setError]=useState(''),[retry,reload]=useState(0);
+  const [major,pick]=useState(props.majors.find(m=>/tin học/i.test(m.name))?.id??props.majors[0]?.id);
+  const [course,select]=useState<number|null>(null);
+  useEffect(()=>{
+    let live=true;
+    props.api<Data>(path).then(r=>{if(live)set(r)}).catch(e=>{if(live)setError(e.message)});
+    return ()=>{live=false};
+  },[props.api,retry]);
+  if(error)return <section role="alert">{error} <button onClick={()=>{setError('');reload(retry+1)}}>Thử lại</button></section>;
+  if(!data)return <p role="status">Đang tải gói chủ đề…</p>;
+  if(!props.majors.length)return <button data-action="studio-add-major">Thêm ngành học</button>;
+  return <ThemeEditor key={major+'-'+course} {...props} data={data} set={set} major={major} course={course}
+    switchTo={(m,c)=>{pick(m);select(c)}}/>;
+}
+
+export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,courses}:Props & {
+  data:Data;set:(d:Data)=>void;major:number;course:number|null;switchTo:(m:number,c:number|null)=>void
+}){
+  const subject=label(majors.find(m=>m.id===major)!.name);
+  const members=courses.filter(c=>c.major===major);
+  const title=members.find(c=>c.id===course)?.name??subject;
+  const items=library.concat(data.art.map(a=>({group:kinds.indexOf(a.kind),name:a.name,value:'/api/ui-image/'+a.asset})));
+  const base=data.choices.find(c=>c.major===major)?.settings;
+  const own=course===null?base:data.choices.find(c=>c.course===course)?.settings;
+  const settings=own??base;
+  const port=freight(subject);
+  const defaults={scene:0,mascot:port?3:4,color:port?'#26713e':'#304cd4',auto:false};
+  const regular=settings?.regular??base?.regular??defaults;
+  const event=settings?.event;
+  const activeEvent=event && event.start<=data.day && data.day<=event.end;
+  const current=activeEvent?event:regular;
+  const category=(v:ThemeChoice['scene'])=>items.find(a=>a.group<3&&a.value===v)?.group??0;
+  const [draft,edit]=useState<ThemeChoice>(current);
+  const [group,tab]=useState(category(current.scene));
+  const [all,applyAll]=useState(false),[busy,lock]=useState(false),[dirty,mark]=useState(false);
+  const [dated,schedule]=useState(current===event),[start,from]=useState(event?.start??data.day),[end,to]=useState(event?.end??data.day);
+  const [adding,add]=useState(0),[issue,report]=useState('');
+  const modal=useRef<HTMLDialogElement>(null),full=useRef<HTMLDialogElement>(null);
+  const [width,size]=useState('100%');
+  const season=Math.floor((Number(data.day.slice(5,7))+9)%12/3);
+  const theme={...draft,scene:draft.auto?season:draft.scene};
+  const leave=()=>!busy && (!dirty||confirm('Bỏ thay đổi chưa lưu?'));
+  useEffect(()=>{
+    if(!busy&&!dirty)return;
+    function warn(e:BeforeUnloadEvent){e.preventDefault();e.returnValue=''}
+    function nav(e:MouseEvent){
+      if(e.target instanceof Element && e.target.closest('a[href],[data-action="admin-tab"],[data-action="logout"]')&&!leave()){
+        e.stopImmediatePropagation();e.preventDefault();
+      }
+    }
+    window.addEventListener('beforeunload',warn);
+    document.addEventListener('click',nav,true);
+    return ()=>{window.removeEventListener('beforeunload',warn);document.removeEventListener('click',nav,true)};
+  },[dirty,busy]);
+  function change(patch:Partial<ThemeChoice>){
+    edit({scene:draft.scene,mascot:draft.mascot,color:draft.color,auto:draft.auto,...patch});
+    mark(true);
+  }
+  function load(choice:ThemeChoice,scheduled:boolean){
+    edit(choice);tab(category(choice.scene));schedule(scheduled);mark(false);applyAll(false);
+    from(event?.start??data.day);to(event?.end??data.day);
+  }
+  async function save(action='apply'){
+    if(busy)return;
+    if(action==='apply'&&dated&&(!start||!end||start>end||end<data.day))return flash('Chọn khoảng ngày hợp lệ, chưa kết thúc.',true);
+    const scope=all
+      ? (dated&&action==='apply'?'tất cả môn học (thay thế lịch riêng)':'tất cả môn học (ghi đè tùy chỉnh riêng)')
+      : course===null?'ngành '+subject:title;
+    if(!confirm((action==='reset'?'Gỡ chủ đề và lịch của ':action==='cancel'?'Hủy lịch của ':dated?'Lưu lịch cho ':'Áp dụng cho ')+scope+'?'))return;
+    lock(true);
+    try {
+      const next=await api<Data>(path,'POST',{...draft,revision:data.revision,action,major,course,all,
+        start:dated?start:'',end:dated?end:''});
+      set(next);
+      const target=next.choices.find(c=>course!==null&&c.course===course)??next.choices.find(c=>c.major===major);
+      const nextEvent=target?.settings.event;
+      load(action==='apply'?draft:target?.settings.regular??defaults,action==='apply'&&dated);
+      from(nextEvent?.start??next.day);to(nextEvent?.end??next.day);
+      flash(action==='apply'&&dated?'Đã lưu lịch chủ đề.':'Đã cập nhật gói chủ đề.');
+    }catch(e){flash((e as Error).message,true)}finally{lock(false)}
+  }
+  function open(kind:number){add(kind);report('');modal.current?.showModal()}
+  async function upload(){
+    const name=modal.current!.querySelector<HTMLInputElement>('[name=name]')!.value.trim();
+    const file=modal.current!.querySelector<HTMLInputElement>('[type=file]')!.files?.[0];
+    if(!name||!file)return report('Nhập tên và chọn ảnh.');
+    if(items.some(i=>i.group===adding&&i.name===name))return report('Tên đã có trong nhóm.');
+    lock(true);
+    try{
+      const asset=await uploadImage(file,api);
+      const next=await api<Data>(path,'POST',{revision:data.revision,action:'add',kind:kinds[adding],name,asset:asset.id});
+      set(next);
+      if(adding<3){tab(adding);change({scene:asset.url,auto:false})}else change({mascot:asset.url});
+      modal.current?.close();
+      modal.current!.querySelectorAll('input').forEach(el=>el.value='');
+    }catch(e){report((e as Error).message)}finally{lock(false)}
+  }
+  const preview=<div className="tp-demo">
+    <ThemeHero title={title} subject={subject} theme={theme}/>
+    <ThemeModules subject={subject} color={draft.color}/>
+  </div>;
+  function grid(g:number){
+    return <div className={'tp-grid tp-g'+g}>{items.filter(item=>item.group===g).map(({name,value})=>
+      <button key={name} aria-pressed={(g<3?theme.scene:theme.mascot)===value}
+        onClick={()=>change(g<3?{scene:value,auto:false}:{mascot:value})}>
+        {g<3?<span style={sceneStyle(value)}/>:<Mascot scene={theme.scene} mascot={value}/>}
+        <b>{name}</b>
+      </button>)}</div>;
+  }
+  return <fieldset className="tp" disabled={busy}>
+    <section>
+      <div className="tp-row">
+        {groups.slice(0,3).map((name,i)=><button key={name} aria-pressed={group===i} onClick={()=>tab(i)}>
+          {icon(['layers','calendar','medal'][i])}{name}</button>)}
+        <button className="tp-end" onClick={()=>open(group)}>{icon('plus')}Tạo chủ đề</button>
+      </div>
+      {grid(group)}
+      {category(theme.scene)!==group&&<small>Đang xem trước {items.find(i=>i.group<3&&i.value===theme.scene)?.name}. Chọn một mẫu ở trên để thay đổi.</small>}
+    </section>
+    <section>
+      <div className="tp-row"><h2>{icon('layers')}Xem trước theo môn</h2>
+        <button className="tp-end" onClick={()=>full.current?.showModal()}>{icon('expand')}Toàn màn hình</button>
+      </div>
+      <div className="tp-row tp-majors">{majors.map(m=><button key={m.id} aria-pressed={m.id===major}
+        onClick={()=>{if(m.id!==major&&leave())switchTo(m.id,null)}}>
+        <img alt="" src={'/assets/picker-'+(freight(m.name)?'kho-van':/tin học/i.test(m.name)?'tin-hoc':'khac')+'.png'}/>{label(m.name)}</button>)}</div>
+      {!!members.length&&<select aria-label="Phạm vi môn học" value={course??''} onChange={e=>{if(leave())switchTo(major,Number(e.target.value)||null)}}>
+        <option value="">Cả ngành · {members.length} môn (giữ tùy chỉnh riêng)</option>
+        {members.map(m=><option key={m.id} value={m.id}>{m.name}{data.choices.some(c=>c.course===m.id)?' · Riêng':''}</option>)}
+      </select>}
+      {preview}
+      <div className="tp-row">
+        {['#304cd4','#7730b5','#26713e','#ae4722'].map(color=><button key={color} aria-label={color} className="tp-dot" style={{background:color}} onClick={()=>change({color})}>{draft.color===color&&icon('check')}</button>)}
+        <input aria-label="Màu tùy chỉnh" type="color" value={draft.color} onChange={e=>change({color:e.target.value})}/>
+        {(own||all)&&<button onClick={()=>save('reset')}>Gỡ chủ đề</button>}
+        <button className="tp-end" data-action="admin-tab" data-tab="appearance">{icon('gear')}Nâng cao</button>
+      </div>
+    </section>
+    <section>
+      <div className="tp-row"><h2>{icon('group')}Chọn linh vật</h2>
+        <button className="tp-end" onClick={()=>open(3)}>{icon('plus')}Thêm linh vật</button></div>
+      <strong>{groups[3]}</strong>{grid(3)}
+      <strong>{groups[4]}</strong>{grid(4)}
+      <div className="tp-row">
+        <label><input type="checkbox" checked={all} onChange={e=>applyAll(e.target.checked)}/> Áp dụng cho tất cả môn học</label>
+        <button className="tp-end" onClick={()=>{load(current,current===event)}}>{icon('resetFilter')}Đặt lại</button>
+        <button className="tp-ok" onClick={()=>save()}>{icon('check')}{dated?'Lưu lịch':'Lưu & áp dụng'}</button>
+      </div>
+    </section>
+    <section>
+      <div className="tp-row"><h2>{icon('calendar')}Lịch chủ đề</h2>
+        <label><input type="checkbox" checked={draft.auto} onChange={e=>{schedule(false);tab(0);change({auto:e.target.checked,scene:season})}}/> Tự đổi theo mùa</label>
+        <label><input type="checkbox" checked={dated} onChange={e=>{schedule(e.target.checked);change({auto:false,scene:theme.scene})}}/> Đặt khoảng ngày</label>
+        {dated&&<><label>Từ <input type="date" value={start} onChange={e=>{from(e.target.value);mark(true)}}/></label>
+        <label>Đến <input type="date" value={end} onChange={e=>{to(e.target.value);mark(true)}}/></label></>}
+        {event&&<><button onClick={()=>{if(leave())load(event,true)}}>Xem lịch {event.start} → {event.end}</button>
+          <button onClick={()=>{if(leave())load(regular,false)}}>Gói thường</button>
+          {own?.event&&<button onClick={()=>save('cancel')}>Hủy lịch</button>}</>}
+      </div>
+      {event&&<small>{data.day>event.end?'Đã kết thúc':activeEvent?'Đang áp dụng':'Đã lên lịch'} · {items.find(i=>i.group<3&&i.value===event.scene)?.name} · {event.start} → {event.end}</small>}
+      <small>Giờ Việt Nam · Xuân từ tháng 3, hè từ tháng 6, thu từ tháng 9, đông từ tháng 12. Lịch riêng được ưu tiên đến hết ngày cuối, sau đó trở về gói thường.</small>
+    </section>
+    <dialog ref={full} className="tp-full">
+      <div className="tp-row">{['Máy tính','Máy tính bảng','Điện thoại'].map((n,i)=>
+        <button key={n} aria-pressed={width===['100%','768px','390px'][i]} onClick={()=>size(['100%','768px','390px'][i])}>{n}</button>)}
+        <button className="tp-end" onClick={()=>full.current?.close()}>Đóng</button></div>
+      <div style={{maxWidth:width,margin:'20px auto'}}>{preview}</div>
+    </dialog>
+    <dialog ref={modal} onCancel={e=>{if(busy)e.preventDefault()}}>
+      <h2>{adding<3?'Tạo chủ đề':'Thêm linh vật'}</h2>
+      <label>Nhóm<select value={adding} onChange={e=>add(+e.target.value)}>{groups.map((g,i)=>(i<3)===(adding<3)&&<option value={i} key={g}>{g}</option>)}</select></label>
+      <label>Tên<input name="name" maxLength={40}/></label>
+      <label>Ảnh {adding<3?'ngang 2:1':'vuông nền trong suốt'} · tối đa 5 MB<input type="file" accept="image/png,image/jpeg,image/webp,image/gif"/></label>
+      {issue&&<p role="alert">{issue}</p>}
+      <div className="tp-row"><button onClick={()=>modal.current?.close()}>Hủy</button><button className="tp-ok" onClick={upload}>Thêm vào thư viện</button></div>
+    </dialog>
+  </fieldset>;
+}

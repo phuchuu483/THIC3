@@ -1,3 +1,4 @@
+import {ThemeHero,ThemeModules} from './theme-art';
 import {TrainingNotes} from './training-notes';
 import type {Api} from './studio-model';
 import {isIc3Course} from './course-pages';
@@ -90,8 +91,12 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
   const { count, completionPercent, studyHours } = h.stats;
   const ui = h.ui?.enabled ? h.ui : null;
   const ic3=!state.admin && isIc3Course(state.courses.find(c=>c.id===h.course.id)??h.course);
+  const subject=(state.courses.find(c=>c.id===h.course.id)?.majorName??'')+' '+h.course.name;
   const widgets: Record<string, ReactNode> = {
-    hero: ic3 ? <section className="tile hero ic3-hero">
+    hero: h.ui?.theme ? <div className="tp-demo">
+      <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id}/>
+      <ThemeModules subject={subject} color={h.ui.theme.color} course={h.course.id} flags={ui?.flags} widgets={ui?.widgets}/>
+    </div> : ic3 ? <section className="tile hero ic3-hero">
         <div className="hero-art"><img alt="" src={ui?.banner||'/assets/hv-ic3.webp'}/></div>
         <img className="hero-mascot" alt="" src={ui?.mascot||'/assets/hv-laptop.png'}/>
         <div className="hero-text"><p>{ui?.greeting||greeting()}</p><h1>{h.course.name}</h1><small>Tin Học Quốc Tế</small></div>
