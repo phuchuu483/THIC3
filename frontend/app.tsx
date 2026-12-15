@@ -9,7 +9,6 @@ import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
 import {ShopManager} from './shop-manager';
 import { AdminInbox } from './admin-inbox';
 import { AdminHeaderTools, BellIcon, type SentNotice } from './admin-header-tools';
-import { CourseStudio } from './course-studio';
 import {OnlineStudents} from './online-students';
 import { SubmissionManager } from './submission-manager';
 import type {
@@ -341,9 +340,6 @@ function Sidebar() {
         data-tab="giftcodes"
       >
         {icon('ticket')} Gift code
-      </button>
-      <button className={'nav-entry' + cssActive(state.adminTab, 'appearance')} data-action="admin-tab" data-tab="appearance">
-        {icon('gear')} Cấu hình giao diện
       </button>
       <a className="nav-entry" href="/study">
         {icon('book')} Trang người dùng
@@ -706,7 +702,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'appearance' ? <><h1>Cấu hình giao diện</h1><p>Chọn ngành học để cấu hình giao diện chung cho các môn thuộc ngành.</p></> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1758,8 +1754,7 @@ function Learning() {
             refresh={loadAdmin}
           />
         ) : (
-          state.adminData && state.adminTab === 'packs' ? <ThemeStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash}/> : state.adminData && state.adminTab === 'appearance' ?
-          <CourseStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash} managePacks /> : <AdminView api={api} key={state.adminTab}/>
+          state.adminData && state.adminTab === 'packs' ? <ThemeStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash}/> : <AdminView api={api} key={state.adminTab}/>
         )}
       </Layout>
     );
@@ -1836,7 +1831,7 @@ function syncQuestionCourse(id:number) {
 async function loadAdmin(saved?:ReloadPosition) {
   state.adminData = await api<AdminData>('/admin/data');
   state.tablePage = saved?.tablePage??0;
-  if(saved && (isTable(saved.adminTab)||['home','profile','online','submissions','achievements','shop-manager','appearance','packs','giftcodes'].includes(saved.adminTab))){
+  if(saved && (isTable(saved.adminTab)||['home','profile','online','submissions','achievements','shop-manager','packs','giftcodes'].includes(saved.adminTab))){
     state.adminTab=saved.adminTab;
     state.search=saved.search;
     state.limit=saved.limit;
@@ -2087,7 +2082,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'dashboard-add':
     case 'admin-tab':
       const tab = element.dataset.tab;
-      if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'appearance' && tab !== 'packs' && tab !== 'home') return;
+      if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
       state.adminTab = tab;
       state.search = '';
       state.tablePage = 0;

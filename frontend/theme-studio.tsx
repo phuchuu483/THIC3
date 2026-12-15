@@ -60,6 +60,10 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   const [adding,add]=useState(0),[issue,report]=useState('');
   const modal=useRef<HTMLDialogElement>(null),full=useRef<HTMLDialogElement>(null);
   const [width,size]=useState('100%');
+  const [expanded,expand]=useState(false);
+  useEffect(()=>{
+    if(expanded)full.current?.showModal();
+  },[expanded]);
   const season=Math.floor((Number(data.day.slice(5,7))+9)%12/3);
   const theme={...draft,scene:draft.auto?season:draft.scene};
   const leave=()=>!busy && (!dirty||confirm('Bỏ thay đổi chưa lưu?'));
@@ -142,7 +146,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
     </section>
     <section>
       <div className="tp-row"><h2>{icon('layers')}Xem trước theo môn</h2>
-        <button className="tp-end" onClick={()=>full.current?.showModal()}>{icon('expand')}Toàn màn hình</button>
+        <button className="tp-end" onClick={()=>{size("100%");expand(true)}}>{icon('expand')}Toàn màn hình</button>
       </div>
       <div className="tp-row tp-majors">{majors.map(m=><button key={m.id} aria-pressed={m.id===major}
         onClick={()=>{if(m.id!==major&&leave())switchTo(m.id,null)}}>
@@ -156,7 +160,6 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
         {['#304cd4','#7730b5','#26713e','#ae4722'].map(color=><button key={color} aria-label={color} className="tp-dot" style={{background:color}} onClick={()=>change({color})}>{draft.color===color&&icon('check')}</button>)}
         <input aria-label="Màu tùy chỉnh" type="color" value={draft.color} onChange={e=>change({color:e.target.value})}/>
         {(own||all)&&<button onClick={()=>save('reset')}>Gỡ chủ đề</button>}
-        <button className="tp-end" data-action="admin-tab" data-tab="appearance">{icon('gear')}Nâng cao</button>
       </div>
     </section>
     <section>
@@ -183,12 +186,12 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       {event&&<small>{data.day>event.end?'Đã kết thúc':activeEvent?'Đang áp dụng':'Đã lên lịch'} · {items.find(i=>i.group<3&&i.value===event.scene)?.name} · {event.start} → {event.end}</small>}
       <small>Giờ Việt Nam · Xuân từ tháng 3, hè từ tháng 6, thu từ tháng 9, đông từ tháng 12. Lịch riêng được ưu tiên đến hết ngày cuối, sau đó trở về gói thường.</small>
     </section>
-    <dialog ref={full} className="tp-full">
-      <div className="tp-row">{['Máy tính','Máy tính bảng','Điện thoại'].map((n,i)=>
+    {expanded&&<dialog ref={full} className="tp-full" aria-label="Xem trước giao diện học sinh" onClose={()=>expand(false)}>
+      <div className="tp-row"><strong className="tp-brand"><img src="/assets/studio-bieu-tuong-dau-chan-meo.png" alt=""/> Học Vui</strong>{['Máy tính','Máy tính bảng','Điện thoại'].map((n,i)=>
         <button key={n} aria-pressed={width===['100%','768px','390px'][i]} onClick={()=>size(['100%','768px','390px'][i])}>{n}</button>)}
-        <button className="tp-end" onClick={()=>full.current?.close()}>Đóng</button></div>
-      <div style={{maxWidth:width,margin:'20px auto'}}>{preview}</div>
-    </dialog>
+        <button className="tp-end" onClick={()=>full.current?.close()}>Đóng {icon('cross')}</button></div>
+      <div className="tp-screen"><div style={{maxWidth:width}}>{preview}</div></div>
+    </dialog>}
     <dialog ref={modal} onCancel={e=>{if(busy)e.preventDefault()}}>
       <h2>{adding<3?'Tạo chủ đề':'Thêm linh vật'}</h2>
       <label>Nhóm<select value={adding} onChange={e=>add(+e.target.value)}>{groups.map((g,i)=>(i<3)===(adding<3)&&<option value={i} key={g}>{g}</option>)}</select></label>

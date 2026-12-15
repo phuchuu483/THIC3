@@ -75,7 +75,7 @@ Thư mục `Asset UI admin` lưu 22 bản vẽ gốc. Trang admin dùng bản �
 
 ## Gói chủ đề và linh vật · 15/12/2026
 
-Mở **Gói chủ đề**, chọn ngành và phạm vi, chọn nền, linh vật và màu. Xem trước có ba kích thước. **Đặt lại** bỏ phần đang chỉnh. **Gỡ chủ đề** xóa gói và lịch trong phạm vi đã xác nhận. Môn chưa đặt riêng dùng thiết lập ngành. Khi không có gói, hệ thống dùng giao diện cũ. Nút **Nâng cao** mở lại trình chỉnh bố cục, quyền module, bản nháp và lịch sử xuất bản cũ. Gói mới thay banner khi đang có hiệu lực và được lưu riêng với lịch sử này.
+Mở **Gói chủ đề**, chọn ngành và phạm vi, chọn nền, linh vật và màu. Xem trước có ba kích thước. **Đặt lại** bỏ phần đang chỉnh. **Gỡ chủ đề** xóa gói và lịch trong phạm vi đã xác nhận. Môn chưa đặt riêng dùng thiết lập ngành. Khi không có gói, hệ thống dùng giao diện cũ. Đã gỡ mục **Cấu hình giao diện** và nút **Nâng cao** khỏi trang quản trị. Dữ liệu cấu hình cũ vẫn được giữ. Gói mới thay banner khi đang có hiệu lực và được lưu riêng với lịch sử này.
 
 - 12 nền, 9 linh vật có sẵn và 4 bộ trang phục. Sự kiện và chủ đề đặc biệt dùng lại các bộ theo mùa. Ảnh tải lên dùng nguyên trang phục trong ảnh. Chọn ảnh ngang cho chủ đề, PNG vuông trong suốt cho linh vật.
 - Một gói thường và một khoảng ngày ưu tiên cho mỗi phạm vi. Theo giờ Việt Nam, lịch kết thúc sau ngày cuối. Tự đổi theo mùa vào đầu tháng 3, 6, 9, 12. Máy chủ tính lại khi tải dữ liệu môn. Học sinh đang mở trang tải lại để nhận thay đổi.

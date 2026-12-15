@@ -15,6 +15,9 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     const props={data,major:1,course:null,courses:[],majors:[{id:1,name:'Tin học Quốc tế'}]};
     const render=()=>renderToStaticMarkup(createElement(ThemeEditor,props));
     const markup=render();
+    assert.equal(markup.match(/class="tp-demo"/g)?.length,1);
+    assert.doesNotMatch(markup,/tp-full|Nâng cao|data-tab="appearance"/);
+    assert.match(markup,/Toàn màn hình/);
     for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'])
       assert.ok(markup.includes(label),label);
     for(const [scene,outfit] of ['spring','summer','autumn','winter'].entries()){
