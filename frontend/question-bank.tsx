@@ -22,18 +22,29 @@ const fold=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCas
 export function filterBank(scoped:AdminQuestion[]){
   const query=fold(state.search.trim());
   const id=/^(?:id\s*:?\s*|#)?(\d+)$/.exec(query);
-  return scoped.filter(q=>(!state.questionLesson||q.lesson===state.questionLesson)&&
+  const matches=scoped.filter(q=>(!state.questionLesson||q.lesson===state.questionLesson)&&
     (!state.questionType||questionType(q)===state.questionType)&&
     (!state.questionStatus||q.active===Number(state.questionStatus))&&
-    (!query||(id?q.id===Number(id[1]):fold(q.body).includes(query))))
-    .sort((a,b)=>state.questionAscending?a.id-b.id:b.id-a.id);
+    (!query||(id?q.id===Number(id[1]):fold(q.body).includes(query))));
+  // The API delivers older entries first. Number the filtered list newest first.
+  return state.questionAscending?matches.reverse():matches;
 }
 
-function BankRows({rows}:{rows:AdminQuestion[]}){
+export function shortQuestion(body:string){
+  const text=body.trim().replace(/\s+/gu,' ');
+  const chars=Array.from(text);
+  if(chars.length<=50)return text;
+  const prefix=chars.slice(0,47).join('');
+  const end=chars[47]===' '?prefix:prefix.replace(/ [^ ]*$/u,'');
+  return end.replace(/[.,…]+$/u,'')+'...';
+}
+
+function BankRows({rows,start,total}:{rows:AdminQuestion[];start:number;total:number}){
+  const ordinal=(index:number)=>state.questionAscending?start+index+1:total-start-index;
   const [ids,setIds]=useState<number[]>([]);
   useLayoutEffect(()=>setIds([]),[state.adminData]);
   const major=!state.questionMajor, course=!state.questionCourse;
-  const sort=<button className="question-sort" data-action="question-sort">ID {state.questionAscending?'↑':'↓'}</button>;
+  const sort=<button className="question-sort" data-action="question-sort">STT {state.questionAscending?'↑':'↓'}</button>;
   const all=<input type="checkbox" aria-label="Chọn tất cả câu trên trang" checked={ids.length===rows.length}
     ref={el=>{if(el)el.indeterminate=ids.length>0&&ids.length<rows.length}}
     onChange={e=>setIds(e.target.checked?rows.map(q=>q.id):[])}/>;
@@ -42,7 +53,7 @@ function BankRows({rows}:{rows:AdminQuestion[]}){
     {!!ids.length&&<div className="bank-batch">
       <b>Đã chọn {ids.length} câu</b>
       {['open','lock','delete'].map((op,i)=><button key={op} className={'button '+(i===2?'danger':'quiet')}
-        data-action="question-batch" data-operation={op} data-ids={ids.join(',')}>{['Mở','Khóa','Xóa'][i]}</button>)}
+        data-action="question-batch" data-operation={op} data-numbers={rows.flatMap((q,i)=>ids.includes(q.id)?[ordinal(i)]:[]).join(', ')} data-ids={ids.join(',')}>{['Mở','Khóa','Xóa'][i]}</button>)}
       <button className="button" onClick={()=>setIds([])}>Bỏ chọn</button>
     </div>}
     <div className="bank-scroll"><table aria-label="Danh sách câu hỏi"><thead><tr>
@@ -50,14 +61,14 @@ function BankRows({rows}:{rows:AdminQuestion[]}){
       <th>Nội dung câu hỏi</th>{major&&<th>Ngành học</th>}{course&&<th>Môn học</th>}
       <th>Kiểu câu hỏi</th><th>Bài</th><th>Trạng thái</th><th>Thao tác</th>
     </tr></thead>
-    <tbody>{rows.map(q=>{
-      const attrs={'data-id':q.id};
+    <tbody>{rows.map((q,i)=>{
+      const attrs={'data-id':q.id,'data-number':ordinal(i)};
       const selected=ids.includes(q.id);
       return <tr key={q.id} data-selected={selected}>
-        <td><input aria-label={'Chọn câu '+q.id} type="checkbox" checked={selected}
+        <td><input aria-label={'Chọn câu '+ordinal(i)} type="checkbox" checked={selected}
           onChange={e=>setIds(e.target.checked?[...ids,q.id]:ids.filter(n=>n!==q.id))}/></td>
-        <td>{q.id}</td>
-        <td className="bank-text"><button title={q.body} data-action="preview-question" {...attrs}>{q.body}</button></td>
+        <td>{ordinal(i)}</td>
+        <td className="bank-text"><button title={q.body} data-action="preview-question" {...attrs}>{shortQuestion(q.body)}</button></td>
         {major&&<td className="bank-meta">{q.majorName}</td>}{course&&<td className="bank-meta">{q.courseName}</td>}
         <td><span className="bank-kind" data-kind={questionType(q)}>{questionTypeLabel(q)}</span></td>
         <td>Bài {q.lesson}</td>
@@ -119,7 +130,7 @@ export function QuestionBank({scoped}:{scoped:AdminQuestion[]}){
         </select>
         {actionIcon('Xóa bộ lọc','resetFilter','clear-question-filters')}
       </div>
-      {rows.length?<BankRows rows={rows} key={selectionKey}/>:<p className="empty">Không tìm thấy câu hỏi. {button('Xóa bộ lọc','clear-question-filters')}</p>}
+      {rows.length?<BankRows start={start} total={list.length} rows={rows} key={selectionKey}/>:<p className="empty">Không tìm thấy câu hỏi. {button('Xóa bộ lọc','clear-question-filters')}</p>}
       <footer><span>Hiển thị {rows.length?start+1:0}–{start+rows.length} trong {list.length} câu hỏi</span>
         <select id="table-limit" defaultValue={state.limit} aria-label="Số câu mỗi trang">{[5,10,20,50].map(n=><option key={n} value={n}>{n} / trang</option>)}</select>
         {actionIcon('Trang trước','left','table-page',{'data-delta':-1,disabled:!page})}

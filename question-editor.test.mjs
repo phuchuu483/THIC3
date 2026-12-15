@@ -237,7 +237,7 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
   globalThis.matchMedia=()=>({matches:false});
   try{
     const {state}=await server.ssrLoadModule('/frontend/shared.tsx');
-    const {filterBank,QuestionBank,QuestionPreview}=await server.ssrLoadModule('/frontend/question-bank.tsx');
+    const {filterBank,QuestionBank,QuestionPreview,shortQuestion}=await server.ssrLoadModule('/frontend/question-bank.tsx');
     const q={id:36,body:'Đây là câu hỏi',active:1,lesson:1,course:1,courseName:'IC3',majorName:'Tin học',options:['A','B'],answer:0};
     const scoped=[q,{...q,id:360,body:'Câu khác',active:0}];
     state.adminData={majors:[{id:1,name:q.majorName}],courses:[{id:1,major:1,name:q.courseName}],questions:scoped};
@@ -253,6 +253,18 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     assert.match(render(),/<th>Môn học<\/th>/);
     state.questionCourse=state.questionMajor=1;
     const html=render();
+    assert.match(html,/>STT ↑/);
+    assert.match(html,/<td>1<\/td>.*?data-id="360"/);
+    assert.match(html,/<td>2<\/td>.*?data-id="36"/);
+    const prefix='Em hãy chọn Có nếu là lợi ích của việc cộng tác';
+    assert.equal(shortQuestion(prefix+' và chọn Không nếu không phải.'),prefix+'...');
+    assert.equal(shortQuestion('Câu ngắn?'),'Câu ngắn?');
+    state.limit=1;state.tablePage=1;
+    assert.match(render(),/<td>2<\/td>.*?data-id="36"/);
+    state.questionAscending=false;
+    assert.match(render(),/<td>1<\/td>.*?data-id="360"/);
+    state.tablePage=0;state.search='day la';
+    assert.match(render(),/<td>1<\/td>.*?data-id="36"/);
     assert.doesNotMatch(html,/<th>(Môn học|Ngành học)<\/th>/);
     for(const action of ['preview-question','copy-question','edit-item','delete-item','toggle-status'])assert.ok(html.includes('data-action="'+action+'"'));
     assert.match(renderToStaticMarkup(createElement(QuestionPreview,{question:q})),/Câu trả lời/);

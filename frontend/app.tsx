@@ -1515,7 +1515,7 @@ function coursePreview(item?: AdminCourse) {
     total + ' câu đang mở · ' + (item && old !== next ? old + ' bài → ' : '') + next + ' bài. ' + detail;
 }
 function resetQuestionList(){
-  state.questionAscending=false;
+  state.questionAscending=true;
   state.questionLesson=0;
   state.questionType='';
   state.questionStatus='';
@@ -1704,7 +1704,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
     );
   }
   openModal(
-    questionCopy?'Sao chép câu hỏi #'+questionCopy.id:copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
+    questionCopy?'Sao chép câu hỏi':copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
     <form data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
@@ -2312,7 +2312,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const q=state.adminData?.questions.find(q=>q.id===id);
       if(!q)return;
       if(action==='copy-question')editItem(0,undefined,undefined,q);
-      else openModal('Xem trước câu hỏi #'+id,<QuestionPreview question={q}/>,{wide:true});
+      else openModal('Xem trước câu hỏi số '+element.dataset.number,<QuestionPreview question={q}/>,{wide:true});
       break;
     }
     case 'question-batch':
@@ -2323,7 +2323,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const label=operation==='delete'?'Xóa':operation==='open'?'Mở':'Khóa';
       if(action==='question-batch'){
         return openModal(label+' '+ids.length+' câu hỏi',<div className="warning">
-          <p>{label} các câu hỏi có ID {ids.join(', ')}?</p>
+          <p>{label} các câu hỏi có STT {element.dataset.numbers}?</p>
           {operation==='delete'&&<p>Các câu đã chọn sẽ bị xóa khỏi ngân hàng và bài đang làm. Bài đang làm không còn câu nào cũng sẽ bị xóa. Thao tác này không thể hoàn tác.</p>}
           <div className="dialog-footer">{button('Hủy','close-modal')}
             {button(label+' '+ids.length+' câu hỏi','confirm-question-batch',{kind:operation==='delete'?'danger':'primary',

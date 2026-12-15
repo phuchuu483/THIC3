@@ -25,7 +25,7 @@ const state: State = {
   questionLesson: 0,
   questionType: '',
   questionStatus: '',
-  questionAscending: false,
+  questionAscending: true,
   tablePage: 0,
   sound: false,
   month: new Date(),
