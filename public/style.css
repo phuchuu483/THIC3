@@ -3662,3 +3662,34 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
  .bank-preview{display:block;overflow:auto}
  .bank-preview footer{position:sticky;bottom:0;background:#fffdf7;z-index:2}
 }
+
+/* Published course colors take precedence over the track defaults. */
+.tp .tp-scope-note{margin:0;padding:9px 12px;border-radius:10px;background:#fff0d0;color:#744005;font-size:.9em}
+.study-theme .layout[data-course-theme]{
+ --forest:color-mix(in srgb,var(--study-accent) 35%,#081120);
+ --study-link:color-mix(in srgb,var(--study-accent) 60%,black);
+ --study-soft:color-mix(in srgb,var(--study-accent) 10%,white);
+ --green:var(--study-link);
+ --blue-button:var(--study-accent);
+}
+.study-theme [data-course-theme] .course-home{--green:var(--study-link)}
+.study-theme [data-course-theme] :is(.wh-intro,.wh-intro h1,.student-brand strong,.wh-path){color:var(--forest)}
+.study-theme .layout[data-course-theme] .sidebar .nav-entry:hover{background:var(--study-soft)}
+.study-theme .layout[data-course-theme] :is(
+ .sidebar .nav-entry.active,.topbar>.icon-button,.button.primary,.stage .primary,
+ .course-home .button.wh-start,.hv-tabs>.button[aria-pressed=true],
+ .course-home .hv-badge-grid li span:first-of-type,.ic3-progress b,.ic3-balance span,
+ .road-step[aria-pressed=true] .road-dot,.road-banner b,.road-action>span.road-primary,.note-links button[aria-current=step]
+){
+ background:var(--study-accent);color:var(--study-on-accent);
+ border-color:color-mix(in srgb,var(--study-accent) 78%,black);
+ box-shadow:inset 0 1px 2px #ffffff40,0 2px 5px #14203920;text-shadow:none
+}
+[data-course-theme] .wh-sidebar [data-action=student-home].active svg{fill:currentColor;stroke:currentColor}
+[data-course-theme] .wh-lessons progress{accent-color:var(--study-accent)}
+[data-course-theme] .wh-lessons progress::-webkit-progress-value{background:var(--study-accent)}
+[data-course-theme] .wh-lessons progress::-moz-progress-bar{background:var(--study-accent)}
+[data-course-theme] .course-home .hv-my-rank,
+[data-course-theme] .course-home .wh-lessons .button:not(.wh-start){
+ background:var(--study-soft);color:var(--forest);border-color:var(--edge)
+}

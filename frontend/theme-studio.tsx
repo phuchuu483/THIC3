@@ -41,6 +41,8 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
 }){
   const subject=label(majors.find(m=>m.id===major)!.name);
   const members=courses.filter(c=>c.major===major);
+  const overrides=members.filter(m=>data.choices.some(c=>c.course===m.id &&
+    (c.settings.regular || (c.settings.event && c.settings.event.start<=data.day && data.day<=c.settings.event.end))));
   const title=members.find(c=>c.id===course)?.name??subject;
   const items=library.concat(data.art.map(a=>({group:kinds.indexOf(a.kind),name:a.name,value:'/api/ui-image/'+a.asset})));
   const base=data.choices.find(c=>c.major===major)?.settings;
@@ -194,6 +196,9 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
         <option value="">Cả ngành · {members.length} môn (giữ tùy chỉnh riêng)</option>
         {members.map(m=><option key={m.id} value={m.id}>{m.name}{data.choices.some(c=>c.course===m.id)?' · Riêng':''}</option>)}
       </select>}
+      {course===null&&!all&&overrides.length>0&&<p className="tp-scope-note" role="status">
+        {overrides.length} môn đang dùng chủ đề riêng. Để đổi màu cho từng môn, hãy chọn môn có dấu “Riêng” ở trên.
+      </p>}
       </>}
       {preview}
       <div className="tp-row">

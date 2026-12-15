@@ -26,9 +26,11 @@ test('Chủ đề theo ngành, môn, ảnh tải lên và lịch chung không l�
   db.exec("INSERT INTO ui_assets VALUES(9999,'Test','data:image/png;base64,AA==')");
   post({action:'add',name:'Linh vật mới',kind:'animal',asset:9999});
   assert.throws(()=>post({}),{status:409});
-  post({revision:1,mascot:'/api/ui-image/9999'});
+  post({revision:1,color:'#304cd4',mascot:'/api/ui-image/9999'});
   assert.equal(view().mascot,'/api/ui-image/9999');
   post({revision:2,course:1,mascot:8});
+  assert.equal(view(1).color,select.color);
+  assert.equal(view(2).color,'#304cd4');
   assert.equal(view().mascot,8);
   assert.equal(view(2).mascot,'/api/ui-image/9999');
   assert.equal(view(3),null);

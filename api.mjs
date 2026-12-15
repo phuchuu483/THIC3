@@ -1225,11 +1225,12 @@ async function api(req,res,url,user,data) {
   return {courses,selected:selected?.id??null,details};
  }
  if (path==='/api/courses'&&method==='GET') return listCourses(user);
- const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review))?$/.exec(path);
+ const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review|ui))?$/.exec(path);
  if (courseMatch) {
   const course=access(user,Number(courseMatch[1]));
   if(courseMatch[2]==='review') studio.requireFeature(course.id,'review');
   if (method==='GET') {
+   if (courseMatch[2]==='ui') return {ui:studio.published(course.id)};
    if (courseMatch[2]==='history') return attemptsHistory(user,course,url);
    if (courseMatch[2]==='review') {
     const items=reviewItems(user,course,url);

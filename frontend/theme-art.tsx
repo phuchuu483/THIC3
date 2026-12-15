@@ -27,6 +27,20 @@ export function Mascot({mascot,scene}:Pick<ThemeChoice,'mascot'|'scene'>) {
 }
 
 export const freight=(name:string)=>/logistics?|logictics|kho vận|kho hàng/i.test(name);
+// Pick the higher-contrast text color for any custom sRGB swatch.
+function foreground(color:string){
+  const [r,g,b]=[1,3,5].map(i=>{
+    const c=parseInt(color.slice(i,i+2),16)/255;
+    return c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
+  });
+  return .2126*r+.7152*g+.0722*b>.179?'#000':'#fff';
+}
+
+export function themeStyle(color?:string){
+  if(!color || !/^#[0-9a-f]{6}$/i.test(color))return undefined;
+  return {'--study-accent':color,'--study-on-accent':foreground(color)} as React.CSSProperties;
+}
+
 export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
   theme:ThemeChoice;title:string;subject:string;course?:number;caption?:string;children?:React.ReactNode;emblem?:React.ReactNode
 }){
@@ -39,8 +53,8 @@ export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
     {children??<div className="tp-copy">
       {caption && <small>{caption}</small>}
       <strong>{emblem}{title}</strong>
-      {!caption && (course ? <button className="button" style={{background:theme.color}} data-action="course" data-id={course}>Vào học ›</button>
-        : <span style={{background:theme.color}}>Vào học ›</span>)}
+      {!caption && (course ? <button className="button" style={{background:theme.color,color:foreground(theme.color)}} data-action="course" data-id={course}>Vào học ›</button>
+        : <span style={{background:theme.color,color:foreground(theme.color)}}>Vào học ›</span>)}
     </div>}
   </section>;
 }

@@ -10,7 +10,12 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
   globalThis.matchMedia=()=>({matches:false});
   try {
     const {ThemeEditor}=await server.ssrLoadModule('/frontend/theme-studio.tsx');
-    const {ThemeModules,Scene}=await server.ssrLoadModule('/frontend/theme-art.tsx');
+    const {ThemeModules,Scene,themeStyle,ThemeHero}=await server.ssrLoadModule('/frontend/theme-art.tsx');
+    assert.equal(themeStyle(),undefined);
+    assert.deepEqual(themeStyle('#304cd4'),{'--study-accent':'#304cd4','--study-on-accent':'#fff'});
+    assert.equal(themeStyle('#fffaaa')['--study-on-accent'],'#000');
+    const preview=renderToStaticMarkup(createElement(ThemeHero,{subject:'Logistics',title:'Kho',theme:{scene:3,mascot:5,color:'#fffaaa'}}));
+    assert.match(preview,/background:#fffaaa;color:#000/);
     const data={revision:0,day:'2026-12-15',choices:[],art:[]};
     const props={data,major:1,course:null,courses:[],majors:[{id:1,name:'Tin học Quốc tế'}]};
     const render=()=>renderToStaticMarkup(createElement(ThemeEditor,props));
@@ -36,6 +41,9 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
       data.choices=[{major:1,settings:{regular:{scene,mascot:4,color:'#156021',auto:false}}}];
       assert.ok(render().includes('theme-'+outfit+'.webp'));
     }
+    props.courses=[{major:1,id:9,name:'IC3'}];
+    data.choices=[{course:9,settings:{regular:{scene:0,mascot:4,color:'#304cd4',auto:false}}}];
+    assert.match(render(),/1 môn đang dùng chủ đề riêng/);
     const tiles=renderToStaticMarkup(createElement(ThemeModules,{subject:'Logistics',course:3,color:'#116622',flags:{testing:false},widgets:['lessons']}));
     assert.match(tiles,/Training/);
     assert.doesNotMatch(tiles,/Testing|Ôn câu sai|Thi thử/);

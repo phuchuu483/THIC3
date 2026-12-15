@@ -1,3 +1,4 @@
+import {themeStyle} from './theme-art';
 import {suggestedLogo} from '../course-logos.mjs';
 import {CourseLogo,LogoPicker} from './course-logo';
 import {ThemeStudio} from './theme-studio';
@@ -847,9 +848,37 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const course = state.courses.find(item => item.id === state.course?.id);
   const ic3=isIc3Course(course);
   const dashboard=ic3||logistics(course);
+  const home=!state.admin && state.home?.course.id===state.course?.id ? state.home : null;
+  const palette=themeStyle(home?.ui?.theme?.color);
+  // Refresh only presentation data. loadHome would discard the current attempt.
+  useEffect(()=>{
+    if(!home)return;
+    let live=true, pending=false;
+    async function refreshTheme(){
+      if(!home || pending || document.hidden)return;
+      pending=true;
+      try {
+        const {ui}=await api<Pick<HomeData,'ui'>>('/courses/'+home.course.id+'/ui');
+        if(live && state.home===home && !state.admin && JSON.stringify(home.ui?.theme)!==JSON.stringify(ui?.theme)){
+          state.home={...home,ui};
+          render();
+        }
+      }catch{/* Retry on the next visible heartbeat. */}
+      finally{pending=false}
+    }
+    const timer=setInterval(refreshTheme,30000);
+    document.addEventListener('visibilitychange',refreshTheme);
+    window.addEventListener('focus',refreshTheme);
+    return ()=>{
+      live=false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',refreshTheme);
+      window.removeEventListener('focus',refreshTheme);
+    };
+  },[home]);
   const focus=ic3&&!state.admin&&state.page==='attempt';
   return (
-    <div {...events} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+    <div {...events} style={palette} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&<Sidebar key={state.course?.id} />}
       <div className="content" ref={viewRef}>
         {!focus&&<header className="topbar">
