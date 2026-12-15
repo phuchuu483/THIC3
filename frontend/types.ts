@@ -193,7 +193,7 @@ export interface State {
   adminData: AdminData | null;
   courses: Course[];
   course: CourseDetails | null;
-  lessonMode?: 'training'|'testing';
+  lessonMode?: 'training'|'testing'|'history';
   home: HomeData | null;
   presence: Presence;
   page: Page;

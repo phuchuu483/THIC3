@@ -8,9 +8,12 @@ type Member={id:number;name:string;coins:number;avatar:string|null};
 export type RewardBadge={image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
 type Mission={id:string;title:string;target:number;unit:string;reward:number;current:number};
-type Wallet={points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;items:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
+type Wallet={
+ recent?:{mode:string;lesson:number|null;created:number;amount:number|null}[];
+ ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
 type Store={exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
 const Context=createContext<Store|null>(null);
+export const useWallet=()=>useContext(Context);
 const art=(name:string)=>'/assets/hv-'+name;
 const format=(n:number)=>n.toLocaleString('vi-VN');
 export function RewardProvider({children,course,page}:{children:ReactNode;course?:number;page:string}) {
@@ -53,7 +56,7 @@ export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'sho
  <div className="shop-row"><div className="shop-mascot"><img alt="" src={art('ic3-puzzle.png')}/></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img alt="" src={p.image}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
 }
 export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={art('coins.png')} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
-function Ranking(){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
+export function Ranking({weekly=false}={}){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
  if(!w)return null;
  const [period,setPeriod]=usePageState('rewards.period','week');
  const d=w.data;
@@ -64,7 +67,7 @@ function Ranking(){const w=useContext(Context);const [all,setAll]=usePageState('
    .map(m=>({...m,coins:m[metric]}));
  const me=board.findIndex(m=>m.id===state.user?.id);
  return <div className="hv-board">
-   <header><h2>🏆 Bảng xếp hạng</h2>
+   <header><h2>🏆 Bảng xếp hạng{weekly&&period==='week'?' tuần':''}</h2>
     {!!board.length&&<button onClick={()=>setAll(v=>!v)} aria-expanded={all}>{all?'Thu gọn':'Xem chi tiết'}</button>}
    </header>
    <select aria-label="Loại xếp hạng" value={period} onChange={e=>{setPeriod(e.target.value);setAll(false);}}>
@@ -93,17 +96,17 @@ export function DailyMissions(){
   <div><b>{m.title}</b><progress value={m.current} max={m.target} aria-label={m.title}/><small>{m.current}/{m.target} {m.unit}</small></div>
   <strong>+{m.reward} xu</strong></li>)}</ul><small>Tính chung các môn trong ngày. Thời gian học tính từ các lượt làm bài đã kết thúc.</small></>:<Load/>}</section>;
 }
-export function AwardsPanel(){
+export function AwardsPanel({badgesOnly=false}={}){
  const w=useContext(Context);
  const dialog=useRef<HTMLDialogElement>(null);
  const course=state.courses.find(c=>c.id===state.course?.id);
  const stats=w?.data?.badges;
  const badges=stats?.items??[];
  const ready=stats&&stats.course===course?.id;
- return <section className="tile hv-awards" aria-label="Xếp hạng và thành tích"><Ranking/>
-   <div className="hv-board hv-badges"><header><h2><span aria-hidden="true">🏅</span> Thành tích &amp; Huy hiệu</h2>
+ return <section className="tile hv-awards" aria-label={badgesOnly?"Huy hiệu":"Xếp hạng và thành tích"}>{!badgesOnly&&<Ranking/>}
+   <div className="hv-board hv-badges"><header><h2><span aria-hidden="true">🏅</span> {badgesOnly?"Huy hiệu":"Thành tích & Huy hiệu"}</h2>
    <button type="button" onClick={()=>dialog.current?.showModal()} disabled={!ready}>Xem tất cả</button></header>
-   {ready&&!badges.length?<p>Chưa có huy hiệu cho môn này.</p>:ready?<ul className="hv-badge-grid">{badges.map(({image,src,title,earned})=><li key={image} className={earned?'earned':''}>
+   {ready&&!badges.length?<p>Chưa có huy hiệu cho môn này.</p>:ready?<ul className="hv-badge-grid">{(badgesOnly?badges.slice(0,3):badges).map(({image,src,title,earned})=><li key={image} className={earned?'earned':''}>
      <img src={src} alt=""/><span>{title}</span><span className="sr-only">{earned?'Đã đạt':'Chưa đạt'}</span>
    </li>)}</ul>:<Load/>}
    <dialog className="hv-badge-dialog" ref={dialog} aria-label="Tất cả huy hiệu" onClick={e=>{if(e.target===dialog.current)dialog.current?.close();}}>
@@ -157,7 +160,7 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
   <small role="status">{notice|| (wallet.points<10?'Cần thêm '+(10-wallet.points)+' điểm để đổi 1 xu.':!valid?'Chọn bội số của 10 trong số điểm khả dụng.':'Đổi điểm và mua hàng vẫn giữ nguyên thành tích xếp hạng.')}</small>
  </section>;
 }
-export function Shop(){const w=useContext(Context)!;const [tab,setTab]=usePageState('rewards.tab','all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
+export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
  async function act(p:Product){setBusy(true);try{await w.redeem(p.id,p.owned,p.price);setPending('');setMessage(p.owned?'Đã dùng avatar '+p.title:'Đã mở khóa '+p.title);}catch(e){w.refresh();setPending('');setMessage(e instanceof Error?e.message:'Chưa đổi được vật phẩm.');}finally{setBusy(false);}}
  const d=w.data;
  const catalog=d?.products.filter(p=>p.active&&!p.archived)??[];

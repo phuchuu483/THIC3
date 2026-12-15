@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+
+test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói chủ đề và quyền học',async()=>{
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  globalThis.location={pathname:'/study'};
+  globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
+  globalThis.matchMedia=()=>({matches:false});
+  try{
+    const {Home}=await server.ssrLoadModule('/frontend/student.tsx');
+    const {state}=await server.ssrLoadModule('/frontend/shared.tsx');
+    state.user={first:'Hữu',last:'Phúc'};
+    const course={id:1,name:'Quản trị kho hàng và tồn kho',majorName:'Logictics'};
+    const home={course,stats:{count:1,completionPercent:25,studyHours:1},wrong:[],bank:80,lessons:[1,2,3,4].map(number=>({
+      number,count:20,completed:number===1,best:number===1?95:0,tested:number===1,pending:number===4?['testing']:[]
+    }))};
+    state.course=course;
+    state.courses=[course];
+    const render=()=>renderToStaticMarkup(createElement(Home,{home}));
+    const plain=render();
+    assert.match(plain,/wh-hero/);
+    assert.match(plain,/data-mode="testing" data-lesson="4">▶ Tiếp tục học/);
+    assert.match(plain,/data-action="history" data-lesson="1"/);
+    assert.match(plain,/Nhiệm vụ ngày/);
+    assert.match(plain,/id="mock-size"/);
+    home.ui={enabled:true,widgets:['stats','lessons','extras'],flags:{testing:false,mock:false,review:false},theme:{scene:2,mascot:4,color:'#177544'}};
+    const themed=render();
+    assert.match(themed,/data-track="port"/);
+    assert.match(themed,/theme-autumn.webp/);
+    assert.doesNotMatch(themed,/data-mode="testing"|mock-size|review-overview/);
+    assert.match(themed,/data-mode="training" data-lesson="2"/);
+    home.lessons=[];
+    assert.match(render(),/chưa có bài học/);
+    home.ui=null;
+    course.name='IC3 Spark';course.majorName='Tin học Quốc tế';
+    assert.doesNotMatch(render(),/wh-home/);
+    assert.match(render(),/ic3-hero/);
+    course.name='Toán';course.majorName='Toán';
+    assert.doesNotMatch(render(),/wh-home/);
+  } finally {
+    await server.close();
+    delete globalThis.location;
+    delete globalThis.window;delete globalThis.document;
+    delete globalThis.matchMedia;
+  }
+});

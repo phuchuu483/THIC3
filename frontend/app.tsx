@@ -62,8 +62,8 @@ import {
   pendingChoices,
   pendingMarks,
 } from './shared';
-import {RewardProvider,Shop,WalletButton,StudentAvatar} from './rewards';
-import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course} from './course-pages';
+import {RewardProvider,Shop,WalletButton,StudentAvatar,useWallet} from './rewards';
+import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course, logistics} from './course-pages';
 import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
 import { activityLabel, tables, AdminView, scopedQuestions } from './admin';
 import { createRef, useEffect, useRef, useState } from 'react';
@@ -288,6 +288,9 @@ function StudentBrand() {
 }
 
 function Sidebar() {
+  const course=state.courses.find(c=>c.id===state.course?.id);
+  const warehouse=!state.admin && state.page==='home' && course && logistics(course) && !isIc3Course(course);
+  const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
   const menu = state.admin ? (
     <>
       <button className={'nav-entry' + cssActive(state.adminTab, 'home')} data-action="admin-tab" data-tab="home" aria-current={state.adminTab === 'home' ? 'page' : undefined}>
@@ -348,6 +351,12 @@ function Sidebar() {
   ) : (
     <>
       {state.course && <button className={'nav-entry' + (state.page==='home'?' active':'')} data-action="student-home">{icon('house')} Trang chủ</button>}
+      {warehouse&&<>
+        {flags.training!==false&&<button className="nav-entry" data-action="course" data-id={course.id} data-mode="training">{icon('edit')} Bài tập</button>}
+        {flags.testing!==false&&<button className="nav-entry" data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
+        <button className="nav-entry" data-action="course" data-mode="history" data-id={course.id}>{icon('history')} Lịch sử</button>
+        {flags.badges!==false&&<button className="nav-entry" data-action="warehouse-section">{icon('medal')} Thành tích</button>}
+      </>}
       <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen}>
         {icon('book')} Khóa học {icon('chevron')}
       </button>
@@ -357,6 +366,10 @@ function Sidebar() {
         </div>
       </div>
       <button className={'nav-entry'+(state.page==='shop'?' active':'')} data-action="rewards-shop">{icon('ticket')} Cửa hàng</button>
+      {warehouse&&<>
+        {flags.games!==false&&<button className="nav-entry" data-action="rewards-shop" data-games="true">{icon('layers')} Trò chơi</button>}
+        <button className="nav-entry" data-action="chat">{icon('chat')} Hộp thư</button>
+      </>}
       {mediaButtons()}
       {state.home?.ui?.flags.calendar !== false && calendar()}
       {state.user?.role === 'admin' ? (
@@ -686,19 +699,29 @@ function ChatLauncher({ admin }: { admin: boolean }) {
   </div>;
 }
 
+function WarehouseHeader(){
+  const wallet=useWallet()?.data;
+  return <div className="wh-header">
+    <strong className="wh-path">Trang chủ　›　Logistics</strong>
+    {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
+    <WalletButton/>
+    <button data-action="personal-profile" aria-label="Thông tin cá nhân"><StudentAvatar/>{titleName()}</button>
+  </div>;
+}
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
   const viewRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab]);
   const course = state.courses.find(item => item.id === state.course?.id);
-  const logistics = /logistics?|logictics|kho vận|kho hàng/i.test([course?.majorName, course?.name].join(' '));
+  const warehouse=logistics(course)&&!isIc3Course(course);
   return (
-    <div {...events} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : isIc3Course(course) ? 'ic3' : logistics ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+    <div {...events} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : isIc3Course(course) ? 'ic3' : warehouse ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       <Sidebar />
       <div className="content" ref={viewRef}>
         <header className="topbar">
           {actionIcon(state.collapsed ? 'Hiện sidebar' : 'Ẩn sidebar', 'menu', 'sidebar', {
             'aria-expanded': !state.collapsed,
           })}
+          {!state.admin&&warehouse&&state.page==='home'&&<WarehouseHeader/>}
           {state.admin ? (
             <>
               <div className="admin-banner-title">
@@ -1759,7 +1782,7 @@ function Learning() {
       </Layout>
     );
   const views = {
-    shop: Shop,
+    shop: ShopPage,
     home: Home,
     catalog: StudentCatalog,
     lessons: ExerciseList,
@@ -1787,6 +1810,8 @@ function rememberStudyLocation() {
     '',
   );
 }
+let openGames=false;
+function ShopPage(){return <Shop key={String(openGames)} games={openGames}/>;}
 let catalogDetails: HomeData[] = [];
 let showSparkLevels = false;
 let courseLanding: 'home'|'lessons' = 'home';
@@ -2060,7 +2085,12 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'catalog':
     case 'levels':
       return openCatalog(id,action==='levels');
+    case 'warehouse-section':
+      if(matchMedia('(max-width:1050px)').matches){state.collapsed=true;render();}
+      requestAnimationFrame(()=>document.getElementById('warehouse-badges')?.scrollIntoView({block:'center'}));
+      return;
     case 'rewards-shop':
+      openGames=element.dataset.games==='true';
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       state.attempt=null;
       state.page='shop';
@@ -2073,7 +2103,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return state.course ? loadHome(state.course.id,'home') : undefined;
     case 'course':
       if (matchMedia('(max-width: 1050px)').matches) state.collapsed = true;
-      state.lessonMode=element.dataset.mode==='testing'?'testing':'training';
+      state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':'training';
       await loadHome(id,'lessons');
       window.scrollTo(0,0);
       return;

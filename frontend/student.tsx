@@ -1,11 +1,12 @@
 import {ThemeHero,ThemeModules} from './theme-art';
 import {TrainingNotes} from './training-notes';
 import type {Api} from './studio-model';
-import {isIc3Course} from './course-pages';
+import {LogisticsHome} from './logistics-home';
+import {isIc3Course,logistics} from './course-pages';
 import {AwardsPanel,DailyMissions,Ic3RewardBlock} from './rewards';
 import {StructuredAnswer,answerText} from './structured-answer';
 import type { HomeData, SubjectUI, Lesson, HistoryItem, Question, Feedback, AttemptDataUnion } from './types';
-import {useLayoutEffect,useReducer} from 'react';
+import {Fragment,useLayoutEffect,useReducer} from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   renderList,
@@ -47,7 +48,7 @@ function stat(symbol: string, label: string, value: ReactNode, kind = '') {
 function lessonCard(l: Lesson, ui?: SubjectUI | null) {
   const attrs = { 'data-lesson': l.number };
   return (
-    <article className="tile lesson">
+    <article key={l.number} className="tile lesson">
       <div className="lesson-top">
         <strong className="lesson-number">{l.number}</strong>
         <div>
@@ -92,6 +93,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
   const ui = h.ui?.enabled ? h.ui : null;
   const ic3=!state.admin && isIc3Course(state.courses.find(c=>c.id===h.course.id)??h.course);
   const subject=(state.courses.find(c=>c.id===h.course.id)?.majorName??'')+' '+h.course.name;
+  const warehouse=!state.admin&&!ic3&&logistics(state.courses.find(c=>c.id===h.course.id)??h.course);
   const widgets: Record<string, ReactNode> = {
     hero: h.ui?.theme ? <div className="tp-demo">
       <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id}/>
@@ -118,14 +120,14 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
           <section className="tile empty">Môn này chưa có câu hỏi đang mở.</section>
         )}
       </div></section>,
-    extras: <div className="extras">{!state.admin && !ic3 && <><DailyMissions/><AwardsPanel/></>}
+    extras: <div className="extras">{!state.admin && !ic3 && !warehouse && <><DailyMissions/><AwardsPanel/></>}
         <section className="tile utility">
           <h2>Bài cần hoàn thành</h2>
           <p>Đạt 90% là qua bài</p>
           <div className="lesson-checks">
             {renderList(
               h.lessons.map((l) => (
-                <label className="check">
+                <label key={l.number} className="check">
                   <input
                     type="checkbox"
                     aria-label={'Hoàn thành Bài ' + String(l.number)}
@@ -191,18 +193,19 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
         </section>}
       </div>
   };
+  if(warehouse)return <LogisticsHome home={h} extras={widgets.extras} ranking={widgets.ranking}/>;
   const order = ['hero', ...(ui?.widgets ?? ['stats','lessons','extras'])];
   const panels = order.map((key, index) => {
     if(ic3 && key==='lessons')return <div key={key} className="dash-body">
       <div className="dash-main">{widgets.lessons}<div className="modules"><Ic3RewardBlock part="exchange"/><DailyMissions/></div></div>
       <div className="dash-side"><AwardsPanel/><Ic3RewardBlock part="activity"/></div>
     </div>;
-    if(ic3)return widgets[key];
+    if(ic3)return <Fragment key={key}>{widgets[key]}</Fragment>;
     if (key === 'lessons' && order[index + 1] === 'extras') {
       return <div className="student-home-body" key={key}>{widgets.lessons}{widgets.extras}</div>;
     }
     if (key === 'extras' && order[index - 1] === 'lessons') return null;
-    return widgets[key];
+    return <Fragment key={key}>{widgets[key]}</Fragment>;
   });
   if(ic3){
     if(!order.includes('lessons'))panels.push(<div key="rewards" className="modules"><DailyMissions/><AwardsPanel/></div>);

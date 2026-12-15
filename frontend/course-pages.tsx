@@ -21,7 +21,7 @@ export function courseFamilies(courses:Course[]){
  for(const group of groups.values())group.sort((a,b)=>Number(levelOf(a))-Number(levelOf(b)));
  return groups;
 }
-const logistics = (course?: Course) => /logistics?|logictics|kho vận|kho hàng/i.test([course?.majorName,course?.name].join(' '));
+export const logistics = (course?: {name:string;majorName?:string}) => /logistics?|logictics|kho vận|kho hàng/i.test([course?.majorName,course?.name].join(' '));
 const majorTitle = (course: Course) => /^logictics$/i.test(course.majorName) ? 'Logistics' : course.majorName;
 function Banner({title,course,caption}:{title:string;course:Course;caption:string}) {
   if(state.home?.course.id===course.id && state.home.ui?.theme) return <ThemeHero title={title} caption={caption} subject={course.majorName+" "+course.name} theme={state.home.ui.theme}/>;
@@ -69,7 +69,7 @@ export function ExerciseList() {
   const c=state.courses.find(item=>item.id===h?.course.id);
   const flags=h?.ui?.enabled?h.ui.flags:{};
   const modes=(['training','testing'] as const).filter(m=>flags[m]!==false);
-  const [tab,setTab]=usePageState<'training'|'testing'|'history'>('course-pages.tab',state.lessonMode&&modes.includes(state.lessonMode)?state.lessonMode:modes[0]??'history');
+  const [tab,setTab]=usePageState<'training'|'testing'|'history'>('course-pages.tab',state.lessonMode==='history'?'history':state.lessonMode&&modes.includes(state.lessonMode)?state.lessonMode:modes[0]??'history');
   const [search,setSearch]=usePageState('course-pages.search','');
   if(!h||!c)return null;
   const title=tab==='training'?'Bài tập':tab==='testing'?'Bài kiểm tra':'Lịch sử Testing';

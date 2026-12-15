@@ -263,7 +263,7 @@ export function rewards({get,query,run,transact,fail}) {
     if(paid.has(entry))m.current=m.target;
     return m;
   });
-  return {endsAt:start+dayMs,items};
+  return {endsAt:start+dayMs,minutes:Math.floor(total/60000),items};
  }
  function summary(user,course){
   const missions=dailyMissions(user.id,Date.now());
@@ -286,7 +286,16 @@ export function rewards({get,query,run,transact,fail}) {
    (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
    FROM users u JOIN rank_coins c ON c.owner=u.id JOIN rank_points p ON p.owner=u.id
    WHERE u.active=1 AND u.role='user' AND (p.amount>0 OR c.amount>0) ORDER BY u.id`);
-  return {points,streak,rankings,missions,badges:badgeProgress(id,course,streak.best),balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
+  const subject=course&&get('SELECT c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=?',course);
+  const warehouse=subject&&/logistics?|logictics|kho vận|kho hàng/i.test(subject.majorName+' '+subject.name);
+  const recent=warehouse?query(`SELECT a.mode,a.lesson,a.ended AS created,r.amount FROM attempts a
+    LEFT JOIN student_rewards r ON r.owner=a.user AND r.entry='earn:'||a.course||':'||a.lesson||':'||a.mode AND r.created=a.ended
+    WHERE a.user=? AND a.course=? AND a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 3`,id,course):undefined;
+  const ongoing=warehouse?query(`SELECT lesson,mode,json_array_length(answers) AS total,
+    (SELECT count(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered
+    FROM attempts a WHERE user=? AND course=? AND ended IS NULL AND mode IN ('training','testing')
+    ORDER BY started DESC,id DESC`,id,course):undefined;
+  return {recent,ongoing,points,streak,rankings,missions,badges:badgeProgress(id,course,streak.best),balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
  }
  const accounts={points:'point_balance',rankPoints:'rank_points',coins:'coin_balance',rankCoins:'rank_coins'};
  function balances(owner){
