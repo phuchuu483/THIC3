@@ -227,7 +227,7 @@ test('Mẫu hàng loạt, định dạng cũ và lỗi ghi rõ số câu',()=>{
  assert.equal(parseBulkQuestions('Câu cũ\nA) Trái\nB) Phải\nĐáp án: b\nGiải thích: Ví dụ')[0].answer,1);
 });
 
-test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử và ẩn cột đã lọc',async()=>{
+test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử và giữ cột ngành khi lọc',async()=>{
   const {createServer}=await import('vite');
   const {createElement}=await import('react');
   const {renderToStaticMarkup}=await import('react-dom/server');
@@ -250,11 +250,19 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     assert.deepEqual(filterBank(scoped).map(row=>row.id),[360]);
     state.questionStatus='';
     const render=()=>renderToStaticMarkup(createElement(QuestionBank,{scoped}));
-    assert.match(render(),/<th>Môn học<\/th>/);
-    assert.match(render(),/class="bank-major" scope="col">Ngành học/);
-    assert.match(render(),/class="bank-meta bank-major"><span>Tin học/);
-    state.questionCourse=state.questionMajor=1;
+    function checkMajor(html){
+      assert.match(html,/<th class="bank-major" scope="col">Ngành học<\/th>/);
+      assert.equal(html.match(/class="bank-meta bank-major"><span>Tin học<\/span>/g)?.length,2);
+    }
+    checkMajor(render());
+    state.questionMajor=1;
+    const byMajor=render();
+    checkMajor(byMajor);
+    assert.match(byMajor,/<th>Môn học<\/th>/);
+    state.questionCourse=1;
     const html=render();
+    checkMajor(html);
+    assert.doesNotMatch(html,/<th>Môn học<\/th>/);
     assert.match(html,/>STT ↑/);
     assert.match(html,/<td>1<\/td>.*?data-id="360"/);
     assert.match(html,/<td>2<\/td>.*?data-id="36"/);
@@ -267,8 +275,6 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     assert.match(render(),/<td>1<\/td>.*?data-id="360"/);
     state.tablePage=0;state.search='day la';
     assert.match(render(),/<td>1<\/td>.*?data-id="36"/);
-    assert.doesNotMatch(html,/class="bank-major"/);
-    assert.doesNotMatch(html,/<th>(Môn học|Ngành học)<\/th>/);
     for(const action of ['preview-question','copy-question','edit-item','delete-item','toggle-status'])assert.ok(html.includes('data-action="'+action+'"'));
     assert.match(renderToStaticMarkup(createElement(QuestionPreview,{question:q})),/Câu trả lời/);
     for(const [file,component] of [['course-directory','CourseDirectory'],['major-directory','MajorDirectory']]){

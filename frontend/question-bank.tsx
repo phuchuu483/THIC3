@@ -43,7 +43,7 @@ function BankRows({rows,start,total}:{rows:AdminQuestion[];start:number;total:nu
   const ordinal=(index:number)=>state.questionAscending?start+index+1:total-start-index;
   const [ids,setIds]=useState<number[]>([]);
   useLayoutEffect(()=>setIds([]),[state.adminData]);
-  const major=!state.questionMajor, course=!state.questionCourse;
+  const course=!state.questionCourse;
   const sort=<button className="question-sort" data-action="question-sort">STT {state.questionAscending?'↑':'↓'}</button>;
   const all=<input type="checkbox" aria-label="Chọn tất cả câu trên trang" checked={ids.length===rows.length}
     ref={el=>{if(el)el.indeterminate=ids.length>0&&ids.length<rows.length}}
@@ -58,7 +58,7 @@ function BankRows({rows,start,total}:{rows:AdminQuestion[];start:number;total:nu
     </div>}
     <div className="bank-scroll"><table aria-label="Danh sách câu hỏi"><thead><tr>
       <th>{all}</th><th aria-sort={state.questionAscending?'ascending':'descending'}>{sort}</th>
-      <th>Nội dung câu hỏi</th>{major&&<th className="bank-major" scope="col">Ngành học</th>}{course&&<th>Môn học</th>}
+      <th>Nội dung câu hỏi</th><th className="bank-major" scope="col">Ngành học</th>{course&&<th>Môn học</th>}
       <th>Kiểu câu hỏi</th><th>Bài</th><th>Trạng thái</th><th>Thao tác</th>
     </tr></thead>
     <tbody>{rows.map((q,i)=>{
@@ -69,7 +69,7 @@ function BankRows({rows,start,total}:{rows:AdminQuestion[];start:number;total:nu
           onChange={e=>setIds(e.target.checked?[...ids,q.id]:ids.filter(n=>n!==q.id))}/></td>
         <td>{ordinal(i)}</td>
         <td className="bank-text"><button title={q.body} data-action="preview-question" {...attrs}>{shortQuestion(q.body)}</button></td>
-        {major&&<td className="bank-meta bank-major"><span>{q.majorName}</span></td>}{course&&<td className="bank-meta">{q.courseName}</td>}
+        <td className="bank-meta bank-major"><span>{q.majorName}</span></td>{course&&<td className="bank-meta">{q.courseName}</td>}
         <td><span className="bank-kind" data-kind={questionType(q)}>{questionTypeLabel(q)}</span></td>
         <td>Bài {q.lesson}</td>
         <td><button className="cd-status" data-open={!!q.active} data-action="toggle-status" {...attrs}
