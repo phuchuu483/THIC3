@@ -70,8 +70,8 @@ function AnswerMark({right,label,chosen}:{right:boolean;label:string;chosen:bool
  </span>;
 }
 
-export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editing=false}:{
- q:Question; selected?:number|null; correct?:number; locked?:boolean; owner?:object; onAnswer?:(index:number|null)=>void; editing?:boolean
+export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editing=false,preview=false}:{
+ q:Question; selected?:number|null; correct?:number; locked?:boolean; owner?:object; onAnswer?:(index:number|null)=>void; editing?:boolean; preview?:boolean
 }){
  const spec=q.interaction!;
  const multi=spec.kind==='multi';
@@ -79,7 +79,7 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  const decode=(i:number|null|undefined)=>i==null?[]:decodeChoice(q,i);
  const [draft,setDraft]=useState<number[]>(()=> (owner && drafts.get(owner)?.get(q.id)) ?? (selected==null && !multi?spec.rows.map(()=>-1):decode(selected)));
 
- const values=locked?decode(selected):draft;
+ const values=locked&&!preview?decode(selected):draft;
  const expected=decode(correct);
  const index=editing?encodeChoice(q,values):-1;
  const columns=fixedColumns(spec)??spec.labels.map((_,i)=>i);
@@ -104,8 +104,8 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  <button type="button" className="matrix-radio" role="radio" aria-label={row+' — '+spec.labels[j]} aria-checked={values[i]===j} disabled={locked} onClick={()=>change(i,j)}><span/></button>}</td>):
  <td>{editing?<select aria-label={row} disabled={locked} value={values[i]??-1} onChange={e=>change(i,Number(e.target.value))}><option value={-1}>Chọn đáp án</option>
  {spec.labels.map((label,j)=><option key={j} value={j}>{label}</option>)}</select>:locked && expected[i]!==undefined?<div className="matching-marks">
- {values[i]==null && <span>Chưa chọn</span>}
- {values[i]!=null && values[i]!==expected[i] && <AnswerMark right={false} chosen label={spec.labels[values[i]]}/>}
+ {(values[i]??-1)<0 && <span>Chưa chọn</span>}
+ {(values[i]??-1)>=0 && values[i]!==expected[i] && <AnswerMark right={false} chosen label={spec.labels[values[i]]}/>}
  <AnswerMark right chosen={values[i]===expected[i]} label={spec.labels[expected[i]]}/>
  </div>:locked?<span>{spec.labels[values[i]]??'Chưa chọn'}</span>:
  <AnswerPicker row={row} labels={spec.labels} value={values[i]} onChange={value=>change(i,value)}/>}</td>}</tr>)}</tbody></table>}

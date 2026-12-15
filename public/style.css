@@ -3582,7 +3582,6 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .bank-panel footer select{width:auto}
 .bank-panel footer :is(button,select){min-width:36px;min-height:38px;padding:7px 10px}
 .bank-panel footer [aria-current]{background:var(--green);color:white}
-.bank-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;overflow-wrap:anywhere}
 .bank-preview :is(h3,p){white-space:pre-wrap}
 .bank-mobile{display:none}
 @container(max-width:1100px){
@@ -3612,4 +3611,54 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
  .bank-panel footer{gap:4px}
  .bank-panel footer select{width:100%}
  .bank-panel footer :is(button,.button){padding:6px;min-width:30px}
+}
+
+/* Admin question preview */
+dialog[data-type="question-preview"]{width:min(94vw,1040px);overflow:hidden;background:#fffdf7}
+dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
+.bank-preview{--pad:clamp(16px,2.4vw,32px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;max-height:92dvh;overflow-wrap:anywhere;color:#153d25}
+.bank-preview header{position:relative;padding:20px 24% 20px var(--pad);background:url('/assets/question-kitten.webp') right 3.3rem bottom / auto min(100%,9vw) no-repeat,linear-gradient(110deg,#e8f6db,#fffdf7);border-bottom:1px solid var(--line)}
+.bank-preview h2,.preview-meta,.preview-meta span,.bank-preview footer{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
+.bank-preview h2{font-size:clamp(20px,2.2vw,32px);line-height:1.2;margin:0}
+.bank-preview h2 svg{background:var(--green);color:white;border-radius:10px;width:1.55em;height:1.35em;padding:.25em}
+.bank-preview h2 small{font-size:.64em;border-radius:10px;background:#d8edbe;padding:.35em .7em}
+.bank-preview header .icon-button{position:absolute;right:12px;top:12px;border:none;border-radius:50%;min-width:38px;min-height:38px;padding:8px;box-shadow:0 2px 8px #2137161a}
+.preview-meta{margin-top:.75rem;font-size:.94rem}
+.preview-meta span{gap:.4em;min-width:0}
+.preview-meta span+span{border-left:1px solid #bfceb6;padding-left:.75rem}
+.preview-meta svg{color:#348443;flex:none}
+.preview-meta span:first-child svg{color:#2282cb}
+.preview-meta span:last-child svg{color:#8266bf}
+.preview-body{overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem;padding:1.25rem var(--pad)}
+.preview-body h3{font-size:clamp(18px,1.8vw,25px);line-height:1.4;margin:0}
+.preview-body p{margin:0}
+.preview-body .choices{grid-template-columns:minmax(0,1fr);gap:10px}
+.preview-body .choice{padding:.65rem .95rem;gap:.8rem;color:#182b21;border-radius:13px;background:white}
+.preview-body .choice>b{display:grid;place-items:center;flex:none;width:1.95em;height:1.95em;background:#e7eee1;color:#23422b;border-radius:50%}
+.preview-body .choice .radio{order:1;flex:none}
+.preview-body .choice:is(.picked,.correct){background:#eff9df;border-color:#62973a}
+.preview-body .choice:is(.picked,.correct)>b{background:#306423;color:white}
+.preview-body .choice.incorrect{background:#ffefed;border-color:#cc6358}
+.preview-body .choice.incorrect>b{background:#af3c33;color:white}
+.preview-body .choice.incorrect .radio{background:#af3c33;border-color:#af3c33}
+.preview-explanation{padding:1rem;background:#eef6e5;border-radius:12px;line-height:1.5}
+.bank-preview footer{border-top:1px solid var(--line);padding:1rem var(--pad)}
+.bank-preview footer .primary{margin-left:auto}
+@media(max-width:780px),(max-height:560px){
+ .bank-preview header{padding:14px 54px 14px var(--pad);background-image:linear-gradient(110deg,#e8f6db,#fffdf7)}
+ .preview-meta{font-size:14px;gap:6px}
+ .preview-meta span+span{padding-left:6px}
+ .bank-preview footer{padding-block:10px}
+}
+@media(max-width:560px){
+ .bank-preview h2 svg{display:none}
+ .bank-preview footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .bank-preview footer .button{font-size:14px;padding:6px;min-height:40px}
+ .bank-preview footer .primary{grid-column:1/-1;margin:0}
+ .preview-body .choice{gap:8px;padding:10px}
+ .preview-body{padding-block:14px}
+}
+@media(max-height:480px){
+ .bank-preview{display:block;overflow:auto}
+ .bank-preview footer{position:sticky;bottom:0;background:#fffdf7;z-index:2}
 }

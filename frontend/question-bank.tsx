@@ -1,20 +1,52 @@
-import {useLayoutEffect,useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {state,icon,actionIcon,button} from './shared';
 import {choices} from './student';
 import {questionType,questionTypeLabel,questionTypes} from './question-editor';
 import type {AdminQuestion} from './types';
 
-export function QuestionPreview({question:q}:{question:AdminQuestion}){
+export function QuestionPreview({questions,initial,ascending}:{
+  questions:AdminQuestion[];initial:number;ascending:boolean
+}){
+  const [index,move]=useState(initial);
   const [answer,pick]=useState<number|null>(null);
   const [show,reveal]=useState(false);
+  const body=useRef<HTMLDivElement>(null);
+  const q=questions[index];
+  const number=ascending?index+1:questions.length-index;
+  const instruction=!q.interaction?'Chọn một đáp án':
+    q.interaction.kind==='multi'?'Chọn '+q.interaction.limit+' đáp án':
+    q.interaction.kind==='select'?'Chọn một đáp án trong mỗi danh sách':'Chọn một đáp án cho mỗi dòng';
+  function navigate(delta:number){
+    const next=index+delta;
+    if(!questions[next])return;
+    pick(null);reveal(false);move(next);
+    body.current?.parentElement?.scrollTo(0,0);
+  }
   return <section className="bank-preview">
-    <small>{q.courseName} · Bài {q.lesson} · {questionTypeLabel(q)}</small>
-    <h3>{q.body}</h3>
-    {choices(q,answer,show?{answer:q.answer}:null,'',false,pick)}
-    {show&&<p><b>Giải thích</b> · {q.explanation}</p>}
-    <div className="dialog-footer">
-      <button className="button primary" onClick={()=>reveal(!show)}>{show?'Ẩn đáp án':'Xem đáp án'}</button>
+    <header>
+      <h2 id="dialog-title">{icon('eye')} Xem trước câu hỏi <small aria-live="polite">Câu {number}</small></h2>
+      <div className="preview-meta">
+        <span>{icon('monitor')}{q.courseName}</span><span>{icon('book')} Bài {q.lesson}</span>
+        <span>{icon('list')}{questionTypeLabel(q)}</span>
+      </div>
+      {actionIcon('Đóng','cross','close-modal')}
+    </header>
+    <div className="preview-body" ref={body} key={q.id}>
+      <h3>{q.body}</h3>
+      <p className="muted">{instruction}</p>
+      {choices(q,answer,show?{answer:q.answer}:null,'',false,pick)}
+      {show&&<div className="preview-explanation" role="status">
+        <strong>{answer===null?'Giải thích':answer===q.answer?'Chính xác!':'Chưa chính xác'}</strong>
+        <p>{q.explanation}</p>
+      </div>}
     </div>
+    <footer>
+      <button className="button" data-step="-1" disabled={!index} onClick={()=>navigate(-1)}>{icon('left')} Câu trước</button>
+      <button className="button" data-step="1" disabled={index===questions.length-1} onClick={()=>navigate(1)}>Câu sau {icon('right')}</button>
+      <button className="button primary" aria-expanded={show} onClick={()=>reveal(!show)}>
+        {icon('bulb')}{show?'Ẩn đáp án':'Xem đáp án'}
+      </button>
+    </footer>
   </section>;
 }
 
@@ -62,7 +94,7 @@ function BankRows({rows,start,total}:{rows:AdminQuestion[];start:number;total:nu
       <th>Kiểu câu hỏi</th><th>Bài</th><th>Trạng thái</th><th>Thao tác</th>
     </tr></thead>
     <tbody>{rows.map((q,i)=>{
-      const attrs={'data-id':q.id,'data-number':ordinal(i)};
+      const attrs={'data-id':q.id};
       const selected=ids.includes(q.id);
       return <tr key={q.id} data-selected={selected}>
         <td><input aria-label={'Chọn câu '+ordinal(i)} type="checkbox" checked={selected}

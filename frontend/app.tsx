@@ -7,7 +7,7 @@ import {choiceCount} from '../answer-code.mjs';
 import {BulkInput} from './bulk-input';
 import {parseBulkQuestions} from './bulk-questions';
 import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
-import {QuestionPreview} from './question-bank';
+import {QuestionPreview,filterBank} from './question-bank';
 import {MajorEditor} from './major-directory';
 import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
 import {ShopManager} from './shop-manager';
@@ -938,7 +938,7 @@ function openModal(
   dialog.dataset.type = type;
   const body = (
     <>
-      <header className="dialog-head">
+      {title!==null&&<header className="dialog-head">
         <h2 id="dialog-title">{title}</h2>
         {compactChat && actionIcon('Thu nhỏ', 'minus', close)}
         {sparkChat && <button className="icon-button" aria-label="Phóng to" onClick={e=>{
@@ -946,7 +946,7 @@ function openModal(
           e.currentTarget.setAttribute('aria-label',full?'Khôi phục':'Phóng to');
         }}>{icon('expand')}</button>}
         {(!compactChat||sparkChat)&&actionIcon('Đóng', 'cross', close)}
-      </header>
+      </header>}
       {content}
     </>
   );
@@ -2312,7 +2312,13 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const q=state.adminData?.questions.find(q=>q.id===id);
       if(!q)return;
       if(action==='copy-question')editItem(0,undefined,undefined,q);
-      else openModal('Xem trước câu hỏi số '+element.dataset.number,<QuestionPreview question={q}/>,{wide:true});
+      else {
+        const questions=filterBank(scopedQuestions());
+        const initial=questions.findIndex(item=>item.id===id);
+        if(initial<0)return;
+        openModal(null,<QuestionPreview questions={questions} initial={initial} ascending={state.questionAscending}/>,
+          {wide:true,type:'question-preview'});
+      }
       break;
     }
     case 'question-batch':
@@ -2769,11 +2775,21 @@ dialog.addEventListener('close',()=>{
     const note=Number(dialog.querySelector<HTMLElement>('.spark-desk')?.dataset.note)||undefined;
     chatDraft=body||note ? {user:state.user.id,course:state.course?.id,body:body??'',note} : undefined;
   }
-  if(!dialog.open && (dialog.classList.contains('spark-chat')||dialog.dataset.type==='training-notes'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
+  if(!dialog.open && (dialog.classList.contains('spark-chat')||dialog.dataset.type==='training-notes'||dialog.dataset.type==='question-preview'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
+});
+document.addEventListener('keydown',event=>{
+  if(!dialog.open||dialog.dataset.type!=='question-preview'||event.defaultPrevented||event.isComposing||
+    event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+  if(dialog.querySelector('.answer-trigger[aria-expanded=true]')||
+    (event.target instanceof Element&&event.target.closest('select,textarea,input:not([type=checkbox])')))return;
+  event.preventDefault();
+  const step=event.key==='ArrowLeft'?-1:1;
+  if(!event.repeat)dialog.querySelector<HTMLButtonElement>('[data-step="'+step+'"]:enabled')?.click();
 });
 dialog.addEventListener('click',event=>{
   if(outsideDialog(event,dialog)){
-    if(dialog.classList.contains('compact-chat'))dialog.close();
+    if(dialog.dataset.type==='question-preview'||dialog.classList.contains('compact-chat'))dialog.close();
     else pauseAdminEditor();
   }
 });

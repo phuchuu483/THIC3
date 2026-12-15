@@ -1,5 +1,5 @@
 import {sampleText,parseBulkQuestions} from './frontend/bulk-questions.ts';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -276,7 +276,16 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     state.tablePage=0;state.search='day la';
     assert.match(render(),/<td>1<\/td>.*?data-id="36"/);
     for(const action of ['preview-question','copy-question','edit-item','delete-item','toggle-status'])assert.ok(html.includes('data-action="'+action+'"'));
-    assert.match(renderToStaticMarkup(createElement(QuestionPreview,{question:q})),/Câu trả lời/);
+    const preview=(initial,ascending)=>renderToStaticMarkup(createElement(QuestionPreview,{questions:scoped,initial,ascending}));
+    const first=preview(0,true);
+    assert.match(first,/Câu trả lời/);
+    assert.match(first,/Câu 1<\/small>/);
+    assert.match(first,/data-step="-1" disabled/);
+    assert.match(first,/data-action="close-modal"/);
+    assert.doesNotMatch(first,/Làm lại/);
+    assert.match(preview(1,true),/data-step="1" disabled/);
+    assert.match(preview(1,false),/Câu 1<\/small>/);
+    assert.ok(existsSync('public/assets/question-kitten.webp'));
     for(const [file,component] of [['course-directory','CourseDirectory'],['major-directory','MajorDirectory']]){
       const module=await server.ssrLoadModule('/frontend/'+file+'.tsx');
       assert.match(renderToStaticMarkup(createElement(module[component],{data:state.adminData})),/class="directory-search"/);
@@ -286,4 +295,16 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     await server.close();
     for(const key of ['location','window','document','matchMedia'])delete globalThis[key];
   }
+});
+
+test('Xem trước chỉ đóng khi bấm ngoài khung, không đóng khi bấm nội dung hoặc mép',async()=>{
+  const {outsideDialog}=await import('./frontend/admin-drafts.ts');
+  const dialog={getBoundingClientRect:()=>({left:40,top:20,right:840,bottom:600})};
+  const outside=(clientX,clientY,target=dialog)=>outsideDialog({clientX,clientY,target},dialog);
+  assert.equal(outside(40,20),false);
+  assert.equal(outside(840,600),false);
+  assert.equal(outside(300,50),false);
+  assert.equal(outside(39,200),true);
+  assert.equal(outside(120,601),true);
+  assert.equal(outside(10,10,{}),false);
 });

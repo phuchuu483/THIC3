@@ -496,7 +496,7 @@ export function choices(
   onAnswer?: (index:number|null)=>void,
   owner?:object,
 ) {
-  if(q.interaction) return <StructuredAnswer key={action+q.id} q={q} owner={owner} onAnswer={onAnswer} selected={selected} correct={feedback?.answer} locked={locked||Boolean(feedback)}/>;
+  if(q.interaction) return <StructuredAnswer preview={!action} key={action+q.id} q={q} owner={owner} onAnswer={onAnswer} selected={selected} correct={feedback?.answer} locked={locked||Boolean(feedback)}/>;
   return (
     <div key={q.id} className="choices" role="group" aria-label="Câu trả lời">
       {q.image && <img className="question-image" src={q.image} alt="Cửa sổ trình duyệt web"/>}
@@ -523,7 +523,7 @@ export function choices(
               {...disabled(locked || Boolean(feedback))}
             >
               <span className="radio"></span>
-              <b>{letter(i)}.</b>
+              <b>{letter(i)}{action?'.':''}</b>
               <span>{option ?? ''}</span>
               {feedback && i === feedback.answer ? icon('check') : ''}
               {feedback?.previous === i ? <small className="pill amber">Lần trước</small> : ''}
