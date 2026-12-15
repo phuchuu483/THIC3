@@ -16,7 +16,7 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     const render=()=>renderToStaticMarkup(createElement(ThemeEditor,props));
     const markup=render();
     assert.equal(markup.match(/class="tp-demo"/g)?.length,1);
-    assert.doesNotMatch(markup,/tp-full|Nâng cao|data-tab="appearance"/);
+    assert.doesNotMatch(markup,/tp-preview-modal|tp-full|Nâng cao|data-tab="appearance"/);
     assert.match(markup,/Toàn màn hình/);
     for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'])
       assert.ok(markup.includes(label),label);
@@ -32,4 +32,33 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     delete globalThis.location;
     delete globalThis.matchMedia;
   }
+});
+
+test('Server trả đúng phiên bản JS và CSS của Gói chủ đề',async()=>{
+  process.env.STUDY_DB=':memory:';
+  process.env.HOST='127.0.0.1';
+  const {createHash}=await import('node:crypto');
+  const {createServer}=await import('node:http');
+  const {handleRequest}=await import('./server.mjs');
+  const server=createServer(handleRequest);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    const url='http://127.0.0.1:'+server.address().port;
+    const html=await (await fetch(url)).text();
+    const hash=createHash('sha256');
+    const version=html.match(/app\.js\?v=([0-9a-f]{12})"/)?.[1];
+    assert.ok(version);
+    for(const name of ['app.js','style.css']){
+      const path='/'+name+'?v='+version;
+      assert.ok(html.includes(path));
+      const res=await fetch(url+path);
+      assert.equal(res.status,200);
+      const bytes=Buffer.from(await res.arrayBuffer());
+      hash.update(bytes);
+      const content=bytes.toString();
+      assert.ok(content.includes('tp-preview-modal'));
+      assert.doesNotMatch(content,/tp-full|Nâng cao|Cấu hình giao diện/);
+    }
+    assert.equal(hash.digest('hex').slice(0,12),version);
+  }finally{server.close()}
 });

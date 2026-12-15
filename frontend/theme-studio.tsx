@@ -1,4 +1,4 @@
-import {useState,useRef,useEffect} from 'react';
+import {useState,useRef,useEffect,useLayoutEffect} from 'react';
 import {icon} from './shared';
 import {uploadImage,type Api} from './studio-model';
 import {freight,ThemeHero,ThemeModules,Mascot,sceneStyle} from './theme-art';
@@ -61,8 +61,8 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   const modal=useRef<HTMLDialogElement>(null),full=useRef<HTMLDialogElement>(null);
   const [width,size]=useState('100%');
   const [expanded,expand]=useState(false);
-  useEffect(()=>{
-    if(expanded)full.current?.showModal();
+  useLayoutEffect(()=>{
+    if(expanded&&!full.current?.open)full.current?.showModal();
   },[expanded]);
   const season=Math.floor((Number(data.day.slice(5,7))+9)%12/3);
   const theme={...draft,scene:draft.auto?season:draft.scene};
@@ -146,7 +146,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
     </section>
     <section>
       <div className="tp-row"><h2>{icon('layers')}Xem trước theo môn</h2>
-        <button className="tp-end" onClick={()=>{size("100%");expand(true)}}>{icon('expand')}Toàn màn hình</button>
+        <button className="tp-end" aria-haspopup="dialog" onClick={()=>{size("100%");expand(true)}}>{icon('expand')}Toàn màn hình</button>
       </div>
       <div className="tp-row tp-majors">{majors.map(m=><button key={m.id} aria-pressed={m.id===major}
         onClick={()=>{if(m.id!==major&&leave())switchTo(m.id,null)}}>
@@ -155,7 +155,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
         <option value="">Cả ngành · {members.length} môn (giữ tùy chỉnh riêng)</option>
         {members.map(m=><option key={m.id} value={m.id}>{m.name}{data.choices.some(c=>c.course===m.id)?' · Riêng':''}</option>)}
       </select>}
-      {preview}
+      {!expanded&&preview}
       <div className="tp-row">
         {['#304cd4','#7730b5','#26713e','#ae4722'].map(color=><button key={color} aria-label={color} className="tp-dot" style={{background:color}} onClick={()=>change({color})}>{draft.color===color&&icon('check')}</button>)}
         <input aria-label="Màu tùy chỉnh" type="color" value={draft.color} onChange={e=>change({color:e.target.value})}/>
@@ -186,7 +186,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       {event&&<small>{data.day>event.end?'Đã kết thúc':activeEvent?'Đang áp dụng':'Đã lên lịch'} · {items.find(i=>i.group<3&&i.value===event.scene)?.name} · {event.start} → {event.end}</small>}
       <small>Giờ Việt Nam · Xuân từ tháng 3, hè từ tháng 6, thu từ tháng 9, đông từ tháng 12. Lịch riêng được ưu tiên đến hết ngày cuối, sau đó trở về gói thường.</small>
     </section>
-    {expanded&&<dialog ref={full} className="tp-full" aria-label="Xem trước giao diện học sinh" onClose={()=>expand(false)}>
+    {expanded&&<dialog ref={full} className="tp-preview-modal" aria-label="Xem trước giao diện học sinh" onClose={()=>expand(false)}>
       <div className="tp-row"><strong className="tp-brand"><img src="/assets/studio-bieu-tuong-dau-chan-meo.png" alt=""/> Học Vui</strong>{['Máy tính','Máy tính bảng','Điện thoại'].map((n,i)=>
         <button key={n} aria-pressed={width===['100%','768px','390px'][i]} onClick={()=>size(['100%','768px','390px'][i])}>{n}</button>)}
         <button className="tp-end" onClick={()=>full.current?.close()}>Đóng {icon('cross')}</button></div>
