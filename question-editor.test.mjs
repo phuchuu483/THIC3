@@ -238,8 +238,8 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
   try{
     const {state}=await server.ssrLoadModule('/frontend/shared.tsx');
     const {filterBank,QuestionBank,QuestionPreview,shortQuestion}=await server.ssrLoadModule('/frontend/question-bank.tsx');
-    const q={id:36,body:'Đây là câu hỏi',active:1,lesson:1,course:1,courseName:'IC3',majorName:'Tin học',options:['A','B'],answer:0};
-    const scoped=[q,{...q,id:360,body:'Câu khác',active:0}];
+    const q={id:36,slot:2,body:'Đây là câu hỏi',active:1,lesson:1,course:1,courseName:'IC3',majorName:'Tin học',options:['A','B'],answer:0};
+    const scoped=[q,{...q,id:360,slot:1,body:'Câu khác',active:0}];
     state.adminData={majors:[{id:1,name:q.majorName}],courses:[{id:1,major:1,name:q.courseName}],questions:scoped};
     for(const search of ['36','ID: 36','day la cau hoi']){
       state.search=search;
@@ -286,6 +286,20 @@ test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử
     assert.match(preview(1,true),/data-step="1" disabled/);
     assert.match(preview(1,false),/Câu 1<\/small>/);
     assert.ok(existsSync('public/assets/question-kitten.webp'));
+    state.questionAscending=true;state.search='';state.limit=10;
+    const bank=Array.from({length:159},(_,i)=>({...q,id:500+((i*7)%159),slot:i+1,lesson:1+Math.floor(i/30),body:'Vị trí '+(i+1)}));
+    bank.sort((a,b)=>a.id-b.id);
+    const ordered=filterBank(bank);
+    assert.deepEqual(ordered.map(q=>q.slot),Array.from({length:159},(_,i)=>i+1));
+    const renderBank=()=>renderToStaticMarkup(createElement(QuestionBank,{scoped:bank}));
+    assert.match(renderBank(),/<td>1<\/td><td class="bank-text"><button title="Vị trí 1"/);
+    state.tablePage=3;
+    assert.match(renderBank(),/<td>31<\/td><td class="bank-text"><button title="Vị trí 31"/);
+    const previewBank=(initial,ascending)=>renderToStaticMarkup(createElement(QuestionPreview,{questions:filterBank(bank),initial,ascending}));
+    assert.match(previewBank(0,true),/Câu 1<\/small>.*Bài 1.*Vị trí 1</);
+    state.questionAscending=false;state.tablePage=0;
+    assert.match(previewBank(158,false),/Câu 1<\/small>.*Bài 1.*Vị trí 1</);
+    assert.match(renderBank(),/<td>159<\/td><td class="bank-text"><button title="Vị trí 159"/);
     for(const [file,component] of [['course-directory','CourseDirectory'],['major-directory','MajorDirectory']]){
       const module=await server.ssrLoadModule('/frontend/'+file+'.tsx');
       assert.match(renderToStaticMarkup(createElement(module[component],{data:state.adminData})),/class="directory-search"/);

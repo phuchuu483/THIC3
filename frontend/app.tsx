@@ -1526,9 +1526,12 @@ function resetQuestionList(){
 }
 function showNewestQuestions(courseId:number){
   resetQuestionList();
+  // New questions are appended to the course, so open their page in ascending order.
   const course=state.adminData?.courses.find(c=>c.id===courseId);
   if(state.questionCourse)state.questionCourse=courseId;
   if(state.questionMajor&&course)state.questionMajor=course.major;
+  const before=scopedQuestions().filter(q=>q.course<=courseId).length;
+  state.tablePage=Math.floor(before/state.limit);
 }
 function openBulkQuestions() {
   if (!state.adminData) return;
@@ -2032,7 +2035,8 @@ async function loadAdmin(saved?:ReloadPosition) {
     state.limit=saved.limit;
     state.questionMajor=state.adminData.majors.some(m=>m.id===saved.questionMajor)?saved.questionMajor:0;
     state.questionStatus=['0','1'].includes(saved.questionStatus)?saved.questionStatus:'';
-    state.questionAscending=saved.questionAscending===true;
+    state.questionAscending=saved.slotAscending!==false;
+    if(saved.adminTab==='questions'&&saved.slotAscending===undefined)state.tablePage=0;
     state.questionCourse=saved.questionCourse;
     state.questionLesson=saved.questionLesson??0;
     state.questionType=Object.hasOwn(questionTypes,saved.questionType)?saved.questionType:'';
@@ -2287,6 +2291,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const tab = element.dataset.tab;
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
       state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
+      if(tab==='questions')state.questionAscending=true;
       state.adminTab = tab;
       state.search = '';
       state.tablePage = 0;
@@ -2822,11 +2827,13 @@ function handleChange(event: SyntheticEvent) {
     const {id,value}=event.target;
     switch(id){
       case 'question-major':
+        state.questionAscending=true;
         state.questionMajor=Number(value);
         state.questionCourse=0;
         state.questionLesson=0;
         break;
       case 'question-course':
+        state.questionAscending=true;
         state.questionLesson=0;
         syncQuestionCourse(Number(value));
 

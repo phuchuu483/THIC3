@@ -25,7 +25,7 @@ function snapshot(){
     month:monthKey(state.month),menuOpen:state.menuOpen, collapsed:state.collapsed, folded:[...state.foldedMajors],
     expanded:Array.from(document.querySelectorAll('.spark-levels[open] summary'),el=>el.textContent),
     adminTab:state.adminTab, tablePage:state.tablePage, limit:state.limit, search:state.search,
-    questionMajor:state.questionMajor, questionCourse:state.questionCourse, questionAscending:state.questionAscending,
+    questionMajor:state.questionMajor, questionCourse:state.questionCourse, slotAscending:state.questionAscending,
     questionLesson:state.questionLesson, questionType:state.questionType, questionStatus:state.questionStatus,
     lesson:state.lesson, lessonMode:state.lessonMode, historyPage:state.historyPage,historyLimit:state.historyLimit,
     historySearch:state.historySearch,selected:state.selected?.id,started:state.selected?.started,

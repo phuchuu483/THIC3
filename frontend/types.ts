@@ -58,6 +58,7 @@ export interface Question {
   previous?: number | null;
 }
 export interface AdminQuestion extends Question {
+  slot: number;
   course: number;
   majorName: string;
   courseName: string;

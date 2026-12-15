@@ -58,8 +58,9 @@ export function filterBank(scoped:AdminQuestion[]){
     (!state.questionType||questionType(q)===state.questionType)&&
     (!state.questionStatus||q.active===Number(state.questionStatus))&&
     (!query||(id?q.id===Number(id[1]):fold(q.body).includes(query))));
-  // The API delivers older entries first. Number the filtered list newest first.
-  return state.questionAscending?matches.reverse():matches;
+  // Use the same within-course position as lessons, independent of import order.
+  matches.sort((a,b)=>a.course-b.course||a.slot-b.slot);
+  return state.questionAscending?matches:matches.reverse();
 }
 
 export function shortQuestion(body:string){
