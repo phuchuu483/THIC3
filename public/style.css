@@ -1794,12 +1794,8 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .study-theme [data-study-track="ic3"] .structured-answer table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .94rem; line-height: 1.45; }
 .study-theme [data-study-track="ic3"] .structured-answer table th, .study-theme [data-study-track="ic3"] .structured-answer table td { border: 1px solid var(--line); overflow-wrap: anywhere; }
 .study-theme [data-study-track="ic3"] .structured-answer table th { padding: 10px; }
-.study-theme [data-study-track="ic3"] .structured-answer table thead th { background: var(--wash); }
 .study-theme [data-study-track="ic3"] .structured-answer table thead th:first-child { width: 55%; text-align: left; }
 .study-theme [data-study-track="ic3"] .structured-answer table tbody th { text-align: left; font-weight: 400; }
-/* Keep the sticky row heading and answer cells on the same row color. */
-.study-theme .structured-answer tbody tr:nth-child(odd) { background: var(--paper, white); }
-.study-theme .structured-answer table tbody tr > :is(th,td) { background: inherit; }
 .study-theme [data-study-track="ic3"] .structured-answer table td label { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; min-height: 60px; cursor: pointer; }
 .study-theme [data-study-track="ic3"] .structured-answer table input { width: 18px; height: 18px; accent-color: #285e3d; }
 @container shell (max-width: 900px) { .study-theme [data-study-track="ic3"] .stage .exam-grid:not(.history-attempts) { grid-template-columns: minmax(0, 1fr); } }
@@ -2095,6 +2091,8 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .structured-answer.matrix-wide {display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
 .matrix-wide table :is(td,th) {white-space:normal;overflow-wrap:anywhere;}
 .matrix-wide table th:first-child {position:sticky;left:0;z-index:1;background:var(--paper,#fffcf4);box-shadow:1px 0 var(--line);}
+/* Answer grids use a single opaque surface, including sticky headings. */
+:is(.study-theme,.bank-preview) .structured-answer :is(table, table tr, table tr > th, table tr > td) {background:#fff}
 .matrix-wide .answer-mark {flex-wrap:wrap;overflow-wrap:anywhere;}
 @media(max-width:680px){
  .qb-custom .qb-columns {grid-template-columns:minmax(0,1fr);}
@@ -3180,8 +3178,6 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .focus-head{position:sticky;top:0;z-index:3}
 .focus-head h1{margin:0 auto 0 0;font-size:clamp(17px,1.6vw,25px);color:inherit}
 .focus-head .timer{margin:0;color:#0649ae;font-size:20px;background:#eaf5ff}
-.study-theme .focus-stage .structured-answer tbody tr:nth-child(odd){background:white}
-.focus-stage .structured-answer tbody tr:nth-child(even){background:#f3f8ff}
 .focus-head .timer small{display:none}
 .focus-progress{padding-block:9px;color:#0757c3;font-size:14px}
 .study-theme [data-study-track=ic3] .focus-stage .exam-grid:not(.history-attempts){grid-template-columns:minmax(0,1fr);width:min(1150px,94%);margin:clamp(12px,3vh,40px) auto}
