@@ -1,0 +1,142 @@
+import {useRef, type ReactNode} from 'react';
+import {Ic3Art} from './ic3-art';
+import {usePageState} from './reload-position';
+import {useWallet} from './rewards';
+import {fmtPercent,icon,state} from './shared';
+import type {HomeData,Lesson} from './types';
+
+export const sparkTopics=['Kiến thức máy tính','Công dân số và ứng dụng','Dữ liệu và an toàn trên Internet','Giao tiếp và cộng tác'];
+export const summaries=[
+  ['Bàn phím và chuột đưa thông tin vào máy tính. Màn hình và loa giúp em nhận kết quả.',
+   'Khi máy chạy chậm, hãy lưu tệp đang làm rồi đóng những ứng dụng không cần thiết.',
+   'Thử phân loại tai nghe, máy in và micro thành thiết bị nhập hoặc xuất.'],
+  ['Dấu chân số là những thông tin em để lại khi dùng Internet, chẳng hạn như bình luận và ảnh đã đăng.',
+   'Hãy xin phép trước khi đăng ảnh của bạn. Khi dùng tài liệu của người khác, ghi rõ tác giả và nguồn.',
+   'Trước khi chia sẻ một bức ảnh lớp, em cần hỏi ý kiến ai?'],
+  ['Đặt tên tệp dễ nhận biết và lưu vào thư mục theo chủ đề để tìm lại nhanh hơn.',
+   'Giữ một bản sao dự phòng cho tài liệu quan trọng. Chỉ chia sẻ quyền chỉnh sửa khi người nhận cần sửa tệp.',
+   'Hãy tạo thư mục cho một môn học và đặt tên cho hai phiên bản của cùng một bài làm.'],
+  ['Chọn cách liên lạc phù hợp. Tin nhắn tiện cho trao đổi nhanh, còn email phù hợp khi cần gửi tài liệu kèm lời giải thích.',
+   'Khi làm việc nhóm, hãy phân công rõ ràng và dùng nhận xét để góp ý trước khi thay đổi bài của bạn.',
+   'Viết một tiêu đề email để nhóm biết em đang gửi bản trình bày nào.']
+];
+const illustrations=['computer','security','folder','laptop'] as const;
+const sparkArt=[...illustrations,'clipboard','medal','book','clock'] as const;
+
+function PracticeMeter({lesson}:{lesson:Lesson}){
+  const answered=lesson.practiceAnswered??0;
+  return <span className="road-meter practice-meter" data-full={answered===lesson.count}>
+    <progress max={lesson.count} value={answered} aria-label={'Tiến độ bài tập '+lesson.number}/>
+    <span>{fmtPercent(100*answered/lesson.count)}</span>
+  </span>;
+}
+
+export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:ReactNode}){
+  const {course,lessons}=home;
+  const flags=home.ui?.enabled?home.ui.flags:{};
+  const wallet=useWallet()?.data;
+  const modes=(['training','testing'] as const).filter(m=>flags[m]!==false);
+  const ongoing=wallet?.badges?.course===course.id?wallet.ongoing??[]:[];
+  const pending=(l:Lesson)=>modes.some(m=>l.pending.includes(m));
+  const saved=state.roadmapSelection;
+  const [selected,select]=usePageState('roadmap.lesson',
+    saved&&saved.user===state.user?.id&&saved.course===course.id?saved.lesson:undefined);
+  const [query,search]=usePageState('roadmap.query','');
+  const reader=useRef<HTMLDialogElement>(null);
+  const detail=useRef<HTMLElement>(null);
+  const path=useRef<HTMLElement>(null);
+  const level3=/^IC3 Spark Level 3$/i.test(course.name);
+  const spark=level3&&course.size===42;
+  const showPractice=level3&&flags.training!==false;
+  const topic=(l:Lesson)=>spark?sparkTopics[l.number-1]:undefined;
+  const label=(l:Lesson)=>'Bài '+l.number+(topic(l)?' · '+topic(l):'');
+  const visible=lessons.filter(l=>label(l).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')));
+  const current=visible.find(l=>l.number===selected)??visible.find(pending)??visible.find(l=>!l.completed)??visible[0];
+  const done=lessons.filter(l=>l.completed).length;
+  const total=lessons.length;
+  const time=(course.testing_seconds??90)*(current?.count??0);
+  const duration=[time>=60?Math.floor(time/60)+' phút':'',time%60?time%60+' giây':''].filter(Boolean).join(' ');
+  const summary=current&&spark?summaries[current.number-1]:undefined;
+  function choose(l:Lesson){
+    select(l.number);
+    if(state.user)state.roadmapSelection={user:state.user.id,course:course.id,lesson:l.number};
+    if(detail.current&&path.current&&detail.current.offsetTop>path.current.offsetTop+10){
+      detail.current.focus({preventScroll:true});
+      detail.current.scrollIntoView({block:'start'});
+    }
+  }
+  return <div className="study-hub">
+    <header className="hub-hero"><h1>{course.name}</h1>{coursePicker}</header>
+    <div className={'roadmap'+(level3?' spark-road':'')}>
+      <section ref={path} className="road-path" aria-label="Lộ trình học">
+        <header><h2>Lộ trình học</h2>{level3?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>
+        {level3&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
+        {total>0&&<div className="road-meter"><progress max={total} value={done} aria-label="Bài đã hoàn thành"/>{fmtPercent(done*100/total)}</div>}
+        {total>0&&<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Tìm bài học" aria-label="Tìm bài học"/>}
+        {showPractice&&total>0&&<h3>Tiến độ bài tập</h3>}
+        <ol>{visible.map(l=>{
+          const active=ongoing.find(a=>a.lesson===l.number&&l.pending.includes(a.mode)&&flags[a.mode]!==false);
+          const progress=active?.total?100*active.answered/active.total:null;
+          return <li key={l.number}>
+            <button className="road-step" data-lesson={l.number} aria-pressed={current===l} aria-controls="road-detail" onClick={()=>choose(l)}>
+              <span className="road-dot" data-done={l.completed}>{l.completed?icon('check'):l.number}</span>
+              <span className="road-card" data-done={l.completed}>
+                <Ic3Art name={level3?sparkArt[(l.number-1)%sparkArt.length]:illustrations[(l.number-1)%illustrations.length]}/>
+                {showPractice?<span>
+                  <span className="road-count"><b>Bài {l.number}</b><span>{l.practiceAnswered??0}/{l.count} câu</span></span>
+                  <PracticeMeter lesson={l}/>
+                </span>:<span><b>{label(l)}</b>
+                  {progress!==null?<span className="road-meter"><progress max={100} value={progress} aria-label="Tiến độ lượt đang làm"/>{fmtPercent(progress)}</span>:
+                    <small>{icon(l.completed?'check':'clock')}{l.completed?'Đã hoàn thành':pending(l)?'Đang làm':l.tested?'Điểm cao nhất '+fmtPercent(l.best):l.practiceScore!=null?'Đã luyện tập':'Chưa học'}</small>}
+                </span>}
+              </span>
+            </button>
+          </li>;
+        })}</ol>
+        {!visible.length&&<p>{total?'Không tìm thấy bài phù hợp.':'Khóa học này chưa có bài học đang mở.'}</p>}
+      </section>
+      <section className="road-detail" id="road-detail" ref={detail} tabIndex={-1} aria-label="Chi tiết bài học">
+        <button className="road-return" onClick={()=>path.current?.scrollIntoView({block:'start'})}>{icon('left')} Lộ trình học</button>
+        <div className="road-banner" aria-live="polite"><Ic3Art name="banner"/>
+          <div>{current&&<b>Bài {current.number}</b>}
+            <h2>{current?topic(current)??(level3&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot:current.count+' câu hỏi'):total?'Tìm bài học':'Chọn khóa học khác'}</h2>
+            {level3&&current&&<span className="road-range">
+              {topic(current)&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot+' · ':''}{current.count} câu hỏi
+            </span>}
+          </div>
+        </div>
+        {current&&<>
+          <button className="road-action" onClick={()=>reader.current?.showModal()}>
+            <Ic3Art name="book"/><b>Bài học</b><span>{current.completed?'Xem lại':'Xem bài'} {icon('right')}</span>
+          </button>
+          {modes.map(mode=>{
+            const training=mode==='training';
+            const session=ongoing.find(a=>a.lesson===current.number&&a.mode===mode);
+            const resume=current.pending.includes(mode);
+            const repeat=training?current.practiceScore!=null:current.tested;
+            return <button key={mode} className="road-action" data-mode={mode} data-action="start" data-lesson={current.number}>
+              {training?<span className="road-symbol">{icon('edit')}</span>:<Ic3Art name="clipboard"/>}
+              <b>{training?'Bài tập':'Kiểm tra'}{training&&showPractice?<><small>{current.practiceAnswered??0}/{current.count} câu đã làm</small>
+                <PracticeMeter lesson={current}/></>:<small>{resume&&session?session.answered+'/'+session.total+' câu':
+                current.count+' câu'+(!training&&duration?' · '+duration:'')}</small>}</b>
+              <span className={training||resume?'road-primary':'road-outline'}>{icon('fullscreen')}{resume?'Tiếp tục':repeat?'Làm lại':'Bắt đầu'}</span>
+            </button>;
+          })}
+          <button className="road-action" data-action="history" data-lesson={current.number}>
+            <span className="road-symbol">{icon('history')}</span><b>Lịch sử<small>{current.tested?'Cao nhất '+fmtPercent(current.best):'Bài kiểm tra'}</small></b><span>Xem chi tiết {icon('right')}</span>
+          </button>
+          {level3&&flags.testing!==false&&<div className="road-goal"><Ic3Art name="medal"/>Đạt từ 90% bài kiểm tra để hoàn thành bài học.</div>}
+          <dialog ref={reader} className="settings-dialog road-reader" aria-labelledby="reader-title">
+            <div><header><h2 id="reader-title">{label(current)}</h2><button aria-label="Đóng bài học" onClick={()=>reader.current?.close()}>{icon('cross')}</button></header>
+              <section>
+                {summary?<><h3>Kiến thức cần nhớ</h3><p>{summary[0]}</p><p>{summary[1]}</p><h3>Thử sức</h3><p>{summary[2]}</p></>:
+                  <><h3>{course.name}</h3><p>{current.count} câu hỏi · {current.completed?'Đã hoàn thành':'Chưa hoàn thành'}</p></>}
+                {flags.training!==false&&<button className="button" data-action="lesson-notes" data-lesson={current.number} onClick={()=>reader.current?.close()}>{icon('edit')} Ghi chú bài học</button>}
+              </section>
+            </div>
+          </dialog>
+        </>}
+      </section>
+    </div>
+  </div>;
+}

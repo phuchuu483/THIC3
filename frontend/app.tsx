@@ -63,6 +63,8 @@ import {
   pendingMarks,
 } from './shared';
 import {RewardProvider,Shop,WalletButton,StudentAvatar,useWallet} from './rewards';
+import {Ic3Art} from './ic3-art';
+import {SparkChat,SparkMessage,catSticker} from './spark-chat';
 import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course, logistics} from './course-pages';
 import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
 import { activityLabel, tables, AdminView, scopedQuestions } from './admin';
@@ -172,7 +174,7 @@ function calendar() {
         <strong>{icon('history')} Lịch luyện tập</strong>
         <div>
           {actionIcon('Tháng trước', 'left', 'month', { 'data-delta': '-1' })}
-          <b>
+          <b aria-live="polite">
             {m + 1}/{y}
           </b>
           {actionIcon('Tháng sau', 'right', 'month', { 'data-delta': '1' })}
@@ -256,7 +258,7 @@ function courseNavigation() {
     Array.from(groups, ([id, courses]) => {
       const open = !state.foldedMajors.has(id);
       const courseButton = (c: Course, label = c.name) => (
-        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action="course" data-id={c.id}>{label}</button>
+        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action="student-home" data-id={c.id}>{label}</button>
       );
       const groups=courseFamilies(courses);
       const links=courses.filter(c=>!familyOf(c)).map(c=>courseButton(c));
@@ -284,13 +286,144 @@ function courseNavigation() {
   );
 }
 function StudentBrand() {
-  return <div className="student-brand"><img src="/assets/hv-brand.png" width="44" height="44" alt="" /><div><strong>Học Vui</strong>{isIc3Course(state.courses.find(c=>c.id===state.course?.id)) && <small className="ic3-brand-sub">Học · Luyện · Nhận xu · Chơi</small>}</div></div>;
+  const ic3=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
+  return <div className="student-brand">{ic3?<Ic3Art name="paw"/>:<img src="/assets/hv-brand.png" width="44" height="44" alt="" />}<div><strong>Học Vui</strong></div></div>;
+}
+
+function Ic3ProfileCard({showWallet}:{showWallet:boolean}) {
+  const wallet=useWallet()?.data;
+  const level=state.course?.name.match(/level\s*(\d+)/i)?.[1];
+  const lessons=state.home?.course.id===state.course?.id?state.home?.lessons??[]:[];
+  const completed=lessons.filter(l=>l.completed).length;
+  const progress=lessons.length?Math.round(completed*100/lessons.length):0;
+  const description=completed+'/'+lessons.length+' bài đã hoàn thành';
+  return <section className="ic3-identity" aria-label="Tài khoản học tập">
+    <strong>
+      <svg viewBox="0 0 44 38" aria-hidden="true">
+        <ellipse cx="6" cy="17" rx="5" ry="7" transform="rotate(-28 6 17)"/>
+        <ellipse cx="16" cy="8" rx="5" ry="7" transform="rotate(-12 16 8)"/>
+        <ellipse cx="28" cy="8" rx="5" ry="7" transform="rotate(12 28 8)"/>
+        <ellipse cx="38" cy="17" rx="5" ry="7" transform="rotate(28 38 17)"/>
+        <path d="M8 30C8 26 12 24 15 20Q22 11 29 20C32 24 36 26 36 30Q36 39 26 35Q22 33 18 35Q8 39 8 30"/>
+      </svg>Học Vui
+    </strong>
+    <p>Học · Luyện · Nhận xu · Chơi</p>
+    <button className="ic3-account" data-action="personal-profile" title={titleName()+' · '+description}>
+      <StudentAvatar/>
+      <span>
+        <b>{titleName()}</b>
+        <small>{state.user?.role==='admin'?'Quản trị viên':'Học sinh'}</small>
+        <span className="ic3-progress" aria-label={description} role="img">
+          <b>{level?'Lv. '+level:progress+'%'}</b>
+          <span><i style={{width:progress+'%'}}/></span>
+        </span>
+      </span>
+    </button>
+    {showWallet&&<button className="ic3-balance" data-action="rewards-shop" title="Mở cửa hàng">
+      <i aria-hidden="true"/><b>{wallet?wallet.balance.toLocaleString('vi-VN'):'…'} xu</b><span aria-hidden="true">+</span>
+    </button>}
+  </section>;
+}
+
+function CourseSettings({showCalendar}:{showCalendar:boolean}) {
+  const panel=useRef<HTMLDialogElement>(null);
+  const admin=state.user?.role==='admin';
+  return <div className="wh-settings">
+    <button className="nav-entry" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
+      {icon('gear')} Cài đặt
+    </button>
+    <dialog className="settings-dialog" ref={panel} aria-labelledby="settings-title"
+      onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close();}}>
+      <div>
+        <header>
+          <h2 id="settings-title">{icon('gear')} Cài đặt</h2>
+          <button aria-label="Đóng cài đặt" onClick={()=>panel.current?.close()}>{icon('cross')}</button>
+        </header>
+        <div className="settings-body">
+          <div className="settings-account">
+            <div className="settings-user">
+              <StudentAvatar/>
+              <div><b>{titleName()}</b><small>{admin?'Quản trị viên':'Học viên'}</small></div>
+            </div>
+            <button data-action="personal-profile">{icon('user')} Hồ sơ</button>
+            {admin&&<a href="/admin">{icon('shield')} Trang admin</a>}
+            {installButton(true)}
+            <button data-action="sound" role="switch" aria-checked={state.sound}>
+              {icon('audio')} Nhạc nền <span aria-hidden="true"/>
+            </button>
+            {presenceMarkup()}
+            <button data-action="logout">{icon('logout')} Đăng xuất</button>
+          </div>
+          {showCalendar&&calendar()}
+        </div>
+      </div>
+    </dialog>
+  </div>;
+}
+
+function Ic3LessonMenu() {
+  const panel=useRef<HTMLDialogElement>(null);
+  return <>
+    <button className="button" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
+      {icon('book')} Đổi khóa học
+    </button>
+    <dialog className="settings-dialog ic3-course-picker" ref={panel} aria-labelledby="ic3-picker-title"
+      onClick={event=>{
+        if(event.target===event.currentTarget || (event.target instanceof Element &&
+          event.target.closest('[data-action="course"],[data-action="student-home"]')))event.currentTarget.close();
+      }}>
+      <div>
+        <header><h2 id="ic3-picker-title">{icon('book')} Đổi khóa học</h2>
+          <button aria-label="Đóng danh sách bài học" onClick={()=>panel.current?.close()}>{icon('cross')}</button>
+        </header>
+        <div className="nav-sub">
+          {courseNavigation()}
+        </div>
+      </div>
+    </dialog>
+  </>;
 }
 
 function Sidebar() {
   const course=state.courses.find(c=>c.id===state.course?.id);
-  const warehouse=!state.admin && state.page==='home' && course && logistics(course) && !isIc3Course(course);
+  const dashboard=!state.admin && course && (logistics(course)||isIc3Course(course));
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
+  if(dashboard){
+    const ic3=isIc3Course(course);
+    const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
+      state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
+    const nav=(name:string)=>({className:'nav-entry'+cssActive(active,name),'aria-current':active===name?'page' as const:undefined});
+    const jump=(id:string)=>perform(async()=>{
+      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
+      if(state.page!=='home')await loadHome(course.id,'home');
+      else render();
+      requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
+    });
+    return <aside className="sidebar wh-sidebar" aria-label="Điều hướng" hidden={state.collapsed}>
+      {ic3?<Ic3ProfileCard showWallet={flags.wallet!==false}/>:<StudentBrand/>}
+      <nav>
+        <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
+        {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
+        <details><summary className="nav-entry">{icon('book')} Bài học</summary>
+          <button className="nav-entry" data-action="course" data-id={course.id}>Tất cả bài học</button>
+          <div className="nav-sub">{courseNavigation()}</div>
+        </details>
+        {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
+        {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
+        <button {...nav('history')} data-action="course" data-mode="history" data-id={course.id}>{icon('clock')} Lịch sử</button>
+        </>}
+        {!ic3&&flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>{icon('trophy')} Thành tích</button>}
+        {!ic3&&flags.wallet!==false&&<button className="nav-entry" data-action="rewards-shop">{icon('coins')} Kho xu</button>}
+        <button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>
+        {flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
+        {!ic3&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
+          <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
+        {!ic3&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
+      </nav>
+      <div className="wh-plant" aria-hidden="true">{ic3&&<Ic3Art name="laptop"/>}</div>
+      <CourseSettings showCalendar={flags.calendar!==false}/>
+    </aside>;
+  }
   const menu = state.admin ? (
     <>
       <button className={'nav-entry' + cssActive(state.adminTab, 'home')} data-action="admin-tab" data-tab="home" aria-current={state.adminTab === 'home' ? 'page' : undefined}>
@@ -351,12 +484,6 @@ function Sidebar() {
   ) : (
     <>
       {state.course && <button className={'nav-entry' + (state.page==='home'?' active':'')} data-action="student-home">{icon('house')} Trang chủ</button>}
-      {warehouse&&<>
-        {flags.training!==false&&<button className="nav-entry" data-action="course" data-id={course.id} data-mode="training">{icon('edit')} Bài tập</button>}
-        {flags.testing!==false&&<button className="nav-entry" data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
-        <button className="nav-entry" data-action="course" data-mode="history" data-id={course.id}>{icon('history')} Lịch sử</button>
-        {flags.badges!==false&&<button className="nav-entry" data-action="warehouse-section">{icon('medal')} Thành tích</button>}
-      </>}
       <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen}>
         {icon('book')} Khóa học {icon('chevron')}
       </button>
@@ -366,10 +493,6 @@ function Sidebar() {
         </div>
       </div>
       <button className={'nav-entry'+(state.page==='shop'?' active':'')} data-action="rewards-shop">{icon('ticket')} Cửa hàng</button>
-      {warehouse&&<>
-        {flags.games!==false&&<button className="nav-entry" data-action="rewards-shop" data-games="true">{icon('layers')} Trò chơi</button>}
-        <button className="nav-entry" data-action="chat">{icon('chat')} Hộp thư</button>
-      </>}
       {mediaButtons()}
       {state.home?.ui?.flags.calendar !== false && calendar()}
       {state.user?.role === 'admin' ? (
@@ -417,13 +540,14 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     .register('/sw.js')
     .catch((error) => console.warn('Learning service worker:', error));
 }
-function installButton() {
+function installButton(withLabel=false) {
   if (
     installedHere ||
     (navigator as Navigator & { standalone?: boolean }).standalone ||
     matchMedia('(display-mode: standalone)').matches
   )
     return '';
+  if(withLabel)return <button data-action="install-learning">{icon('download')} Cài ứng dụng</button>;
   return actionIcon('Cài Learning', 'download', 'install-learning');
 }
 async function installLearning() {
@@ -618,7 +742,7 @@ function UserNoticeBell() {
     </section>}
   </div>;
 }
-function ChatLauncher({ admin }: { admin: boolean }) {
+function ChatLauncher({ admin, ic3 }: { admin: boolean; ic3: boolean }) {
   const [unread, setUnread] = useState(0);
   const lastUnread=useRef<number|undefined>(undefined);
   useEffect(()=>{
@@ -694,34 +818,40 @@ function ChatLauncher({ admin }: { admin: boolean }) {
   const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
     (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
   return <div className={'chat-control' + (total ? ' has-unread' : '')}>
-    {actionIcon(description, 'chat', 'chat')}
+    {ic3 ? <button type="button" className="icon-button" data-action="chat" aria-label={description} title={description} aria-haspopup="dialog">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="white" d="M16 3C8 3 2 8 2 15c0 4 2 7 5 9l-2 6 8-3C23 28 30 23 30 15S23 3 16 3Z"/>
+        {[10,16,22].map(x=><circle key={x} cx={x} cy="15" r="1.8"/>)}
+      </svg>
+    </button> : actionIcon(description, 'chat', 'chat')}
     {total > 0 && <span className="chat-unread-count" aria-hidden="true">{total > 99 ? '99+' : total}</span>}
   </div>;
 }
 
-function WarehouseHeader(){
+function CourseHeader({ic3}:{ic3:boolean}){
   const wallet=useWallet()?.data;
   return <div className="wh-header">
-    <strong className="wh-path">Trang chủ　›　Logistics</strong>
+    <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':'Logistics'}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
-    <WalletButton/>
-    <button data-action="personal-profile" aria-label="Thông tin cá nhân"><StudentAvatar/>{titleName()}</button>
+    {(!ic3||state.collapsed)&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
 }
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
   const viewRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab]);
   const course = state.courses.find(item => item.id === state.course?.id);
-  const warehouse=logistics(course)&&!isIc3Course(course);
+  const ic3=isIc3Course(course);
+  const dashboard=ic3||logistics(course);
+  const focus=ic3&&!state.admin&&state.page==='attempt';
   return (
-    <div {...events} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : isIc3Course(course) ? 'ic3' : warehouse ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
-      <Sidebar />
+    <div {...events} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+      {!focus&&<Sidebar key={state.course?.id} />}
       <div className="content" ref={viewRef}>
-        <header className="topbar">
+        {!focus&&<header className="topbar">
           {actionIcon(state.collapsed ? 'Hiện sidebar' : 'Ẩn sidebar', 'menu', 'sidebar', {
             'aria-expanded': !state.collapsed,
           })}
-          {!state.admin&&warehouse&&state.page==='home'&&<WarehouseHeader/>}
+          {!state.admin&&dashboard&&<CourseHeader ic3={ic3}/>}
           {state.admin ? (
             <>
               <div className="admin-banner-title">
@@ -731,14 +861,15 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
             </>
           ) : (
             <div className="clock-controls">
-              {installButton()}
+              {!dashboard&&installButton()}
               <div id="clock" className="clock">
                 {<Clock icon={icon('clock')} />}
               </div>
               <UserNoticeBell key={state.user?.id} />
+              {dashboard&&(!ic3||state.collapsed)&&<button className="wh-profile" data-action="personal-profile" aria-label="Thông tin cá nhân"><StudentAvatar/><b>{titleName()}</b>{icon('chevron')}</button>}
             </div>
           )}
-        </header>
+        </header>}
         <main
           id="main-content"
           key={state.admin ? state.adminTab : state.page + ':' + (state.course?.id ?? '')}
@@ -746,23 +877,15 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {children}
         </main>
       </div>
-      <ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} />
+      {!focus&&<ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} ic3={ic3&&!state.admin} />}
     </div>
   );
 }
 matchMedia('(max-width: 1050px)').addEventListener('change', (event) => {
   if (!event.matches || state.collapsed) return;
+  if (document.querySelector('.settings-dialog[open]')) return;
   state.collapsed = true;
-  const sidebar = app.querySelector<HTMLElement>('.sidebar');
-  if (sidebar) {
-    sidebar.hidden = true;
-    app.querySelector<HTMLElement>('.layout')?.classList.add('is-collapsed');
-    const toggle = app.querySelector<HTMLButtonElement>('[data-action=sidebar]');
-    if (!toggle) return;
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Hiện sidebar');
-    toggle.title = 'Hiện sidebar';
-  }
+  if (app.querySelector('.sidebar')) render();
 });
 function refreshReview(r: ReviewData) {
   if (state.page === 'review' && state.review === r && state.user) render();
@@ -804,15 +927,20 @@ async function chooseReviewAnswer(choice: number | null) {
 function openModal(
   title: ReactNode,
   content: ReactNode,
-  { wide = false, close = 'close-modal', type = '' } = {},
+  { wide = false, close = 'close-modal', type = '', compactChat = false, sparkChat=false } = {},
 ) {
-  dialog.className = wide ? 'wide-dialog' : '';
+  dialog.className = sparkChat ? 'spark-chat' : compactChat ? 'compact-chat' : wide ? 'wide-dialog' : '';
   dialog.dataset.type = type;
   const body = (
     <>
       <header className="dialog-head">
         <h2 id="dialog-title">{title}</h2>
-        {actionIcon('Đóng', 'cross', close)}
+        {compactChat && actionIcon('Thu nhỏ', 'minus', close)}
+        {sparkChat && <button className="icon-button" aria-label="Phóng to" onClick={e=>{
+          const full=dialog.classList.toggle('spark-full');
+          e.currentTarget.setAttribute('aria-label',full?'Khôi phục':'Phóng to');
+        }}>{icon('expand')}</button>}
+        {(!compactChat||sparkChat)&&actionIcon('Đóng', 'cross', close)}
       </header>
       {content}
     </>
@@ -843,6 +971,7 @@ const chatEmoji = [
   ['😢', 'Buồn'],
   ['🤨', 'Khó hiểu'],
 ];
+let chatDraft: {user:number; course?:number; body:string; note?:number} | undefined;
 function openChat(owner?: { id: number; name: string }) {
   if (state.admin && !owner) {
     openModal(<><span className="mail-icon">✉</span><span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
@@ -850,6 +979,16 @@ function openChat(owner?: { id: number; name: string }) {
   } else if (owner) {
     openModal('Chat với ' + owner.name, chatPanel(owner), {type:'chat'});
   } else {
+    const compactChat=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
+    const saved=compactChat && chatDraft && chatDraft.user===state.user?.id && chatDraft.course===state.course?.id ? chatDraft : undefined;
+    const draft=saved?.body??'';
+    if(compactChat && state.course && /IC3 Spark Level 3/i.test(state.course.name)){
+      openModal(<><Ic3Art name="paw"/>Hỗ trợ học tập<small>{state.course.name}</small></>,
+        <SparkChat api={api} course={state.course} initial={saved?.note}>
+          {clip=>chatPanel(undefined,draft,clip)}
+        </SparkChat>,{type:'chat',compactChat,sparkChat:true});
+      return refreshChat();
+    }
     openModal(<><img src="/assets/admin-profile-avatar.png" alt=""/>
       <span>Quản trị viên (Admin)<small data-presence="">Đang kết nối…</small></span>
       <details className="support-info"><summary aria-label="Thông tin hỗ trợ">ⓘ</summary>
@@ -860,12 +999,12 @@ function openChat(owner?: { id: number; name: string }) {
         <h3>Liên hệ với<br/>Quản trị viên</h3>
         <p>Gửi tin nhắn, câu hỏi hoặc báo lỗi để được hỗ trợ nhanh chóng.</p>
         <ul><li>{icon('chat')}Hỗ trợ kỹ thuật</li><li>{icon('book')}Giải đáp thắc mắc</li><li>{icon('alert')}Tiếp nhận báo lỗi</li></ul>
-      </aside>{chatPanel()}</>, {type:'chat'});
+      </aside>{chatPanel(undefined,draft)}</>, {type:'chat',compactChat});
   }
   return refreshChat();
 }
 
-function chatPanel(owner?: {id:number;name:string}, draft = '') {
+function chatPanel(owner?: {id:number;name:string}, draft = '', clip?:ReactNode) {
   return (
     <div className="chat-panel">
       {owner ? (
@@ -903,6 +1042,7 @@ function chatPanel(owner?: {id:number;name:string}, draft = '') {
       </p>
       <form data-form="chat" hidden>
         <label htmlFor="chat-message">Tin nhắn</label>
+        {clip}
         <textarea
           aria-label="Tin nhắn"
           id="chat-message"
@@ -938,6 +1078,7 @@ function chatPanel(owner?: {id:number;name:string}, draft = '') {
           </button>
         </div>
         <div id="chat-emoji-list" hidden>
+          {clip&&<button type="button" className="spark-cat" data-action="insert-emoji" data-emoji={catSticker} aria-label="Mèo khen giỏi"/>}
           {renderList(
             chatEmoji.map(([emoji, label]) => (
               <button
@@ -1028,13 +1169,15 @@ async function refreshChat(reset = false, threadOnly = false) {
         <div className={'support-line'+(mine?' outgoing':'')}>
           {mine ? <span className="support-initial" aria-label="Bạn">{titleName().slice(0,1).toUpperCase() || 'U'}</span>
             : <img src="/assets/admin-profile-avatar.png" alt="Quản trị viên"/>}
-          <div><p>{m.body}</p><time dateTime={date.toISOString()}>{date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}{mine && <span title="Đã gửi"> ✓</span>}</time></div>
+          <div>{dialog.classList.contains('spark-chat')?<SparkMessage body={m.body}/>:<p>{m.body}</p>}
+            <time dateTime={date.toISOString()}>{date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}{mine && <span title="Đã gửi"> ✓</span>}</time></div>
         </div>
       </div>;
     }
     return <div key={m.id} className={'chat-bubble'+(mine?' mine':'')}>
       <small>{mine ? 'Bạn' : (log.dataset.ownerName ?? '')} · {fmtDate(m.sent)}</small>
-      <p>{m.body ?? ''}</p>
+      <p>{m.body.replace(catSticker,'')}</p>
+      {m.body.includes(catSticker)&&<span className="spark-cat" role="img" aria-label="Mèo khen giỏi"/>}
     </div>;
   });
   if (previousDay) log.dataset.day = previousDay;
@@ -1120,7 +1263,14 @@ async function displayResult(a: FinishedAttempt) {
 function warnSubmit() {
   if (!state.attempt) return;
   const missing = state.attempt.answers.flatMap((answer,i) => answer === null ? [i] : []);
-  if (!missing.length) return submit();
+  if (!missing.length) {
+    if(!isIc3Course(state.courses.find(c=>c.id===state.course?.id)))return submit();
+    state.warning=true;
+    return openModal('Xác nhận nộp bài',<div className="warning">
+      <p>Bạn đã trả lời đủ {state.attempt.size} câu. Bạn muốn nộp bài ngay?</p>
+      <div className="result-actions">{button('Kiểm tra lại','cancel-submit')}{button('Nộp bài','confirm-submit',{kind:'primary'})}</div>
+    </div>,{close:'cancel-submit',type:'warning'});
+  }
   state.warning = true;
   openModal(
     'Bạn chưa làm hết bài',
@@ -1299,6 +1449,10 @@ async function start(mode: string | undefined, lesson: number | null) {
   if (!state.course) return;
   const sizeInput = mode === 'mock' && document.querySelector<HTMLInputElement>('#mock-size');
   if (sizeInput && !sizeInput.reportValidity()) return;
+  const focus=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
+  const entering=focus&&document.fullscreenEnabled&&!document.fullscreenElement
+    ? document.documentElement.requestFullscreen().then(()=>true,()=>false) : false;
+  try {
   const result = await api<AttemptDataUnion>('/attempts', 'POST', {
     course: state.course.id,
     mode,
@@ -1309,6 +1463,10 @@ async function start(mode: string | undefined, lesson: number | null) {
   rememberStudyLocation();
   clockOffset = result.serverTime - Date.now();
   await renderAttempt();
+  } finally {
+    if(await entering && state.page!=='attempt' && document.fullscreenElement===document.documentElement)
+      await document.exitFullscreen().catch(()=>{});
+  }
 }
 function tick() {
   const a = state.attempt;
@@ -1335,8 +1493,8 @@ function coursePreview(item?: AdminCourse) {
   const div = dialog.querySelector<HTMLElement>('#course-preview');
   if (!div) return;
   const size = Number(dialog.querySelector<HTMLInputElement>('[name=size]')?.value);
-  if (!Number.isSafeInteger(size) || size < 1 || size > 200) {
-    div.textContent = 'Nhập số câu từ 1 đến 200.';
+  if (!Number.isSafeInteger(size) || size < 20 || size > 50) {
+    div.textContent = 'Nhập số nguyên từ 20 đến 50 câu mỗi bài.';
     return;
   }
   const total = item?.total || 0;
@@ -1404,10 +1562,10 @@ function editItem(id: number) {
     fields = input('Tên ngành', 'name', state.adminData.majors.find((x) => x.id === id)?.name);
   else if (tab === 'courses') {
     const item = state.adminData.courses.find((x) => x.id === id);
-    const sizeField = input('Số câu mỗi bài', 'size', item?.size || 20, 'number', {
+    const sizeField = input('Số câu mỗi bài (20–50)', 'size', item?.size || 20, 'number', {
       required: true,
-      min: '1',
-      max: '200',
+      min: '20',
+      max: '50',
       step: '1',
     });
     const testingField = input(
@@ -1795,7 +1953,7 @@ function Learning() {
   const Page = views[state.page];
   return (
     <RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
-      <Page api={api} onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
+      <Page coursePicker={<Ic3LessonMenu/>} api={api} onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
     </Layout></RewardProvider>
   );
 }
@@ -1995,6 +2153,7 @@ async function boot() {
     }finally{
       if(position&&state.page===position.page)restoreScroll(position);
     }
+    if(state.home||!state.courses.length)return;
   }
   state.courses = await api<Course[]>('/courses');
   if (state.courses.length) return loadHome(state.courses[0].id);
@@ -2017,6 +2176,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'sound':
       return toggleSound();
     case 'logout':
+      chatDraft=undefined;
       await api('/logout', 'POST', {});
       syncChatBadge(0);
       location.replace('/');
@@ -2085,10 +2245,6 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'catalog':
     case 'levels':
       return openCatalog(id,action==='levels');
-    case 'warehouse-section':
-      if(matchMedia('(max-width:1050px)').matches){state.collapsed=true;render();}
-      requestAnimationFrame(()=>document.getElementById('warehouse-badges')?.scrollIntoView({block:'center'}));
-      return;
     case 'rewards-shop':
       openGames=element.dataset.games==='true';
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
@@ -2100,10 +2256,14 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return;
     case 'student-home':
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
+      if(Number.isSafeInteger(id)&&id>0)return loadHome(id,'home');
       return state.course ? loadHome(state.course.id,'home') : undefined;
+    case 'lesson-tab':
     case 'course':
       if (matchMedia('(max-width: 1050px)').matches) state.collapsed = true;
-      state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':'training';
+      state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
+        element.dataset.mode==='training'?'training':'overview';
+      if(action==='lesson-tab'||(state.page==='lessons'&&id===state.course?.id))return render();
       await loadHome(id,'lessons');
       window.scrollTo(0,0);
       return;
@@ -2438,6 +2598,7 @@ function handleClick(event: ReactMouseEvent) {
   } else perform(() => handleAction(el.dataset.action, el));
 }
 document.addEventListener('keydown', (event) => {
+  if (document.querySelector('.settings-dialog[open],.focus-picker[open]')) return;
   if (!(event.target instanceof HTMLElement)) return;
   if (
     !dialog.open &&
@@ -2510,7 +2671,7 @@ document.addEventListener('keydown', (event) => {
     attemptPage &&
     state.attempt?.mode !== 'mock' &&
     event.key === 'Enter' &&
-    !event.target.closest?.('.sidebar,.topbar,.chat-control,.structured-answer,.choice,.training-notes')
+    !event.target.closest?.('.sidebar,.topbar,.chat-control,.structured-answer,.choice,.training-notes,.focus-stage button')
   ) {
     event.preventDefault();
     if (!event.repeat)
@@ -2543,10 +2704,18 @@ function pauseAdminEditor(){
   return true;
 }
 dialog.addEventListener('close',()=>{
-  if(!dialog.open && (dialog.dataset.type==='training-notes'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
+  if(!dialog.open && dialog.matches('.compact-chat,.spark-chat') && state.user){
+    const body=dialog.querySelector<HTMLTextAreaElement>('#chat-message')?.value;
+    const note=Number(dialog.querySelector<HTMLElement>('.spark-desk')?.dataset.note)||undefined;
+    chatDraft=body||note ? {user:state.user.id,course:state.course?.id,body:body??'',note} : undefined;
+  }
+  if(!dialog.open && (dialog.classList.contains('spark-chat')||dialog.dataset.type==='training-notes'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
 });
 dialog.addEventListener('click',event=>{
-  if(outsideDialog(event,dialog))pauseAdminEditor();
+  if(outsideDialog(event,dialog)){
+    if(dialog.classList.contains('compact-chat'))dialog.close();
+    else pauseAdminEditor();
+  }
 });
 dialog.addEventListener('cancel', (event) => {
   if(pauseAdminEditor()){event.preventDefault();return;}
@@ -2667,11 +2836,15 @@ function handleSubmit(event: FormEvent) {
         if (!log?.dataset.path) return;
         const draft = form.querySelector<HTMLTextAreaElement>('[name=body]')!.value;
         if (form.hidden || !draft.trim()) return;
-        await api(log.dataset.path!, 'POST', { body: draft });
+        const context=form.closest<HTMLElement>('.spark-desk')?.dataset.context;
+        const body=context?context+'\n'+draft:draft;
+        if(body.length>2000)throw Error('Tin nhắn kèm ghi chú quá dài. Em hãy rút gọn trước khi gửi.');
+        await api(log.dataset.path!, 'POST', { body });
+        if(!state.admin && chatDraft?.body===draft)chatDraft=undefined;
         const input = form.querySelector<HTMLTextAreaElement>('[name=body]')!;
         if (input.value === draft) {
           input.defaultValue = '';
-          form.reset();
+          input.value = '';
         }
         await refreshChat();
         log.scrollTop = log.scrollHeight;

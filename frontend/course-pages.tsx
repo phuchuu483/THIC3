@@ -1,4 +1,6 @@
 import {ThemeHero} from './theme-art';
+import type {ReactNode} from 'react';
+import {Ic3Roadmap} from './ic3-roadmap';
 import {usePageState} from './reload-position';
 
 import type { Course, HomeData, Lesson } from './types';
@@ -64,22 +66,23 @@ export function Catalog({details,levels}:{details:HomeData[];levels:boolean}) {
             <button className="button primary" data-action="course" data-id={c.id}>{h?.lessons.some(l=>l.tested||l.pending.length||l.completed)?'Tiếp tục học':'Vào học'}</button></div></article>;})}
       </div></>}</section></div><Progress done={lessons.filter(l=>l.completed).length} total={lessons.length}/></div></div>;
 }
-export function ExerciseList() {
+export function ExerciseList({coursePicker}:{coursePicker?:ReactNode}) {
   const h=state.home;
   const c=state.courses.find(item=>item.id===h?.course.id);
   const flags=h?.ui?.enabled?h.ui.flags:{};
   const modes=(['training','testing'] as const).filter(m=>flags[m]!==false);
-  const [tab,setTab]=usePageState<'training'|'testing'|'history'>('course-pages.tab',state.lessonMode==='history'?'history':state.lessonMode&&modes.includes(state.lessonMode)?state.lessonMode:modes[0]??'history');
+  const tab=state.lessonMode==='history'?'history':state.lessonMode&&state.lessonMode!=='overview'&&modes.includes(state.lessonMode)?state.lessonMode:modes[0]??'history';
   const [search,setSearch]=usePageState('course-pages.search','');
   if(!h||!c)return null;
   const title=tab==='training'?'Bài tập':tab==='testing'?'Bài kiểm tra':'Lịch sử Testing';
   const matches=(l:Lesson)=>('bài '+l.number).includes(search.trim().toLocaleLowerCase('vi'));
   const rows=h.lessons.filter(matches);
+  if(isIc3Course(c))return <Ic3Roadmap home={h} coursePicker={coursePicker}/>;
   return <div className="hv-course-page"><Banner title="Bài tập &amp; Kiểm tra" caption={majorTitle(c)+' › '+c.name} course={c}/>
     <CourseStats items={[['Bài học',h.lessons.length,'book'],['Câu hỏi',h.bank,'charts'],['Lượt làm bài',h.stats.count,'clock']]}/>
     <div className="hv-course-body"><div className="hv-course-main"><div className="hv-tabs" aria-label="Loại bài">
-      {modes.map(m=><button key={m} className="button" aria-pressed={tab===m} onClick={()=>setTab(m)}>{m==='training'?'Bài tập':'Bài kiểm tra'}</button>)}
-      <button className="button" aria-pressed={tab==='history'} onClick={()=>setTab('history')}>Lịch sử Testing</button></div>
+      {modes.map(m=><button key={m} className="button" aria-pressed={tab===m} data-action="lesson-tab" data-mode={m}>{m==='training'?'Bài tập':'Bài kiểm tra'}</button>)}
+      <button className="button" aria-pressed={tab==='history'} data-action="lesson-tab" data-mode="history">Lịch sử Testing</button></div>
       <section className="tile hv-panel"><header className="hv-list-head"><h2>{icon('clipboard')} {title}</h2>
       <input type="search" aria-label="Tìm bài" placeholder="Tìm bài theo số" value={search} onChange={e=>setSearch(e.target.value)}/></header>
       <ul className="hv-rows">{rows.map(l=><li key={l.number}><img alt="" src={h.ui?.enabled&&h.ui.illustration?h.ui.illustration:logistics(c)?'/assets/hv-stock.png':'/assets/hv-computer.png'}/>

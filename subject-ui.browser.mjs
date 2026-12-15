@@ -140,7 +140,7 @@ try {
   const newMajor=await (await fetch(origin+'/api/admin/majors',{method:'POST',headers:{cookie:cookie.join('='),'content-type':'application/json'},body:JSON.stringify({name:'Ngành kiểm thử nhân bản'})})).json();
   assert.ok(newMajor.id);
   for (const name of ['Tin học quốc tế','Tiếng Anh','Toán học','Khoa học','Lịch sử & Địa lý','Ngữ văn']) {
-    const response=await fetch(origin+'/api/admin/courses',{method:'POST',headers:{cookie:cookie.join('='),'content-type':'application/json'},body:JSON.stringify({name,major:adminData.courses[0].major,size:10})});
+    const response=await fetch(origin+'/api/admin/courses',{method:'POST',headers:{cookie:cookie.join('='),'content-type':'application/json'},body:JSON.stringify({name,major:adminData.courses[0].major,size:20})});
     assert.equal(response.status,200);
   }
   for (const width of [2560, 1600, 800, 390]) {

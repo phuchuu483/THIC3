@@ -243,7 +243,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
             <button className="button" disabled={deleting} onClick={resetChecks}>Bỏ chọn</button>
             <button className="button danger" disabled={deleting||selecting} onClick={()=>void remove('checked')}>Xóa đã chọn</button>
           </div>}
-          <div className="exam-grid exam-labels">
+          <div className="submission-grid exam-labels">
             <input type="checkbox" disabled={selecting||deleting} title={'Chọn tất cả theo bộ lọc ('+list.total+')'} aria-label={'Chọn tất cả theo bộ lọc ('+list.total+')'}
               checked={selecting || (checked.size===list.total && list.rows.every(r=>checked.get(r.id)===r.started))}
               ref={el=>{if(el)el.indeterminate=checked.size>0&&!el.checked;}}
@@ -251,7 +251,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
             <span>Người dùng</span><span>Môn học / Bài</span><span>Tiến độ</span><span>Trạng thái</span>
           </div>
           <div className="exam-rows" key={page}>
-          {list.rows.map(item=><div key={item.id} className="exam-grid exam-entry" data-selected={row?.id===item.id}>
+          {list.rows.map(item=><div key={item.id} className="submission-grid exam-entry" data-selected={row?.id===item.id}>
             <input type="checkbox" checked={checked.get(item.id)===item.started} disabled={deleting||selecting}
               aria-label={'Chọn bài làm #'+item.id+' của '+item.username} onChange={e=>toggle(item,e.target.checked)}/>
             <button className="exam-row" aria-pressed={row?.id===item.id} onClick={()=>open(item)}>

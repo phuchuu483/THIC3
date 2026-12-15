@@ -1,12 +1,12 @@
 import {ThemeHero,ThemeModules} from './theme-art';
 import {TrainingNotes} from './training-notes';
 import type {Api} from './studio-model';
-import {LogisticsHome} from './logistics-home';
+import {CourseHome} from './course-home';
 import {isIc3Course,logistics} from './course-pages';
 import {AwardsPanel,DailyMissions,Ic3RewardBlock} from './rewards';
 import {StructuredAnswer,answerText} from './structured-answer';
 import type { HomeData, SubjectUI, Lesson, HistoryItem, Question, Feedback, AttemptDataUnion } from './types';
-import {Fragment,useLayoutEffect,useReducer} from 'react';
+import {Fragment,useLayoutEffect,useReducer,useRef,useState} from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   renderList,
@@ -98,11 +98,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
     hero: h.ui?.theme ? <div className="tp-demo">
       <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id}/>
       <ThemeModules subject={subject} color={h.ui.theme.color} course={h.course.id} flags={ui?.flags} widgets={ui?.widgets}/>
-    </div> : ic3 ? <section className="tile hero ic3-hero">
-        <div className="hero-art"><img alt="" src={ui?.banner||'/assets/hv-ic3.webp'}/></div>
-        <img className="hero-mascot" alt="" src={ui?.mascot||'/assets/hv-laptop.png'}/>
-        <div className="hero-text"><p>{ui?.greeting||greeting()}</p><h1>{h.course.name}</h1><small>Tin Học Quốc Tế</small></div>
-      </section> : <section className="tile hero">
+    </div> : <section className="tile hero">
         {ui?.banner && <img className="subject-banner" src={ui.banner} alt="" />}
         {ui?.mascot && <img className="subject-mascot" src={ui.mascot} alt="" />}
         <p>{ui?.greeting || greeting()}</p>
@@ -110,7 +106,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
       </section>,
     ranking: ui?.flags.ranking && <section className="tile utility"><h2>Bảng xếp hạng Testing</h2>
       {h.ranking?.length ? <ol>{h.ranking.map((r,i)=><li key={i}>{r.name} · {fmtPercent(r.score)}</li>)}</ol> : <p>Chưa có kết quả Testing.</p>}</section>,
-    stats: ui?.flags.stats !== false && <div className="stats">{ic3 && <Ic3RewardBlock part="balance"/>}
+    stats: ui?.flags.stats !== false && <div className="stats">
         {stat('chart', 'Tỷ lệ hoàn thành', fmtPercent(completionPercent), 'success')}
         {stat('clipboard', 'Số lần làm bài', count)}
         {stat('clock', 'Số giờ làm bài', hourFormat.format(studyHours) + ' giờ')}
@@ -193,29 +189,25 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
         </section>}
       </div>
   };
-  if(warehouse)return <LogisticsHome home={h} extras={widgets.extras} ranking={widgets.ranking}/>;
+  if(warehouse||ic3)return <>
+    <CourseHome home={h} ic3={ic3} extras={widgets.extras} ranking={widgets.ranking}/>
+    {ic3&&ui?.flags.wallet!==false&&<div className="ic3-rewards">
+      <Ic3RewardBlock part="exchange"/><Ic3RewardBlock part="shop"/>
+    </div>}
+  </>;
   const order = ['hero', ...(ui?.widgets ?? ['stats','lessons','extras'])];
   const panels = order.map((key, index) => {
-    if(ic3 && key==='lessons')return <div key={key} className="dash-body">
-      <div className="dash-main">{widgets.lessons}<div className="modules"><Ic3RewardBlock part="exchange"/><DailyMissions/></div></div>
-      <div className="dash-side"><AwardsPanel/><Ic3RewardBlock part="activity"/></div>
-    </div>;
-    if(ic3)return <Fragment key={key}>{widgets[key]}</Fragment>;
     if (key === 'lessons' && order[index + 1] === 'extras') {
       return <div className="student-home-body" key={key}>{widgets.lessons}{widgets.extras}</div>;
     }
     if (key === 'extras' && order[index - 1] === 'lessons') return null;
     return <Fragment key={key}>{widgets[key]}</Fragment>;
   });
-  if(ic3){
-    if(!order.includes('lessons'))panels.push(<div key="rewards" className="modules"><DailyMissions/><AwardsPanel/></div>);
-    panels.push(<Ic3RewardBlock key="shop" part="shop"/>);
-  }
-  if(!ic3 && !state.admin && !order.includes('extras'))panels.push(<DailyMissions key="missions"/>,<AwardsPanel key="awards"/>);
-  if (!ui) return ic3 ? <div className="dash">{renderList(panels)}</div> : <>{renderList(panels)}</>;
+  if(!state.admin && !order.includes('extras'))panels.push(<DailyMissions key="missions"/>,<AwardsPanel key="awards"/>);
+  if (!ui) return <>{renderList(panels)}</>;
   const style = { '--green':ui.color, '--subject-position':ui.position+'%', '--subject-brightness':ui.brightness+'%',
     '--subject-opacity':ui.opacity/100, '--subject-overlay':ui.overlay/100, '--subject-cols':ui.columns || undefined } as CSSProperties;
-  return <div className={'subject-dashboard density-'+ui.density+(ic3?' dash':'')} style={style}>
+  return <div className={'subject-dashboard density-'+ui.density} style={style}>
     {(ui.background || ui.mobile) && <picture className="subject-scenery">{ui.mobile && <source media="(max-width:680px)" srcSet={ui.mobile} />}
       <img src={ui.background || ui.mobile} alt="" /></picture>}
     {renderList(panels)}
@@ -657,13 +649,16 @@ function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
     </section>
   );
 }
-function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)=>void) {
+function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)=>void,picker?:React.RefObject<HTMLDialogElement|null>) {
   const q = a.questions[a.position];
   const isMarked = (i: number) => pendingMarks.get(i) ?? a.marks.includes(i);
   const answers = a.answers.slice();
   for (const [index, choice] of pendingChoices) answers[index] = choice;
   const chosen = answers[a.position];
   const training = a.mode === 'training';
+  const directNotes=!!picker&&training&&a.lesson!=null;
+  const notes=training&&a.lesson!=null?<TrainingNotes key={a.id} api={api} course={a.course} lesson={a.lesson}
+    position={a.position} questionCount={directNotes?a.size:undefined}/>:null;
   const last = a.position === a.size - 1;
   const feedback =
     training && chosen != null && q.answer !== undefined
@@ -676,9 +671,9 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
         <b>
           Câu {a.position + 1} / {a.size}
         </b>
-        {progress(a.position + 1, a.size)}
+        {!picker&&progress(a.position + 1, a.size)}
         {button('Đánh dấu', 'bookmark', {
-          symbol: 'bookmark',
+          symbol: picker?'flag':'bookmark',
           kind: isMarked(a.position) ? 'bookmark-active' : 'quiet',
           attrs: { 'aria-pressed': isMarked(a.position) },
         })}
@@ -691,7 +686,18 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
           symbol: 'left',
           attrs: { 'data-index': a.position - 1, ...disabled(!a.position) },
         })}
-        {button('Câu tiếp theo', 'position', {
+        {directNotes&&<button className="button note-jump" onClick={()=>{
+          const panel=document.getElementById('practice-notes');
+          panel?.querySelector<HTMLButtonElement>('[aria-expanded=false].note-toggle')?.click();
+          requestAnimationFrame(()=>{
+            panel?.querySelector('textarea')?.focus({preventScroll:true});
+            panel?.scrollIntoView({block:'start'});
+          });
+        }}>{icon('edit')} Ghi chú</button>}
+        {picker&&<button className="button focus-list" aria-haspopup="dialog" onClick={()=>picker.current?.showModal()}>
+          {icon('squares')} Danh sách câu hỏi
+        </button>}
+        {picker&&last?button('Nộp bài','submit',{kind:'primary'}):button(picker?'Câu tiếp':'Câu tiếp theo', 'position', {
           kind: 'primary',
           symbol: 'right',
           attrs: { 'data-index': a.position + 1, ...disabled(last) },
@@ -707,7 +713,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
       : '';
   const navigator = (
     <section className="navigator">
-      <h3>Danh sách câu hỏi</h3>
+      {picker?<header><h3>Danh sách câu hỏi</h3><button className="button" aria-label="Đóng" onClick={()=>picker.current?.close()}>{icon('cross')}</button></header>:<h3>Danh sách câu hỏi</h3>}
       {isIc3Course(state.courses.find(c=>c.id===state.course?.id))&&<><details className="exam-shortcuts"><summary>Phím tắt</summary><p>← hoặc ↑ để về câu trước. → hoặc ↓ để sang câu tiếp theo.</p></details>
         <label className="check ic3-mark-filter"><input type="checkbox"/> Chỉ xem câu đã đánh dấu</label></>}
       <div className="number-grid">
@@ -743,13 +749,17 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
         </b>
         {button('Nộp bài', 'submit', { kind: 'primary' })}
       </div>
-      {training&&a.lesson!=null&&<TrainingNotes key={a.id} api={api} course={a.course} lesson={a.lesson} position={a.position}/>}
+      {!directNotes&&notes}
     </section>
   );
   return (
-    <div className="exam-grid">
+    <div className={directNotes?'exam-grid practice-grid':'exam-grid'}>
       {questions}
-      {navigator}
+      {directNotes&&notes}
+      {picker?<dialog className="focus-picker" aria-label="Danh sách câu hỏi" ref={picker}
+        onClick={event=>{
+          if(event.target===event.currentTarget||(event.target instanceof Element&&event.target.closest('[data-action=position],[data-action=submit]')))event.currentTarget.close();
+        }}>{navigator}</dialog>:navigator}
     </div>
   );
 }
@@ -763,6 +773,23 @@ function timerMarkup() {
   );
 }
 function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
+  const picker=useRef<HTMLDialogElement>(null);
+  const focus=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
+  const [full,setFull]=useState(Boolean(document.fullscreenElement));
+  const [blocked,setBlocked]=useState(false);
+  useLayoutEffect(()=>{
+    if(!focus)return;
+    const sync=()=>setFull(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange',sync);
+    return ()=>{
+      document.removeEventListener('fullscreenchange',sync);
+      if(document.fullscreenElement===document.documentElement)void document.exitFullscreen().catch(()=>{});
+    };
+  },[focus]);
+  useLayoutEffect(()=>{
+    if(!focus)return;
+    document.querySelector('.focus-stage')?.scrollIntoView({block:'start'});
+  },[focus,state.attempt?.position]);
   const [,refresh]=useReducer((revision:number)=>revision+1,0);
   useLayoutEffect(()=>{
     window.addEventListener('attempt-progress-render',refresh);
@@ -771,6 +798,24 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
 
   const a = state.attempt;
   if (!a) return null;
+  if(focus){
+    const title=a.mode==='mock'?'Thi thử':(a.mode==='training'?'Bài tập':'Kiểm tra')+' · Bài '+a.lesson;
+    const answered=a.answers.filter((answer,i)=>(pendingChoices.has(i)?pendingChoices.get(i):answer)!=null).length;
+    return <section className="stage focus-stage">
+      <header className="focus-head">
+        <button className="button" data-action="close-attempt" title="Quay lại và giữ tiến độ" aria-label="Quay lại và giữ tiến độ">{icon('left')}</button>
+        <h1><span>{state.course?.name} · </span>{title}</h1>
+        {a.deadline?timerMarkup():null}
+        {button('Nộp bài','submit',{kind:'primary'})}
+        {document.fullscreenEnabled&&!blocked&&<button className="button" aria-label={full?'Thu nhỏ':'Toàn màn hình'} onClick={async()=>{
+          try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+          catch{setBlocked(true);}
+        }}>{icon(full?'shrink':'fullscreen')}<span>{full?'Thu nhỏ':'Toàn màn hình'}</span></button>}
+      </header>
+      <div className="focus-progress">{progress(answered,a.size)}<b>{answered}/{a.size} câu đã làm</b></div>
+      {attemptContent(a,api,onAnswer,picker)}
+    </section>;
+  }
   const title =
     a.mode === 'mock' ? 'Thi Thử' : (a.mode === 'training' ? 'Training' : 'Testing') + ' · Bài ' + a.lesson;
   return (

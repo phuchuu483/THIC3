@@ -74,6 +74,7 @@ function snapshot(row, size) {
  return { id:row.id, body:row.body, ...unpackOptions(row.options), answer:row.answer, explanation:row.explanation, source:row.source, lesson:Math.ceil(row.slot/size) };
 }
 const signatureFor = items => digest(json(items.map(q=>q.id)));
+const sparkLevel3 = course => /^IC3 Spark Level 3$/i.test(course.name);
 function shuffle(items) {
  for (let i=items.length-1;i>0;i--) {
   const j=randomInt(i+1);
@@ -224,8 +225,13 @@ function start(user,data) {
  studio.requireFeature(course.id,data.mode);
  if (!['training','testing','mock'].includes(data.mode)) fail(400,'Chế độ làm bài không hợp lệ.');
  const lesson = data.mode === 'mock' ? null : count(data.lesson,1,100000,'Số bài');
- const previous = get('SELECT * FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ? AND ended IS NULL ORDER BY id DESC LIMIT 1',user.id,course.id,data.mode,lesson);
- if (previous) return visibleAttempt(expire(previous));
+ const scopedPractice=data.mode==='training' && sparkLevel3(course);
+ const resume=(signature=null)=>get(`SELECT * FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ?
+  AND ended IS NULL AND (? IS NULL OR signature=?) ORDER BY id DESC LIMIT 1`,user.id,course.id,data.mode,lesson,signature,signature);
+ if(!scopedPractice){
+  const previous=resume();
+  if(previous)return visibleAttempt(expire(previous));
+ }
  let chosen;
  if (data.mode === 'mock') {
   const total=get('SELECT COUNT(*) AS n FROM questions WHERE course=? AND active=1',course.id).n;
@@ -238,6 +244,10 @@ function start(user,data) {
  }
  if (!chosen.length) fail(400,'Bài này chưa có câu hỏi đang mở.');
  const signature=signatureFor(chosen);
+ if(scopedPractice){
+  const previous=resume(signature);
+  if(previous)return visibleAttempt(previous);
+ }
  if(data.mode!=='mock'){
   const last=get(`SELECT questions FROM attempts WHERE user=? AND course=? AND mode=? AND lesson=? AND ended IS NOT NULL
    ORDER BY started DESC,id DESC LIMIT 1`,user.id,course.id,data.mode,lesson);
@@ -265,15 +275,26 @@ function start(user,data) {
 }
 function skillHome(user, course) {
  expireDue(user,course);
- const items=query('SELECT id,CAST((slot+?-1)/? AS INTEGER) AS lesson FROM questions WHERE course=? AND active=1 ORDER BY slot',course.size,course.size,course.id);
+ const items=query('SELECT id,slot,CAST((slot+?-1)/? AS INTEGER) AS lesson FROM questions WHERE course=? AND active=1 ORDER BY slot',course.size,course.size,course.id);
+ // Count each practiced question once, even after retries or changes to lesson size.
+ const practiced=sparkLevel3(course)?new Set(query(`
+  SELECT DISTINCT item.value->>'$.id' AS id FROM attempts a JOIN json_each(a.questions) item
+  WHERE a.user=? AND a.course=? AND a.mode='training'
+  AND json_extract(a.answers,'$['||item.key||']') IS NOT NULL
+ `,user.id,course.id).map(row=>row.id)):null;
  const sessions = query('SELECT mode,lesson,started,ended,percent,signature FROM attempts WHERE user=? AND course=? ORDER BY id DESC',user.id,course.id);
  const tests = sessions.filter(a=>a.ended && a.mode === 'testing');
  const lessons = Array.from(groupsFor(items),([number,questions])=>{
   const signature=signatureFor(questions);
   const own = tests.filter(a=>a.signature===signature);
   const best = Math.max(0,...own.map(a=>a.percent));
+  const practice=sessions.find(a=>a.mode==='training' && a.ended && a.signature===signature);
   return { number, count:questions.length, best, completed:best>=90, tested:own.length>0,
-   pending:sessions.filter(a=>a.lesson===number && !a.ended).map(a=>a.mode) };
+   ...(practiced?{practiceAnswered:questions.filter(q=>practiced.has(q.id)).length,
+    firstSlot:questions[0].slot,lastSlot:questions.at(-1).slot}:{}),
+   ...(practice?{practiceScore:practice.percent}:{}),
+   pending:sessions.filter(a=>a.lesson===number && !a.ended &&
+    (!practiced || a.mode!=='training' || a.signature===signature)).map(a=>a.mode) };
  });
  const wrong=query(`SELECT COALESCE(CAST((q.slot+?-1)/? AS INTEGER),m.lesson) AS lesson,COUNT(*) AS total FROM mistakes m
   LEFT JOIN questions q ON q.id=m.question AND q.course=m.course WHERE m.user=? AND m.course=? GROUP BY 1 ORDER BY 1`,course.size,course.size,user.id,course.id);
@@ -290,7 +311,7 @@ function skillHome(user, course) {
  const ranking=ui?.flags?.ranking && ui.widgets.includes('ranking') ? query(
   "SELECT u.first AS name,ROUND(AVG(a.percent),1) AS score FROM attempts a JOIN users u ON u.id=a.user WHERE a.course=? AND a.ended IS NOT NULL AND a.mode='testing' AND u.active=1 GROUP BY u.id ORDER BY score DESC,COUNT(*) DESC,u.id LIMIT 10",course.id) : [];
  return { ui, ranking, course, lessons, wrong, calendar, bank:items.length, mockPending:sessions.some(a=>a.mode==='mock'&&!a.ended),
-  stats:{ count:tests.length, best:tests.reduce((best,a)=>Math.max(best,a.percent),0), reviewCount:wrong.reduce((sum,item)=>sum+item.total,0),
+  stats:{ count:tests.length, attempts:sessions.filter(a=>a.ended).length, best:tests.reduce((best,a)=>Math.max(best,a.percent),0), reviewCount:wrong.reduce((sum,item)=>sum+item.total,0),
    completionPercent:lessons.length?100*lessons.filter(l=>l.completed).length/lessons.length:0,
    studyHours:sessions.reduce((ms,a)=>ms+(a.ended?Math.max(0,a.ended-a.started):0),0)/3_600_000 } };
 }
@@ -324,7 +345,7 @@ function adminData() {
 }
 function courseWrite(data,id) {
  const name = required(data.name,'Tên môn học');
- const size = count(data.size,1,200,'Số câu mỗi bài');
+ const size = count(data.size,20,50,'Số câu mỗi bài');
  const timing=data.mockMinutes!==undefined || data.testingMinutes!==undefined || data.testingSeconds!==undefined;
  const mock=timing?count(data.mockMinutes,1,1440,'Thời gian thi thử'):60;
  // Keep existing minute-based records readable and accept older clients.
@@ -698,6 +719,10 @@ async function api(req,res,url,user,data) {
    result.home=course?skillHome(user,access(user,course.id)):null;
   }
   return result;
+ }
+ if(path==='/api/training-notes' && method==='GET'){
+  const course=access(user,Number(url.searchParams.get('course')));
+  return query('SELECT id,lesson,body,sent,reply,replied FROM training_notes WHERE owner=? AND course=? ORDER BY id DESC',user.id,course.id);
  }
  const trainingReply=/^\/api\/training-notes\/(\d+)$/.exec(path);
  if(trainingReply && method==='GET'){

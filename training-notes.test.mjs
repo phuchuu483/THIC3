@@ -41,6 +41,8 @@ test('Ghi chú Training theo học sinh và bài, phân quyền trả lời và 
     const body='Câu 1: Nội dung thứ nhất\nCâu 2: Nội dung thứ hai';
     const [note]=await request(user,path,{body});
     assert.equal(note.body,body);
+    assert.deepEqual(await request(user,'/training-notes?course='+course),[{...note,lesson:1}]);
+    assert.deepEqual(await request(admin,'/training-notes?course='+course),[]);
     assert.deepEqual(await request(admin,path),[]);
     assert.deepEqual(await request(user,'/training-notes/'+course+'/2'),[]);
     await request(user,'/attempts/'+attempt.id+'/submit',{});

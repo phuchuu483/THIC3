@@ -27,7 +27,7 @@ function snapshot(){
     adminTab:state.adminTab, tablePage:state.tablePage, limit:state.limit, search:state.search,
     questionMajor:state.questionMajor, questionCourse:state.questionCourse, questionAscending:state.questionAscending,
     questionLesson:state.questionLesson, questionType:state.questionType,
-    lesson:state.lesson, historyPage:state.historyPage,historyLimit:state.historyLimit,
+    lesson:state.lesson, lessonMode:state.lessonMode, historyPage:state.historyPage,historyLimit:state.historyLimit,
     historySearch:state.historySearch,selected:state.selected?.id,started:state.selected?.started,
     readIndex:state.readIndex,readBookmarks:state.readBookmarks,
     review:review && {filter:review.filter,marks:[...review.marks],id:review.items[review.position]?.id,
@@ -56,6 +56,7 @@ export function takePosition(){
     if(!state.admin&&saved.course!==state.course?.id)return;
     initial=saved.controls;
     state.menuOpen=saved.menuOpen;
+    state.lessonMode=saved.lessonMode;
     state.foldedMajors=new Set(saved.folded);
     if(saved.desktop===matchMedia('(min-width:1051px)').matches)state.collapsed=saved.collapsed;
     history.scrollRestoration='manual';

@@ -287,11 +287,11 @@ export function rewards({get,query,run,transact,fail}) {
    FROM users u JOIN rank_coins c ON c.owner=u.id JOIN rank_points p ON p.owner=u.id
    WHERE u.active=1 AND u.role='user' AND (p.amount>0 OR c.amount>0) ORDER BY u.id`);
   const subject=course&&get('SELECT c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=?',course);
-  const warehouse=subject&&/logistics?|logictics|kho vận|kho hàng/i.test(subject.majorName+' '+subject.name);
-  const recent=warehouse?query(`SELECT a.mode,a.lesson,a.ended AS created,r.amount FROM attempts a
+  const showProgress=subject&&/logistics?|logictics|kho vận|kho hàng|\bic3\b|tin học quốc tế|\bthqt\b/i.test(subject.majorName+' '+subject.name);
+  const recent=showProgress?query(`SELECT a.mode,a.lesson,a.ended AS created,r.amount FROM attempts a
     LEFT JOIN student_rewards r ON r.owner=a.user AND r.entry='earn:'||a.course||':'||a.lesson||':'||a.mode AND r.created=a.ended
     WHERE a.user=? AND a.course=? AND a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 3`,id,course):undefined;
-  const ongoing=warehouse?query(`SELECT lesson,mode,json_array_length(answers) AS total,
+  const ongoing=showProgress?query(`SELECT lesson,mode,json_array_length(answers) AS total,
     (SELECT count(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered
     FROM attempts a WHERE user=? AND course=? AND ended IS NULL AND mode IN ('training','testing')
     ORDER BY started DESC,id DESC`,id,course):undefined;

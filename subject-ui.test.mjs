@@ -65,7 +65,7 @@ test('SQLite, API và các phiên bản giao diện độc lập theo môn', asy
       second = (
         await request(admin, '/admin/courses', {
           name: 'Môn kiểm thử',
-          size: 10,
+          size: 20,
           major: courses[0].major,
         })
       ).id;

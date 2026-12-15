@@ -22,6 +22,11 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     const render=()=>renderToStaticMarkup(createElement(Home,{home}));
     const plain=render();
     assert.match(plain,/wh-hero/);
+    assert.match(plain,/Bài 1 · Tổng quan về kho/);
+    assert.match(plain,/Bài 2 · Nhập và xuất kho/);
+    assert.match(plain,/data-art="0"/);
+    assert.match(plain,/id="warehouse-stats"/);
+    assert.match(plain,/95%/);
     assert.match(plain,/data-mode="testing" data-lesson="4">▶ Tiếp tục học/);
     assert.match(plain,/data-action="history" data-lesson="1"/);
     assert.match(plain,/Nhiệm vụ ngày/);
@@ -38,6 +43,20 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     course.name='IC3 Spark';course.majorName='Tin học Quốc tế';
     assert.doesNotMatch(render(),/wh-home/);
     assert.match(render(),/ic3-hero/);
+    assert.match(render(),/chưa có bài học/);
+    course.name='IC3 Spark Level 3';
+    course.size=42;
+    home.lessons=[{number:1,count:42,completed:false,best:0,tested:false,pending:['testing']}];
+    home.stats.attempts=12;
+    home.ui={enabled:true,widgets:['stats','lessons'],flags:{training:false,mock:false},theme:{scene:0,mascot:8,color:'#304cd4'}};
+    const spark=render();
+    assert.match(spark,/ic3-art.png/);
+    assert.match(spark,/12 lần/);
+    assert.match(spark,/Bài 1 · Kiến thức máy tính/);
+    assert.match(spark,/data-mode="testing" data-lesson="1">▶ Tiếp tục học/);
+    assert.match(spark,/Xem chủ đề/);
+    assert.doesNotMatch(spark,/data-mode="training"|mock-size|logistics-hero/);
+    home.ui=null;
     course.name='Toán';course.majorName='Toán';
     assert.doesNotMatch(render(),/wh-home/);
   } finally {

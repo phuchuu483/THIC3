@@ -29,6 +29,10 @@ export function usePendingNotes(api:Api,enabled=true){
  return useNotes<{pending:number}>(api,inbox+'?count=1',enabled).data?.pending;
 }
 
+export function useCourseNotes(api:Api,course:number){
+ return useNotes<(Note & {lesson:number})[]>(api,'/training-notes?course='+course);
+}
+
 export type TrainingReply=Note & {lesson:number;courseName:string};
 export function NoteBody({note}:{note:Note}){
  return <div className="tn-body">
@@ -51,25 +55,31 @@ function loadDrafts(key:string):Drafts{
  }catch{return {};}
 }
 
-export function TrainingNotes({api,course,lesson,position}:{api:Api;course:number;lesson:number;position?:number}){
+export function TrainingNotes({api,course,lesson,position,questionCount}:{api:Api;course:number;lesson:number;position?:number;questionCount?:number}){
  const path='/training-notes/'+course+'/'+lesson;
  const key='study:notes:'+state.user!.id+path;
  const {data,error,refresh}=useNotes<Note[]>(api,path);
  const [drafts,setDrafts]=useState<Drafts>(()=>loadDrafts(key));
  const [busy,setBusy]=useState(false);
  const [status,setStatus]=useState('');
+ const [saved,setSaved]=useState(()=>Object.keys(drafts).length>0);
+ const [expanded,setExpanded]=useState(true);
  const inline=position!==undefined;
+ const direct=inline&&questionCount!==undefined;
  const current=inline?String(position+1):'general';
- const others=Object.keys(drafts).filter(id=>id!==current);
+ const linked=direct?Object.keys(drafts).filter(id=>Number(id)>0&&Number(id)<=questionCount&&drafts[id].trim()):[];
+ const others=Object.keys(drafts).filter(id=>id!==current&&!linked.includes(id));
  const label=(id:string)=>id==='general'?'Ghi chú chung':'Câu '+id;
  const body=Object.entries(drafts).filter(([,value])=>value.trim())
   .map(([id,value])=>id==='general'?value.trim():label(id)+': '+value.trim()).join('\n');
  function save(next:Drafts){
   setDrafts(next);
+  setSaved(false);
   try{
    if(Object.keys(next).length)localStorage.setItem(key,'training-v2:'+JSON.stringify(next));
    else localStorage.removeItem(key);
-   setStatus(Object.keys(next).length?'Đã lưu nháp trên thiết bị này':'');
+   setStatus('');
+   setSaved(Object.keys(next).length>0);
   }catch{setStatus('Không lưu được bản nháp trên thiết bị này.');}
  }
  function field(id:string){
@@ -92,22 +102,39 @@ export function TrainingNotes({api,course,lesson,position}:{api:Api;course:numbe
   }catch(e){setStatus(message(e));}
   finally{setBusy(false);}
  }
- return <section className={'training-notes'+(inline?'':' tn-modal')} aria-label="Ghi chú Training">
-  {inline&&<div className="tn-heading"><strong>{icon('edit')} Ghi chú · Bài {lesson}</strong>
-   <span className="tn-current" aria-live="polite">{label(current)}</span></div>}
+ const history=data?.length?<div className="tn-history"><strong>Đã gửi ({data.length})</strong>
+    {data.map(note=><NoteBody key={note.id} note={note}/>)}</div>:null;
+ return <section className={'training-notes'+(inline?'':' tn-modal')} aria-label="Ghi chú Training"
+    id={direct?'practice-notes':undefined}>
+  {inline&&<div className="tn-heading">
+   {direct?<button type="button" className="note-toggle" aria-expanded={expanded} aria-controls="note-content"
+     title={expanded?'Thu gọn ghi chú':'Mở ghi chú'} onClick={()=>setExpanded(v=>!v)}>
+     {icon('edit')}<strong>Ghi chú</strong><span className="tn-current" aria-live="polite">{label(current)}</span>{icon('chevron')}
+   </button>:<><strong>{icon('edit')} Ghi chú · Bài {lesson}</strong>
+   <span className="tn-current" aria-live="polite">{label(current)}</span></>}</div>}
+  <div id={direct?'note-content':undefined} className="tn-content" hidden={!expanded}>
   {(inline||Object.keys(drafts).length||data?.length)?<>
    {field(current)}
    {others.length>0&&<details className="tn-other" key={"other-"+current}>
     <summary>Ghi chú khác trong bài ({others.length})</summary>
     {others.map(id=><label key={id}>{label(id)}{field(id)}</label>)}
    </details>}
-   <small role="status">{body.length>5000?'Ghi chú vượt quá 5.000 ký tự. Em hãy rút gọn trước khi gửi.':status||(inline?'Ghi chú tự chuyển theo câu em đang xem.':'Em có thể gửi thêm thắc mắc về bài này.')}</small>
-   <button className="button primary" type="button" disabled={busy||!body||body.length>5000} onClick={send}>{icon('send')} {busy?'Đang gửi…':'Gửi tất cả cho admin'}</button>
+   {direct&&<small>Ghi chú tự chuyển theo từng câu.</small>}
+   <small role="status">{body.length>5000?'Ghi chú vượt quá 5.000 ký tự. Em hãy rút gọn trước khi gửi.':
+     status||(saved&&(!direct||drafts[current])?<>{direct&&icon('check')} Đã lưu nháp trên thiết bị này</>:
+     direct?null:inline?'Ghi chú tự chuyển theo câu em đang xem.':'Em có thể gửi thêm thắc mắc về bài này.')}</small>
+   {direct&&linked.length>0&&<div className="note-links">
+     <strong>Câu có ghi chú</strong>
+     <div>{linked.map(id=><button key={id} type="button" data-action="position" data-index={Number(id)-1}
+       aria-label={'Đến câu '+id} aria-current={id===current?'step':undefined}>{id}</button>)}</div>
+   </div>}
+   <button className={direct?'button note-send':'button primary'} type="button" disabled={busy||!body||body.length>5000} onClick={send}>{icon('send')} {busy?'Đang gửi…':'Gửi tất cả cho admin'}</button>
   </>:null}
   {error&&<div role="alert">{error} <button className="button quiet" onClick={refresh}>Thử lại</button></div>}
   {!data&&!error&&<small>Đang tải ghi chú…</small>}
-  {data?.length?<div className="tn-history"><strong>Đã gửi ({data.length})</strong>
-    {data.map(note=><NoteBody key={note.id} note={note}/>)}</div>:!inline&&data&&<p>Chưa có ghi chú đã gửi. Mở Training để ghi lại thắc mắc của em.</p>}
+  {direct&&history?<details><summary>Ghi chú đã gửi ({data?.length})</summary>{history}</details>:history}
+  {!inline&&data&&!data.length&&<p>Chưa có ghi chú đã gửi. Mở Training để ghi lại thắc mắc của em.</p>}
+  </div>
  </section>;
 }
 

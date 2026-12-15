@@ -77,6 +77,10 @@ export interface AdminData {
   giftcodes: Gift[];
 }
 export interface Lesson {
+  practiceAnswered?: number;
+  firstSlot?: number;
+  lastSlot?: number;
+  practiceScore?: number;
   number: number;
   count: number;
   best: number;
@@ -101,7 +105,7 @@ export interface HomeData {
   calendar: Record<string, number>;
   bank: number;
   mockPending: boolean;
-  stats: { count: number; completionPercent: number; studyHours: number };
+  stats: { count: number; attempts?: number; completionPercent: number; studyHours: number };
 }
 export interface Summary {
   id: number;
@@ -193,7 +197,8 @@ export interface State {
   adminData: AdminData | null;
   courses: Course[];
   course: CourseDetails | null;
-  lessonMode?: 'training'|'testing'|'history';
+  lessonMode?: 'overview'|'training'|'testing'|'history';
+  roadmapSelection?: {user:number;course:number;lesson:number};
   home: HomeData | null;
   presence: Presence;
   page: Page;

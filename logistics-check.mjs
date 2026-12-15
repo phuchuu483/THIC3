@@ -1,0 +1,543 @@
+// Run after npm run build. CHROME_PATH may point to another Chromium installation.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+process.env.STUDY_DB = ':memory:';
+process.env.HOST = '127.0.0.1';
+delete process.env.STUDY_ADMIN_PASSWORD;
+const { handleRequest } = await import('./server.mjs');
+const server = createServer(handleRequest);
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const origin = 'http://127.0.0.1:' + server.address().port;
+const profile = await mkdtemp(join(tmpdir(), 'subject-ui-browser-'));
+const chrome = spawn(
+  process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  [
+    '--headless',
+    '--disable-gpu',
+    '--no-first-run',
+    '--remote-debugging-port=0',
+    '--user-data-dir=' + profile,
+    'about:blank',
+  ],
+  { windowsHide: true }
+);
+let ws;
+try {
+  let log = '';
+  const endpoint = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Error('Chrome chưa sẵn sàng')), 15000);
+    chrome.on('error', reject);
+    chrome.stderr.on('data', (c) => {
+      log += c;
+      const m = /DevTools listening on ws:\/\/(127\.0\.0\.1:\d+)/.exec(log);
+      if (m) {
+        clearTimeout(timer);
+        resolve('http://' + m[1]);
+      }
+    });
+  });
+  const tab = (await (await fetch(endpoint + '/json/list')).json()).find((t) => t.type === 'page');
+  ws = new WebSocket(tab.webSocketDebuggerUrl);
+  await once(ws, 'open');
+  let seq = 0;
+  const pending = new Map();
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id) {
+      const pair = pending.get(m.id);
+      pending.delete(m.id);
+      if (pair) {
+        if (m.error) pair[1](Error(m.error.message));
+        else pair[0](m.result);
+      }
+    }
+  };
+  const cmd = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      pending.set(++seq, [resolve, reject]);
+      ws.send(JSON.stringify({ id: seq, method, params }));
+    });
+  const js = async (expression) => {
+    const r = await cmd('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture:true });
+    if (r.exceptionDetails)
+      throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const ready = async (check) => {
+    for (let i = 0; i < 100; i++) {
+      if (await js(check)) return;
+      await delay(60);
+    }
+    throw Error('Không đạt: ' + check);
+  };
+  await cmd('Page.navigate',{url:origin+'/'});
+  await ready("!!document.querySelector('.login-view input[name=username]')");
+  const login = await fetch(origin + '/api/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: '1' }),
+  });
+  const cookie = login.headers.get('set-cookie').split(';')[0].split('=');
+  await cmd('Network.setCookie', { name: cookie[0], value: cookie[1], url: origin });
+  const adminData = await (
+    await fetch(origin + '/api/admin/data', { headers: { cookie: cookie.join('=') } })
+  ).json();
+  const create=async(path,data,method='POST')=>{
+    const r=await fetch(origin+'/api/admin/'+path,{method,headers:{cookie:cookie.join('='),'content-type':'application/json'},body:JSON.stringify(data)});
+    const result=await r.json();
+    assert.ok(r.ok,result.error);
+    return result;
+  };
+  const major=adminData.majors.find(m=>m.name==='Tin học quốc tế')??await create('majors',{name:'Tin học quốc tế'});
+  const spark=await create('courses',{name:'IC3 Spark Level 3',major:major.id,size:42});
+  const emptySpark=await create('courses',{name:'IC3 Spark Level 1',major:major.id,size:42});
+  await create('ui/themes',{action:'apply',major:major.id,course:null,scene:0,mascot:8,color:'#304cd4',auto:false,start:'',end:'',all:false,revision:0});
+  const bank=JSON.parse(await readFile(new URL('./data/ic3-spark-level-3.json',import.meta.url),'utf8')).flat();
+  const questions=bank.map(q=>({body:q.body,explanation:q.explanation,answerSpec:{
+    kind:q.kind==='multi'||!q.kind?'choice':q.kind,labels:q.labels,rows:q.rows??[],solution:q.solution,
+    distinct:q.kind==='select'&&q.labels.length===q.rows.length&&new Set(q.solution).size===q.rows.length
+  }}));
+  for(let i=0;i<questions.length;i+=10)await create('questions/bulk',{course:spark.id,questions:questions.slice(i,i+10)});
+  const learner=adminData.users.find(u=>u.username==='user');
+  await create('users/'+learner.id,{...learner,active:true,grants:[...learner.grants,spark.id,emptySpark.id]},'PUT');
+  const studentLogin = await fetch(origin+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'user',password:'UserLocal2026!'})});
+  const studentCookie = studentLogin.headers.get('set-cookie').split(';')[0];
+  const postAttempt=async(path,body)=>(await fetch(origin+'/api/'+path,{method:'POST',headers:{cookie:studentCookie,'content-type':'application/json'},body:JSON.stringify(body)})).json();
+  const submission=await postAttempt('attempts',{mode:'testing',lesson:1,course:adminData.courses[0].id});
+  assert.ok(submission.id);
+  await cmd('Network.setCookie',{name:cookie[0],value:studentCookie.split('=')[1],url:origin});
+  await cmd('Page.enable');
+  const fixture=()=>{
+    const fetchReal=window.fetch;
+    window.fetch=async(...args)=>{
+      const response=await fetchReal(...args);
+      const url=response.url;
+      if(!url.includes('/api/session?')&&!url.includes('/api/student-rewards')&&!url.endsWith('/api/courses/1'))return response;
+      const d=await response.json();
+      if(d.home||d.lessons){
+        if(d.user){d.user.first='Hữu';d.user.last='Phúc';}
+        (d.home??d).lessons=Array.from({length:10},(_,i)=>({number:i+1,count:20,completed:i<2,tested:i<2,best:i<2?100:0,pending:i===2?['training']:[]}));
+      }else if(d.badges){
+        d.balance=9999724;d.streak.current=7;d.points=9998000;
+        d.missions.minutes=36;
+        d.missions.items.find(m=>m.id==='minutes').current=30;
+        d.ongoing=[{lesson:3,mode:'training',total:20,answered:12}];
+        d.recent=[2,1].map(lesson=>({mode:'testing',lesson,created:Date.now(),amount:5+lesson*2}));
+        d.board=['Minh Anh','Gia Bảo','Ngọc Hà','Hồng Hà','Phúc Hữu'].map((name,i)=>({id:i===4?2:10+i,name,coins:[3920,3450,3210,2980,2480][i]}));
+        d.badges.items.forEach(b=>b.earned=true);
+      }
+      return new Response(JSON.stringify(d),{headers:{'content-type':'application/json'}});
+    }
+  };
+  const init=await cmd('Page.addScriptToEvaluateOnNewDocument',{source:'('+fixture.toString()+')()'});
+  const resize=async(width,height)=>cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500});
+  const capture=async name=>{
+    await delay(200);
+    const sizes=await js(`(()=>{
+      const view=document.querySelector('.layout>.content');
+      const box=s=>document.querySelector(s)?.getBoundingClientRect();
+      const a=box('.exam-grid>:first-child'),b=box('.exam-grid>:nth-child(2):not(dialog)');
+      return [innerWidth,document.documentElement.scrollWidth,document.documentElement.scrollHeight-innerHeight,
+        view.scrollWidth-view.clientWidth,Math.round(box('.wh-bottom')?.bottom||0),a&&Math.round(a.width),
+        Boolean(a&&b&&a.right>b.left+1&&a.bottom>b.top+1)]
+    })()`);
+    console.log(name,sizes[0]+'px');
+    assert.ok(sizes[1]<=sizes[0]&&sizes[3]<=1,name+' tràn ngang '+JSON.stringify(sizes));
+    if(process.env.LOGISTICS_SHOTS)await writeFile(join(process.env.LOGISTICS_SHOTS,name+'.png'),Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+    assert.ok(!sizes[6],name+' có phần tử chồng lên nhau');
+    if(sizes[5])assert.ok(sizes[5]>200,name+' cột quá hẹp');
+  };
+  const click=async selector=>js("document.querySelector("+JSON.stringify(selector)+").click()");
+  const page=async name=>ready("!!document.querySelector('[data-study-page="+name+"]')");
+  const checkLessonArt=async()=>{
+    const result=await js(`(()=>{
+      const cards=[...document.querySelectorAll('.road-card')];
+      const start=cards[0].lastElementChild.getBoundingClientRect().left;
+      return cards.every(card=>{
+        const svg=card.querySelector('.computer-art'),view=svg.viewBox.baseVal;
+        const img=svg.getBoundingClientRect(),row=card.getBoundingClientRect();
+        const label=card.lastElementChild.getBoundingClientRect();
+        return img.height>0 && Math.abs(img.width-img.height*view.width/view.height)<1 &&
+          Math.abs(img.top+img.height/2-row.top-row.height/2)<1 &&
+          img.right<label.left && Math.abs(label.left-start)<1;
+      });
+    })()`);
+    assert.ok(result,'Sai tỉ lệ hoặc lệch hình minh họa bài học');
+  };
+  const checkSettings=async(name,admin=false)=>{
+    const hidden=await js("document.querySelector('.wh-sidebar').hidden");
+    if(hidden)await click('[data-action=sidebar]');
+    await ready("document.querySelector('.wh-settings>button')?.offsetWidth>0");
+    await click('.wh-settings>button');
+    await ready("!!document.querySelector('.settings-dialog[open] .calendar')");
+    await capture(name);
+    assert.equal(await js(`!!document.querySelector('.settings-dialog a[href="/admin"]')`),admin);
+    assert.ok(await js(`[...document.querySelectorAll('.settings-dialog[open],.settings-dialog .calendar-grid,.settings-account button,.settings-dialog .day')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.clientWidth>=30)`),name+' controls');
+    const month="document.querySelector('.settings-dialog[open] .calendar-head b')?.textContent";
+    const initial=JSON.stringify(await js(month));
+    await click('.settings-dialog [data-delta="1"]');
+    await ready(month+' && '+month+'!== '+initial);
+    await click('.settings-dialog [data-delta="-1"]');
+    await ready(month+'=== '+initial);
+    await click('.settings-dialog .day');
+    await ready("!!document.querySelector('#dialog[open] [data-form=day-note]')");
+    await js("document.querySelector('#dialog').close()");
+    await click('.settings-dialog[open] header button');
+    await ready("!document.querySelector('.settings-dialog[open]')");
+    if(hidden)await click('[data-action=sidebar]');
+  };
+  for(const [width,height] of [[1920,857],[1586,992],[1366,670],[1100,820],[390,1540],[320,810]]){
+    await resize(width,height);
+    await cmd('Page.navigate',{url:origin+'/study'});
+    await ready("document.querySelector('.wh-lessons article:last-child progress')?.value===60");
+    await js('document.fonts.ready.then(()=>true)');
+    await delay(450);
+    assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Tràn chiều ngang '+width);
+    console.log(width,'px OK');
+    assert.ok(await js("document.querySelector('.wh-stats').textContent.includes('2/10')"));
+    await capture('home-'+width);
+    if(width===1366)await checkSettings('settings-logistics');
+  }
+  await cmd('Page.removeScriptToEvaluateOnNewDocument',init);
+  await resize(1920,857);
+  await cmd('Page.navigate',{url:origin+'/study'});
+  await delay(500);
+  await ready("document.querySelector('.wh-hero button')?.dataset.lesson==='1'");
+  await js("document.querySelector('.wh-rank header button').click()");
+  await ready("!!document.querySelector('.wh-rank select')");
+  await js("document.querySelector('.wh-hero button').click()");
+  await ready("!!document.querySelector('.exam-grid')");
+  await capture('testing');
+  await click('[data-action=close-attempt]');
+  await page('home');
+  await postAttempt('attempts/'+submission.id+'/submit',{});
+  await click('.wh-sidebar [data-mode=training]');
+  await page('lessons');
+  await capture('lessons');
+  await click('.hv-tabs [data-mode=testing]');
+  await ready("!!document.querySelector('.wh-sidebar .active[data-mode=testing]')");
+  await click('.wh-sidebar [data-mode=training]');
+  await ready("!!document.querySelector('.hv-rows [data-mode=training]')");
+  await click('.hv-rows [data-action=start]');
+  await ready("!!document.querySelector('.training-notes')");
+  for(const [width,height] of [[1920,857],[1366,670],[1100,800],[390,844],[320,750]]){
+    await resize(width,height);
+    await capture('training-'+width);
+  }
+  await resize(1366,720);
+  await click('[data-action=student-home]');
+  await page('home');
+  await click('.wh-sidebar [data-mode=history]');
+  await ready("!!document.querySelector('.hv-rows [data-action=history]')");
+  await click('.hv-rows [data-action=history]');
+  await page('history');
+  await capture('history');
+  await click('[data-action=read-attempt]');
+  await page('readback');
+  await capture('readback');
+  await click('[data-action=back-history]');
+  await page('history');
+  await click('[data-action=review-attempt]');
+  await page('review');
+  await capture('review');
+  await click('.wh-sidebar [data-action=rewards-shop]');
+  await page('shop');
+  await capture('shop');
+  await click('.wh-sidebar [data-games=true]');
+  await capture('games');
+  await click('[data-action=student-home]');
+  await page('home');
+  await resize(1586,992);
+  if(await js("document.querySelector('.sidebar').hidden"))await click('[data-action=sidebar]');
+  await click('.wh-sidebar nav details>summary');
+  await click('.spark-levels summary');
+  await click('.spark-levels [data-id="'+emptySpark.id+'"]');
+  await ready("!!document.querySelector('.ic3-empty') && !!document.querySelector('.hv-badge-grid')");
+  await capture('ic3-empty');
+  await click('.ic3-hero [data-action=levels]');
+  await page('catalog');
+  await click('.wh-sidebar nav [data-mode=overview]');
+  await page('lessons');
+  await click('.hub-hero button');
+  await click('.spark-levels summary');
+  await click('.spark-levels [data-id="'+spark.id+'"]');
+  await ready("!!document.querySelector('.ic3-hero')");
+  await ready("document.querySelector('.wh-stats').textContent.includes('0/4') && !!document.querySelector('.hv-badge-grid')");
+  await capture('ic3');
+  await resize(1586,1190);
+  await capture('ic3-dashboard');
+  await resize(1586,920);
+  await click('.wh-sidebar nav [data-mode=overview]');
+  await page('lessons');
+  assert.equal(await js("document.querySelectorAll('.road-step').length"),4);
+  assert.deepEqual(await js("[...document.querySelectorAll('.road-card progress')].map(p=>p.max)"),[42,42,42,33]);
+  assert.equal(await js("document.querySelectorAll('.road-action').length"),4);
+  await click('.road-step[data-lesson="2"]');
+  await ready("document.querySelector('.road-banner h2').textContent.includes('Công dân số')");
+  const launcher='.chat-control [data-action=chat]';
+  assert.ok(await js("!(/Thống kê|Hộp thư/.test(document.querySelector('.wh-sidebar').innerText)) && document.querySelector('.chat-control button').offsetWidth>0"));
+  await create('chats/'+learner.id,{body:'Chào em! Em cần hỗ trợ phần nào của bài học?'});
+  await js("window.dispatchEvent(new Event('chat-unread-refresh'))");
+  await ready("document.querySelector('.chat-unread-count')?.textContent==='1'");
+  await capture('ic3-roadmap');
+  await click(launcher);
+  await ready("document.querySelector('#dialog[open] #chat-message')?.offsetWidth>0 && !document.querySelector('.chat-unread-count')");
+  await js("document.querySelector('#chat-message').focus()");
+  await cmd('Input.insertText',{text:'Em muốn hỏi về Bài 2.'});
+  await click('#dialog [data-action=close-modal]');
+  await delay(100);
+  await click(launcher);
+  await ready("document.querySelector('#dialog[open] #chat-message')?.value==='Em muốn hỏi về Bài 2.' && !!document.querySelector('.support-line')");
+  await capture('ic3-chat');
+  await resize(320,568);
+  await capture('ic3-chat-mobile');
+  await click('#dialog [data-action=close-modal]');
+  await resize(1586,920);
+  await checkLessonArt();
+  await click('.road-step[data-lesson="3"]');
+  await ready("document.querySelector('.road-action[data-mode=testing]').dataset.lesson==='3'");
+  await click('.road-step[data-lesson="2"]');
+  await click('.road-action');
+  await ready("!!document.querySelector('.road-reader[open]')");
+  await capture('ic3-reader');
+  await click('.road-reader header button');
+  await click('.hub-hero button');
+  await ready("!!document.querySelector('.ic3-course-picker[open]')");
+  await capture('ic3-course-picker');
+  await click('.ic3-course-picker header button');
+  await click('.wh-sidebar [data-action=student-home]');
+  await page('home');
+  await resize(1586,992);
+  await click('.ic3-account');
+  await ready("!!document.querySelector('#dialog[open] [data-form=personal-profile]')");
+  await js("document.querySelector('#dialog').close()");
+  await click('.ic3-balance');
+  await page('shop');
+  await click('[data-action=student-home]');
+  await ready("!!document.querySelector('.ic3-hero')");
+  await checkSettings('settings-ic3');
+  await click('.course-theme');
+  await ready("!!document.querySelector('.tp-hero[data-track=lab]')");
+  await click('.course-theme');
+  await ready("!!document.querySelector('.ic3-hero')");
+  assert.ok(await js("document.querySelector('.topbar').getBoundingClientRect().bottom<=document.querySelector('.ic3-hero').getBoundingClientRect().top"));
+  const pointerClick=async selector=>{
+    const point=await js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});el.scrollIntoView({block:'center'});const rect=el.getBoundingClientRect();return {x:rect.x+rect.width/2,y:rect.y+rect.height/2}})()`);
+    for(const type of ['mousePressed','mouseReleased'])await cmd('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1});
+  };
+  await cmd('Page.bringToFront');
+  await pointerClick('.ic3-hero [data-action=start]');
+  await page('attempt');
+  await capture('ic3-training');
+  await ready('!!document.fullscreenElement');
+  const typeDraft=async text=>{
+    await js("document.querySelector('#practice-notes textarea').focus()");
+    await cmd('Input.insertText',{text});
+    await ready("document.querySelector('#practice-notes textarea').value==="+JSON.stringify(text));
+  };
+  assert.ok(await js("!document.querySelector('.focus-picker .training-notes') && document.querySelector('#practice-notes textarea').offsetWidth>0"));
+  await typeDraft('Em muốn xem thêm ví dụ cho câu này.');
+  await click('.note-toggle');
+  await ready("!document.querySelector('#practice-notes textarea').offsetWidth");
+  await click('.note-toggle');
+  await ready("document.querySelector('#practice-notes textarea').offsetWidth>0");
+  assert.ok(await js("!document.querySelector('.sidebar,.topbar,.chat-control')"));
+  await click('.focus-list');
+  await capture('ic3-questions');
+  await click('.number-key[data-index="1"]');
+  await ready("!document.querySelector('.focus-picker').open && document.querySelector('.exercise header b').textContent.includes('2 /')");
+  await click('[data-action=bookmark]');
+  assert.equal(await js("document.querySelector('#practice-notes textarea').value"),'');
+  await typeDraft('Em cần giải thích thêm phần này.');
+  await capture('ic3-practice-notes');
+  await click('.note-links [data-index="0"]');
+  await ready("document.querySelector('#practice-notes textarea').value.startsWith('Em muốn')");
+  await click('.note-links [data-index="1"]');
+  await ready("document.querySelector('#practice-notes textarea').value.startsWith('Em cần')");
+  await resize(390,844);
+  await click('.note-jump');
+  await ready("document.activeElement.matches('#practice-notes textarea')");
+  await capture('ic3-notes-mobile');
+  assert.ok(await js("document.activeElement.getBoundingClientRect().bottom<=innerHeight"));
+  await resize(1586,992);
+  await click('.focus-head button[aria-label="Thu nhỏ"]');
+  await ready("!document.fullscreenElement");
+  const wallet=await (await fetch(origin+'/api/student-rewards?course='+spark.id,{headers:{cookie:studentCookie}})).json();
+  assert.equal(wallet.ongoing[0].total,42);
+  assert.equal(wallet.ongoing[0].mode,'training');
+  assert.deepEqual(wallet.recent,[]);
+  await click('[data-action=close-attempt]');
+  await ready("document.querySelector('.ic3-hero button')?.textContent.includes('Tiếp tục')");
+  const notePath='training-notes/'+spark.id+'/1';
+  await postAttempt(notePath,{body:'Câu 8: Tạo thư mục mới'});
+  const [asked]=await postAttempt(notePath,{body:'Câu 4: USB có lưu được ảnh không ạ?'});
+  await create('training-notes/'+asked.id,{reply:'Có em nhé! USB lưu được ảnh, video và tài liệu.'});
+  await click(launcher);
+  await ready("document.querySelectorAll('.spark-list button').length===2");
+  await click('.spark-list button');
+  await ready("document.querySelector('.spark-pin')?.innerText.includes('Có em nhé')");
+  await click('.spark-pin button');
+  await ready("!!document.querySelector('.spark-pin dialog[open]')");
+  await click('.spark-pin dialog button');
+  await click('.spark-chat [aria-label="Phóng to"]');
+  await click('.spark-chat [aria-label="Khôi phục"]');
+  await js("document.querySelector('#chat-message').select()");
+  await cmd('Input.insertText',{text:'Em cảm ơn thầy ạ! '});
+  await click('.spark-chat [data-action=chat-emoji]');
+  await click('.spark-chat button.spark-cat');
+  await click('.spark-chat [type=submit]');
+  await delay(300);
+  await capture('spark-chat-send');
+  await ready("!!document.querySelector('.support-line .spark-cat')");
+  assert.equal(await js("document.querySelector('#chat-message').value"),'');
+  await capture('spark-chat');
+  await click('.spark-person [aria-label="Tìm tin nhắn"]');
+  await js("document.querySelector('.spark-desk>section input').focus()");
+  await cmd('Input.insertText',{text:'cam on'});
+  await ready("document.querySelectorAll('.support-entry:not([hidden])').length===1");
+  await click('.spark-person [aria-label="Tìm tin nhắn"]');
+  await resize(390,844);
+  await capture('spark-chat-phone');
+  await click('.spark-mobile');
+  await capture('spark-chat-list');
+  await js("document.querySelector('.spark-desk aside input').focus()");
+  await cmd('Input.insertText',{text:'thu muc'});
+  await ready("document.querySelectorAll('.spark-list button').length===1");
+  await click('.spark-new');
+  await click('#dialog [data-action=close-modal]');
+  await resize(1586,992);
+  await delay(250);
+  for(const [width,height] of [[1920,857],[1366,720],[1100,810],[390,1550],[320,810],[360,600],[320,568],[740,360]]){
+    await resize(width,height);
+    await capture('ic3-'+width);
+    const collapsed=await js("document.querySelector('.wh-sidebar').hidden");
+    if(collapsed)await click('[data-action=sidebar]');
+    await ready("document.querySelector('.ic3-account')?.offsetWidth>0");
+    await capture('ic3-menu-'+width+'-'+height);
+    if(process.env.LOGISTICS_SHOTS&&width===1920){
+      const clip=await js("(()=>{const {x,y,width,height}=document.querySelector('.wh-sidebar').getBoundingClientRect();return {x,y,width,height,scale:1}})()");
+      await writeFile(join(process.env.LOGISTICS_SHOTS,'ic3-sidebar.png'),Buffer.from((await cmd('Page.captureScreenshot',{clip})).data,'base64'));
+    }
+    const bounds=await js(`(()=>{
+      const menu=document.querySelector('.wh-sidebar'),box=menu.getBoundingClientRect();
+      const buttons=[...menu.querySelectorAll('nav>.nav-entry,.wh-settings>.nav-entry')];
+      const bad=buttons.filter(b=>{
+        const r=b.getBoundingClientRect();
+        return r.height<24||r.bottom>box.bottom+1||r.bottom>innerHeight+1||b.scrollWidth>b.clientWidth+1||/Kho xu|Thành tích/.test(b.textContent);
+      });
+      return [Math.max(0,menu.scrollHeight-menu.clientHeight),...bad.map(b=>b.textContent)];
+    })()`);
+    console.log('menu',width,height,bounds);
+    assert.deepEqual(bounds,[0]);
+    if(collapsed)await click('[data-action=sidebar]');
+    if(width<=390)await checkSettings('settings-ic3-'+width);
+  }
+  await resize(320,810);
+  await click('.wh-lessons header button');
+  await page('lessons');
+  await capture('ic3-lessons-mobile');
+  await checkLessonArt();
+  await click('.road-step[data-lesson="1"]');
+  await capture('ic3-detail-mobile');
+  assert.ok(await js("document.querySelector('.road-action[data-mode=training]').getBoundingClientRect().top<innerHeight"));
+  await resize(1366,720);
+  if(await js("document.querySelector('.sidebar').hidden"))await click('[data-action=sidebar]');
+  await capture('ic3-lessons');
+  await checkLessonArt();
+  await capture('ic3-practice');
+  await pointerClick('.road-action[data-mode=training]');
+  await page('attempt');
+  await ready("document.querySelector('.exercise header b')?.textContent.includes('2 /') && document.querySelector('[data-action=bookmark]')?.getAttribute('aria-pressed')==='true'");
+  assert.ok(await js("document.querySelector('#practice-notes textarea').value.startsWith('Em cần')"));
+  await click('.note-send');
+  await ready("document.querySelector('#practice-notes .tn-body')?.textContent.includes('Câu 2: Em cần')");
+  assert.ok(await js("document.querySelector('#practice-notes .tn-body').textContent.includes('Câu 1: Em muốn') && !document.querySelector('#practice-notes textarea').value"));
+  await click('[data-action=close-attempt]');
+  await page('lessons');
+  await ready('!document.fullscreenElement');
+  await click('.road-action[data-action=history]');
+  await page('history');
+  await capture('ic3-hub-history');
+  await click('.stage-head [data-action=home]');
+  await page('lessons');
+  await pointerClick('.road-action[data-mode=testing]');
+  await page('attempt');
+  await capture('ic3-testing');
+  assert.ok(await js("!document.querySelector('.chat-control')"));
+  assert.ok(await js("!document.querySelector('.training-notes,.note-jump,.practice-grid')"));
+  await ready('!!document.fullscreenElement');
+  await resize(360,740);
+  await capture('ic3-testing-mobile');
+  await click('.focus-head [data-action=submit]');
+  await ready("!!document.querySelector('#dialog[open] [data-action=confirm-submit]')");
+  await click('#dialog [data-action=confirm-submit]');
+  await ready("!document.fullscreenElement && !document.querySelector('.focus-stage')");
+  await resize(1586,992);
+  await js("document.querySelector('#dialog[open]')?.close()");
+  await create('courses/'+spark.id,{major:major.id,name:'IC3 Spark Level 3',size:30},'PUT');
+  for(const [lesson,answered] of [[1,30],[2,30],[3,12],[6,3]]){
+    const attempt=await postAttempt('attempts',{course:spark.id,mode:'training',lesson});
+    assert.ok(attempt.id);
+    for(let index=0;index<answered;index++){
+      const save=await fetch(origin+'/api/attempts/'+attempt.id,{method:'PATCH',headers:{cookie:studentCookie,'content-type':'application/json'},body:JSON.stringify({index,choice:0,compact:true})});
+      assert.ok(save.ok);
+    }
+    if(lesson<=2)await postAttempt('attempts/'+attempt.id+'/submit',{});
+  }
+  await click('.wh-sidebar [data-action=student-home]');
+  await page('home');
+  await click('.wh-sidebar nav [data-mode=overview]');
+  await page('lessons');
+  if(await js("document.querySelector('.wh-sidebar').hidden"))await click('[data-action=sidebar]');
+  await click('.road-step[data-lesson="3"]');
+  await ready("document.querySelector('.road-banner h2')?.textContent.includes('61–90')");
+  assert.deepEqual(await js("[...document.querySelectorAll('.road-card progress')].map(p=>[p.value,p.max])"),[[30,30],[30,30],[12,30],[0,30],[0,30],[3,9]]);
+  assert.equal(await js("document.querySelector('.road-detail .practice-meter').textContent"),'40%');
+  await checkLessonArt();
+  await capture('spark-roadmap-30');
+  if(!await js("document.querySelector('.wh-sidebar').hidden"))await click('[data-action=sidebar]');
+  await resize(390,844);
+  await capture('spark-roadmap-30-mobile');
+  await click('.road-step[data-lesson="6"]');
+  await ready("document.querySelector('.road-detail .practice-meter').textContent==='33%'");
+  await capture('spark-roadmap-9-mobile');
+  await resize(1366,720);
+  await cmd('Network.setCookie',{name:cookie[0],value:cookie[1],url:origin});
+  await cmd('Page.navigate',{url:origin+'/study'});
+  await ready("!!document.querySelector('.wh-settings')");
+  await checkSettings('settings-admin',true);
+  await cmd('Page.navigate',{url:origin+'/admin'});
+  await ready("!!document.querySelector('.dashboard')");
+  await capture('admin');
+  await click('.sidebar [data-tab=courses]');
+  await ready("!!document.querySelector('[data-action=edit-item][data-id=\""+spark.id+"\"]')");
+  await click('[data-action=edit-item][data-id="'+spark.id+'"]');
+  await ready("!!document.querySelector('#course-preview')");
+  for(const size of [19,20,50,51,30]){
+    const valid=await js(`(()=>{const field=document.querySelector('#dialog input[name=size]');field.value=${size};field.dispatchEvent(new Event('input',{bubbles:true}));return field.checkValidity()})()`);
+    assert.equal(valid,size>=20&&size<=50);
+  }
+  await ready("document.querySelector('#course-preview').textContent.includes('9 câu')");
+  await capture('spark-admin-size');
+  await js("document.querySelector('#dialog').close()");
+  for(const tab of ['submissions','online','users','questions']){
+    await click('.sidebar [data-tab='+tab+']');
+    await ready("!!document.querySelector('.sidebar [data-tab="+tab+"].active')");
+    if(tab==='submissions')await ready("!!document.querySelector('.submission-grid.exam-entry')");
+    await capture('admin-'+tab);
+  }
+} finally {
+  ws?.close();
+  chrome.kill();
+  server.closeAllConnections();
+  server.close();
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
+}
+
+

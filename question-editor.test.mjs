@@ -34,7 +34,10 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
   try {
     const admin=await login('admin','1');
     const major=(await request(admin,'/admin/data')).courses[0].major;
-    const {id:course}=await request(admin,'/admin/courses',{major,name:'Kiểm tra kiểu câu',size:10});
+    const courseData={major,name:'Kiểm tra kiểu câu'};
+    for(const size of [19,20.5,51])await request(admin,'/admin/courses',{...courseData,size},400);
+    const {id:course}=await request(admin,'/admin/courses',{...courseData,size:20});
+    for(const size of [19,51,50,20])await request(admin,'/admin/courses/'+course,{...courseData,size},size===19||size===51?400:200,'PUT');
     const specs=[
       {kind:'choice',labels:['A','B','C'],solution:[1]},
       {kind:'choice',labels:['A','B','C','D'],solution:[3,1]},
@@ -151,6 +154,9 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
     }
     for(let lesson=1;lesson<=4;lesson++){
       const attempt=await request(admin,'/attempts',{course:spark,mode:'training',lesson});
+      if(lesson===4){
+        for(const index of [24,25,26])await request(admin,'/attempts/'+attempt.id,{index,choice:0},200,'PATCH');
+      }
       const offset=(lesson-1)*42;
       assert.equal(attempt.questions.length,Math.min(42,bank.length-offset));
       for(const [i,q] of attempt.questions.entries()){
@@ -164,6 +170,22 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
         }else assert.deepEqual(result,expected);
       }
     }
+    const roadmap=async()=> (await request(admin,'/courses/'+spark)).lessons;
+    assert.deepEqual((await roadmap()).map(l=>l.practiceAnswered),[0,0,0,3]);
+    await request(admin,'/admin/courses/'+spark,{major,name:'IC3 Spark Level 3',size:30},200,'PUT');
+    const regrouped=await roadmap();
+    assert.deepEqual(regrouped.map(l=>l.count),[30,30,30,30,30,9]);
+    assert.deepEqual(regrouped.map(l=>l.practiceAnswered),[0,0,0,0,0,3]);
+    assert.equal(regrouped[5].firstSlot,151);
+    assert.equal(regrouped[5].lastSlot,159);
+    assert.deepEqual(regrouped[0].pending,[]);
+    const resized=await request(admin,'/attempts',{course:spark,mode:'training',lesson:1});
+    assert.equal(resized.questions.length,30);
+    assert.equal((await request(admin,'/attempts',{course:spark,mode:'training',lesson:1})).id,resized.id);
+    const repeat=await request(admin,'/attempts',{course:spark,mode:'training',lesson:6});
+    await request(admin,'/attempts/'+repeat.id,{index:0,choice:0},200,'PATCH');
+    await request(admin,'/attempts/'+repeat.id+'/submit',{});
+    assert.equal((await roadmap())[5].practiceAnswered,3);
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

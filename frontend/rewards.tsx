@@ -1,6 +1,7 @@
 import {usePageState} from './reload-position';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {state,icon} from './shared';
+import {Ic3Art} from './ic3-art';
+import {state,icon,titleName} from './shared';
 
 import {ProductPrice, type Product as CatalogProduct} from './shop-manager';
 type Product=CatalogProduct & {owned:boolean;equipped:boolean};
@@ -56,7 +57,7 @@ export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'sho
  <div className="shop-row"><div className="shop-mascot"><img alt="" src={art('ic3-puzzle.png')}/></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img alt="" src={p.image}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
 }
 export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={art('coins.png')} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
-export function Ranking({weekly=false}={}){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
+export function Ranking({weekly=false,ic3=false}={}){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
  if(!w)return null;
  const [period,setPeriod]=usePageState('rewards.period','week');
  const d=w.data;
@@ -68,35 +69,36 @@ export function Ranking({weekly=false}={}){const w=useContext(Context);const [al
  const me=board.findIndex(m=>m.id===state.user?.id);
  return <div className="hv-board">
    <header><h2>🏆 Bảng xếp hạng{weekly&&period==='week'?' tuần':''}</h2>
-    {!!board.length&&<button onClick={()=>setAll(v=>!v)} aria-expanded={all}>{all?'Thu gọn':'Xem chi tiết'}</button>}
+    {(weekly||!!board.length)&&<button onClick={()=>setAll(v=>!v)} aria-expanded={all}>{all?'Thu gọn':weekly?'Chi tiết':'Xem chi tiết'}</button>}
    </header>
-   <select aria-label="Loại xếp hạng" value={period} onChange={e=>{setPeriod(e.target.value);setAll(false);}}>
+   {(!weekly||all)&&<select aria-label="Loại xếp hạng" value={period} onChange={e=>{setPeriod(e.target.value);setAll(false);}}>
     <option value="week">Xu tuần này · {state.course?.name}</option>
     <option value="points">Điểm tích lũy · Tất cả các môn</option>
     <option value="coins">Xu tích lũy · Tất cả các môn</option>
-   </select>
-   {!d?<Load/>:!board.length?<p>Chưa có học viên được xếp hạng.</p>:<>
-    <ol className="hv-podium">{board.slice(0,3).map((m,i)=><li key={m.id} data-rank={i+1}>
-     <span>{i===0?'♛ ':''}#{i+1}</span><img alt="" src={m.avatar??art('rank-'+(i+1)+'.png')}/>
-     <b>{m.name}</b><strong>{format(m.coins)} {unit}</strong>
+   </select>}
+   {!d?<Load/>:!board.length&&!weekly?<p>Chưa có học viên được xếp hạng.</p>:<>
+    <ol className="hv-podium">{(weekly?[board[0],board[1],board[2]]:board.slice(0,3)).map((m,i)=><li key={m?.id??'slot-'+i} data-rank={i+1}>
+     <span>{weekly?i+1:(i===0?'♛ ':'')+'#'+(i+1)}</span>
+     {ic3&&!m?.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img alt="" src={m?.avatar??art('rank-'+(i+1)+'.png')}/>}
+     <b>{m?.name??'Trống'}</b><strong>{m?format(m.coins)+' '+unit:'—'}</strong>
     </li>)}</ol>
     {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}>{m.name} <b>{format(m.coins)} {unit}</b></li>)}</ol>}
    </>}
-   {d&&<div className="hv-my-rank">Hạng của bạn <b>{me>=0?'#'+(me+1):'Chưa xếp hạng'}</b>
+   {d&&<div className="hv-my-rank">{weekly?<><b>{me>=0?'Hạng '+(me+1):'Chưa xếp hạng'}</b><StudentAvatar/><b>{titleName()}</b></>:<>Hạng của bạn <b>{me>=0?'#'+(me+1):'Chưa xếp hạng'}</b></>}
     {me>=0&&<strong>{format(board[me].coins)} {unit}</strong>}</div>}
  </div>;
 }
-export function DailyMissions(){
+export function DailyMissions({compact=false}={}){
  const w=useContext(Context);
  const tasks=w?.data?.missions?.items;
  return <section className="tile hv-board hv-missions"><header><h2><img alt="" src={art('mission.png')}/> Nhiệm vụ ngày</h2></header>
  {w?.data&&<p className="study-streak">🔥 Chuỗi học {w.data.streak.current} ngày · Kỷ lục {w.data.streak.best} ngày</p>}
- {tasks?<><ul>{tasks.map(m=><li key={m.id}>
+ {tasks?<><ul>{(compact?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')):tasks).map(m=><li key={m.id} title={m.current+'/'+m.target+' '+m.unit}>
   <span className="hv-task-check" aria-label={m.current>=m.target?'Đã hoàn thành':'Chưa hoàn thành'}>{m.current>=m.target?'☑':'☐'}</span>
-  <div><b>{m.title}</b><progress value={m.current} max={m.target} aria-label={m.title}/><small>{m.current}/{m.target} {m.unit}</small></div>
+  <div><b>{compact?({minutes:'Học 30 phút',training:'Làm 1 bài tập',testing:'Làm 1 bài kiểm tra'} as Record<string,string>)[m.id]??m.title:m.title}</b><progress value={m.current} max={m.target} aria-label={m.title}/><small>{m.current}/{m.target} {m.unit}</small></div>
   <strong>+{m.reward} xu</strong></li>)}</ul><small>Tính chung các môn trong ngày. Thời gian học tính từ các lượt làm bài đã kết thúc.</small></>:<Load/>}</section>;
 }
-export function AwardsPanel({badgesOnly=false}={}){
+export function AwardsPanel({badgesOnly=false,ic3=false}={}){
  const w=useContext(Context);
  const dialog=useRef<HTMLDialogElement>(null);
  const course=state.courses.find(c=>c.id===state.course?.id);
@@ -107,7 +109,9 @@ export function AwardsPanel({badgesOnly=false}={}){
    <div className="hv-board hv-badges"><header><h2><span aria-hidden="true">🏅</span> {badgesOnly?"Huy hiệu":"Thành tích & Huy hiệu"}</h2>
    <button type="button" onClick={()=>dialog.current?.showModal()} disabled={!ready}>Xem tất cả</button></header>
    {ready&&!badges.length?<p>Chưa có huy hiệu cho môn này.</p>:ready?<ul className="hv-badge-grid">{(badgesOnly?badges.slice(0,3):badges).map(({image,src,title,earned})=><li key={image} className={earned?'earned':''}>
-     <img src={src} alt=""/><span>{title}</span><span className="sr-only">{earned?'Đã đạt':'Chưa đạt'}</span>
+     {ic3&&(image==='streak'||image==='effort'||image==='excellent')&&src===art('badge-'+image+'.png')
+       ?<Ic3Art name={image}/>:<img src={src} alt=""/>}
+     <span>{title}</span><span className="sr-only">{earned?'Đã đạt':'Chưa đạt'}</span>
    </li>)}</ul>:<Load/>}
    <dialog className="hv-badge-dialog" ref={dialog} aria-label="Tất cả huy hiệu" onClick={e=>{if(e.target===dialog.current)dialog.current?.close();}}>
     <div><header><h2>Thành tích &amp; Huy hiệu</h2><button className="button" type="button" onClick={()=>dialog.current?.close()}>Đóng</button></header>
