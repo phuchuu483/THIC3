@@ -52,7 +52,7 @@ export function CourseDirectory({data}:{data:AdminData}){
       <header><h2>{icon('book')} Danh sách môn học <small>{list.length}</small></h2>
         <button className="button primary" data-action="add-item">{icon('plus')} Thêm môn học</button></header>
       <div className="cd-tools">
-        <label>{icon('search')}<input type="search" value={search} aria-label="Tìm môn học" placeholder="Tìm tên môn hoặc mã môn…" onChange={e=>{first();find(e.target.value)}}/></label>
+        <label className="directory-search">{icon('search')}<input type="search" value={search} aria-label="Tìm môn học" placeholder="Tìm tên môn hoặc mã môn…" onChange={e=>{first();find(e.target.value)}}/></label>
         <select id="cd-major" aria-label="Ngành học" value={major} onChange={e=>{first();group(Number(e.target.value))}}>
           <option value={0}>Tất cả ngành</option>{data.majors.map(m=><option key={m.id} value={m.id}>{/^logictics$/i.test(m.name)?'Logistics':m.name}</option>)}</select>
         <select aria-label="Trạng thái" value={status} onChange={e=>{first();filter(e.target.value)}}>

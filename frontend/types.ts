@@ -214,6 +214,7 @@ export interface State {
   questionCourse: number;
   questionLesson: number;
   questionType: string;
+  questionStatus: ''|'1'|'0';
   questionAscending: boolean;
   courseMajor?: number;
   tablePage: number;

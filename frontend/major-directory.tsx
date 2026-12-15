@@ -78,7 +78,7 @@ export function MajorDirectory({data}:{data:AdminData}){
     </div>
     <section className="tile cd-panel md-panel" id="table-data">
       <header><h2>{empty?'Ngành chưa có môn':'Danh sách ngành'}</h2>
-        <label>{icon('search')}<input type="search" placeholder="Tìm tên hoặc mã ngành" aria-label="Tìm tên hoặc mã ngành" value={search} onChange={e=>{state.tablePage=0;find(e.target.value)}}/></label>
+        <label className="directory-search">{icon('search')}<input type="search" placeholder="Tìm tên hoặc mã ngành" aria-label="Tìm tên hoặc mã ngành" value={search} onChange={e=>{state.tablePage=0;find(e.target.value)}}/></label>
         <div className="md-mode">{[true,false].map(g=><button key={String(g)} title={g?'Dạng thẻ':'Dạng bảng'} aria-pressed={g===grid} onClick={()=>setGrid(g)}>{icon(g?'grid':'list')}</button>)}</div>
         <button className="button primary" data-action="add-item">{icon('plus')} Thêm ngành</button>
       </header>

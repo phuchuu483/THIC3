@@ -487,7 +487,7 @@ function ReviewOverview() {
     </section>
   );
 }
-function choices(
+export function choices(
   q: Question,
   selected: number | null | undefined,
   feedback: Feedback | null | undefined,
@@ -513,9 +513,11 @@ function choices(
               : '';
           return (
             <button
+              key={i}
               type="button"
               className={'choice ' + String(css)}
-              data-action={action}
+              data-action={action||undefined}
+              onClick={action?undefined:()=>onAnswer?.(i)}
               data-index={i}
               aria-pressed={i === selected}
               {...disabled(locked || Boolean(feedback))}

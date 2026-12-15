@@ -462,7 +462,9 @@ function addQuestions(data) {
 function questionWrite(data,id) {
  const course=questionCourse(data);
  return transact(()=>{
-  const saved=id && get('SELECT options,source FROM questions WHERE id=?',id);
+  const origin=id||Number(data.copyFrom);
+  const saved=origin && get('SELECT options,source FROM questions WHERE id=?',origin);
+  if (!id && data.copyFrom!==undefined && (!saved || !data.answerSpec)) fail(400,'Không thể sao chép câu hỏi này.');
   const stored=saved && unpackOptions(saved.options);
   const fields=questionFields(data,stored);
   let {options}=fields;
@@ -1119,6 +1121,24 @@ async function api(req,res,url,user,data) {
    }
   }
   if (path==='/api/admin/activity'&&method==='GET') return wallet.withStreaks(query('SELECT id,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users',now()-90_000,now()));
+  if (method==='POST' && path==='/api/admin/questions/batch') {
+   const {ids,operation}=data;
+   if (!Array.isArray(ids)||!ids.length||ids.length>50||new Set(ids).size!==ids.length||
+       !ids.every(id=>Number.isSafeInteger(id)&&id>0)||!['open','lock','delete'].includes(operation))
+    fail(400,'Chọn từ 1 đến 50 câu hỏi và thao tác hợp lệ.');
+   return transact(()=>{
+    for (const id of ids) {
+     const result=operation==='delete'?run('DELETE FROM questions WHERE id=?',id)
+      :run('UPDATE questions SET active=? WHERE id=?',Number(operation==='open'),id);
+     if (!result.changes) fail(409,'Danh sách đã thay đổi. Hãy tải lại trước khi tiếp tục.');
+    }
+    if(operation==='delete'){
+     run('INSERT INTO question_id_watermark VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET highest_deleted=MAX(highest_deleted,excluded.highest_deleted)',Math.max(...ids));
+     pruneDeletedQuestions();
+    }
+    return {count:ids.length};
+   });
+  }
   if (method==='POST' && path==='/api/admin/questions/bulk') return addQuestions(data);
   const majorRoute=/^\/api\/admin\/majors(?:\/(\d+))?$/.exec(path);
   if (majorRoute) {

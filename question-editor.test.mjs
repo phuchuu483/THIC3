@@ -186,6 +186,24 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
     await request(admin,'/attempts/'+repeat.id,{index:0,choice:0},200,'PATCH');
     await request(admin,'/attempts/'+repeat.id+'/submit',{});
     assert.equal((await roadmap())[5].practiceAnswered,3);
+    const batch=path+'/batch';
+    const copies=[];
+    for(const spec of specs.slice(0,2)){
+      const {id}=await request(admin,path,{...payload(spec,42),copyFrom:ids[0]});
+      assert.ok(!ids.includes(id));
+      copies.push(id);
+    }
+    const selected=async()=> (await request(admin,'/admin/data')).questions.filter(q=>copies.includes(q.id));
+    await request(admin,batch,{operation:'lock',ids:copies});
+    assert.deepEqual((await selected()).map(q=>q.active),[0,0]);
+    await request(admin,batch,{operation:'open',ids:copies});
+    assert.deepEqual((await selected()).map(q=>q.active),[1,1]);
+    await request(admin,batch,{operation:'delete',ids:[copies[0],copies[0]]},400);
+    await request(admin,batch,{operation:'delete',ids:[copies[0],99999999]},409);
+    assert.equal((await selected()).length,2);
+    await request(admin,batch,{operation:'delete',ids:copies});
+    assert.equal((await selected()).length,0);
+    assert.ok((await request(admin,path,payload(specs[0],43))).id>Math.max(...copies));
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
@@ -207,4 +225,44 @@ test('Mẫu hàng loạt, định dạng cũ và lỗi ghi rõ số câu',()=>{
  const repeat=sampleText.replace('Không lặp: Có','Không lặp: Không').replace('B, C, A','B, C, B');
  assert.deepEqual(parseBulkQuestions(repeat)[4].answerSpec.solution,[1,2,1]);
  assert.equal(parseBulkQuestions('Câu cũ\nA) Trái\nB) Phải\nĐáp án: b\nGiải thích: Ví dụ')[0].answer,1);
+});
+
+test('Ngân hàng câu hỏi, tìm kiếm không dấu, lọc theo ID, xem thử và ẩn cột đã lọc',async()=>{
+  const {createServer}=await import('vite');
+  const {createElement}=await import('react');
+  const {renderToStaticMarkup}=await import('react-dom/server');
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
+  globalThis.location={pathname:'/admin'};
+  globalThis.window=globalThis.document={addEventListener(){}};
+  globalThis.matchMedia=()=>({matches:false});
+  try{
+    const {state}=await server.ssrLoadModule('/frontend/shared.tsx');
+    const {filterBank,QuestionBank,QuestionPreview}=await server.ssrLoadModule('/frontend/question-bank.tsx');
+    const q={id:36,body:'Đây là câu hỏi',active:1,lesson:1,course:1,courseName:'IC3',majorName:'Tin học',options:['A','B'],answer:0};
+    const scoped=[q,{...q,id:360,body:'Câu khác',active:0}];
+    state.adminData={majors:[{id:1,name:q.majorName}],courses:[{id:1,major:1,name:q.courseName}],questions:scoped};
+    for(const search of ['36','ID: 36','day la cau hoi']){
+      state.search=search;
+      assert.deepEqual(filterBank(scoped).map(row=>row.id),[36]);
+    }
+    state.search='';
+    state.questionStatus='0';
+    assert.deepEqual(filterBank(scoped).map(row=>row.id),[360]);
+    state.questionStatus='';
+    const render=()=>renderToStaticMarkup(createElement(QuestionBank,{scoped}));
+    assert.match(render(),/<th>Môn học<\/th>/);
+    state.questionCourse=state.questionMajor=1;
+    const html=render();
+    assert.doesNotMatch(html,/<th>(Môn học|Ngành học)<\/th>/);
+    for(const action of ['preview-question','copy-question','edit-item','delete-item','toggle-status'])assert.ok(html.includes('data-action="'+action+'"'));
+    assert.match(renderToStaticMarkup(createElement(QuestionPreview,{question:q})),/Câu trả lời/);
+    for(const [file,component] of [['course-directory','CourseDirectory'],['major-directory','MajorDirectory']]){
+      const module=await server.ssrLoadModule('/frontend/'+file+'.tsx');
+      assert.match(renderToStaticMarkup(createElement(module[component],{data:state.adminData})),/class="directory-search"/);
+    }
+    assert.match(html,/class="directory-search"/);
+  }finally{
+    await server.close();
+    for(const key of ['location','window','document','matchMedia'])delete globalThis[key];
+  }
 });

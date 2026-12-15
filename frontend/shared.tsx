@@ -24,6 +24,7 @@ const state: State = {
   questionCourse: 0,
   questionLesson: 0,
   questionType: '',
+  questionStatus: '',
   questionAscending: false,
   tablePage: 0,
   sound: false,
@@ -45,6 +46,8 @@ const state: State = {
 };
 const icons: Record<string, string> = {
   studentCap:'m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7',
+  duplicate:'M8 8h13v13H8zM4 16H3V3h13v1',
+  upload:'M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6',
   locked:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',
   unlocked:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0',
   calendar:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1',

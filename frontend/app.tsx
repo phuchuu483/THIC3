@@ -7,6 +7,7 @@ import {choiceCount} from '../answer-code.mjs';
 import {BulkInput} from './bulk-input';
 import {parseBulkQuestions} from './bulk-questions';
 import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
+import {QuestionPreview} from './question-bank';
 import {MajorEditor} from './major-directory';
 import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
 import {ShopManager} from './shop-manager';
@@ -18,6 +19,7 @@ import type {
   AdminData,
   AdminUser,
   AdminCourse,
+  AdminQuestion,
   Table,
   Course,
   Session,
@@ -858,7 +860,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1516,6 +1518,7 @@ function resetQuestionList(){
   state.questionAscending=false;
   state.questionLesson=0;
   state.questionType='';
+  state.questionStatus='';
   state.tablePage=0;
   state.search='';
   const search=document.querySelector<HTMLInputElement>('#table-search');
@@ -1553,12 +1556,12 @@ function openBulkQuestions() {
 function isTable(tab: unknown): tab is Table {
   return typeof tab === 'string' && Object.hasOwn(tables, tab);
 }
-function editItem(id: number,copy?:AdminCourse,majorId?:number) {
+function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:AdminQuestion) {
   const tab = state.adminTab;
   if (!isTable(tab) || !state.adminData) return;
   const t = tables[tab];
   const item = state.adminData[tab].find((x) => x.id === id);
-  const draftKey=tab+':'+(copy?'copy-'+copy.id:majorId?'add-'+majorId:item?.id??'add');
+  const draftKey=tab+':'+(questionCopy?'copy-'+questionCopy.id:copy?'copy-'+copy.id:majorId?'add-'+majorId:item?.id??'add');
   const draft=readDraft(draftKey);
   let fields: ReactNode = '';
   if (tab === 'majors')
@@ -1608,7 +1611,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number) {
       </>
     );
   } else if (tab === 'questions') {
-    const item = state.adminData.questions.find((x) => x.id === id);
+    const item = questionCopy??state.adminData.questions.find((x) => x.id === id);
     if (!state.adminData.courses.length) {
       flash('Hãy thêm môn học trước.', true);
       return;
@@ -1622,12 +1625,13 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number) {
           </select>
         </label>
         <p className="muted small">
-          {item ? 'Bài tự động: Bài ' + item.lesson : 'Hệ thống sẽ tự xếp bài sau khi lưu.'}
+          {item && !questionCopy ? 'Bài tự động: Bài ' + item.lesson : 'Hệ thống sẽ tự xếp bài sau khi lưu.'}
         </p>
         <label>
           Câu hỏi
           <textarea name="body" required maxLength={4000} rows={2} defaultValue={item?.body ?? ''} />
         </label>
+        {questionCopy&&<input type="hidden" name="copyFrom" value={questionCopy.id}/>}
         <QuestionEditor item={item} draft={draft}/>
         <label>
           Diễn giải đáp án
@@ -1700,7 +1704,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number) {
     );
   }
   openModal(
-    copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
+    questionCopy?'Sao chép câu hỏi #'+questionCopy.id:copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
     <form data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
@@ -2021,12 +2025,13 @@ function syncQuestionCourse(id:number) {
 }
 async function loadAdmin(saved?:ReloadPosition) {
   state.adminData = await api<AdminData>('/admin/data');
-  state.tablePage = saved?.tablePage??0;
+  state.tablePage = saved?.tablePage??(state.adminTab==='questions'?state.tablePage:0);
   if(saved && (isTable(saved.adminTab)||['home','profile','online','submissions','achievements','shop-manager','packs','giftcodes'].includes(saved.adminTab))){
     state.adminTab=saved.adminTab;
     state.search=saved.search;
     state.limit=saved.limit;
     state.questionMajor=state.adminData.majors.some(m=>m.id===saved.questionMajor)?saved.questionMajor:0;
+    state.questionStatus=['0','1'].includes(saved.questionStatus)?saved.questionStatus:'';
     state.questionAscending=saved.questionAscending===true;
     state.questionCourse=saved.questionCourse;
     state.questionLesson=saved.questionLesson??0;
@@ -2296,6 +2301,41 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       resetQuestionList();
       render();
       break;
+    case 'question-page':
+      state.tablePage=Number(element.dataset.page);
+      render();break;
+    case 'question-status':
+      state.questionStatus=element.dataset.status==='1'?'1':element.dataset.status==='0'?'0':'';
+      state.tablePage=0;render();break;
+    case 'preview-question':
+    case 'copy-question': {
+      const q=state.adminData?.questions.find(q=>q.id===id);
+      if(!q)return;
+      if(action==='copy-question')editItem(0,undefined,undefined,q);
+      else openModal('Xem trước câu hỏi #'+id,<QuestionPreview question={q}/>,{wide:true});
+      break;
+    }
+    case 'question-batch':
+    case 'confirm-question-batch': {
+      const ids=element.dataset.ids?.split(',').map(Number);
+      const operation=element.dataset.operation;
+      if(!ids?.length||!operation)return;
+      const label=operation==='delete'?'Xóa':operation==='open'?'Mở':'Khóa';
+      if(action==='question-batch'){
+        return openModal(label+' '+ids.length+' câu hỏi',<div className="warning">
+          <p>{label} các câu hỏi có ID {ids.join(', ')}?</p>
+          {operation==='delete'&&<p>Các câu đã chọn sẽ bị xóa khỏi ngân hàng và bài đang làm. Bài đang làm không còn câu nào cũng sẽ bị xóa. Thao tác này không thể hoàn tác.</p>}
+          <div className="dialog-footer">{button('Hủy','close-modal')}
+            {button(label+' '+ids.length+' câu hỏi','confirm-question-batch',{kind:operation==='delete'?'danger':'primary',
+              attrs:{'data-ids':ids.join(','),'data-operation':operation}})}</div>
+        </div>);
+      }
+      await api('/admin/questions/batch','POST',{ids,operation});
+      dialog.close();
+      await loadAdmin();
+      flash('Đã '+label.toLowerCase()+' '+ids.length+' câu hỏi.');
+      break;
+    }
     case 'question-sort':
       state.questionAscending=!state.questionAscending;
       state.tablePage=0;
@@ -2773,7 +2813,7 @@ function handleChange(event: SyntheticEvent) {
       case 'question-course':
         state.questionLesson=0;
         syncQuestionCourse(Number(value));
-        if(!state.questionCourse)state.questionMajor=0;
+
         break;
       case 'question-lesson':state.questionLesson=Number(value);break;
       case 'question-type':state.questionType=value;break;
