@@ -54,7 +54,11 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
  const query=normalize(filters.search);
  const rows=users.filter(u=>(!role||role===u.role)&&(!status||status===(u.active?'open':'locked'))&&
   (!query||normalize([fullName(u),u.username,roleName(u),u.role].join(' ')).includes(query)));
- if(sort)rows.sort((a,b)=>(a[sort]-b[sort])*(ascending?1:-1)||a.id-b.id);
+ rows.sort((a,b)=>{
+  const byRole=Number(b.role==='admin')-Number(a.role==='admin');
+  if(byRole||!sort)return byRole;
+  return (a[sort]-b[sort])*(ascending?1:-1)||a.id-b.id;
+ });
  const pages=Math.max(1,Math.ceil(rows.length/limit));
  const page=Math.min(filters.page,pages-1);
  const start=page*limit;
