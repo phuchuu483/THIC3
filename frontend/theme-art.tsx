@@ -1,9 +1,20 @@
 import type {ThemeChoice} from './types';
 
-export function sceneStyle(scene:ThemeChoice['scene']) {
-  if(typeof scene==='string') return {backgroundImage:'url('+scene+')',backgroundSize:'cover'};
-  return {backgroundImage:'url(/assets/theme-scenes.webp)',backgroundSize:'301% 405%',
-    backgroundPosition:(scene%3*50)+'% '+Math.floor(scene/3)*100/3+'%'};
+// Each sheet is 1536 × 1024. Crop one cell before fitting it to the available space.
+function SheetArt({src,viewBox,className}:{src:string;viewBox:string;className:string}){
+  return <svg className={'tp-art '+className} aria-hidden="true" viewBox={viewBox}
+    preserveAspectRatio="xMidYMid slice" overflow="hidden">
+    <image href={src} width="1536" height="1024"/>
+  </svg>;
+}
+
+export function Scene({scene,className}:{scene:ThemeChoice['scene'];className:string}){
+  if(typeof scene==='string') return <img className={'tp-art '+className} alt="" src={scene}/>;
+  // Uneven row boundaries in theme-scenes.webp. Inset to exclude neighboring pixels.
+  const rows=[0,251,509,763,1024];
+  const row=Math.floor(scene/3);
+  const viewBox=[scene%3*512+3,rows[row]+3,506,rows[row+1]-rows[row]-6].join(' ');
+  return <SheetArt className={className} src="/assets/theme-scenes.webp" viewBox={viewBox}/>;
 }
 
 export function Mascot({mascot,scene}:Pick<ThemeChoice,'mascot'|'scene'>) {
@@ -21,8 +32,9 @@ export function ThemeHero({theme,title,subject,course,caption}:{
 }){
   const track=freight(subject)?'port':/tin học|IC3|THQT/i.test(subject)?'lab':'other';
   return <section className="tp-hero" data-track={track}>
-    <div className="tp-place"/>
-    <div className="tp-view" style={sceneStyle(theme.scene)}/>
+    <SheetArt className="tp-place" src="/assets/theme-subjects.webp"
+      viewBox={track==='port'?'0 515 1536 506':'0 3 1536 506'}/>
+    <Scene className="tp-view" scene={theme.scene}/>
     <Mascot {...theme}/>
     <div className="tp-copy">
       {caption && <small>{caption}</small>}

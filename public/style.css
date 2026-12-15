@@ -2455,7 +2455,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .tp-grid button b{display:block;padding:5px 1px;font-size:.96em;overflow-wrap:anywhere}
 .tp-grid button[aria-pressed=true]{outline:2px solid #297836;outline-offset:-1px}
 .tp-grid button[aria-pressed=true]:after{content:'✓';display:grid;place-items:center;position:absolute;right:4px;top:4px;width:1.6em;height:1.6em;border-radius:50%;border:2px solid white;background:#268539;color:white}
-.tp-grid button>span:not(.tp-face){height:clamp(68px,6.1vw,120px);background-position:center;display:block}
+.tp .tp-grid button .tp-thumb{display:block;width:100%;height:auto;aspect-ratio:2.1/1;object-fit:cover;object-position:center;overflow:hidden}
 .tp-face{display:block;width:100%;aspect-ratio:1;object-fit:contain;background-size:303% 307%;background-repeat:no-repeat}
 .tp-grid .tp-face{margin:auto;width:min(100%,clamp(85px,6.5vw,145px))}
 .tp>section>strong{align-self:flex-start;background:#e9f5d3;border-radius:8px;padding:2px 18px}
@@ -2480,9 +2480,8 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .tp-demo{display:grid;gap:9px;container-type:inline-size}
 .tp-hero{position:relative;overflow:hidden;border-radius:16px;isolation:isolate;display:flex;align-items:center;min-height:clamp(164px,16vw,290px);background:#ebf6ff;container-type:inline-size}
 .tp-demo .tp-hero{min-height:clamp(156px,37cqw,470px)}
-.tp-place,.tp-view{position:absolute;inset:0;background:url(/assets/theme-subjects.webp) top center/100% 201%;z-index:-2}
-.tp-hero[data-track=port] .tp-place{background-position:bottom center}
-.tp-view{mask-image:linear-gradient(100deg,black 4%,#0001 52%,#0007);background-position:center}
+.tp-hero .tp-art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;overflow:hidden;z-index:-2}
+.tp-view{mask-image:linear-gradient(100deg,black 4%,#0001 52%,#0007)}
 .tp-hero[data-track=other] .tp-view{mask-image:none}
 .tp-hero:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 54% 64% at 21% 56%,#fffefcff 0%,#fffdfbeb 38%,transparent 87%);z-index:-1}
 .tp-hero .tp-face{position:absolute;bottom:-3%;right:3%;height:99%;width:auto;max-width:46%;aspect-ratio:1;object-position:bottom}

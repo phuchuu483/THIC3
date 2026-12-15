@@ -1,7 +1,7 @@
 import {useState,useRef,useEffect} from 'react';
 import {icon} from './shared';
 import {uploadImage,type Api} from './studio-model';
-import {freight,ThemeHero,ThemeModules,Mascot,sceneStyle} from './theme-art';
+import {freight,ThemeHero,ThemeModules,Mascot,Scene} from './theme-art';
 import type {Major,AdminCourse,ThemeChoice} from './types';
 
 const path='/admin/ui/themes';
@@ -153,7 +153,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
     return <div className={'tp-grid tp-g'+g}>{items.filter(item=>item.group===g).map(({name,value})=>
       <button key={name} aria-pressed={(g<3?theme.scene:theme.mascot)===value}
         onClick={()=>change(g<3?{scene:value,auto:false}:{mascot:value})}>
-        {g<3?<span style={sceneStyle(value)}/>:<Mascot scene={theme.scene} mascot={value}/>}
+        {g<3?<Scene className="tp-thumb" scene={value}/>:<Mascot scene={theme.scene} mascot={value}/>}
         <b>{name}</b>
       </button>)}</div>;
   }

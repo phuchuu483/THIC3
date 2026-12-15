@@ -10,13 +10,24 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
   globalThis.matchMedia=()=>({matches:false});
   try {
     const {ThemeEditor}=await server.ssrLoadModule('/frontend/theme-studio.tsx');
-    const {ThemeModules}=await server.ssrLoadModule('/frontend/theme-art.tsx');
+    const {ThemeModules,Scene}=await server.ssrLoadModule('/frontend/theme-art.tsx');
     const data={revision:0,day:'2026-12-15',choices:[],art:[]};
     const props={data,major:1,course:null,courses:[],majors:[{id:1,name:'Tin học Quốc tế'}]};
     const render=()=>renderToStaticMarkup(createElement(ThemeEditor,props));
     const markup=render();
     assert.equal(markup.match(/class="tp-demo"/g)?.length,1);
     assert.doesNotMatch(markup,/tp-preview-modal|tp-full|Nâng cao|data-tab="appearance"/);
+    assert.equal(markup.match(/class="tp-art tp-thumb"/g)?.length,4);
+    assert.equal(markup.match(/preserveAspectRatio="xMidYMid slice"/g)?.length,6);
+    for(let scene=0;scene<12;scene++){
+      const tile=renderToStaticMarkup(createElement(Scene,{scene,className:'tp-thumb'}));
+      const [x,y,w,h]=tile.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+      const row=Math.floor(scene/3), edges=[0,251,509,763,1024];
+      assert.ok(x>scene%3*512 && x+w<(scene%3+1)*512);
+      assert.ok(y>edges[row] && y+h<edges[row+1]);
+    }
+    const upload=renderToStaticMarkup(createElement(Scene,{scene:'/custom.webp',className:'tp-thumb'}));
+    assert.match(upload,/<img class="tp-art tp-thumb" alt="" src="\/custom.webp"/);
     assert.match(markup,/Phóng to/);
     assert.match(markup,/data-expanded="false"/);
     for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'])
