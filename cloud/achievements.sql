@@ -25,3 +25,10 @@ INSERT OR IGNORE INTO achievements(id,title,image,scope,metric,goal) VALUES
  ('excellent','Làm bài giỏi','/assets/hv-badge-excellent.png','ic3','testing',1),
  ('effort','Siêu nỗ lực','/assets/hv-badge-effort.png','ic3','training',3),
  ('streak','Chăm học 7 ngày','/assets/hv-badge-streak.png','ic3','streak',7);
+
+CREATE TABLE IF NOT EXISTS achievement_bonuses (
+ badge TEXT PRIMARY KEY REFERENCES achievements(id) ON DELETE CASCADE,
+ coins INTEGER NOT NULL DEFAULT 0 CHECK(coins BETWEEN 0 AND 2147483647),
+ product TEXT REFERENCES shop_products(id),
+ CHECK((coins>0 AND product IS NULL) OR (coins=0 AND product IS NOT NULL))
+);

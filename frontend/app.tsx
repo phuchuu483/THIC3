@@ -470,11 +470,8 @@ function Sidebar() {
       <button className={'nav-entry' + cssActive(state.adminTab, 'packs')} data-action="admin-tab" data-tab="packs">
         {icon('bookmark')} Gói chủ đề
       </button>
-      <button className={'nav-entry'+cssActive(state.adminTab,'shop-manager')} data-action="admin-tab" data-tab="shop-manager">
-        {icon('bag')} Quản lý vật phẩm
-      </button>
-      <button className={'nav-entry'+cssActive(state.adminTab,'achievements')} data-action="admin-tab" data-tab="achievements">
-        {icon('medal')} Quản lý thành tích
+      <button className={'nav-entry'+cssActive(state.adminTab==='achievements'?'shop-manager':state.adminTab,'shop-manager')} data-action="admin-tab" data-tab="shop-manager">
+        {icon('gift')} Quản lý phần thưởng
       </button>
       <button
         className={'nav-entry' + String(cssActive(state.adminTab, 'giftcodes'))}
@@ -889,7 +886,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>

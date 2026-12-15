@@ -48,6 +48,7 @@ const icons: Record<string, string> = {
   studentCap:'m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7',
   monitor:'M2 17h20L20 4H4zM2 20h20',
   bulb:'M9 18h6M10 22h4M9 15c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7zM1 8h2m18 0h2M2 2l2 2m16 0 2-2',
+  gift:'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C1 9 6 -3 12 9C18 -3 23 9 12 9Z',
   duplicate:'M8 8h13v13H8zM4 16H3V3h13v1',
   upload:'M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6',
   locked:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',

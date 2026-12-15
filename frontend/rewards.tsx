@@ -6,7 +6,7 @@ import {state,icon,titleName} from './shared';
 import {ProductPrice, type Product as CatalogProduct} from './shop-manager';
 type Product=CatalogProduct & {owned:boolean;equipped:boolean};
 type Member={id:number;name:string;coins:number;avatar:string|null};
-export type RewardBadge={image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
+export type RewardBadge={bonus?:string|null;image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
 type Mission={id:string;title:string;target:number;unit:string;reward:number;current:number};
 type Wallet={
@@ -115,7 +115,7 @@ export function AwardsPanel({badgesOnly=false,ic3=false}={}){
    </li>)}</ul>:<Load/>}
    <dialog className="hv-badge-dialog" ref={dialog} aria-label="Tất cả huy hiệu" onClick={e=>{if(e.target===dialog.current)dialog.current?.close();}}>
     <div><header><h2>Thành tích &amp; Huy hiệu</h2><button className="button" type="button" onClick={()=>dialog.current?.close()}>Đóng</button></header>
-    <p>{course?.name}</p><ul>{ready&&badges.map(({image,src,title,earned,current,goal,rule,mode,description,youtube,manual})=><li key={image}><img alt="" src={src}/><div><b>{title}</b><p>{rule}</p>{description&&<p>{description}</p>}{youtube&&<a href={youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}<small>{earned?'✓ Đã đạt':mode==='deny'?'Đã thu hồi':manual?'Chưa được trao':'Chưa đạt · '+current+'/'+goal}</small></div></li>)}</ul></div>
+    <p>{course?.name}</p><ul>{ready&&badges.map(({image,src,title,earned,current,goal,rule,bonus,mode,description,youtube,manual})=><li key={image}><img alt="" src={src}/><div><b>{title}</b><p>{rule}</p>{bonus&&<p>🎁 {bonus}</p>}{description&&<p>{description}</p>}{youtube&&<a href={youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}<small>{earned?'✓ Đã đạt':mode==='deny'?'Đã thu hồi':manual?'Chưa được trao':'Chưa đạt · '+current+'/'+goal}</small></div></li>)}</ul></div>
    </dialog></div></section>;
 }
 const faces=['📚','🧮','💻','🎧','🎓','📦'];

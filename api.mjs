@@ -198,6 +198,7 @@ function finish(candidate, time = now()) {
      ON CONFLICT(user,course,question) DO UPDATE SET lesson=excluded.lesson,snapshot=excluded.snapshot,choice=excluded.choice`,a.id);
   }
   wallet.dailyMissions(a.user,Math.min(time,a.deadline??time));
+  wallet.awardBonuses(a.user,a.course);
   return get('SELECT * FROM attempts WHERE id=?',a.id);
  });
  if(changed) notifyChat(null,'submission');

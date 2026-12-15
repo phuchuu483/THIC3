@@ -1,11 +1,12 @@
-import {actionIcon} from './shared';
+import {rewardGroup,rewardRule} from '../reward-rules.mjs';
+import {actionIcon,icon} from './shared';
 import {keepDraft,readDraft,discardDraft,outsideDialog} from './admin-drafts';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {uploadImage, type Api} from './studio-model';
 
 const metrics={manual:'Trao thủ công',streak:'Số ngày học liên tiếp',training:'Số bài Training khác nhau',testing:'Số bài Testing đạt từ 90%',coins:'Xu tích lũy trong môn'};
 const endpoint=(awards:boolean)=>awards?'/admin/achievements':'/admin/shop-products';
-type CatalogRow=Omit<Product,"stock"> & {stock:number|null;metric?:keyof typeof metrics;goal?:number;scope?:string};
+type CatalogRow=Omit<Product,"stock"> & {stock:number|null;metric?:keyof typeof metrics;goal?:number;scope?:string;bonusCoins?:number;bonusProduct?:string|null;purchases?:number;recipients?:number};
 export type Product = {
   id:string;
   title:string;
@@ -36,18 +37,20 @@ export function ProductPrice({original,sale}:Pick<Product,'original'|'sale'>){
   </div>;
 }
 
-type Editor = {action:'add'} | {action:'edit'|'delete'; product:CatalogRow};
-function ProductEditor({editor,api,close,saved,categories,awards,scopes}:{
-  awards:boolean;scopes:Record<string,string>;
+type Editor = {action:'add'} | {action:'edit'|'delete'|'copy'; product:CatalogRow};
+function ProductEditor({editor,api,close,saved,categories,awards,scopes,items}:{
+  items:CatalogRow[];awards:boolean;scopes:Record<string,string>;
   categories:string[];editor:Editor;api:Api;close:()=>void;saved:(products:CatalogRow[])=>void;
 }){
   const product=editor.action==='add'?null:editor.product;
+  const copying=editor.action==='copy';
   const removing=editor.action==='delete';
-  const noun=awards?'thành tích':'sản phẩm';
-  const draftKey=endpoint(awards)+':'+(product?.id??'add');
+  const noun=awards?'thành tích':'vật phẩm';
+  const draftKey=endpoint(awards)+(copying?':copy:':':')+(product?.id??'add');
   const draft=removing?undefined:readDraft(draftKey);
   const value=(name:string)=>draft?.get(name)?.toString();
   const [kind,setKind]=useState(value('kind')??(product?.category?'category:'+product.category:product?.kind??'item'));
+  const [bonus,setBonus]=useState(value('bonus')??(product?.bonusCoins?'coins':product?.bonusProduct?'product':'none'));
   const [metric,setMetric]=useState(value('metric')??product?.metric??'manual');
   const dialog=useRef<HTMLDialogElement>(null);
   const [image,setImage]=useState(value('image')??product?.image??'');
@@ -86,15 +89,17 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes}:{
       kind:kind==='new'||kind.startsWith('category:')?'item':kind,
       category:kind==='new'?String(fields.get('category')).trim():kind.startsWith('category:')?kind.slice(9):'',
       description:fields.get('description'),youtube:fields.get('youtube'),
-      ...(awards?{metric,scope:fields.get('scope'),goal:metric==='manual'?1:Number(fields.get('goal'))}:{original:Number(original),sale:sale?Number(sale):null}),
+      ...(copying?{copyFrom:product?.id}:{}),
+      ...(awards?{metric,bonusCoins:bonus==='coins'?Number(fields.get('bonusCoins')):0,
+        bonusProduct:bonus==='product'?fields.get('bonusProduct'):null,scope:fields.get('scope'),goal:metric==='manual'?1:Number(fields.get('goal'))}:{original:Number(original),sale:sale?Number(sale):null}),
       stock:awards&&!fields.get('stock')?null:Number(fields.get('stock')),
       version:product?.version
     };
     if(kind==='new'&&!removing&&!String(fields.get('category')).trim()){setError('Nhập tên loại '+noun+'.');return;}
     setBusy(true);
     try{
-      const path=endpoint(awards)+(product?'/'+product.id:'');
-      const rows=await api<CatalogRow[]>(path,removing?'DELETE':product?'PUT':'POST',body);
+      const path=endpoint(awards)+(product&&!copying?'/'+product.id:'');
+      const rows=await api<CatalogRow[]>(path,removing?'DELETE':product&&!copying?'PUT':'POST',body);
       discardDraft(draftKey);
       saved(rows);
     }catch(e){setError(message(e));setBusy(false);}
@@ -103,11 +108,12 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes}:{
     onClick={e=>{if(outsideDialog(e.nativeEvent,e.currentTarget))dismiss(true);}}
     onCancel={e=>{e.preventDefault();dismiss(true);}}>
     <form onSubmit={submit}>
-      <header className="dialog-head"><h2 id="goods-title">{removing?'Xóa ':product?'Chỉnh sửa ':'Thêm '}{noun}</h2>
+      <header className="dialog-head"><h2 id="goods-title">{removing?'Xóa ':copying?'Nhân bản ':product?'Chỉnh sửa ':'Thêm '}{noun}</h2>
         <button type="button" className="icon-button" aria-label="Đóng và bỏ bản nháp" disabled={busy} onClick={()=>dismiss(false)}>×</button>
       </header>
       <input type="hidden" name="image" value={image}/>
       {removing?<p>Xóa <b>{product?.title}</b> {awards?'khỏi danh mục? Huy hiệu đã trao thủ công được giữ lại. Điều kiện tự động sẽ ngừng áp dụng.':'khỏi cửa hàng? Học viên đã mua vẫn có thể sử dụng sản phẩm.'}</p>:<>
+        {copying&&<small>Bản sao sẽ ở trạng thái Khóa cho đến khi bạn mở.</small>}
         <div className="goods-image">
           {image&&<img alt={"Ảnh "+noun} src={image}/>}
           <label>Hình ảnh
@@ -119,7 +125,7 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes}:{
             <small>PNG, JPG, WebP hoặc GIF · tối đa 5 MB</small>
           </label>
         </div>
-        <label>Tên {noun}<input name="title" required maxLength={100} defaultValue={value('title')??product?.title}/></label>
+        <label>Tên {noun}<input name="title" required maxLength={100} defaultValue={value('title')??(copying?product?.title.slice(0,89)+' (bản sao)':product?.title)}/></label>
         <div className="goods-pair">
           <label>Loại {noun}<select name="kind" value={kind} onChange={e=>setKind(e.target.value)}>
             {Object.entries(awards?{item:"Huy hiệu"}:kinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}
@@ -128,6 +134,13 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes}:{
           </select></label>
           {kind==='new'&&<label>Tên loại mới<input required maxLength={60} name="category" defaultValue={value('category')}/></label>}
           {awards&&<>
+            <label>Quà kèm theo<select name="bonus" value={bonus} onChange={e=>setBonus(e.target.value)}>
+              <option value="none">Chỉ huy hiệu</option><option value="coins">Tặng xu</option><option value="product">Tặng vật phẩm</option>
+            </select></label>
+            {bonus==='coins'&&<label>Số xu<input type="number" required min="1" max="2147483647" name="bonusCoins" defaultValue={value('bonusCoins')??(product?.bonusCoins||50)}/></label>}
+            {bonus==='product'&&<label>Vật phẩm<select required name="bonusProduct" defaultValue={value('bonusProduct')??product?.bonusProduct??''}>
+              <option value="">Chọn vật phẩm</option>{items.map(i=><option key={i.id} value={i.id}>{i.title}{!i.active?' · Khóa':!i.stock?' · Hết hàng':''}</option>)}
+            </select></label>}
             <label>Phạm vi<select name="scope" defaultValue={value('scope')??product?.scope??'all'}>
               {Object.entries(scopes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
             </select></label>
@@ -142,7 +155,8 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes}:{
             <label>Giá mới (xu)<input name="sale" type="number" placeholder="Tùy chọn" min="1" value={sale} onChange={e=>setSale(e.target.value)}/></label>
           </>}
         </div>
-        {awards&&<small>Xét tự động không trừ lượt trao.</small>}
+        {awards&&<small>Xét tự động không trừ lượt trao. {bonus!=='none'&&'Mỗi học sinh nhận quà một lần cho thành tích này, kể cả học sinh đã đạt khi mở lại môn. Thu hồi huy hiệu không thu hồi quà.'}
+          {bonus==='product'&&' Vật phẩm đã có sẽ không được tặng thêm. Khi hết hàng, hệ thống thử lại lúc học sinh mở môn.'}</small>}
         {!awards&&(invalid?<p role="alert">Giá mới phải lớn hơn 0 và thấp hơn giá cũ.</p>:Number(original)>0&&
           <ProductPrice original={Number(original)} sale={sale?Number(sale):null}/>)}
         <label>Mô tả (tùy chọn)<textarea name="description" rows={3} maxLength={1200} defaultValue={value('description')??product?.description}/></label>
@@ -156,59 +170,118 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes}:{
   </dialog>;
 }
 
-export function ShopManager({api,awards=false,courses=[]}:{api:Api;awards?:boolean;courses?:{id:number;name:string;majorName:string}[]}){
+type Course={id:number;name:string;majorName:string};
+type Catalog={products:CatalogRow[];badges:CatalogRow[]};
+type Tab='overview'|keyof Catalog;
+const tabs=[['overview','Tổng quan'],['products','Vật phẩm'],['badges','Thành tích']] as const;
+const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
+const condition=(p:CatalogRow)=>p.metric?rewardRule(p.metric,p.goal??1):'';
+const gift=(p:CatalogRow,items:CatalogRow[])=>p.bonusCoins?coins(p.bonusCoins):items.find(i=>i.id===p.bonusProduct)?.title;
+
+export function matchesCourse(scope:string,c:Course){
+  const group=rewardGroup(c);
+  return scope==='all'||scope===group||scope==='course:'+c.id;
+}
+
+function Preview({row,items,close}:{row:CatalogRow;items:CatalogRow[];close:()=>void}){
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const node=ref.current!;node.showModal();return ()=>node.close()},[]);
+  const reward=gift(row,items);
+  return <dialog className="goods-editor prize-preview" ref={ref} onCancel={close} aria-label="Xem trước"
+    onClick={e=>{if(outsideDialog(e.nativeEvent,e.currentTarget))close()}}>
+    <header className="dialog-head"><h2>Xem trước cho học sinh</h2><button className="icon-button" onClick={close} aria-label="Đóng">×</button></header>
+    <article><img src={row.image} alt=""/><h2>{row.title}</h2>
+      {row.metric&&<p>{condition(row)}</p>}
+      {reward&&<strong>🎁 {reward}</strong>}
+      {row.description&&<p>{row.description}</p>}
+      {row.youtube&&<a href={row.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
+      {!row.metric&&<><ProductPrice {...row}/><small>{row.stock?'Còn '+row.stock+' sản phẩm':'Hết hàng'}</small></>}
+      <button disabled className="button primary">{!row.active?'Khóa':row.metric?'Chưa đạt':row.stock?'Đổi xu':'Hết hàng'}</button>
+    </article>
+  </dialog>;
+}
+
+export function ShopManager({api,awards=false,courses=[]}:{api:Api;awards?:boolean;courses?:Course[]}){
+  const [tab,select]=useState<Tab>(awards?'badges':'overview');
+  const [data,set]=useState<Catalog>();
+  const [editing,edit]=useState<{award:boolean;editor:Editor}>();
+  const [preview,show]=useState<CatalogRow>();
+  const [error,report]=useState('');
+  const [busy,lock]=useState(false);
+  const [revision,reload]=useState(0);
+  const [search,find]=useState(''),[status,filter]=useState(''),[major,pick]=useState(''),[course,choose]=useState('');
   const scopes:Record<string,string>={all:'Tất cả môn',ic3:'IC3',logistics:'Logistics'};
   for(const c of courses)scopes['course:'+c.id]=c.majorName+' · '+c.name;
-  const noun=awards?'thành tích':'sản phẩm';
-  const [products,setProducts]=useState<CatalogRow[]|null>(null);
-  const [editor,setEditor]=useState<Editor|null>(null);
-  const [error,setError]=useState('');
-  const [revision,setRevision]=useState(0);
+  const choices=courses.filter(c=>!major||c.majorName===major);
   useEffect(()=>{
-    let current=true;
-    api<CatalogRow[]>(endpoint(awards)).then(rows=>{
-      if(current){setProducts(rows);setError('');}
-    }).catch(e=>{if(current)setError(message(e));});
-    return ()=>{current=false;};
-  },[api,revision,awards]);
-  const [updating,setUpdating]=useState(false);
-  async function toggle(product:CatalogRow){
-    if(updating)return;
-    setUpdating(true);
-    try{
-      setProducts(await api<CatalogRow[]>(endpoint(awards)+'/'+product.id,'PATCH',{
-        active:!product.active,version:product.version
-      }));
-      setError('');
-    }catch(e){setError(message(e));}
-    finally{setUpdating(false);}
+    let live=true;
+    Promise.all([api<CatalogRow[]>(endpoint(false)),api<CatalogRow[]>(endpoint(true))]).then(([products,badges])=>{
+      if(live){set({products,badges});report('')}
+    }).catch(e=>{if(live)report(message(e))});
+    return ()=>{live=false};
+  },[api,revision]);
+  function update(award:boolean,rows:CatalogRow[]){
+    set(old=>old&&{...old,[award?'badges':'products']:rows});report('');edit(undefined);
   }
-  return <section className="tile admin-card goods-manager">
-    <header><h2>Quản lý {awards?'thành tích':'vật phẩm'}</h2>
-      <button className="button primary" onClick={()=>setEditor({action:'add'})}>+ Thêm {noun}</button>
-    </header>
-    {error?<p role="alert">{error} <button className="button" onClick={()=>setRevision(v=>v+1)}>Tải lại</button></p>:
-      !products?<p>Đang tải {noun}…</p>:!products.length?<p>Chưa có {noun}.</p>:
-      <div className="goods-list" data-awards={awards}>{products.map(p=><article key={p.id}>
-        <img alt="" src={p.image}/>
-        <div><small>{p.category||(awards?'Huy hiệu':kinds[p.kind])} · {awards?(scopes[p.scope??'']??'Môn đã xóa'):p.stock?'Còn '+p.stock:'Hết hàng'}</small>
-          <h3>{p.title}</h3>
-          {awards&&p.metric&&<p>{metrics[p.metric]}{p.metric!=='manual'&&' · '+p.goal}<br/>{p.stock===null?'Không giới hạn lượt trao':'Còn '+p.stock+' lượt trao thủ công'}</p>}
-          {p.description&&<p>{p.description}</p>}
-          {p.youtube&&<a href={p.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
-        </div>
-        {!awards&&<ProductPrice {...p}/>}
-        <div className="goods-status"><small>Trạng thái</small>
-          <button className={'pill status-toggle '+(p.active?'green':'amber')} disabled={updating}
-            title={p.active?'Bấm để khóa':'Bấm để mở'} onClick={()=>void toggle(p)}>{p.active?'Mở':'Khóa'}</button>
-        </div>
-        <div className="goods-actions table-actions">
-          {actionIcon('Chỉnh sửa', 'edit', '', {onClick:()=>setEditor({action:'edit',product:p})})}
-          {actionIcon('Xóa', 'trash', '', {onClick:()=>setEditor({action:'delete',product:p})})}
-        </div>
-      </article>)}</div>}
-    {editor&&<ProductEditor awards={awards} scopes={scopes} editor={editor} api={api} categories={Array.from(new Set(products?.map(p=>p.category).filter(Boolean)))}
-      close={()=>{setEditor(null);setRevision(v=>v+1);}}
-      saved={rows=>{setProducts(rows);setError('');setEditor(null);}}/>}
-  </section>;
+  async function toggle(award:boolean,p:CatalogRow){
+    if(busy)return;
+    lock(true);
+    try{update(award,await api<CatalogRow[]>(endpoint(award)+'/'+p.id,'PATCH',{active:!p.active,version:p.version}))}
+    catch(e){report(message(e))}
+    finally{lock(false)}
+  }
+  function panel(key:keyof Catalog){
+    if(!data||tab!=='overview'&&tab!==key)return null;
+    const award=key==='badges',name=award?'thành tích':'vật phẩm',overview=tab==='overview';
+    const rows=data[key].filter(p=>(!status||String(p.active)===status)&&
+      normalize([p.title,p.category,p.description,scopes[p.scope??''],condition(p),kinds[p.kind]].join(' ')).includes(normalize(search))&&
+      (!award||tab!=='badges'||(!major&&!course)||choices.some(c=>(!course||c.id===Number(course))&&matchesCourse(p.scope!,c))));
+    const visible=overview?rows.slice(0,award?4:3):rows;
+    return <section className="tile prize-panel">
+      <header><h2>{icon(award?'medal':'bag')}{award?'Thành tích':'Vật phẩm'} <small>{rows.length}</small></h2>
+        <button className="button primary" disabled={busy} onClick={()=>edit({award,editor:{action:'add'}})}>+ Thêm {name}</button></header>
+      {!rows.length&&<p>Không có {name} phù hợp.</p>}
+      <div className="prize-list">{visible.map(p=>{
+        const reward=gift(p,data.products);
+        return <article key={p.id}>
+          <button className="prize-thumb" title="Xem trước" aria-label={'Xem trước '+p.title} onClick={()=>show(p)}><img src={p.image} alt=""/></button>
+          <div className="prize-info">
+            <small>{award?<span>{scopes[p.scope!]??'Môn đã xóa'}</span>:<>{p.category||kinds[p.kind]} · <b className={(p.stock??0)<=5?'prize-low':''}>{p.stock?(p.stock<=5?'Sắp hết · ':'')+'Còn '+p.stock:'Hết hàng'}</b></>}</small>
+            <h3>{p.title}</h3>
+            {award&&<p>{condition(p)}</p>}
+            {reward&&<small>🎁 {reward}</small>}
+            {!overview&&<small>{award?(p.recipients+' học sinh đạt · '+(p.stock===null?'Không giới hạn lượt trao':'Còn '+p.stock+' lượt trao thủ công')):p.purchases+' lượt mua hiện có'}</small>}
+          </div>
+          {!award&&<ProductPrice {...p}/>}
+          <div className="prize-tools">
+            <button className={'pill status-toggle '+(p.active?'green':'amber')} disabled={busy} title={p.active?'Bấm để khóa':'Bấm để mở'} onClick={()=>toggle(award,p)}>{p.active?'● Mở':'Khóa'}</button>
+            {actionIcon('Xem trước','eye','',{onClick:()=>show(p)})}
+            {(['edit','copy','delete'] as const).map((action,i)=><span key={action}>{actionIcon(['Chỉnh sửa','Nhân bản','Xóa'][i],['edit','duplicate','trash'][i],'',{disabled:busy,onClick:()=>edit({award,editor:{action,product:p}})})}</span>)}
+          </div>
+        </article>
+      })}</div>
+      {overview&&<button className="prize-more" onClick={()=>select(key)}>Xem tất cả {name} →</button>}
+    </section>;
+  }
+  return <div className="prizes">
+    <div className="tile prize-bar">
+      <div>{tabs.map(([key,title])=><button key={key} className="button" aria-pressed={tab===key} onClick={()=>{select(key);pick('');choose('')}}>{title}</button>)}</div>
+      <label>{icon('search')}<input aria-label="Tìm phần thưởng" type="search" placeholder="Tìm phần thưởng..." value={search} onChange={e=>find(e.target.value)}/></label>
+      <select aria-label="Trạng thái" value={status} onChange={e=>filter(e.target.value)}><option value="">Trạng thái</option><option value="1">Mở</option><option value="0">Khóa</option></select>
+      {tab==='badges'&&<>
+        <select aria-label="Ngành học" value={major} onChange={e=>{pick(e.target.value);choose('')}}><option value="">Tất cả ngành</option>
+          {[...new Set(courses.map(c=>c.majorName))].map(m=><option key={m}>{m}</option>)}</select>
+        <select aria-label="Môn học" value={course} onChange={e=>choose(e.target.value)}><option value="">Tất cả môn</option>
+          {choices.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
+      </>}
+      {(status||search||major||course)&&<button className="button" onClick={()=>{filter('');find('');pick('');choose('')}}>Xóa bộ lọc</button>}
+    </div>
+    {error&&<p role="alert">{error} <button className="button" onClick={()=>reload(v=>v+1)}>Tải lại</button></p>}
+    {!data&&!error&&<p>Đang tải phần thưởng…</p>}
+    <div className="prize-panels" data-overview={tab==='overview'}>{panel('products')}{panel('badges')}</div>
+    {preview&&data&&<Preview row={preview} items={data.products} close={()=>show(undefined)}/>}
+    {editing&&data&&<ProductEditor awards={editing.award} scopes={scopes} items={data.products} editor={editing.editor} api={api}
+      categories={[...new Set(data[editing.award?'badges':'products'].map(p=>p.category).filter(Boolean))]}
+      close={()=>{edit(undefined);reload(v=>v+1)}} saved={rows=>update(editing.award,rows)}/>}
+  </div>
 }

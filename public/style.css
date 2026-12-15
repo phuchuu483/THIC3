@@ -3693,3 +3693,59 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 [data-course-theme] .course-home .wh-lessons .button:not(.wh-start){
  background:var(--study-soft);color:var(--forest);border-color:var(--edge)
 }
+
+/* Reward catalog */
+.prizes{display:grid;gap:16px;min-width:0;container-type:inline-size}
+.prize-bar,.prize-bar>div,.prize-panel header,.prize-panel h2,.prize-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.prize-bar{padding:15px 18px}
+.prize-bar>div{border:1px solid #d4dcc7;border-radius:13px;overflow:hidden;gap:0;margin-right:auto}
+.prize-bar .button[aria-pressed]{border:none;background:none;padding-inline:clamp(12px,2cqw,36px);flex:auto}
+.prize-bar .button[aria-pressed=true]{background:var(--green);color:white}
+.prize-bar .button[aria-pressed=false]:hover,.prize-list article:hover,.prize-more:hover{background:#eef5e6}
+.prize-bar label{position:relative;flex:0 1 320px}
+.prize-bar label svg{position:absolute;left:13px;top:50%;transform:translateY(-50%)}
+.prize-bar label input[type=search]:not([type=checkbox]):not([type=radio]){padding-left:42px;font-weight:400}
+.prize-bar select{width:auto;max-width:min(100%,270px);text-overflow:ellipsis}
+.prize-panels{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.prize-panels[data-overview=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.prize-panel{display:flex;flex-direction:column;padding:0 clamp(14px,1.4cqw,24px);container-type:inline-size;background:#fffcf5}
+.prize-panel header{justify-content:space-between;padding:19px 0;border-bottom:1px solid #e0e4d8}
+.prize-panel h2 small{background:#e4f1d1;border-radius:20px;font-size:15px;padding:4px 11px}
+.prize-panel>p{padding:32px 0;text-align:center;color:var(--muted)}
+.prize-list{display:grid;flex:1;grid-auto-rows:1fr}
+.prize-list article{display:flex;align-items:center;gap:clamp(10px,2cqw,22px);padding:14px 0;border-bottom:1px solid #e4e6da}
+.prize-thumb{width:clamp(72px,14cqw,104px);aspect-ratio:1;flex:none;border:0;background:linear-gradient(145deg,#f8f4e6,#fff9ed);border-radius:16px;padding:4px}
+.prize-thumb img{display:block;width:100%;height:100%;object-fit:contain;border-radius:12px}
+.prize-info{flex:1;min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+.prize-info h3{font-size:clamp(17px,3cqw,21px);line-height:1.24}
+.prize-info p,.prize-info small{font-size:14px;color:#506054}
+.prize-info small span{display:inline-block;background:#e4eeff;color:#154f93;font-weight:680;border-radius:8px;padding:2px 8px}
+.prize-low,.prizes [role=alert]{color:#b43516}
+.prize-tools{gap:5px;justify-content:flex-end}
+.prize-tools .icon-button{padding:5px;min-width:34px;min-height:36px;background:transparent}
+.prize-tools span:last-child button{color:#b43e22}
+.prize-tools .status-toggle{margin-right:5px;white-space:nowrap}
+.prize-list .product-price{width:clamp(104px,17cqw,170px);overflow-wrap:anywhere}
+.prize-list .product-price strong{color:#ad5300;font-size:1.14em}
+.prize-more{width:100%;color:var(--green);font-weight:700;background:none;border:0;padding:18px;border-radius:10px}
+.prize-preview article{display:grid;justify-items:center;text-align:center;gap:12px;padding:20px;overflow-wrap:anywhere}
+.prize-preview img{width:140px;height:140px;object-fit:contain}
+.prize-preview .product-price{justify-content:center}
+@container(max-width:670px){
+ .prize-list article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px}
+ .prize-tools{grid-column:2/-1;justify-content:flex-start}
+ .prize-thumb{grid-row:1/3}
+ .prize-panel h2{font-size:20px}
+ .prize-panel header .button{font-size:14px}
+}
+@container(max-width:440px){
+ .prize-bar>div,.prize-bar label,.prize-bar select{width:100%;flex-basis:100%;max-width:100%}
+ .prize-bar .button[aria-pressed]{padding:6px;font-size:14px}
+ .prize-list article{grid-template-columns:60px minmax(0,1fr)}
+ .prize-list .product-price{grid-column:2;width:auto}
+ .prize-tools{grid-column:1/-1;justify-content:space-between}
+ .prize-thumb{width:60px;grid-row:1}
+}
+@container(max-width:960px){
+ .prize-panels[data-overview=true]{grid-template-columns:minmax(0,1fr)}
+}
