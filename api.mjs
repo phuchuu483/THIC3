@@ -714,7 +714,18 @@ async function api(req,res,url,user,data) {
  }
  if (path==='/api/notices' && method==='GET') {
   const {unread}=get('SELECT COUNT(*) AS unread FROM user_notices WHERE recipient=? AND seen=0',user.id);
-  const items=url.searchParams.has('list') ? query('SELECT id,body,sent,seen,training_note AS trainingNote FROM user_notices WHERE recipient=? ORDER BY seen,id DESC LIMIT 50',user.id) : [];
+  const items=url.searchParams.has('list') ? query(`SELECT n.id,n.body,n.sent,n.seen,n.training_note AS trainingNote,
+   t.code AS ticketCode,t.reward,coalesce(o.end,t.expires) AS expires,
+   CASE WHEN t.history IS NOT NULL AND g.active=1 AND coalesce(o.start,'')<=date('now','+7 hours')
+    AND (coalesce(o.end,'')='' OR o.end>=date('now','+7 hours'))
+    AND g.quantity>(SELECT count(*) FROM gift_claims WHERE gift=g.id)
+    AND coalesce(o.perUser,1)>(SELECT count(*) FROM gift_claims WHERE gift=g.id AND owner=n.recipient)
+   THEN 1 ELSE 0 END AS available
+   FROM user_notices n LEFT JOIN gift_tickets t ON t.history=n.history_id
+   LEFT JOIN gift_codes g ON g.id=t.gift AND g.code=t.code
+   LEFT JOIN gift_options o ON o.gift=g.id
+   WHERE n.recipient=? ORDER BY n.seen,n.id DESC LIMIT 50`,user.id).map(({ticketCode,reward,expires,available,...item})=>
+    ticketCode?{...item,ticket:{code:ticketCode,reward,expires,available:!!available,name:[user.last,user.first].filter(Boolean).join(' ').trim()||user.username}}:item) : [];
   return {unread,items};
  }
  if (path==='/api/notices/read' && method==='POST') {
@@ -957,6 +968,12 @@ async function api(req,res,url,user,data) {
   const unlock=/^\/api\/admin\/users\/(\d+)\/unlock-balances$/.exec(path);
   if(unlock && method==='POST')return unlockBalances(user,Number(unlock[1]),data);
   if (path==='/api/admin/data'&&method==='GET') return adminData();
+  const sendGift=/^\/api\/admin\/giftcodes\/(\d+)\/send$/.exec(path);
+  if(sendGift&&method==='POST'){
+   const {viewers,delivered}=gifts.send(Number(sendGift[1]),data);
+   if(viewers.length)notifyChat(new Set(viewers),'notice');
+   return {delivered};
+  }
   const giftRoute=/^\/api\/admin\/giftcodes(?:\/(\d+))?$/.exec(path);
   if(giftRoute)return gifts.manage(method,giftRoute[1]===undefined?null:Number(giftRoute[1]),data);
   const resultRoute=/^\/api\/admin\/users\/(\d+)\/results(?:\/(\d+))?$/.exec(path);

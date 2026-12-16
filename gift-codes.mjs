@@ -59,6 +59,33 @@ export function giftService({query,get,run,transact,fail}){
    return {codes};
   });
  }
+ function send(id,d){
+  return transact(()=>{
+   if(typeof d.request!=='string'||!/^[a-z0-9-]{16,64}$/i.test(d.request))fail(400,'Thiếu mã gửi vé.');
+   const prior=get('SELECT delivered FROM notice_history h JOIN gift_tickets t ON h.id=t.history WHERE t.request=?',d.request);
+   if(prior)return {viewers:[],delivered:prior.delivered};
+   const g=get(view+' AND g.id=?',id);
+   if(!g||g.version!==d.version||g.code!==d.code)fail(409,'Mã đã thay đổi. Vui lòng làm mới danh sách.');
+   if(!g.active||g.used>=g.quantity||g.end&&g.end<day()||g.start>day())fail(409,'Chỉ có thể tặng mã đang mở và còn lượt.');
+   if(g.kind==='product'&&!get('SELECT 1 FROM shop_products WHERE id=? AND archived=0 AND active=1 AND stock>0',g.product))
+    fail(409,'Vật phẩm đang khóa hoặc hết hàng.');
+   const all=d.scope==='all';
+   if(!all&&(d.scope!=='selected'||!Array.isArray(d.recipients)||!d.recipients.length||!d.recipients.every(n=>Number.isSafeInteger(n)&&n>0)))
+    fail(400,'Hãy chọn học sinh nhận vé.');
+   const args=all?[]:[JSON.stringify(d.recipients)];
+   const where=" FROM users WHERE role='user'"+(all?'':' AND id IN (SELECT value FROM json_each(?))');
+   const students=query('SELECT id,username'+where,...args);
+   if(!students.length||!all&&students.length!==new Set(d.recipients).size)fail(409,'Danh sách học sinh đã thay đổi. Hãy tải lại.');
+   const reward=g.kind==='discount'?'Giảm '+g.percent+'%':g.kind==='coins'?g.coins.toLocaleString('vi-VN')+' xu':g.title;
+   const body='Bạn được tặng Gift code '+g.code+' · '+reward;
+   const audience=all?'Tất cả học sinh':students.length===1?students[0].username:students.length+' học sinh đã chọn';
+   const sent=Date.now();
+   const history=Number(run('INSERT INTO notice_history(body,sent,audience,delivered) VALUES(?,?,?,?)',body,sent,audience,students.length).lastInsertRowid);
+   run('INSERT INTO gift_tickets(history,request,gift,code,reward,expires) VALUES(?,?,?,?,?,?)',history,d.request,id,g.code,reward,g.end);
+   run('INSERT INTO user_notices(recipient,body,sent,history_id) SELECT id,?,?,?'+where,body,sent,history,...args);
+   return {viewers:students.map(u=>u.id),delivered:students.length};
+  });
+ }
  function check(owner,code){
   const g=get(view+' AND g.code=?',String(code??'').trim().toUpperCase());
   const today=day();
@@ -106,5 +133,5 @@ export function giftService({query,get,run,transact,fail}){
    run('INSERT INTO gift_claims(gift,owner,code,reward,created,request) VALUES(?,?,?,?,?,?)',g.id,owner,g.code,reward,now,request);
   });
  }
- return {list,manage,preview,claim};
+ return {list,manage,preview,claim,send};
 }

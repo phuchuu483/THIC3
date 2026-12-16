@@ -23,7 +23,7 @@ test('Gift code: hạn dùng, phân quyền, đổi quà, kiểm tra giá, giớ
   const base='admin/giftcodes',wallet='student-rewards';
   async function student(username){
    const password=randomUUID();
-   await request(admin,'admin/users',{username,password,confirm:password,fullName:'Học sinh',role:'user',grants:[],coins:500});
+   await request(admin,'admin/users',{username,password,confirm:password,fullName:username==='firstgift'?'Nguyễn Hồng An':'Lê Minh Anh',role:'user',grants:[],coins:500});
    return request('','login',{username,password});
   }
   const user=await student('firstgift'),other=await student('secondgift');
@@ -45,12 +45,37 @@ test('Gift code: hạn dùng, phân quyền, đổi quà, kiểm tra giá, giớ
   await request(admin,base,config,409);
   const discount={...await gift(' school '),id:'tech',price:105};
   const history=base+'/'+discount.gift;
+  const users=(await request(admin,'admin/data')).users;
+  const studentId=users.find(u=>u.username==='firstgift').id;
+  const send=history+'/send';
+  const delivery={code:'SCHOOL',version:discount.version,scope:'selected',recipients:[studentId],request:randomUUID()};
+  const tickets=async who=>(await request(who,'notices?list=1')).items.filter(i=>i.ticket);
+  await request(user,send,delivery,403);
+  await request(admin,send,{...delivery,recipients:[users.find(u=>u.role==='admin').id]},409);
+  assert.equal((await request(admin,send,delivery)).delivered,1);
+  assert.equal((await request(admin,send,delivery)).delivered,1);
+  assert.equal((await tickets(user)).length,1);
+  assert.equal((await tickets(other)).length,0);
+  const [notice]=await tickets(user);
+  assert.equal(notice.ticket.name,'Nguyễn Hồng An');
+  assert.equal(notice.ticket.code,'SCHOOL');
+  assert.equal(notice.ticket.reward,'Giảm 30%');
+  assert.equal(notice.seen,0);
+  await request(user,'notices/read',{id:notice.id});
+  assert.equal((await tickets(user))[0].seen,1);
+  const everyone={...delivery,request:randomUUID(),scope:'all'};
+  assert.equal((await request(admin,send,everyone)).delivered,users.filter(u=>u.role==='user').length);
+  assert.equal((await tickets(other))[0].ticket.name,'Lê Minh Anh');
+  assert.equal((await tickets(admin)).length,0);
+  assert.equal((await tickets(user)).length,2);
   await request(user,history,undefined,403);
   await request(user,wallet,{...discount,price:0},409);
   assert.equal((await request(admin,history)).length,0);
   assert.equal((await request(user,wallet,discount)).balance,395);
   assert.equal((await request(user,wallet,discount)).balance,395);
   await preview('SCHOOL',user,409);
+  assert.equal((await tickets(user))[0].ticket.available,false);
+  assert.equal((await tickets(other))[0].ticket.available,true);
   await request(other,wallet,{...await gift('SCHOOL',other),id:'tech',price:105});
   assert.equal((await request(admin,history)).length,2);
   assert.equal((await request(admin,'admin/data')).giftcodes.find(g=>g.code==='SCHOOL').used,2);
@@ -74,6 +99,8 @@ test('Gift code: hạn dùng, phân quyền, đổi quà, kiểm tra giá, giớ
   await preview('ITEM',user,409);
   await request(admin,base+'/'+item.gift,{active:false},200,'PATCH');
   await preview('ITEM',other,400);
+  await request(admin,base+'/'+item.gift+'/send',{...everyone,request:randomUUID(),code:'ITEM',version:item.version+1},409);
+  await request(admin,send,{...everyone,request:randomUUID()},409);
   await request(admin,history,{},200,'DELETE');
   assert.equal((await request(admin,history)).length,2);
  }finally{server.closeAllConnections();server.close()}
@@ -104,15 +131,18 @@ test('Bảng mã và vé hiển thị cùng ưu đãi, trạng thái tính cả 
  globalThis.location={pathname:'/admin'};
  globalThis.matchMedia=()=>({matches:false});
  try{
-  const {GiftCodes,statusOf}=await server.ssrLoadModule('/frontend/gift-codes.tsx');
+  const {GiftCodes,statusOf,GiftTicket}=await server.ssrLoadModule('/frontend/gift-codes.tsx');
   const g={id:1,code:'LEARNING20',kind:'discount',percent:30,active:1,used:1,quantity:50,perUser:1,start:'2026-12-01',end:'2026-12-31'};
   assert.equal(statusOf(g,'2026-12-31'),'Mở');
   assert.equal(statusOf(g,'2027-01-01'),'Hết hạn');
   assert.equal(statusOf({...g,quantity:1},'2026-12-05'),'Hết lượt');
   assert.equal(statusOf({...g,active:0},'2026-12-05'),'Khóa');
   const html=renderToStaticMarkup(createElement(GiftCodes,{gifts:[g]}));
-  assert.equal(html.match(/LEARNING20/g).length,2);
+  assert.match(html,/aria-label="Khóa mã LEARNING20"/);
   assert.equal(html.match(/Giảm 30%/g).length,2);
-  assert.match(html,/49 lượt/);assert.match(html,/Tải PNG/);
+  assert.match(html,/49 lượt/);assert.doesNotMatch(html,/Tải PNG|Mã vừa tạo/);
+  assert.match(html,/Tặng/);
+  const ticket=renderToStaticMarkup(createElement(GiftTicket,{ticket:{code:g.code,reward:'Giảm 30%',name:'Lê Minh Anh'}}));
+  assert.match(ticket,/LEARNING20<\/b><span class="gc-owner">Lê Minh Anh/);
  }finally{await server.close();delete globalThis.location;delete globalThis.matchMedia;delete globalThis.window;delete globalThis.document}
 });

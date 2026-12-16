@@ -29,3 +29,13 @@ CREATE TABLE IF NOT EXISTS gift_claims (
  UNIQUE(owner,request)
 );
 CREATE INDEX IF NOT EXISTS gift_claims_owner ON gift_claims(gift,owner);
+
+-- One ticket snapshot per send. Each notification resolves its own recipient's name.
+CREATE TABLE IF NOT EXISTS gift_tickets (
+ history INTEGER PRIMARY KEY REFERENCES notice_history(id) ON DELETE CASCADE,
+ request TEXT NOT NULL UNIQUE,
+ gift INTEGER REFERENCES gift_codes(id) ON DELETE SET NULL,
+ code TEXT NOT NULL,
+ reward TEXT NOT NULL,
+ expires TEXT NOT NULL
+);

@@ -79,7 +79,7 @@ import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
-import { GiftCodes } from './gift-codes';
+import { GiftCodes,GiftTicket,type Ticket } from './gift-codes';
 const app = document.querySelector<HTMLElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 const notice = document.querySelector<HTMLElement>('#notice')!;
@@ -671,7 +671,7 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
 function UserNoticeBell() {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [feed, setFeed] = useState<{ unread: number; items: { id: number; body: string; sent: number; seen: number; trainingNote:number|null }[] } | null>(null);
+  const [feed, setFeed] = useState<{ unread: number; items: { id: number; body: string; sent: number; seen: number; ticket?:Ticket; trainingNote:number|null }[] } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let version = 0;
@@ -738,7 +738,13 @@ function UserNoticeBell() {
             <time>{fmtDate(item.sent)}</time>
             <span>{item.body.replace('. Mở Ghi chú trong danh sách bài tập để xem.', '.')}</span>
             <strong>Xem phản hồi {icon('right')}</strong>
-          </button> : <article key={item.id}><time>{fmtDate(item.sent)}</time><p>{item.body}</p>
+          </button> : <article key={item.id}><time>{fmtDate(item.sent)}</time> {item.ticket?<><GiftTicket ticket={item.ticket}/>
+              {item.ticket.expires&&<small>Hạn dùng · {item.ticket.expires.split('-').reverse().join('/')}</small>}
+              {item.ticket.available?<button type="button" onClick={async()=>{
+                try{await navigator.clipboard.writeText(item.ticket!.code);flash('Đã sao chép mã. Dán mã tại Cửa hàng → Gift code.');if(!item.seen)await markRead(item.id)}
+                catch{flash('Không thể sao chép tự động. Bạn có thể chọn mã trên vé.',true)}
+              }}>Sao chép mã</button>:<small>Mã hiện không dùng được.</small>}
+            </>:<p>{item.body}</p>}
             {!item.seen && <button type="button" onClick={() => void markRead(item.id)}>Đánh dấu đã đọc</button>}
           </article>)}
     </section>}
@@ -1969,6 +1975,7 @@ function Learning() {
         {state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
           <GiftCodes
             gifts={state.adminData.giftcodes}
+            users={state.adminData.users}
             api={api}
             flash={flash}
             refresh={loadAdmin}

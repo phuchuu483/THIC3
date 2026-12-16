@@ -3761,7 +3761,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .gc-stats button:nth-child(4) svg{background:#f1e4ff;color:#7741a4}
 .gc-stats b{display:block;font-size:clamp(26px,2.5cqw,42px);line-height:1.2;margin-top:5px}
 .gc-body{grid-template-columns:minmax(0,1.65fr) minmax(365px,1fr);align-items:start}
-.gc-body>.tile,.gc-results{padding:clamp(14px,1.55cqw,26px)}
+.gc-body>.tile{padding:clamp(14px,1.55cqw,26px)}
 .gc-list,.gc-detail{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 .gc-list{align-self:stretch;align-content:start}
 .gc-list:only-child{grid-column:1/-1}
@@ -3802,6 +3802,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .gc-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:9px}
 .gc-actions .primary{grid-column:1/-1}
 .gc-actions button:nth-child(3){grid-column:2/-1}
+.gc-actions button:nth-child(4){grid-column:1/3}
 .gc-actions button:last-child{color:#ae381d;border-color:#e7a09a}
 .gc-actions button{padding:9px 6px}
 .gc-inline input:not([type=checkbox]),.gc-inline textarea{flex:1;min-width:120px}
@@ -3815,8 +3816,8 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
  .gc-body{grid-template-columns:minmax(0,1fr)}
  .gc-detail{grid-template-columns:1fr 1fr}
  .gc-detail header,.gc-actions{grid-column:1/-1}
- .gc-actions{grid-template-columns:repeat(5,auto) auto}
- .gc-actions button:is(.primary,:nth-child(3)){grid-column:auto}
+ .gc-actions{grid-template-columns:repeat(5,auto)}
+ .gc-actions button:is(.primary,:nth-child(3),:nth-child(4)){grid-column:auto}
 }
 @container(max-width:740px){
  .gc-stats{grid-template-columns:1fr 1fr;gap:8px}
@@ -3845,3 +3846,17 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .gc-ticket img{mask-image:linear-gradient(90deg,transparent,#000 14%)}
 .gc-ticket{background:linear-gradient(105deg,#e3f6c9 45%,#fff3dd)}
 .gc-redeem p:empty{display:none}
+.gc-send section{display:grid;gap:14px;overflow-wrap:anywhere}
+.gc-send section>strong{background:#e8f5d9;border-radius:12px;padding:12px}
+.gc-send input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}
+.gc-recipients{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
+.gc-recipients label{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid var(--line);cursor:pointer}
+.gc-recipients label:has(:checked){background:#eef7e5}
+.gc-recipients small{display:block;font-weight:400;color:var(--muted)}
+.gc-owner{display:block;margin-top:6px;font-weight:700}
+.user-notices .admin-flyout:has(.gc-ticket){width:min(23rem,85vw)}
+.user-notices .gc-ticket{margin:7px 0;color:#153d22;white-space:normal;text-align:left}
+.user-notices .gc-ticket strong{font-size:21px}
+.user-notices .gc-ticket b{font-size:16px;margin-top:9px;padding-top:9px;user-select:all}
+.user-notices article:has(.gc-ticket) button{margin-right:12px}
+.gc .pill.status-toggle:hover{border-color:currentColor}

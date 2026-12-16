@@ -1,11 +1,11 @@
 import {usePageState} from './reload-position';
 import {keepDraft,readDraft,outsideDialog,discardDraft} from './admin-drafts';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import type {Gift} from './types';
+import type {Gift,User} from './types';
 import type {Api} from './studio-model';
 import {icon} from './shared';
 
-type Props={gifts:Gift[];api:Api;refresh:()=>Promise<void>;flash:(message:string,error?:boolean)=>void};
+type Props={gifts:Gift[];users:User[];api:Api;refresh:()=>Promise<void>;flash:(message:string,error?:boolean)=>void};
 type HistoryRow={name:string;username:string;created:number;reward:string;code:string};
 type Editor={mode:'edit'|'delete'|'history';gift?:Gift};
 const path='/admin/giftcodes';
@@ -24,28 +24,52 @@ export function statusOf(g:Gift,day:string){
 const soon=(g:Gift,day:string)=>statusOf(g,day)==='Mở'&&!!g.end&&Date.parse(g.end)-Date.parse(day)<=3*86400000;
 const cards=[['Tổng số mã','ticket',''],['Đang mở','check','Mở'],['Sắp hết hạn','clock','Sắp hết hạn'],['Khóa','locked','Khóa']] as const;
 
-async function download(g:Gift){
- const canvas=document.createElement('canvas');
- canvas.width=1400;canvas.height=660;
- const ctx=canvas.getContext('2d')!;
- const fill=ctx.createLinearGradient(0,0,1400,660);
- fill.addColorStop(0,'#f8ffe8');fill.addColorStop(1,'#cceaa2');
- ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(0,0,1400,660,52);ctx.fill();
- ctx.globalCompositeOperation='destination-out';
- for(const x of [0,1400])for(let y=90;y<=570;y+=120){ctx.beginPath();ctx.arc(x,y,23,0,Math.PI*2);ctx.fill()}
- ctx.globalCompositeOperation='source-over';
- ctx.fillStyle='#15452e';ctx.font='bold 48px Arial';ctx.fillText('Học Vui   •   GIFT CODE',80,100);
- ctx.font='bold 96px Arial';ctx.fillText(reward(g),80,265,805);
- ctx.strokeStyle='#649063';ctx.lineWidth=4;ctx.setLineDash([16,14]);ctx.beginPath();ctx.moveTo(80,324);ctx.lineTo(870,324);ctx.stroke();
- ctx.font='bold 74px monospace';ctx.fillText(g.code,80,440,810);
- ctx.font='36px Arial';ctx.fillText(g.start?'Từ '+date(g.start):'Áp dụng ngay',80,536);
- ctx.fillText('Hạn dùng · '+date(g.end),80,598);
- const img=new Image();img.src='/assets/hv-shop-cat.png';
- await img.decode();
- const scale=Math.min(470/img.width,535/img.height);
- ctx.globalCompositeOperation='multiply';
- ctx.drawImage(img,1110-img.width*scale/2,605-img.height*scale,img.width*scale,img.height*scale);
- const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='HocVui-'+g.code+'.png';a.click();
+export type Ticket={code:string;reward:string;name?:string;expires?:string;available?:boolean};
+export function GiftTicket({ticket}:{ticket:Ticket}){
+ return <div className="gc-ticket"><div><strong>{ticket.reward}</strong><b>{ticket.code}</b>
+  {ticket.name&&<span className="gc-owner">{ticket.name}</span>}</div>
+  <img src="/assets/hv-shop-cat.png" alt=""/></div>;
+}
+function SendGift({gift,users,api,close,flash}:{gift:Gift;users:User[];api:Api;close:()=>void;flash:Props['flash']}){
+ const ref=useRef<HTMLDialogElement>(null);
+ const [all,setAll]=useState(false),[search,find]=useState(''),[busy,lock]=useState(false),[error,report]=useState('');
+ const [selected,select]=useState<number[]>([]);
+ const [request]=useState(()=>random()+random());
+ const students=users.filter(u=>u.role==='user');
+ const count=all?students.length:selected.length;
+ const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
+ const visible=students.filter(u=>normalize(u.last+' '+u.first+' '+u.username).includes(normalize(search)));
+ useEffect(()=>{const node=ref.current!;node.showModal();return ()=>node.close()},[]);
+ async function send(){
+  if(busy||!count)return;
+  lock(true);report('');
+  try{
+   const result=await api<{delivered:number}>(path+'/'+gift.id+'/send','POST',{
+    request,code:gift.code,version:gift.version,scope:all?'all':'selected',recipients:all?[]:selected
+   });
+   close();flash('Đã gửi vé cho '+result.delivered+' học sinh.');
+  }catch(e){report(errorText(e));lock(false)}
+ }
+ return <dialog className="goods-editor gc-send" aria-label="Tặng Gift code" ref={ref}
+  onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(!busy&&outsideDialog(e.nativeEvent,e.currentTarget))close()}}>
+  <header className="dialog-head"><h2>{icon('gift')} Tặng Gift code</h2><button className="icon-button" disabled={busy} aria-label="Đóng" onClick={close}>×</button></header>
+  <section>
+   <strong>{gift.code} · {reward(gift)}</strong>
+   <label className="gc-inline"><input type="checkbox" checked={all} disabled={busy} onChange={e=>setAll(e.target.checked)}/>Tất cả học sinh hiện có ({students.length})</label>
+   {!all&&<input type="search" placeholder="Tìm tên hoặc tài khoản..." aria-label="Tìm học sinh" value={search} onChange={e=>find(e.target.value)}/>}
+   <div className="gc-recipients">
+    {(all?students:visible).map(u=><label key={u.id}><input type="checkbox" disabled={all||busy} checked={all||selected.includes(u.id)}
+     onChange={e=>select(e.target.checked?[...selected,u.id]:selected.filter(id=>id!==u.id))}/>
+     <span>{u.last} {u.first}<small>@{u.username}</small></span></label>)}
+    {!(all?students:visible).length&&<p>Không tìm thấy học sinh.</p>}
+   </div>
+   <small>Vé sẽ hiện trong thông báo của từng học sinh. Mã còn {gift.quantity-gift.used} lượt dùng chung.</small>
+   {count>gift.quantity-gift.used&&<p className="gc-soon">Số người nhận vượt số lượt còn lại. Có thể một số học sinh sẽ không đổi được quà.</p>}
+   {error&&<p role="alert">{error}</p>}
+   <footer><button className="button" disabled={busy} onClick={close}>Hủy</button>
+    <button className="button primary" disabled={!count||busy} onClick={send}>{icon('send')}{busy?'Đang gửi…':'Gửi vé ('+count+')'}</button></footer>
+  </section>
+ </dialog>;
 }
 
 function GiftDialog({editor,api,close,saved}:{editor:Editor;api:Api;close:()=>void;saved:(codes:string[])=>void}){
@@ -121,12 +145,12 @@ function GiftDialog({editor,api,close,saved}:{editor:Editor;api:Api;close:()=>vo
  </form></dialog>
 }
 
-export function GiftCodes({gifts,api,refresh,flash}:Props){
+export function GiftCodes({gifts,users,api,refresh,flash}:Props){
  const [search,find]=usePageState('gift-codes.search','');
  const [limit,size]=usePageState('gift-codes.limit',10);
  const [page,go]=usePageState('gift-codes.page',0);
  const [filter,pick]=useState(''),[selected,select]=useState('');
- const [editor,open]=useState<Editor>(),[batch,setBatch]=useState<string[]>([]);
+ const [editor,open]=useState<Editor>(),[sending,send]=useState<Gift>();
  const [day,setDay]=useState(today);
  const [busy,lock]=useState(false);
  useEffect(()=>{const t=setInterval(()=>setDay(today()),30000);return ()=>clearInterval(t)},[]);
@@ -146,17 +170,20 @@ export function GiftCodes({gifts,api,refresh,flash}:Props){
   catch(e){flash(errorText(e),true)}finally{lock(false)}
  }
  function saved(codes:string[]){
-  open(undefined);setBatch(codes.length>1?codes:[]);
+  open(undefined);
   if(codes.length>1||!editor?.gift)reset();
   if(codes.length)select(codes.length>1?codes[codes.length-1]:codes[0]);
   void reload();flash(codes.length>1?'Đã tạo '+codes.length+' mã.':'Đã cập nhật Gift code.');
  }
- function pill(row:Gift){const s=statusOf(row,day);return <span className="pill" data-live={s==='Mở'}>{s==='Mở'?'● ':''}{s}</span>}
+ function pill(row:Gift){
+  const s=statusOf(row,day),label=row.active?'Khóa':'Mở';
+  return <button type="button" className="pill status-toggle" data-live={s==='Mở'} disabled={busy}
+    title={'Bấm để '+label.toLowerCase()+' mã'} aria-label={label+' mã '+row.code}
+    onClick={e=>{e.stopPropagation();select(row.code);void toggle(row)}}>{s==='Mở'?'● ':''}{s}</button>
+ }
  return <div className="gc">
   <div className="gc-stats">{cards.map(([label,symbol,f])=><button className="tile" key={label} aria-pressed={filter===f} onClick={()=>{reset();pick(f)}}>
    {icon(symbol)}<span>{label}<b>{gifts.filter(r=>match(r,f)).length}</b></span></button>)}</div>
-  {batch.length>0&&<div className="tile gc-inline gc-results"><textarea aria-label="Mã vừa tạo" readOnly value={batch.join('\n')}/>
-   <button className="button" onClick={()=>copy(batch.join('\n'))}>Sao chép {batch.length} mã</button><button className="icon-button" aria-label="Đóng" onClick={()=>setBatch([])}>×</button></div>}
   <div className="gc-body">
    <section className="tile gc-list">
     <header><h2>Danh sách mã</h2><button className="button primary" disabled={busy} onClick={()=>open({mode:'edit'})}>＋ Tạo mã mới</button></header>
@@ -183,18 +210,18 @@ export function GiftCodes({gifts,api,refresh,flash}:Props){
    </section>
    {g&&<aside className="tile gc-detail">
     <header><h2>Chi tiết mã</h2>{pill(g)}</header>
-    <div className="gc-ticket"><div><strong>{reward(g)}</strong><b>{g.code}</b></div><img src="/assets/hv-shop-cat.png" alt=""/></div>
+    <GiftTicket ticket={{code:g.code,reward:reward(g)}}/>
     <dl>{[['Đã sử dụng',g.used+'/'+g.quantity+' lượt'],['Còn lại',g.quantity-g.used+' lượt'],['Mỗi tài khoản',g.perUser+' lượt'],['Bắt đầu',g.start?date(g.start):'Ngay khi mở'],['Hạn dùng',date(g.end)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <div className="gc-actions">
      <button className="button primary" onClick={()=>copy(g.code)}>{icon('duplicate')} Sao chép mã</button>
-     <button className="button" onClick={()=>download(g).catch(()=>flash('Không thể tạo ảnh.',true))}>{icon('download')} Tải PNG</button>
+     <button className="button" disabled={busy||statusOf(g,day)!=='Mở'} title="Tặng mã đang mở cho học sinh" onClick={()=>send(g)}>{icon('gift')} Tặng</button>
      <button className="button" onClick={()=>open({mode:'history',gift:g})}>{icon('clock')} Lịch sử</button>
      <button className="button" disabled={busy} onClick={()=>open({mode:'edit',gift:g})}>{icon('edit')} Chỉnh sửa</button>
-     <button className="button" disabled={busy} onClick={()=>toggle(g)}>{icon(g.active?'locked':'unlocked')}{g.active?'Khóa mã':'Mở mã'}</button>
      <button className="icon-button" disabled={busy} title="Xóa mã" onClick={()=>open({mode:'delete',gift:g})}>{icon('trash')}</button>
     </div>
    </aside>}
   </div>
+  {sending&&<SendGift gift={sending} users={users} api={api} flash={flash} close={()=>send(undefined)}/>}
   {editor&&<GiftDialog api={api} editor={editor} close={()=>open(undefined)} saved={saved}/>}
  </div>;
 }
