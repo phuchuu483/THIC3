@@ -2,8 +2,6 @@ import {useEffect,useRef,useState,Fragment} from 'react';
 import {createPortal} from 'react-dom';
 import {BellIcon} from './admin-header-tools';
 import {NoteBody,type TrainingReply} from './training-notes';
-import {Mascot,themeStyle} from './theme-art';
-import type {ThemeChoice} from './types';
 import type {Ticket} from './gift-codes';
 import type {Api} from './studio-model';
 import {icon,fmtDate} from './shared';
@@ -12,7 +10,7 @@ const states={used:'✓ Đã sử dụng',expired:'Hết hạn',locked:'Đang kh
 type Voucher=Ticket & {status?:keyof typeof states};
 type Item={id:number;body:string;sent:number;seen:number;ticket?:Voucher;trainingNote?:number;kind?:'coins'|'award'|'lesson';course?:number};
 type Feed={items:Item[];unread:number;through:number|null;more:boolean};
-type Props={api:Api;theme?:ThemeChoice|null;ic3:boolean;canNavigate:boolean};
+type Props={api:Api;canNavigate:boolean};
 const tabs={all:'Tất cả',unread:'Chưa đọc',gift:'Quà tặng'};
 const kinds={
  gift:['🎁','Quà tặng từ thầy cô'],admin:['📣','Thông báo từ quản trị viên'],
@@ -28,7 +26,7 @@ function relative(time:number,now:number){
  if(day(now)===day(time))return Math.floor(minutes/60)+' giờ trước';
  return fmtDate(time);
 }
-function VoucherView({ticket:t,now,celebrate,theme,ic3}:{ticket:Voucher;now:number;celebrate:boolean}&Pick<Props,'theme'|'ic3'>){
+function VoucherView({ticket:t,now,celebrate}:{ticket:Voucher;now:number;celebrate:boolean}){
  const [result,setResult]=useState('');
  const code=useRef<HTMLElement>(null);
  const remaining=t.expires?Date.parse(t.expires+'T00:00:00+07:00')+86400000-now:Infinity;
@@ -46,14 +44,16 @@ function VoucherView({ticket:t,now,celebrate,theme,ic3}:{ticket:Voucher;now:numb
   }
  }
  return <div className="nc-voucher" data-state={status}>
-  <h3>{active?'🎉 Bạn có quà mới!':'Quà tặng của bạn'}</h3>
+  <h3>{active?'Bạn có quà mới!':'Quà tặng của bạn'}</h3>
   <div className="nc-pass">
    <div><strong>{t.reward}</strong><code ref={code} tabIndex={0}>{t.code}</code><b>Tặng {t.name}</b></div>
-   {theme?<Mascot {...theme}/>:<img alt="" src={ic3?'/assets/hv-shop-cat.png':'/assets/notice-sailor.webp'}/>}
+   <img alt="" src="/assets/notice-sailor.webp"/>
   </div>
-  <div className="nc-valid"><b data-soon={soon}>{soon?'Sắp hết hạn · '+Math.floor(minutes/60)+' giờ '+minutes%60+' phút':states[status]}</b>
-   <span>{t.expires?'Hạn dùng '+t.expires.split('-').reverse().join('/'):'Không giới hạn'}</span></div>
-  {active&&<button className="nc-action" onClick={copy}>{icon('duplicate')} Sao chép mã</button>}
+  <div className="nc-valid"><b data-soon={soon}>{status==='used'?'Đã nhận ưu đãi':soon?'Sắp hết hạn · '+Math.floor(minutes/60)+' giờ '+minutes%60+' phút':states[status]}</b>
+   <span>{icon('calendar')}{t.expires?'Hạn dùng '+t.expires.split('-').reverse().join('/'):'Không giới hạn'}</span></div>
+  <button className="nc-action" disabled={!active} onClick={copy}>
+   {active?<>{icon('duplicate')} Sao chép mã</>:states[status]}
+  </button>
   <span role="status">{result}</span>
   {celebrate&&active&&<div className="nc-party" aria-hidden>{Array.from({length:22},(_,i)=><i key={i} style={{left:(i*37%98)+'%',animationDelay:(i%6)*.08+'s',backgroundColor:['#ffbe13','#1872ff','#f1447d','#34cb95'][i%4]}}/>)}</div>}
  </div>;
@@ -68,7 +68,7 @@ function Reply({api,id}:{api:Api;id:number}){
  return note?<div className="training-notes tn-modal"><b>{note.courseName} · Bài {note.lesson}</b><NoteBody note={note}/></div>:
  <p>{note===null?'Đang tải…':'Không tải được phản hồi.'}</p>;
 }
-export function NoticeCenter({api,theme,ic3,canNavigate}:Props){
+export function NoticeCenter({api,canNavigate}:Props){
  const dialog=useRef<HTMLDialogElement>(null);
  const [open,toggle]=useState(false);
  const [tab,filter]=useState<keyof typeof tabs>('all');
@@ -139,15 +139,15 @@ export function NoticeCenter({api,theme,ic3,canNavigate}:Props){
    aria-expanded={open} aria-controls="user-notices-list" onClick={()=>{if(open)close();else{switchTab('all');toggle(true)}}}>
    <BellIcon/>{count>0&&<span key={count} className="bell-count">{count>99?'99+':count}</span>}
   </button>
-  {open&&createPortal(<dialog className="nc" ref={dialog} id="user-notices-list" style={themeStyle(theme?.color)}
+  {open&&createPortal(<dialog className="nc" ref={dialog} id="user-notices-list"
    aria-labelledby="nc-title" onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
    <div className="nc-wrap" data-detail={!!detail}>
-    <div className="nc-head"><h2 id="nc-title">🔔 Thông báo</h2>{!!count&&<b>{count} mới</b>}<button aria-label="Đóng" onClick={close}>×</button></div>
+    <div className="nc-head"><h2 id="nc-title"><span className="nc-art" aria-hidden/>Thông báo</h2>{!!count&&<b>{count} mới</b>}<button aria-label="Đóng" onClick={close}>×</button></div>
     {error&&<div role="alert">{error} <button onClick={()=>void load()}>Tải lại</button></div>}
     <div className="nc-main">
      <div className="nc-inbox">
       <div className="nc-tabs">{(Object.keys(tabs) as (keyof typeof tabs)[]).map(k=><button key={k} aria-pressed={k===tab}
-       onClick={()=>{if(k!==tab)switchTab(k)}}>{k==='gift'?'🎁 ':''}{tabs[k]}</button>)}</div>
+       onClick={()=>{if(k!==tab)switchTab(k)}}>{k==='gift'&&<span aria-hidden className="nc-art nc-gift"/>}{tabs[k]}</button>)}</div>
       <div className="nc-list" key={tab}>
        {!!count&&<button className="nc-all" onClick={()=>void read()}>✓ Đọc tất cả</button>}
        {items.map((item,i)=>{
@@ -156,7 +156,7 @@ export function NoticeCenter({api,theme,ic3,canNavigate}:Props){
         return <Fragment key={item.id}>
          {(!i||Math.min(2,day(now)-day(items[i-1].sent))!==group)&&<h4>{group<=0?'Hôm nay':group===1?'Hôm qua':'Trước đó'}</h4>}
          <article><button className="nc-row" aria-pressed={detail?.id===item.id} onClick={()=>view(item)}>
-          <span aria-hidden>{art}</span><span><strong>{title}</strong>{!item.ticket&&<small>{item.body}</small>}<time>{relative(item.sent,now)}</time></span>
+          <span aria-hidden className={'nc-art nc-'+kind(item)}>{art}</span><span><strong>{title}</strong>{!item.ticket&&<small>{item.body}</small>}<time>{relative(item.sent,now)}</time></span>
           {!item.seen&&<i aria-label="Chưa đọc" role="img"/>}
          </button></article>
         </Fragment>;
@@ -167,7 +167,7 @@ export function NoticeCenter({api,theme,ic3,canNavigate}:Props){
      </div>
      <div className="nc-detail" key={detail?.id}>
       <button className="nc-back" onClick={()=>select(null)}>← Danh sách</button>
-      {detail&&name?detail.ticket?<VoucherView ticket={detail.ticket} now={now} celebrate={burst} theme={theme} ic3={ic3}/>:
+      {detail&&name?detail.ticket?<VoucherView ticket={detail.ticket} now={now} celebrate={burst}/>:
        <div className="nc-text"><h3>{name.join(' ')}</h3><time>{fmtDate(detail.sent)}</time>
         {detail.trainingNote?<Reply api={api} id={detail.trainingNote}/>:<p>{detail.body}</p>}
         {detail.course&&canNavigate&&<button className="nc-action" data-action="course" data-id={detail.course} data-mode="training" onClick={close}>Đến bài học →</button>}

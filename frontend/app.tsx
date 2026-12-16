@@ -678,7 +678,7 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
   </form>;
 }
 function UserNoticeBell(){
- return <NoticeCenter api={api} theme={state.home?.ui?.theme} ic3={!!state.course&&isIc3Course(state.course)}
+ return <NoticeCenter api={api}
    canNavigate={!state.attempt&&state.page!=='attempt'}/>;
 }
 function ChatLauncher({ admin, ic3 }: { admin: boolean; ic3: boolean }) {
