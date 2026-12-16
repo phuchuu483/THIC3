@@ -1,3 +1,4 @@
+import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
 import {choiceCount,decodeChoice,encodeChoice,fixedColumns} from './answer-code.mjs';
@@ -26,6 +27,7 @@ import { subjectStudio } from './subject-ui.mjs';
 const failures = new Map();
 const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
 export function createApi({query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
+const gifts=giftService({query,get,run,transact,fail});
 const wallet=rewards({query,get,run,transact,fail});
 const studio = subjectStudio({query,get,run,transact,fail});
 function required(value, label, max = 200) {
@@ -338,7 +340,7 @@ function reviewItems(user,course,url) {
 const equippedAvatar = '(SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6) WHERE sr.owner=users.id AND sr.equipped=1 LIMIT 1) AS avatar';
 function adminData() {
  return {
-  giftcodes:query('SELECT id,code,percent,quantity,active FROM gift_codes ORDER BY code'),
+  giftcodes:gifts.list(),
   majors:query('SELECT m.id,m.name,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
@@ -642,10 +644,12 @@ async function api(req,res,url,user,data) {
   if (path==='/api/session'&&method==='GET') return { user:null };
   fail(401,'Bạn cần đăng nhập.');
  }
+ if(path==='/api/gift-preview'&&method==='POST')return gifts.preview(user.id,data.code);
  if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){
   const course=Number(url.searchParams.get('course'))||0;
   if(course)access(user,course);
-  if(method==='POST' && data.action==='exchange')wallet.exchange(user,data.points,data.requestId);
+  if(method==='POST'&&data.action==='gift')gifts.claim(user.id,data);
+  else if(method==='POST' && data.action==='exchange')wallet.exchange(user,data.points,data.requestId);
   else if(method==='POST')wallet.purchase(user,data.id,data.wear===true,data.price);
   return wallet.summary(user,course);
  }
@@ -954,32 +958,7 @@ async function api(req,res,url,user,data) {
   if(unlock && method==='POST')return unlockBalances(user,Number(unlock[1]),data);
   if (path==='/api/admin/data'&&method==='GET') return adminData();
   const giftRoute=/^\/api\/admin\/giftcodes(?:\/(\d+))?$/.exec(path);
-  if (giftRoute) {
-   const id=giftRoute[1]===undefined?null:Number(giftRoute[1]);
-   return transact(()=>{
-    if (id!==null && !get('SELECT id FROM gift_codes WHERE id=?',id)) fail(404,'Gift code không còn tồn tại.');
-    if (id!==null && method==='DELETE') {
-     run('DELETE FROM gift_codes WHERE id=?',id);
-     return {};
-    }
-    if (typeof data.active!=='boolean') fail(400,'Trạng thái gift code không hợp lệ.');
-    const active=Number(data.active);
-    if (id!==null && method==='PATCH') {
-     run('UPDATE gift_codes SET active=? WHERE id=?',active,id);
-     return {active};
-    }
-    if (method!==(id===null?'POST':'PUT')) fail(405,'Phương thức không hỗ trợ.');
-    const code=required(data.code,'Gift code',64).toUpperCase();
-    if (!/^[A-Z0-9_-]{1,64}$/.test(code)) fail(400,'Mã chỉ gồm chữ A–Z, số, dấu gạch ngang hoặc gạch dưới.');
-    const {percent}=data;
-    if (!Number.isFinite(percent) || percent<=0 || percent>100) fail(400,'Mức giảm phải lớn hơn 0 và tối đa 100%.');
-    const quantity=count(data.quantity,0,Number.MAX_SAFE_INTEGER,'Số lượt sử dụng');
-    if (get('SELECT id FROM gift_codes WHERE code=? AND id IS NOT ?',code,id)) fail(409,'Gift code này đã tồn tại.');
-    if (id!==null) run('UPDATE gift_codes SET code=?,percent=?,quantity=?,active=? WHERE id=?',code,percent,quantity,active,id);
-    else run('INSERT INTO gift_codes(code,percent,quantity,active) VALUES(?,?,?,?)',code,percent,quantity,active);
-    return {};
-   });
-  }
+  if(giftRoute)return gifts.manage(method,giftRoute[1]===undefined?null:Number(giftRoute[1]),data);
   const resultRoute=/^\/api\/admin\/users\/(\d+)\/results(?:\/(\d+))?$/.exec(path);
   const submission=/^\/api\/admin\/submissions\/(\d+)$/.exec(path);
   if(path==='/api/admin/dashboard' && method==='GET'){

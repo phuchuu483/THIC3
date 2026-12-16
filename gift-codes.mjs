@@ -1,0 +1,110 @@
+import {randomBytes} from 'node:crypto';
+
+const view=`SELECT g.*,coalesce(o.kind,'discount') kind,coalesce(o.coins,0) coins,o.product,p.title,
+ coalesce(o.start,'') start,coalesce(o.end,'') end,coalesce(o.perUser,1) perUser,coalesce(o.version,0) version,
+ (SELECT count(*) FROM gift_claims WHERE gift=g.id) used
+ FROM gift_codes g LEFT JOIN gift_options o ON o.gift=g.id LEFT JOIN shop_products p ON p.id=o.product
+ WHERE coalesce(o.archived,0)=0`;
+const day=()=>new Date(Date.now()+25200000).toISOString().slice(0,10);
+const valid=s=>s===''||typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s);
+export function giftService({query,get,run,transact,fail}){
+ const list=()=>query(view+' ORDER BY g.id DESC');
+ function manage(method,id,d){
+  if(method==='GET'&&id){
+   return query(`SELECT c.code,c.created,c.reward,u.username,trim(u.last||' '||u.first) name FROM gift_claims c
+    LEFT JOIN users u ON u.id=c.owner WHERE c.gift=? ORDER BY c.id DESC`,id);
+  }
+  return transact(()=>{
+   const old=id===null?null:get(view+' AND g.id=?',id);
+   if(id!==null&&!old)fail(404,'Không tìm thấy mã.');
+   if(old&&d.version!==undefined&&old.version!==d.version)fail(409,'Mã đã thay đổi. Hãy tải lại danh sách.');
+   if(old&&method==='DELETE'){
+    if(!old.used)run('DELETE FROM gift_codes WHERE id=?',id);
+    else{
+     run('UPDATE gift_codes SET active=0 WHERE id=?',id);
+     run("INSERT INTO gift_options(gift,kind,perUser,archived) VALUES(?,'discount',1,1) ON CONFLICT(gift) DO UPDATE SET archived=1",id);
+    }
+    return {};
+   }
+   if(typeof d.active!=='boolean')fail(400,'Trạng thái không hợp lệ.');
+   if(old&&method==='PATCH'){
+    run('UPDATE gift_codes SET active=? WHERE id=?',+d.active,id);
+    run("INSERT INTO gift_options(gift,kind,perUser) VALUES(?,'discount',1) ON CONFLICT(gift) DO UPDATE SET version=version+1",id);
+    return {active:+d.active};
+   }
+   if(method!==(old?'PUT':'POST'))fail(405,'Phương thức không hỗ trợ.');
+   const {kind='discount',start='',end='',perUser=1,quantity,batch=1}=d;
+   if(!Number.isInteger(batch)||batch<1||batch>100||old&&batch!==1)fail(400,'Mỗi lần chỉ tạo từ 1 đến 100 mã.');
+   if(!valid(start)||!valid(end)||start&&end&&start>end)fail(400,'Khoảng ngày không hợp lệ.');
+   if(!Number.isSafeInteger(quantity)||quantity<(old?.used??0)||!Number.isSafeInteger(perUser)||perUser<1)
+    fail(400,'Kiểm tra số lượt và giới hạn mỗi tài khoản. Tổng lượt không được thấp hơn số đã dùng.');
+   const percent=kind==='discount'?d.percent:100,coins=kind==='coins'?d.coins:0,product=kind==='product'?d.product:null;
+   if(!['discount','coins','product'].includes(kind)||!Number.isFinite(percent)||percent<=0||percent>100)
+    fail(400,'Mức giảm phải lớn hơn 0 và tối đa 100%.');
+   if(kind==='coins'&&(!Number.isSafeInteger(coins)||coins<1||coins>2147483647))fail(400,'Số xu không hợp lệ.');
+   if(kind==='product'&&(typeof product!=='string'||!get('SELECT 1 FROM shop_products WHERE id=? AND archived=0',product)))
+    fail(400,'Vui lòng chọn vật phẩm còn trong danh mục.');
+   const codes=[];
+   for(let i=0;i<batch;i++){
+    const code=batch>1?randomBytes(7).toString('hex').toUpperCase():String(d.code??'').trim().toUpperCase();
+    if(!/^[A-Z0-9_-]{1,64}$/.test(code))fail(400,'Mã phải có 1–64 ký tự A–Z, số, gạch ngang hoặc gạch dưới.');
+    if(get('SELECT 1 FROM gift_codes WHERE code=? AND id IS NOT ?',code,id))fail(409,'Mã đã tồn tại hoặc đã lưu trữ.');
+    if(old)run('UPDATE gift_codes SET code=?,percent=?,quantity=?,active=? WHERE id=?',code,percent,quantity,+d.active,id);
+    const key=old?id:Number(run('INSERT INTO gift_codes(code,percent,quantity,active) VALUES(?,?,?,?)',code,percent,quantity,+d.active).lastInsertRowid);
+    run(`INSERT INTO gift_options(gift,kind,coins,product,start,end,perUser) VALUES(?,?,?,?,?,?,?)
+     ON CONFLICT(gift) DO UPDATE SET kind=excluded.kind,coins=excluded.coins,product=excluded.product,
+     start=excluded.start,end=excluded.end,perUser=excluded.perUser,version=version+1`,key,kind,coins,product,start,end,perUser);
+    codes.push(code);
+   }
+   return {codes};
+  });
+ }
+ function check(owner,code){
+  const g=get(view+' AND g.code=?',String(code??'').trim().toUpperCase());
+  const today=day();
+  if(!g||!g.active)fail(400,'Mã không tồn tại hoặc đã khóa.');
+  if(g.start>today)fail(400,'Mã chưa đến ngày sử dụng.');
+  if(g.end&&g.end<today)fail(400,'Mã đã hết hạn.');
+  if(g.used>=g.quantity)fail(409,'Mã đã hết lượt.');
+  if(get('SELECT count(*) n FROM gift_claims WHERE gift=? AND owner=?',g.id,owner).n>=g.perUser)
+   fail(409,'Bạn đã sử dụng hết lượt của mã này.');
+  if(g.kind==='product'){
+   if(!get('SELECT 1 FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0',g.product))fail(409,'Vật phẩm chưa có sẵn.');
+   if(get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,'shop:'+g.product))fail(409,'Bạn đã sở hữu vật phẩm này.');
+  }
+  return g;
+ }
+ function preview(owner,code){
+  const {id,kind,percent,coins,title,version,code:normalized}=check(owner,code);
+  return {id,kind,percent,coins,title,version,code:normalized};
+ }
+ function claim(owner,d){
+  return transact(()=>{
+   const {request}=d;
+   if(typeof request!=='string'||!/^[a-z0-9-]{16,64}$/i.test(request))fail(400,'Thiếu mã giao dịch.');
+   if(get('SELECT 1 FROM gift_claims WHERE owner=? AND request=?',owner,request))return;
+   const g=check(owner,d.code);
+   if(g.id!==d.gift||g.kind!==d.kind||g.version!==d.version)fail(409,'Mã đã thay đổi. Vui lòng kiểm tra lại.');
+   const now=Date.now();
+   let reward;
+   if(g.kind==='coins'){
+    reward=g.coins+' xu';
+    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',owner,'gift:'+request,'Gift code · '+g.code,g.coins,now);
+   }else{
+    const discount=g.kind==='discount';
+    const id=discount?d.id:g.product;
+    const p=typeof id==='string'&&get('SELECT *,coalesce(sale,original) price FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0',id);
+    if(!p)fail(409,'Vật phẩm không còn khả dụng.');
+    if(get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,'shop:'+id))fail(409,'Bạn đã sở hữu vật phẩm này.');
+    const cost=discount?Math.round(p.price*(100-g.percent)/100):0;
+    if(discount&&cost!==d.price)fail(409,'Giá đã thay đổi. Vui lòng chọn lại vật phẩm.');
+    if(get('SELECT amount FROM coin_balance WHERE owner=?',owner).amount<cost)fail(400,'Không đủ xu.');
+    run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',id);
+    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',owner,'shop:'+id,p.title,-cost,now);
+    reward=discount?p.title+' · Giảm '+g.percent+'% · Trả '+cost+' xu':p.title;
+   }
+   run('INSERT INTO gift_claims(gift,owner,code,reward,created,request) VALUES(?,?,?,?,?,?)',g.id,owner,g.code,reward,now,request);
+  });
+ }
+ return {list,manage,preview,claim};
+}

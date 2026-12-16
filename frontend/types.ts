@@ -66,6 +66,9 @@ export interface AdminQuestion extends Question {
   answer: number;
 }
 export interface Gift {
+  kind:'discount'|'product'|'coins';
+  coins:number; product:string|null; title:string|null;
+  start:string; end:string; perUser:number; used:number; version:number;
   id: number;
   code: string;
   quantity: number;

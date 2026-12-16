@@ -12,7 +12,8 @@ type Mission={id:string;title:string;target:number;unit:string;reward:number;cur
 type Wallet={
  recent?:{mode:string;lesson:number|null;created:number;amount:number|null}[];
  ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
-type Store={exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
+type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string;request:string};
+type Store={claim:(offer:Offer,item?:Product)=>Promise<void>;exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
 const Context=createContext<Store|null>(null);
 export const useWallet=()=>useContext(Context);
 const art=(name:string)=>'/assets/hv-'+name;
@@ -40,9 +41,10 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
     const result=await r.json();if(!r.ok)throw Error(result.error||'Chưa đổi được vật phẩm.');
     setData(result);setRevision(v=>v+1);
   }
+  const claim=(g:Offer,item?:Product)=>updateWallet({action:'gift',gift:g.id,version:g.version,kind:g.kind,code:g.code,request:g.request,id:item?.id,price:item?.price});
   const redeem=(id:string,wear:boolean,price:number)=>updateWallet({id,wear,price});
   const exchange=(points:number,requestId:string)=>updateWallet({action:"exchange",points,requestId});
-  return <Context.Provider value={{data,error,refresh:()=>setRevision(v=>v+1),redeem,exchange}}>{children}</Context.Provider>;
+  return <Context.Provider value={{data,error,refresh:()=>setRevision(v=>v+1),redeem,exchange,claim}}>{children}</Context.Provider>;
 }
 function Load(){const w=useContext(Context);return <p role="status">{w?.error||'Đang tải…'} {w?.error&&<button className="button" onClick={w.refresh}>Thử lại</button>}</p>;}
 export function StudentAvatar(){const w=useContext(Context);const p=w?.data?.products.find(p=>p.equipped);return <img className="student-avatar" src={p?.image??art('avatar.png')} width="42" height="42" alt=""/>;}
@@ -165,7 +167,42 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
  </section>;
 }
 export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
- async function act(p:Product){setBusy(true);try{await w.redeem(p.id,p.owned,p.price);setPending('');setMessage(p.owned?'Đã dùng avatar '+p.title:'Đã mở khóa '+p.title);}catch(e){w.refresh();setPending('');setMessage(e instanceof Error?e.message:'Chưa đổi được vật phẩm.');}finally{setBusy(false);}}
+ const [code,input]=useState(''),[offer,setOffer]=useState<Offer>(),[notice,notify]=useState('');
+ const discount=offer?.kind==='discount'?offer:undefined;
+ function reset(){input('');setOffer(undefined)}
+ async function inspect(){
+  if(!code.trim()||busy)return;
+  setBusy(true);notify('');
+  try{
+   const res=await fetch('/api/gift-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+   const data=await res.json();
+   if(!res.ok)throw Error(data.error);
+   setOffer({...data,request:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')});
+   if(data.kind==='discount')setTab('all');
+  }catch(e){notify(e instanceof Error?e.message:'Không kiểm tra được mã.')}
+  finally{setBusy(false)}
+ }
+ async function receive(){
+  if(!offer||busy||discount)return;
+  setBusy(true);
+  try{
+   await w.claim(offer);
+   notify('Đã nhận '+(offer.kind==='coins'?format(offer.coins)+' xu':offer.title)+'!');
+   if(offer.kind==='product')setTab('owned');
+   reset();
+  }catch(e){notify(e instanceof Error?e.message:'Chưa đổi được mã.')}
+  finally{setBusy(false)}
+ }
+ const payable=(p:Product)=>discount&&!p.owned?{...p,price:Math.round(p.price*(100-discount.percent)/100)}:p;
+ async function act(p:Product){
+  setBusy(true);
+  try{
+   if(discount&&!p.owned){await w.claim(discount,p);reset();notify('Đã dùng mã '+discount.code+' cho '+p.title+'.')}
+   else await w.redeem(p.id,p.owned,p.price);
+   setPending('');setMessage(p.owned?'Đã dùng avatar '+p.title:'Đã mở khóa '+p.title);
+  }catch(e){w.refresh();setPending('');setMessage(e instanceof Error?e.message:'Chưa đổi được vật phẩm.');}
+  finally{setBusy(false)}
+ }
  const d=w.data;
  const catalog=d?.products.filter(p=>p.active&&!p.archived)??[];
  const categories=Array.from(new Set(catalog.map(p=>p.category).filter(Boolean)));
@@ -183,17 +220,27 @@ export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)
   <div className="shop-wallet-mascot" aria-hidden><img alt="" src={art('shop-cat.png')}/></div>
   <p className="shop-bubble">Hoàn thành nhiệm vụ ngày để nhận thêm xu.</p>
   <div className="shop-wallet-gifts" aria-hidden><img alt="" src={art('shop-gifts.webp')}/></div>
- </section><Exchange wallet={d} store={w}/><nav className="shop-tabs" aria-label="Danh mục cửa hàng">{[['all','Tất cả'],['game','Trò chơi'],['avatar','Avatar'],['item','Vật phẩm'],...categories.map(name=>['category:'+name,name]),['owned','Đã sở hữu']].map(([k,label])=><button key={k} className="shop-tab" aria-pressed={tab===k} onClick={()=>{setTab(k);setPending('');}}>{icon(k==='all'?'layers':k==='avatar'?'user':k==='owned'?'check':'ticket')}{label}</button>)}</nav>
+ </section>
+ <section className="tile gc-redeem">
+  <h2>{icon('gift')} Gift code</h2>
+  <form onSubmit={e=>{e.preventDefault();if(!offer)void inspect();else if(!discount)void receive()}}>
+   <input aria-label="Gift code" placeholder="Nhập mã quà tặng" maxLength={64} disabled={busy||!!offer} value={code} onChange={e=>{input(e.target.value);notify('')}}/>
+   {!discount&&<button className="button primary" disabled={busy||!code.trim()}>{offer?'Nhận quà':'Kiểm tra mã'}</button>}
+   {offer&&<button type="button" className="button" disabled={busy} onClick={()=>{reset();notify('')}}>Bỏ mã</button>}
+  </form>
+  <p role="status">{notice||(offer?(discount?'Giảm '+discount.percent+'% cho một vật phẩm. Chọn món bên dưới để dùng mã.':'Quà tặng · '+(offer.kind==='coins'?format(offer.coins)+' xu':offer.title)):'')}</p>
+ </section>
+ <Exchange wallet={d} store={w}/><nav className="shop-tabs" aria-label="Danh mục cửa hàng">{[['all','Tất cả'],['game','Trò chơi'],['avatar','Avatar'],['item','Vật phẩm'],...categories.map(name=>['category:'+name,name]),['owned','Đã sở hữu']].map(([k,label])=><button key={k} className="shop-tab" aria-pressed={tab===k} onClick={()=>{setTab(k);setPending('');}}>{icon(k==='all'?'layers':k==='avatar'?'user':k==='owned'?'check':'ticket')}{label}</button>)}</nav>
  <section aria-label="Vật phẩm">
   <div className="shop-grid hv-goods">
-   {visibleProducts.map(p=>
+   {visibleProducts.map(payable).map(p=>
     <article className="product" key={p.id}>
       <div className="reward-thumb"><img alt="" src={p.image}/></div>
       <h3>{p.title}</h3>
       {p.description&&<p>{p.description}</p>}
       {p.youtube&&<a href={p.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
       {p.owned?<b>Đã sở hữu</b>:<>
-        <ProductPrice {...p}/>
+        {discount?<div className="product-price"><del>{format(p.sale??p.original)} xu</del><span>−{discount.percent}%</span><strong>{format(p.price)} xu</strong></div>:<ProductPrice {...p}/>}
         <small>{p.stock?'Còn '+p.stock+' sản phẩm':'Hết hàng'}</small>
       </>}
       {p.owned ? p.kind==='game'&&p.id==='memory'?
@@ -207,5 +254,5 @@ export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)
         </button>}
     </article>)}
   </div>
- {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;
+ {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;
 }

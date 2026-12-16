@@ -3749,3 +3749,99 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 @container(max-width:960px){
  .prize-panels[data-overview=true]{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Gift codes */
+.gc{container-type:inline-size;display:grid;gap:18px;min-width:0}
+.gc-stats,.gc-body{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.gc-stats button{display:flex;gap:1em;padding:clamp(14px,1.4cqw,26px);align-items:center;text-align:left;color:var(--ink);font-weight:650}
+.gc-stats button:is([aria-pressed=true],:hover){border-color:#508d59;box-shadow:inset 0 0 0 1px #508d59}
+.gc-stats svg{width:clamp(46px,5cqw,78px);height:auto;padding:1em;background:#e0eeff;color:#1662ad;border-radius:16px}
+.gc-stats button:nth-child(2) svg{background:#e0f5cd;color:#217334}
+.gc-stats button:nth-child(3) svg{background:#ffedc5;color:#b05c00}
+.gc-stats button:nth-child(4) svg{background:#f1e4ff;color:#7741a4}
+.gc-stats b{display:block;font-size:clamp(26px,2.5cqw,42px);line-height:1.2;margin-top:5px}
+.gc-body{grid-template-columns:minmax(0,1.65fr) minmax(365px,1fr);align-items:start}
+.gc-body>.tile,.gc-results{padding:clamp(14px,1.55cqw,26px)}
+.gc-list,.gc-detail{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.gc-list{align-self:stretch;align-content:start}
+.gc-list:only-child{grid-column:1/-1}
+.gc-body header,.gc-tools,.gc-list footer,.gc-inline,.gc-detail dl div,.gc-redeem,.gc-redeem form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gc-body header,.gc-detail dl div{justify-content:space-between}
+.gc-body h2{font-size:clamp(21px,2cqw,31px)}
+.gc-tools label{position:relative;flex:1 1 180px;font-weight:400}
+.gc-tools label svg{position:absolute;top:50%;transform:translateY(-50%);left:13px}
+.gc-tools label input[type=search]:not([type=checkbox]):not([type=radio]){padding-left:42px}
+.gc-tools select,.gc-list footer select{width:auto}
+.gc-list table{min-width:620px;font-size:clamp(14px,1.12cqw,18px)}
+.gc-list :is(td,th){padding:14px 10px}
+.gc-list td:first-child{width:29%}
+.gc-list td:nth-child(3){width:18%}
+.gc-list td:nth-child(4){white-space:nowrap}
+.gc-list tbody tr{cursor:pointer;background:transparent}
+.gc-list tbody tr:hover{background:#f3f7e9}
+.gc-list tbody tr[data-current=true]{background:#e9f6d8;box-shadow:inset 4px 0 #276035}
+.gc-code,.gc-copy{background:transparent;color:inherit;border:0;padding:4px}
+.gc-code{font:700 1em monospace;overflow-wrap:anywhere;max-width:100%;text-align:left}
+.gc-copy:hover{color:#35853c}
+.gc-soon{color:#a05000}
+.gc-list progress{display:block;width:100%;height:10px;border:0;border-radius:8px;overflow:hidden;accent-color:#3d8c34;margin-top:6px;background:#e4e5dc}
+.gc-list progress::-webkit-progress-bar{background:#e4e5dc}
+.gc-list progress::-webkit-progress-value{background:linear-gradient(#5eae47,#2b6c29);border-radius:8px}
+.gc .pill{background:#eeeae0;color:#655939;padding:.42em .8em;font-size:14px}
+.gc .pill[data-live=true]{background:#e1f4ce;color:#246122}
+.gc-list footer small{margin-right:auto}
+.gc-list footer b{padding:10px 17px;border-radius:10px;background:var(--green);color:white}
+.gc-ticket{display:flex;align-items:center;justify-content:space-between;isolation:isolate;position:relative;overflow:hidden;border-radius:18px;padding:6% 7%;background:linear-gradient(105deg,#e3f6c9,#fff3dd);border:1px solid #c5dfae;mask:radial-gradient(circle at left,transparent 9px,black 10px) 0 0/51% 25% repeat-y,radial-gradient(circle at right,transparent 9px,black 10px) 100% 0/51% 25% repeat-y}
+.gc-ticket div{width:57%;overflow-wrap:anywhere}
+.gc-ticket strong{display:block;font-size:clamp(24px,2.6cqw,46px);line-height:1.1;color:#164920}
+.gc-ticket b{display:block;border-top:2px dashed #689857;margin-top:15px;padding-top:14px;font:750 clamp(16px,1.55cqw,26px) monospace}
+.gc-ticket img{width:49%;margin:-5% -5% -8% 0;object-fit:contain;mix-blend-mode:multiply;z-index:-1}
+.gc-detail dl,.gc-detail dd{margin:0}
+.gc-detail dd{font-weight:700}
+.gc-detail dl div{padding:9px 0;border-bottom:1px solid #e7e8dc}
+.gc-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:9px}
+.gc-actions .primary{grid-column:1/-1}
+.gc-actions button:nth-child(3){grid-column:2/-1}
+.gc-actions button:last-child{color:#ae381d;border-color:#e7a09a}
+.gc-actions button{padding:9px 6px}
+.gc-inline input:not([type=checkbox]),.gc-inline textarea{flex:1;min-width:120px}
+.gc-dialog article{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.gc-dialog form{overflow-wrap:anywhere}
+.gc-redeem{padding:16px 20px}
+.gc-redeem form{flex:1;min-width:min(100%,250px)}
+.gc-redeem form input{flex:1;min-width:145px}
+.gc-redeem p:not(:empty){flex-basis:100%;font-weight:600;overflow-wrap:anywhere}
+@container(max-width:1070px){
+ .gc-body{grid-template-columns:minmax(0,1fr)}
+ .gc-detail{grid-template-columns:1fr 1fr}
+ .gc-detail header,.gc-actions{grid-column:1/-1}
+ .gc-actions{grid-template-columns:repeat(5,auto) auto}
+ .gc-actions button:is(.primary,:nth-child(3)){grid-column:auto}
+}
+@container(max-width:740px){
+ .gc-stats{grid-template-columns:1fr 1fr;gap:8px}
+ .gc-stats button{padding:10px;gap:8px;font-size:14px}
+ .gc-detail,.gc-actions{grid-template-columns:minmax(0,1fr)}
+ .gc-list header .button{font-size:14px}
+ .gc-list table{min-width:0}
+ .gc-list thead{display:none}
+ .gc-list :is(table,tbody){display:block}
+ .gc-list tr{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+ .gc-list tr td:nth-child(n){width:auto;padding:5px;border:0}
+ .gc-list tr td:first-child{grid-column:1/-1}
+ .gc-list tr td:nth-child(3){text-align:right}
+}
+@media(min-width:1150px){
+ .admin-theme .content:has(.gc) .topbar{
+  background-image:linear-gradient(90deg,#fffbf2 31%,transparent 49%,transparent 62%,#fffbf2 79%),url('/assets/hv-shop-gifts.webp'),radial-gradient(ellipse at 54% 100%,#ffe5a9,#fffbf2 61%);
+  background-position:center,55% center,center;background-size:100% 100%,auto 135%,100% 100%;
+ }
+}
+.gc-tools label,.gc-tools select,.gc-actions button{min-width:0}
+.gc-dialog .gc-inline input[type=checkbox]{flex:none}
+.gc-stats button{min-width:0}
+.gc-list footer{gap:7px}
+.gc-list footer b{padding:10px 13px}
+.gc-ticket img{mask-image:linear-gradient(90deg,transparent,#000 14%)}
+.gc-ticket{background:linear-gradient(105deg,#e3f6c9 45%,#fff3dd)}
+.gc-redeem p:empty{display:none}
