@@ -28,7 +28,13 @@ const failures = new Map();
 const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
 export function createApi({query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
 const gifts=giftService({query,get,run,transact,fail});
-const wallet=rewards({query,get,run,transact,fail});
+// System entries share the delivery/read lifecycle, but never interpret admin text as actions.
+const eventPrefix='HV-event:';
+function rewardNotice(owner,kind,body){
+ run('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',owner,eventPrefix+json({kind,body}),now());
+ notifyChat(owner,'notice');
+}
+const wallet=rewards({query,get,run,transact,fail,rewardNotice});
 const studio = subjectStudio({query,get,run,transact,fail});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';
@@ -446,6 +452,18 @@ function questionCourse(data) {
  if (!course) fail(400,'Chọn môn học hợp lệ.');
  return course;
 }
+// One delivery per import, even if a batch opens several lessons.
+function announceLessons(course,slot,length){
+ if(!course.active)return;
+ const first=Math.ceil((slot-1)/course.size)+1,last=Math.ceil((slot+length-1)/course.size);
+ if(first>last)return;
+ const body=(first===last?'Bài '+first:'Bài '+first+' – '+last)+' đã mở · '+course.name;
+ const info=eventPrefix+json({kind:'lesson',body,course:course.id});
+ const result=run(`INSERT INTO user_notices(recipient,body,sent)
+  SELECT u.id,?,? FROM users u JOIN grants g ON g.user=u.id
+  WHERE g.course=? AND u.role='user' AND u.active=1`,info,now(),course.id);
+ if(result.changes)notifyChat(new Set(query('SELECT user FROM grants WHERE course=?',course.id).map(g=>g.user)),'notice');
+}
 function addQuestions(data) {
  const course=questionCourse(data);
  if (!Array.isArray(data.questions) || !data.questions.length) fail(400,'Nhập ít nhất một câu hỏi.');
@@ -455,10 +473,12 @@ function addQuestions(data) {
  });
  return transact(()=>{
   const first=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM questions),0),COALESCE((SELECT highest_deleted FROM question_id_watermark),0))+1 AS id').id;
+  const slot=nextSlot(course.id);
   run(`INSERT INTO questions(id,course,slot,body,options,answer,explanation,source,active)
    SELECT ?+item.key,?,?+item.key,item.value->>'$.body',item.value->'$.options',
    item.value->>'$.answer',item.value->>'$.explanation',item.value->>'$.source',1 FROM json_each(?) item`,
-   first,course.id,nextSlot(course.id),json(rows));
+   first,course.id,slot,json(rows));
+  announceLessons(course,slot,rows.length);
   return {added:rows.length};
  });
 }
@@ -485,7 +505,9 @@ function questionWrite(data,id) {
   } else {
    // Historical attempts and review snapshots still refer to deleted question IDs.
    const nextId=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM questions),0),COALESCE((SELECT highest_deleted FROM question_id_watermark),0))+1 AS id').id;
-   id = Number(run('INSERT INTO questions(id,course,slot,body,options,answer,explanation,source,active) VALUES (?,?,?,?,?,?,?,?,?)',nextId,course.id,nextSlot(course.id),body,json(options),answer,explanation,source,flag(data.active)).lastInsertRowid);
+   const slot=nextSlot(course.id);
+   id = Number(run('INSERT INTO questions(id,course,slot,body,options,answer,explanation,source,active) VALUES (?,?,?,?,?,?,?,?,?)',nextId,course.id,slot,body,json(options),answer,explanation,source,flag(data.active)).lastInsertRowid);
+   if(flag(data.active))announceLessons(course,slot,1);
   }
   return { id };
  });
@@ -713,24 +735,44 @@ async function api(req,res,url,user,data) {
   return {};
  }
  if (path==='/api/notices' && method==='GET') {
-  const {unread}=get('SELECT COUNT(*) AS unread FROM user_notices WHERE recipient=? AND seen=0',user.id);
-  const items=url.searchParams.has('list') ? query(`SELECT n.id,n.body,n.sent,n.seen,n.training_note AS trainingNote,
+  const {unread,through}=get('SELECT COUNT(*) AS unread,MAX(id) AS through FROM user_notices WHERE recipient=? AND seen=0',user.id);
+  const limit=url.searchParams.get('limit')==='100'?100:50;
+  const before=Number(url.searchParams.get('before'));
+  const filter=url.searchParams.get('filter');
+  const center=url.searchParams.has('center');
+  const items=url.searchParams.has('list') ? query(`SELECT n.id,n.body,n.sent,n.seen,n.training_note AS trainingNote,n.history_id,
    t.code AS ticketCode,t.reward,coalesce(o.end,t.expires) AS expires,
-   CASE WHEN t.history IS NOT NULL AND g.active=1 AND coalesce(o.start,'')<=date('now','+7 hours')
-    AND (coalesce(o.end,'')='' OR o.end>=date('now','+7 hours'))
-    AND g.quantity>(SELECT count(*) FROM gift_claims WHERE gift=g.id)
-    AND coalesce(o.perUser,1)>(SELECT count(*) FROM gift_claims WHERE gift=g.id AND owner=n.recipient)
-   THEN 1 ELSE 0 END AS available
+   CASE WHEN t.history IS NULL THEN NULL
+    WHEN (SELECT count(*) FROM gift_claims WHERE gift=t.gift AND owner=n.recipient)>=coalesce(o.perUser,1) THEN 'used'
+    WHEN coalesce(o.end,t.expires,'')<>'' AND coalesce(o.end,t.expires)<date('now','+7 hours') THEN 'expired'
+    WHEN g.id IS NULL OR g.active<>1 OR coalesce(o.archived,0)=1 THEN 'locked'
+    WHEN o.start>date('now','+7 hours') THEN 'pending'
+    WHEN g.quantity<=(SELECT count(*) FROM gift_claims WHERE gift=g.id) THEN 'empty'
+    ELSE 'active' END AS status
    FROM user_notices n LEFT JOIN gift_tickets t ON t.history=n.history_id
    LEFT JOIN gift_codes g ON g.id=t.gift AND g.code=t.code
    LEFT JOIN gift_options o ON o.gift=g.id
-   WHERE n.recipient=? ORDER BY n.seen,n.id DESC LIMIT 50`,user.id).map(({ticketCode,reward,expires,available,...item})=>
-    ticketCode?{...item,ticket:{code:ticketCode,reward,expires,available:!!available,name:[user.last,user.first].filter(Boolean).join(' ').trim()||user.username}}:item) : [];
-  return {unread,items};
+   WHERE n.recipient=? AND (?=0 OR n.id<?)
+   ${filter==='gift'?'AND t.history IS NOT NULL':filter==='unread'?'AND n.seen=0':''}
+   ORDER BY ${center?'':'n.seen,'}n.id DESC LIMIT ?`,user.id,before?1:0,Number.isSafeInteger(before)?before:0,limit+1)
+   .map(({ticketCode,reward,expires,status,history_id,...item})=>{
+    if(ticketCode)return {...item,ticket:{code:ticketCode,reward,expires,status,available:status==='active',name:[user.last,user.first].filter(Boolean).join(' ').trim()||user.username}};
+    if(!history_id&&!item.trainingNote&&item.body.startsWith(eventPrefix)){
+     try{
+      const event=JSON.parse(item.body.slice(eventPrefix.length));
+      if(['award','coins','lesson'].includes(event.kind)&&typeof event.body==='string')
+       return {...item,kind:event.kind,body:event.body,course:event.kind==='lesson'?event.course:undefined};
+     }catch{/* Keep legacy plain text. */}
+    }
+    return item;
+   }) : [];
+  return {unread,through,items:items.slice(0,limit),more:items.length>limit};
  }
  if (path==='/api/notices/read' && method==='POST') {
-  const id=count(data.id,1,Number.MAX_SAFE_INTEGER,'Thông báo');
-  if (run('UPDATE user_notices SET seen=1 WHERE recipient=? AND id=? AND seen=0',user.id,id).changes) notifyChat(user.id,'notice');
+  const result=data.all===true
+   ?run('UPDATE user_notices SET seen=1 WHERE recipient=? AND seen=0 AND id<=?',user.id,count(data.through,1,Number.MAX_SAFE_INTEGER,'Thông báo'))
+   :run('UPDATE user_notices SET seen=1 WHERE recipient=? AND id=? AND seen=0',user.id,count(data.id,1,Number.MAX_SAFE_INTEGER,'Thông báo'));
+  if(result.changes)notifyChat(user.id,'notice');
   return {};
  }
  function monthNotes(month) {

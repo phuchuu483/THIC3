@@ -3,7 +3,7 @@ import {suggestedLogo} from '../course-logos.mjs';
 import {CourseLogo,LogoPicker} from './course-logo';
 import {ThemeStudio} from './theme-studio';
 import {syncChatBadge} from './admin-alerts';
-import {TrainingNotes,usePendingNotes,NoteBody,type TrainingReply} from './training-notes';
+import {TrainingNotes,usePendingNotes} from './training-notes';
 import {choiceCount} from '../answer-code.mjs';
 import {BulkInput} from './bulk-input';
 import {parseBulkQuestions} from './bulk-questions';
@@ -79,7 +79,8 @@ import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
-import { GiftCodes,GiftTicket,type Ticket } from './gift-codes';
+import {NoticeCenter} from './notice-center';
+import { GiftCodes } from './gift-codes';
 const app = document.querySelector<HTMLElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 const notice = document.querySelector<HTMLElement>('#notice')!;
@@ -676,87 +677,9 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
     </footer>
   </form>;
 }
-function UserNoticeBell() {
-  const [open, setOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [feed, setFeed] = useState<{ unread: number; items: { id: number; body: string; sent: number; seen: number; ticket?:Ticket; trainingNote:number|null }[] } | null>(null);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let version = 0;
-    async function refresh() {
-      const current = ++version;
-      try {
-        const result = await api<NonNullable<typeof feed>>(open ? '/notices?list=1' : '/notices');
-        if (current === version) { setFeed(result); setFailed(false); }
-      } catch { if (current === version) setFailed(true); }
-    }
-    void refresh();
-    window.addEventListener('user-notices-refresh', refresh);
-    return () => { version++; window.removeEventListener('user-notices-refresh', refresh); };
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    function outside(event: Event) {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') { root.current?.querySelector('button')?.focus(); setOpen(false); }
-    }
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [open]);
-  const count = feed?.unread ?? 0;
-  async function markRead(id: number) {
-    try {
-      await api('/notices/read', 'POST', { id });
-      window.dispatchEvent(new Event('user-notices-refresh'));
-    } catch (error) { flash(errorMessage(error), true); }
-  }
-  async function viewReply(noteId:number,noticeId:number,seen:number) {
-    try {
-      const note=await api<TrainingReply>('/training-notes/'+noteId);
-      if(dialog.open||!root.current)return;
-      root.current.querySelector('button')?.focus();
-      setOpen(false);
-      openModal('Ghi chú Training · Bài '+note.lesson,
-        <section className="training-notes tn-modal">
-          <strong>{note.courseName}</strong>
-          <NoteBody note={note}/>
-        </section>,{type:'training-notes'});
-      if(!seen)await markRead(noticeId);
-    } catch(error){flash(errorMessage(error),true);}
-  }
-  return <div className="admin-header-tools user-notices" ref={root}>
-    <button type="button" className={'admin-bell' + (count ? ' has-notices' : '')} onClick={() => setOpen(!open)}
-      aria-expanded={open} aria-controls="user-notices-list" aria-label={count ? count + ' thông báo mới từ admin' : 'Thông báo từ admin'}>
-      <BellIcon />{count > 0 && <span className="bell-count">{count > 99 ? '99+' : count}</span>}
-    </button>
-    {<section hidden={!open} inert={!open} className="admin-flyout" id="user-notices-list" aria-label="Thông báo từ admin">
-      <strong>Thông báo từ admin</strong>
-      {failed ? <p>Chưa tải được thông báo.</p> : !feed || (!feed.items.length && count) ? <p>Đang tải…</p> :
-        !feed.items.length ? <p>Bạn chưa có thông báo.</p> : feed.items.map(item =>
-          item.trainingNote ? <button key={item.id} type="button" className="notice-training" data-unread={!item.seen}
-            onClick={()=>void viewReply(item.trainingNote!,item.id,item.seen)}>
-            <time>{fmtDate(item.sent)}</time>
-            <span>{item.body.replace('. Mở Ghi chú trong danh sách bài tập để xem.', '.')}</span>
-            <strong>Xem phản hồi {icon('right')}</strong>
-          </button> : <article key={item.id}><time>{fmtDate(item.sent)}</time> {item.ticket?<><GiftTicket ticket={item.ticket}/>
-              {item.ticket.expires&&<small>Hạn dùng · {item.ticket.expires.split('-').reverse().join('/')}</small>}
-              {item.ticket.available?<button type="button" onClick={async()=>{
-                try{await navigator.clipboard.writeText(item.ticket!.code);flash('Đã sao chép mã. Dán mã tại Cửa hàng → Gift code.');if(!item.seen)await markRead(item.id)}
-                catch{flash('Không thể sao chép tự động. Bạn có thể chọn mã trên vé.',true)}
-              }}>Sao chép mã</button>:<small>Mã hiện không dùng được.</small>}
-            </>:<p>{item.body}</p>}
-            {!item.seen && <button type="button" onClick={() => void markRead(item.id)}>Đánh dấu đã đọc</button>}
-          </article>)}
-    </section>}
-  </div>;
+function UserNoticeBell(){
+ return <NoticeCenter api={api} theme={state.home?.ui?.theme} ic3={!!state.course&&isIc3Course(state.course)}
+   canNavigate={!state.attempt&&state.page!=='attempt'}/>;
 }
 function ChatLauncher({ admin, ic3 }: { admin: boolean; ic3: boolean }) {
   const [unread, setUnread] = useState(0);

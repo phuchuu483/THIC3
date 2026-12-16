@@ -12,7 +12,7 @@ function youtubeVideo(link){
    /^\/(shorts|embed|live)\/[a-zA-Z0-9_-]{11}\/?$/.test(url.pathname);
  }catch{return false;}
 }
-export function rewards({get,query,run,transact,fail}) {
+export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
  const balance=id=>get('SELECT amount FROM coin_balance WHERE owner=?',id).amount;
  function exchange(user,points,requestId){
   if(!Number.isSafeInteger(points)||points<10||points%10!==0)fail(400,'Số điểm cần đổi phải là bội số của 10.');
@@ -232,6 +232,7 @@ export function rewards({get,query,run,transact,fail}) {
    }
    // No course on bonus entries: bonus coins must not trigger another study-coins badge.
    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',owner,key,'Thành tích · '+badge.title,link.coins,now);
+   rewardNotice(owner,'award',badge.title+(badge.bonus?' · '+badge.bonus:''));
   }
  }
  function awardBonuses(owner,course){
@@ -339,7 +340,8 @@ export function rewards({get,query,run,transact,fail}) {
   const items=tasks.map(({source,...m})=>{
     const entry=prefix+m.id;
     if(source && !paid.has(entry)){
-      run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',owner,entry,source.course,'Nhiệm vụ ngày · '+m.title,m.reward,source.ended);
+      const earned=run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',owner,entry,source.course,'Nhiệm vụ ngày · '+m.title,m.reward,source.ended);
+      if(earned.changes)rewardNotice(owner,'coins',m.title+' · +'+m.reward+' xu');
     }
     if(paid.has(entry))m.current=m.target;
     return m;

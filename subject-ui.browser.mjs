@@ -401,7 +401,10 @@ try {
   await ready("document.querySelector('#user-notices-list')?.textContent.includes('Lịch kiểm tra')");
   await js("document.querySelector('#user-notices-list article button').click()");
   await ready("document.querySelector('.user-notices .bell-count')?.textContent==='2' && document.querySelector('.chat-unread-count')?.textContent==='1'");
-  await js("document.querySelector('.user-notices .admin-bell').click()");
+  await js("document.querySelector('.nc-all').click()");
+  await ready("!document.querySelector('.user-notices .bell-count') && document.querySelector('.chat-unread-count')");
+  await js("document.querySelector('.nc-head button').click()");
+  await ready("!document.querySelector('dialog.nc')");
   await js("document.querySelector('[data-action=chat]').click()");
   await ready("document.querySelector('.chat-log')?.textContent.includes('Admin đã nhận') && !document.querySelector('.chat-unread-count')");
   console.log('Huy hiệu chat admin và học sinh: đạt');

@@ -68,6 +68,14 @@ test('Gift code: hạn dùng, phân quyền, đổi quà, kiểm tra giá, giớ
   assert.equal((await tickets(other))[0].ticket.name,'Lê Minh Anh');
   assert.equal((await tickets(admin)).length,0);
   assert.equal((await tickets(user)).length,2);
+  const unread=await request(user,'notices?list=1&center=1&filter=unread');
+  assert.equal(unread.items.length,1);
+  assert.equal(unread.items[0].ticket.status,'active');
+  await request(admin,'admin/notices',{recipient:studentId,body:'Tin mới'});
+  await request(user,'notices/read',{all:true,through:unread.through});
+  assert.equal((await request(user,'notices')).unread,1);
+  assert.equal((await request(other,'notices')).unread,1);
+  assert.equal((await request(user,'notices?list=1&center=1&filter=gift')).items.length,2);
   await request(user,history,undefined,403);
   await request(user,wallet,{...discount,price:0},409);
   assert.equal((await request(admin,history)).length,0);
@@ -75,6 +83,7 @@ test('Gift code: hạn dùng, phân quyền, đổi quà, kiểm tra giá, giớ
   assert.equal((await request(user,wallet,discount)).balance,395);
   await preview('SCHOOL',user,409);
   assert.equal((await tickets(user))[0].ticket.available,false);
+  assert.equal((await tickets(user))[0].ticket.status,"used");
   assert.equal((await tickets(other))[0].ticket.available,true);
   await request(other,wallet,{...await gift('SCHOOL',other),id:'tech',price:105});
   assert.equal((await request(admin,history)).length,2);
