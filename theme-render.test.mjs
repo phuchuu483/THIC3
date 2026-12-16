@@ -25,8 +25,8 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     assert.equal(markup.match(/class="tp-art tp-thumb"/g)?.length,4);
     assert.equal(markup.match(/preserveAspectRatio="xMidYMid slice"/g)?.length,5);
     for(const html of [markup,preview]){
-      assert.doesNotMatch(html,/tp-place|theme-subjects/);
-      assert.match(html,/class="tp-art tp-view"[^>]+xMidYMid meet/);
+      assert.doesNotMatch(html,/tp-place|theme-subjects|tp-bleed|tp-scene-fit/);
+      assert.match(html,/class="tp-art tp-view"[^>]+xMidYMid slice/);
     }
     for(let scene=0;scene<12;scene++){
       const tile=renderToStaticMarkup(createElement(Scene,{scene,className:'tp-thumb'}));

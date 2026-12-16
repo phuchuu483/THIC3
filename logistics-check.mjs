@@ -203,6 +203,14 @@ try {
     await cmd('Page.navigate',{url:origin+'/study'});
     await ready("document.querySelector('.wh-lessons article:nth-child(3) progress')?.value===60");
     await ready("!!document.querySelector('.wh-home .tp-hero .tp-view')");
+    assert.ok(await js(`(()=>{
+      const art=document.querySelector('.wh-home .tp-hero .tp-view');
+      const box=art.getBoundingClientRect(), hero=art.parentElement.getBoundingClientRect();
+      const style=getComputedStyle(art);
+      return Math.abs(box.width-hero.width)<3 && Math.abs(box.height-hero.height)<3 &&
+        style.filter==='none' && style.maskImage==='none' &&
+        (art.tagName==='IMG'?style.objectFit==='cover':art.getAttribute('preserveAspectRatio')?.includes('slice'));
+    })()`),'Ảnh chủ đề phải phủ kín banner và rõ hai mép ở '+width+'px');
     await capture('selected-theme-'+width);
     await click('.course-theme');
     await ready("!!document.querySelector('.port-scene')");
