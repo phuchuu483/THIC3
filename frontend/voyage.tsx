@@ -1,3 +1,4 @@
+import {warehouseCourse} from './warehouse-docks';
 import {usePageState} from './reload-position';
 import {useWallet} from './rewards';
 import {fmtPercent,icon} from './shared';
@@ -83,7 +84,7 @@ export function Voyage({home:h,modes,tab,search,setSearch,levels}:Props){
     {tab==='history'?<button className="voy-go" data-action="history" data-lesson={active.number}>Xem lịch sử</button>:
       <button className="voy-go" data-action="start" data-mode={tab} data-lesson={active.number}>▶︎ {pending?(tab==='testing'?'Tiếp tục kiểm tra':'Tiếp tục học'):tab==='testing'?'Kiểm tra':active.completed?'Luyện lại':'Làm bài'}</button>}
    </section></>:<p className="voy-glass" role="status">{h.lessons.length?'Không tìm thấy bài phù hợp.':'Môn này chưa có bài tập đang mở.'}</p>}
-   <footer><button data-action="student-home">← Trang môn học</button>
+   <footer>{warehouseCourse(h.course.name)&&<button data-action="lesson-tab" data-mode="overview" onClick={()=>setSearch('')}>← Chọn hoạt động</button>}<button data-action="student-home">← Trang môn học</button>
     <button data-action={levels?'levels':'catalog'} data-id={h.course.id}>{levels?'Chọn level':'Danh sách môn học'}</button></footer>
  </div>;
 }

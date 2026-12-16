@@ -1,3 +1,4 @@
+import {WarehouseDocks,warehouseCourse} from './warehouse-docks';
 import {Voyage} from './voyage';
 import {CourseLogo} from './course-logo';
 import {ThemeHero} from './theme-art';
@@ -80,6 +81,8 @@ export function ExerciseList({coursePicker}:{coursePicker?:ReactNode}) {
   const matches=(l:Lesson)=>('bài '+l.number).includes(search.trim().toLocaleLowerCase('vi'));
   const rows=h.lessons.filter(matches);
   if(isIc3Course(c))return <Ic3Roadmap home={h} coursePicker={coursePicker}/>;
+  if(logistics(c)&&warehouseCourse(c.name)&&(!state.lessonMode||state.lessonMode==='overview'))
+    return <WarehouseDocks title={c.name} modes={modes}/>;
   if(logistics(c))return <Voyage key={c.id} home={h} modes={modes} tab={tab} search={search} setSearch={setSearch} levels={!!levelOf(c)}/>;
   return <div className="hv-course-page"><Banner title="Bài tập &amp; Kiểm tra" caption={majorTitle(c)+' › '+c.name} course={c}/>
     <CourseStats items={[['Bài học',h.lessons.length,'book'],['Câu hỏi',h.bank,'charts'],['Lượt làm bài',h.stats.count,'clock']]}/>

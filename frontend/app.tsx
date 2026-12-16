@@ -410,7 +410,7 @@ function Sidebar() {
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
         {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
-        <details><summary className={'nav-entry'+(state.page==='lessons'?' active':'')}>{icon('book')} {port?'Học tập':'Bài học'}</summary>
+        <details key={state.page}><summary className={'nav-entry'+(state.page==='lessons'?' active':'')}>{icon('book')} {port?'Học tập':'Bài học'}</summary>
           <div className="nav-sub">{courseNavigation('lessons')}</div>
           {port&&<>
             {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">Bài tập</button>}

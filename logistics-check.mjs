@@ -283,9 +283,26 @@ try {
       await js("document.querySelector('"+course+"').closest('.nav-major').querySelector('.major-toggle').click()");
     await ready("document.querySelector('"+course+"').offsetWidth>0");
     await click(course);
-    await ready("document.querySelectorAll('.voy-stop').length===5");
+    await ready("document.querySelectorAll('.docks .dock').length===2");
   };
   await openWarehouse();
+  const dockTraining='.dock[data-mode=training]',dockTesting='.dock[data-mode=testing]';
+  for(const [w,h] of [[1917,865],[1586,992],[1100,780],[390,844],[320,720]]){
+    await resize(w,h);
+    await capture('docks-'+w);
+  }
+  await resize(1586,992);
+  await js("document.querySelector('.dock').focus()");
+  await ready("document.querySelector('.dock-pilot').getBoundingClientRect().left < document.querySelector('.dock-channel').getBoundingClientRect().left+document.querySelector('.dock-channel').clientWidth*.3");
+  await click(dockTesting);
+  await ready("!!document.querySelector('.voy-detail [data-mode=testing]')");
+  await click('.voyage footer [data-mode=overview]');
+  await ready("!!document.querySelector('.docks')");
+  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await ready("!document.querySelector('.docks').getAnimations({subtree:true}).length");
+  await cmd('Emulation.setEmulatedMedia',{features:[]});
+  await click(dockTraining);
+  await ready("document.querySelectorAll('.voy-stop').length===5");
   await delay(500);
   for(const [w,h] of [[1586,992],[1917,865],[1100,780],[390,844],[320,720]]){
     await resize(w,h);
@@ -302,6 +319,8 @@ try {
   await page('home');
   await openWarehouse();
   await ready("document.querySelector('.wh-sidebar').hidden");
+  await click(dockTraining);
+  await ready("!!document.querySelector('.voy-detail [data-mode=training]')");
   await click('.voyage [data-action=student-home]');
   await page('home');
   await cmd('Page.removeScriptToEvaluateOnNewDocument',init);

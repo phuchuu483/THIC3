@@ -4239,3 +4239,69 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 }
 
 .study-theme .layout[data-study-track=logistics][data-study-page=lessons] .wh-sidebar nav>details>summary.nav-entry.active{color:white}
+
+/* Warehouse activity picker */
+.voyage.docks{overflow:clip;position:relative;isolation:isolate;padding:0;gap:0;min-height:calc(99dvh - 60px);justify-content:center}
+.docks header{text-align:center;position:relative;z-index:2}
+.docks h1{display:block;font-size:clamp(26px,min(4.1cqw,6dvh),68px);text-shadow:0 0 3px #fff,0 0 11px #fff,0 0 18px #fff}
+.docks header p{display:inline-block;font-size:clamp(15px,min(2cqw,3dvh),30px);margin-top:.5em;background:#fffffff2;padding:.36em 1.2em;border-radius:2em}
+.dock-pair{display:flex;align-items:center;justify-content:center;gap:4%;width:100%;margin:0 auto}
+.docks button.dock{
+ display:block;position:relative;isolation:isolate;padding:0;border:0;box-shadow:none;background:transparent;
+ width:min(48%,63dvh);border-radius:32%;font-size:clamp(20px,min(3.1cqw,4.2dvh),54px)
+}
+.voyage.docks svg:is(.dock-art,.pilot-boat,.dock-routes,.dock-gull,.dock-fish){display:block;width:100%;height:auto;stroke:none;pointer-events:none}
+.dock-art{overflow:hidden}
+.docks .dock strong{
+ position:absolute;left:50%;top:77%;transform:translate(-50%,-50%);white-space:nowrap;display:flex;
+ gap:.42em;align-items:center;justify-content:center;min-width:63%;padding:.42em .8em;border-radius:2em;
+ border:2px solid white;outline:3px solid #f4bd4e;color:white;background:linear-gradient(#0989ff,#0640d8);
+ box-shadow:inset 0 2px 7px #9cffff98,0 5px 12px #331b007d;text-shadow:0 2px 3px #002f7699
+}
+.dock strong span{font-size:1.4em;line-height:.8}
+.dock[data-mode=testing] strong{background:linear-gradient(#ff9700,#df4100);text-shadow:0 2px 3px #842e00aa}
+.dock:before,.dock:after{content:"";position:absolute;inset:59% 4% 7%;border-radius:50%;border:3px solid #ffffffdb;box-shadow:0 0 9px #d1ffff,inset 0 0 8px #d1ffff;z-index:-1}
+.docks .dock:is(:hover,:focus-visible){filter:drop-shadow(0 0 8px #ffe566) drop-shadow(0 0 17px #fff387)}
+.dock-blink{opacity:0}
+.dock-wave{transform-origin:266px 460px}
+.dock-channel{position:relative;align-self:center;width:min(98%,130dvh);height:clamp(74px,14dvh,165px);pointer-events:none}
+.voyage.docks svg.dock-routes{position:absolute;inset:0;height:80%;filter:drop-shadow(0 1px 3px #006199)}
+.dock-pilot{position:absolute;bottom:4%;left:50%;width:clamp(68px,13dvh,150px);transform:translateX(-50%);filter:drop-shadow(0 4px 3px #00427e80)}
+.dock-wildlife{pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:-1}
+.voyage.docks svg.dock-gull{position:absolute;top:5%;width:5%;left:6%;filter:drop-shadow(0 2px 2px #075c91a3)}
+.voyage.docks svg.dock-gull:nth-child(2){left:12%;top:14%;width:3%;animation-delay:-3s}
+.voyage.docks svg.dock-gull:nth-child(3){left:85%;top:9%;width:4%;animation-delay:-1s}
+.voyage.docks svg.dock-fish{position:absolute;width:4%;bottom:9%;left:12%}
+.voyage.docks svg.dock-fish:last-child{bottom:6%;width:3%;left:18%;animation-delay:-1s}
+.voyage footer{flex-wrap:wrap}
+@keyframes dock-surf{from{opacity:.95}to{scale:1.12 1.35;opacity:0}}
+@keyframes dock-wink{0%,90%,97%,100%{opacity:0}93%,95%{opacity:1}}
+@keyframes dock-salute{0%,60%,100%{rotate:0deg}70%,90%{rotate:13deg}80%{rotate:-4deg}}
+@keyframes dock-breeze{to{transform:skewY(5deg) scaleX(.92)}}
+@keyframes dock-flight{to{translate:6cqw 12px;scale:1 .56}}
+@keyframes dock-swim{to{translate:-9cqw -10px;rotate:7deg}}
+@media(prefers-reduced-motion:no-preference){
+ .dock:before,.dock:after{animation:dock-surf 3s ease-out infinite}
+ .dock:after{animation-delay:-1.5s}
+ .dock-blink{animation:dock-wink 4.7s infinite}
+ .dock[data-mode=testing] .dock-blink{animation-delay:-2s}
+ .dock-wave{animation:dock-salute 3.6s ease-in-out infinite}
+ .dock-flag{animation:dock-breeze 1s ease-in-out infinite alternate}
+ .dock-gull{animation:dock-flight 2.5s ease-in-out infinite alternate}
+ .dock-fish{animation:dock-swim 6s ease-in-out infinite alternate}
+ .pilot-boat{animation:voy-float 1.3s ease-in-out infinite alternate}
+ .dock-pilot{transition:left .95s ease-in-out,bottom .95s ease-in-out}
+ .docks:has(.dock:nth-child(2)):has(.dock:first-child:is(:hover,:focus-visible)) .dock-pilot{left:25%;bottom:42%}
+ .docks:has(.dock:nth-child(2):is(:hover,:focus-visible)) .dock-pilot{left:75%;bottom:42%}
+ .docks .dock{transition:filter .28s}
+}
+@container(max-width:670px){
+ .docks h1{font-size:clamp(21px,5.5cqw,29px)}
+ .dock-pair{flex-direction:column}
+ .docks button.dock{width:min(88%,max(240px,35dvh));font-size:clamp(18px,5.4cqw,24px)}
+ .voyage.docks svg.dock-routes{display:none}
+ .dock-channel{height:68px}
+ .dock-pilot{width:64px}
+ .voyage.docks svg.dock-fish{width:8%}
+ .docks header{padding-top:10px}
+}
