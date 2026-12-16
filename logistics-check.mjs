@@ -272,8 +272,20 @@ try {
   await resize(1586,992);
   await cmd('Page.navigate',{url:origin+'/study'});
   await ready("!!document.querySelector('.port-scene')");
-  await click('.wh-sidebar [data-mode=training]');
-  await ready("document.querySelectorAll('.voy-stop').length===5");
+  const openWarehouse=async()=>{
+    const menu='.wh-sidebar nav>details';
+    if(await js("document.querySelector('.wh-sidebar').hidden"))await click('[data-action=sidebar]');
+    if(!await js("document.querySelector('.wh-sidebar nav>details').open"))await click(menu+'>summary');
+    assert.equal(await js("document.querySelector('.wh-sidebar').textContent.includes('Tất cả bài học')"),false);
+    const course=menu+' .nav-major .nav-entry.active';
+    assert.ok(await js("document.querySelector('"+course+"').textContent.includes('Quản trị kho hàng và tồn kho')"));
+    if(await js("!!document.querySelector('"+course+"').closest('[inert]')"))
+      await js("document.querySelector('"+course+"').closest('.nav-major').querySelector('.major-toggle').click()");
+    await ready("document.querySelector('"+course+"').offsetWidth>0");
+    await click(course);
+    await ready("document.querySelectorAll('.voy-stop').length===5");
+  };
+  await openWarehouse();
   await delay(500);
   for(const [w,h] of [[1586,992],[1917,865],[1100,780],[390,844],[320,720]]){
     await resize(w,h);
@@ -286,6 +298,10 @@ try {
   await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await ready("!document.querySelector('.voy-map').getAnimations({subtree:true}).length");
   await cmd('Emulation.setEmulatedMedia',{features:[]});
+  await click('.voyage [data-action=student-home]');
+  await page('home');
+  await openWarehouse();
+  await ready("document.querySelector('.wh-sidebar').hidden");
   await click('.voyage [data-action=student-home]');
   await page('home');
   await cmd('Page.removeScriptToEvaluateOnNewDocument',init);

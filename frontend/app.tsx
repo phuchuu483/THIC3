@@ -253,7 +253,7 @@ function presenceMarkup() {
     </div>
   );
 }
-function courseNavigation() {
+function courseNavigation(destination: 'home' | 'lessons' = 'home') {
   const groups = new Map<number, Course[]>();
   for (const course of state.courses) {
     if (!groups.has(course.major)) groups.set(course.major, []);
@@ -263,7 +263,7 @@ function courseNavigation() {
     Array.from(groups, ([id, courses]) => {
       const open = !state.foldedMajors.has(id);
       const courseButton = (c: Course, label = c.name) => (
-        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action="student-home" data-id={c.id}><CourseLogo course={c}/>{label}</button>
+        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action={destination==='lessons'&&logistics(c)&&!isIc3Course(c)?'course':'student-home'} data-id={c.id}><CourseLogo course={c}/>{label}</button>
       );
       const groups=courseFamilies(courses);
       const links=courses.filter(c=>!familyOf(c)).map(c=>courseButton(c));
@@ -411,8 +411,7 @@ function Sidebar() {
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
         {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
         <details><summary className={'nav-entry'+(state.page==='lessons'?' active':'')}>{icon('book')} {port?'Học tập':'Bài học'}</summary>
-          <button className="nav-entry" data-action="course" data-id={course.id}>Tất cả bài học</button>
-          <div className="nav-sub">{courseNavigation()}</div>
+          <div className="nav-sub">{courseNavigation('lessons')}</div>
           {port&&<>
             {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">Bài tập</button>}
             {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">Kiểm tra</button>}
