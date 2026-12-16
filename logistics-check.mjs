@@ -665,6 +665,33 @@ try {
     if(tab==='submissions')await ready("!!document.querySelector('.submission-grid.exam-entry')");
     await capture('admin-'+tab);
   }
+  await resize(1908,907);
+  await click('[data-tab=packs]');
+  await ready("!!document.querySelector('.tp-demo')");
+  const checkPreview=async expanded=>{
+    await ready("document.querySelector('.tp').dataset.expanded==='"+expanded+"'");
+    // Wait until layout has run, not just until React has inserted the elements.
+    await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+    for(const selector of ['.tp-demo .tp-hero','.tp-demo .tp-face','.tp-demo .tp-modes']){
+      assert.ok(await js("document.querySelector('"+selector+"').offsetHeight>0"),selector+' bị mất khi đổi kích thước');
+    }
+  };
+  for(const track of ['lab','port']){
+    await js(`[...document.querySelectorAll('.tp-majors button')].find(b=>b.querySelector('img').src.includes('${track==='lab'?'tin-hoc':'kho-van'}')).click()`);
+    await ready("!!document.querySelector('.tp-demo [data-track="+track+"]')");
+    await checkPreview(false);
+    for(let round=0;round<2;round++){
+      await click('.tp-tools .tp-end');
+      await checkPreview(true);
+      for(const device of [2,3,1]){
+        await click('.tp-tools button:nth-of-type('+device+')');
+        await checkPreview(true);
+        if(device!==1)assert.equal(await js("document.querySelector('.tp-demo').offsetWidth"),device===2?768:390);
+      }
+      await click('.tp-tools .tp-end');
+      await checkPreview(false);
+    }
+  }
 } finally {
   ws?.close();
   chrome.kill();

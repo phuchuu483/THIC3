@@ -147,7 +147,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       modal.current!.querySelectorAll('input').forEach(el=>el.value='');
     }catch(e){report((e as Error).message)}finally{lock(false)}
   }
-  const preview=<div className="tp-demo" style={{maxWidth:expanded?width:undefined}}>
+  const preview=<div key={expanded?'expanded':'compact'} className="tp-demo" style={{maxWidth:expanded?width:undefined}}>
     <ThemeHero title={title} subject={subject} theme={theme}/>
     <ThemeModules subject={subject} color={draft.color}/>
   </div>;
