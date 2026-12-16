@@ -1,3 +1,4 @@
+import {statSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
@@ -23,12 +24,15 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     assert.equal(markup.match(/class="tp-demo"/g)?.length,1);
     assert.doesNotMatch(markup,/tp-preview-modal|tp-full|Nâng cao|data-tab="appearance"/);
     assert.equal(markup.match(/class="tp-art tp-thumb"/g)?.length,4);
-    assert.equal(markup.match(/preserveAspectRatio="xMidYMid slice"/g)?.length,5);
+    assert.equal(markup.match(/preserveAspectRatio="xMidYMid slice"/g)?.length,4);
     for(const html of [markup,preview]){
       assert.doesNotMatch(html,/tp-place|theme-subjects|tp-bleed|tp-scene-fit/);
-      assert.match(html,/class="tp-art tp-view"[^>]+xMidYMid slice/);
+      assert.match(html,/class="tp-art tp-view"[^>]+theme-wide-/);
     }
     for(let scene=0;scene<12;scene++){
+      const banner=renderToStaticMarkup(createElement(Scene,{scene,className:'tp-view'}));
+      const path=`/assets/theme-wide-${scene}.webp`;
+      assert.ok(banner.includes(path) && statSync('public'+path).size>0);
       const tile=renderToStaticMarkup(createElement(Scene,{scene,className:'tp-thumb'}));
       const [x,y,w,h]=tile.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
       const row=Math.floor(scene/3), edges=[0,251,509,763,1024];

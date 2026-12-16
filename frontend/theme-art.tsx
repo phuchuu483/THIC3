@@ -10,6 +10,8 @@ function SheetArt({src,viewBox,className}:{src:string;viewBox:string;className:s
 
 export function Scene({scene,className}:{scene:ThemeChoice['scene'];className:string}){
   if(typeof scene==='string') return <img className={'tp-art '+className} alt="" src={scene}/>;
+  // Only thumbnails use the small sprite cells. Banners load one panoramic asset.
+  if(className==='tp-view') return <img className="tp-art tp-view" alt="" src={`/assets/theme-wide-${scene}.webp`}/>;
   // Uneven row boundaries in theme-scenes.webp. Inset to exclude neighboring pixels.
   const rows=[0,251,509,763,1024];
   const row=Math.floor(scene/3);
