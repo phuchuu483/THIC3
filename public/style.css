@@ -4092,7 +4092,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .ocean-shore i{position:absolute;left:14%;top:35%;width:32px;aspect-ratio:1;background:white;clip-path:polygon(50% 0,56% 43%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 43%)}
 .ocean-shore i:nth-of-type(2){left:56%;top:63%;animation-delay:-1s}
 .ocean-shore i:nth-of-type(3){left:67%;top:20%;animation-delay:-1.7s}
-.ocean-shore:after{content:"";position:absolute;inset:30% 18% 0 -20vw;background:radial-gradient(ellipse 50% 38% at 50% 0,transparent 89%,#ffffffbc 94%,transparent 100%) 0 0/110px 40px repeat-x;opacity:.6;transform:rotate(-3deg)}
+.ocean-shore:after{content:"";position:absolute;inset:30% 18% auto -20vw;height:28px;transform-origin:left top;background:radial-gradient(ellipse 50% 38% at 50% 0,transparent 89%,#ffffffbc 94%,transparent 100%) 0 0/110px 40px repeat-x;opacity:.6;transform:rotate(-3deg)}
 @keyframes sea-swim{from{transform:translateX(23vw)}to{transform:translateX(-65vw)}}
 @keyframes sea-foam{to{translate:12px 9px;opacity:.15}}
 @keyframes sea-bob{to{transform:translateY(-6px) rotate(-3deg)}}

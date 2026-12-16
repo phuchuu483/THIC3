@@ -198,7 +198,7 @@ try {
     await ready("!document.querySelector('.settings-dialog[open]')");
     if(hidden)await click('[data-action=sidebar]');
   };
-  for(const [width,height] of [[1920,857],[1586,992],[1366,670],[1100,820],[390,1540],[320,810]]){
+  for(const [width,height] of [[1917,865],[1920,857],[1586,992],[1366,670],[1100,820],[390,1540],[320,810]]){
     await resize(width,height);
     await cmd('Page.navigate',{url:origin+'/study'});
     await ready("document.querySelector('.wh-lessons article:nth-child(3) progress')?.value===60");
@@ -219,13 +219,24 @@ try {
     })()`);
     assert.ok(await fullWidth(),'Cảnh biển phải phủ cả chiều rộng '+width);
     await capture('home-'+width);
-    await js("document.querySelector('.ocean-shore').scrollIntoView({block:'end'})");
+    // Scroll to the actual limit, including any overflow from the animated foam.
+    const checkBottom=async()=>{
+      const gap=await js(`(()=>{
+        const view=document.querySelector('.layout>.content');
+        view.scrollTop=view.scrollHeight;
+        window.scrollTo(0,document.documentElement.scrollHeight);
+        return innerHeight-document.querySelector('.ocean-shore').getBoundingClientRect().bottom;
+      })()`);
+      assert.ok(Math.abs(gap)<=1,'Hở chân trang '+gap+'px ở chiều rộng '+width);
+    };
+    await checkBottom();
     await capture("shore-"+width);
     assert.ok(await fullWidth(),'Nền bị tách khi cuộn '+width);
     if(width===1920){
       await click('[data-action=sidebar]');
       await ready("document.querySelector('.wh-sidebar').hidden");
       assert.ok(await fullWidth(),'Nền bị tách khi ẩn thanh bên');
+      await checkBottom();
       await capture('shore-collapsed');
       await click('[data-action=sidebar]');
       await ready("!document.querySelector('.wh-sidebar').hidden");
