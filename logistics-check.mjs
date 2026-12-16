@@ -207,9 +207,29 @@ try {
     assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Tràn chiều ngang '+width);
     console.log(width,'px OK');
     assert.ok(await js("document.querySelector('.wh-stats').textContent.includes('2/10')"));
+    const fullWidth=()=>js(`(()=>{
+      const view=document.querySelector('.layout>.content');
+      const shore=document.querySelector('.ocean-shore');
+      const edge=getComputedStyle(shore,'::before');
+      const right=shore.getBoundingClientRect().right-parseFloat(edge.right);
+      const port=document.querySelector('.port-scene').getBoundingClientRect();
+      return view.getBoundingClientRect().left<1 && port.left<=1 &&
+        port.right>=view.clientWidth-1 && Math.abs(right-view.clientWidth)<=1 &&
+        right<=parseFloat(edge.width)+1 && parseFloat(edge.bottom)===0;
+    })()`);
+    assert.ok(await fullWidth(),'Cảnh biển phải phủ cả chiều rộng '+width);
     await capture('home-'+width);
     await js("document.querySelector('.ocean-shore').scrollIntoView({block:'end'})");
     await capture("shore-"+width);
+    assert.ok(await fullWidth(),'Nền bị tách khi cuộn '+width);
+    if(width===1920){
+      await click('[data-action=sidebar]');
+      await ready("document.querySelector('.wh-sidebar').hidden");
+      assert.ok(await fullWidth(),'Nền bị tách khi ẩn thanh bên');
+      await capture('shore-collapsed');
+      await click('[data-action=sidebar]');
+      await ready("!document.querySelector('.wh-sidebar').hidden");
+    }
     assert.equal(await js("document.querySelector('.port-cards [aria-current=step] b')?.textContent"),'Bài 3');
     for(const kind of ['lessons','review','exam']){
       const selector='.ocean-'+kind;

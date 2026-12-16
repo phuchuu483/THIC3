@@ -3863,7 +3863,6 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 
 /* Logistics home: the illustration and SVG share one unscaled coordinate space. */
 .layout:has(.port-scene){
- background:#04abc7 url(/assets/harbor.webp) center top/100% auto no-repeat;
  --forest:#092958;
 }
 .layout:has(.port-scene)>.content{background:transparent}
@@ -3872,7 +3871,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 }
 .layout[data-study-track=logistics][data-study-page=home] .wh-plant{order:3;max-height:26dvh;margin:0}
 .layout[data-study-track=logistics][data-study-page=home] .wh-plant:before{
- width:min(105cqw,102cqh);aspect-ratio:1;background:url(/assets/port-icons.webp) 0 0/300% auto no-repeat
+ width:min(100cqw,100cqh);aspect-ratio:1;background:url(/assets/port-icons.webp) 0 0/300% auto no-repeat
 }
 .layout[data-study-track=logistics] .ic3-identity{padding:1.3dvh 0 .9dvh;color:#082951}
 .layout[data-study-track=logistics] .ic3-identity>strong{color:#09285a;font-size:13cqw}
@@ -3895,7 +3894,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .wh-home{--green:#095bb1;--shadow:0 4px 12px #003d8024}
 .wh-home .wh-hero{background:none;overflow:visible;min-height:calc(21vw - 42px)}
 .port-scene{
- pointer-events:none;position:absolute;right:0;top:calc(-1 * clamp(54px,min(3.9vw,6.6dvh),76px));
+ pointer-events:none;position:absolute;right:calc(-1 * var(--shore-edge));top:calc(-1 * clamp(54px,min(3.9vw,6.6dvh),76px));
  width:100vw;aspect-ratio:2;background:url(/assets/harbor.webp) center/contain no-repeat;
  mask-image:linear-gradient(black 80%,transparent);
 }
@@ -3944,8 +3943,6 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
  background:linear-gradient(#098dff,#034dd7);border-color:#065fce;box-shadow:0 3px 6px #0551cc2b;color:white
 }
 @media(min-width:1051px){
- .study-theme .layout:not(.is-collapsed):has(.port-scene){grid-template-columns:clamp(190px,12.75vw,275px) minmax(0,1fr);gap:1vw}
- .study-theme .layout:has(.port-scene)>.wh-sidebar{margin:3.5dvh 0 1.5dvh .85vw;height:95dvh;padding-bottom:.4dvh;background:linear-gradient(#bfeaffed,#fffffff5 64%,#b1eeffe3)}
  .layout:has(.port-scene) .topbar{top:1vw;padding-inline:1vw;min-height:2.7vw;border-radius:3vw}
  .wh-home .wh-hero{min-height:16.65vw}
  .wh-home .wh-hero .wh-intro{background:none;padding:.6cqw 1cqw;width:60%;text-shadow:0 1px 5px white,0 0 12px #fff}
@@ -3965,7 +3962,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
  .wh-home .port-cards article{padding:.46cqw;gap:.15em}
  .wh-home .wh-lessons h2{font-size:max(18px,1.48cqw)}
  .port-cards .wh-item{width:78%;max-width:132px}
- .wh-home .wh-hero .port-scene{top:calc(-1 * max(2.7vw,42px));right:-.6vw}
+ .wh-home .wh-hero .port-scene{top:calc(-1 * max(2.7vw,42px))}
  .layout:has(.port-scene) .topbar{min-height:max(2.7vw,42px)}
  .layout:has(.port-scene) .topbar>.icon-button{min-height:2.2vw;height:2.2vw}
 }
@@ -4016,10 +4013,35 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 }
 
 /* Logistics – Đại dương. The upper harbor artwork retains its native SVG coordinates. */
-.layout:has(.port-scene){
- background: url(/assets/harbor.webp) center top/100% auto no-repeat,
-             #079fc1 url(/assets/logistics-sea.png) center top/auto 165vh fixed no-repeat;
- overflow-x:clip
+/* One canvas under the navigation and the dashboard. Only the controls are inset. */
+.study-theme .layout:has(.port-scene){
+ --shore-edge:1rem;
+ background:#079fc1 url(/assets/logistics-sea.png) center top/max(100%,480dvh) auto fixed no-repeat;
+ overflow-x:clip;padding-bottom:0
+}
+@media(min-width:1051px){
+ .study-theme .layout[data-study-track=logistics]:has(.port-scene){
+  --shore-edge:1.2vw;--rail:clamp(206px,14.6vw,300px);
+  max-width:none;padding:0;gap:0;grid-template-columns:var(--rail) minmax(0,1fr)
+ }
+ .study-theme .layout.is-collapsed:has(.port-scene){--rail:0px}
+ .study-theme .layout:has(.port-scene)>.content{
+  grid-area:1/1/2/-1;padding:0 var(--shore-edge) 0 calc(var(--rail) + var(--shore-edge));
+  overflow:auto;isolation:isolate
+ }
+ .study-theme .layout:has(.port-scene)>.wh-sidebar{
+  grid-area:1/1/2/2;margin:4dvh 0 3dvh 1.5vw;height:93dvh;align-self:start;padding-bottom:.4dvh;
+  --glass:linear-gradient(#d2f4ffb3,#ffffffa8 55%,#7eeaff48);
+  backdrop-filter:blur(5px)
+ }
+ .wh-home:has(.port-scene){
+  min-height:calc(100dvh - max(2.7vw,42px));grid-auto-rows:max-content;align-content:space-between
+ }
+}
+@media(max-width:1050px){
+ .study-theme .layout:has(.port-scene){--shore-edge:clamp(10px,2vw,16px);padding:0}
+ .layout:has(.port-scene)>.content{padding:0 var(--shore-edge)}
+ .wh-home:has(.port-scene) .course-cover{overflow:visible}
 }
 .wh-home:has(.port-scene){--glass:linear-gradient(120deg,#f5ffffe8,#c9f5ffb8);--shadow:inset 0 1px 8px #ffffffab,0 4px 12px #00336e26}
 .study-theme .layout:has(.port-scene)>.wh-sidebar,
@@ -4063,7 +4085,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .ocean-tool[open] summary{margin-bottom:12px}
 .ocean-tool[open] summary:after{transform:rotate(90deg)}
 .ocean-shore{position:relative;height:clamp(105px,9vw,190px);pointer-events:none;isolation:isolate}
-.ocean-shore:before{content:"";position:absolute;bottom:-16px;right:0;width:104vw;height:max(34vw,220px);background:url(/assets/logistics-sea.png) right bottom/cover no-repeat;mask-image:linear-gradient(transparent,#000 65%);z-index:-1}
+.ocean-shore:before{content:"";position:absolute;bottom:0;right:calc(-1 * var(--shore-edge));width:100vw;height:max(33.333vw,200px);background:url(/assets/logistics-sea.png) right bottom/cover no-repeat;mask-image:linear-gradient(transparent,#000 65%);z-index:-1}
 .wh-home:has(.port-scene){position:relative}
 .wh-home .ocean-shore{z-index:-1}
 .ocean-school{position:absolute;top:10%;left:30%;width:clamp(112px,14vw,240px);height:auto;fill:none;stroke:none}
