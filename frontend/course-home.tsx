@@ -1,3 +1,4 @@
+import {Harbor,FreightTruck} from './harbor';
 import {CourseLogo} from './course-logo';
 import {useState,type ReactNode} from 'react';
 import type {HomeData,Lesson} from './types';
@@ -32,7 +33,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     l.pending.find(mode=>mode!=='mock'&&flags[mode]!==false);
   const next=h.lessons.find(l=>l.number===active[0]?.lesson)??h.lessons.find(pending)??
     h.lessons.find(l=>!l.completed)??h.lessons[0];
-  const rows=h.lessons.slice(0,ic3?5:3);
+  const rows=h.lessons.slice(0,5);
   if(next&&!rows.includes(next))rows[rows.length-1]=next;
   const showLessons=has('lessons');
   function action(l:Lesson,hero=false){
@@ -62,18 +63,17 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
   const shopLink=<button data-action="rewards-shop">Vào cửa hàng →</button>;
   return <div className={ic3?'course-home ic3-home':'course-home wh-home'}>
     <div className="course-cover">
-      {theme&&(!ic3||showTheme)?<ThemeHero title={h.course.name} subject={subject} theme={theme}>{intro}</ThemeHero>:
-        <section className={ic3?'ic3-hero':'wh-hero'}>{ic3&&<Ic3Art name="banner"/>}{intro}</section>}
-      {ic3&&theme&&<button className="course-theme" aria-pressed={showTheme} onClick={()=>setShowTheme(v=>!v)}>
-        {showTheme?'Giao diện IC3':'Xem chủ đề'}
+      {theme&&showTheme?<ThemeHero title={h.course.name} subject={subject} theme={theme}>{intro}</ThemeHero>:
+        <section className={ic3?'ic3-hero':'wh-hero'}>{ic3?<Ic3Art name="banner"/>:<Harbor/>}{intro}</section>}
+      {theme&&<button className="course-theme" aria-pressed={showTheme} onClick={()=>setShowTheme(v=>!v)}>
+        {showTheme?(ic3?'Giao diện IC3':'Cảng biển'):'Xem chủ đề'}
       </button>}
     </div>
     {has('stats')&&flags.stats!==false&&<section id="warehouse-stats" className="wh-stats wh-panel">
-      {ic3&&flags.wallet!==false&&metric('coins','Số xu hiện có',wallet?number(wallet.balance)+' xu':'…')}
+      {flags.wallet!==false&&metric('coins','Số xu hiện có',wallet?number(wallet.balance)+' xu':'…')}
       {metric('book','Tiến độ',ic3&&!h.lessons.length?'Chưa có bài':h.lessons.filter(l=>l.completed).length+'/'+h.lessons.length+' bài','book')}
-      {flags.points!==false&&metric('badge-effort',ic3?'Tổng điểm':'Điểm hiện có',wallet?number(wallet.points)+' điểm':'…','medal')}
-      {ic3?metric('badge-streak','Chuỗi học',wallet?wallet.streak.current+' ngày':'…'):
-        flags.wallet!==false&&metric('coins','Quy đổi','10 điểm = 1 xu')}
+      {flags.points!==false&&metric('badge-effort','Tổng điểm',wallet?number(wallet.points)+' điểm':'…','medal')}
+      {metric('badge-streak','Chuỗi học',wallet?wallet.streak.current+' ngày':'…')}
       {metric('clock','Học hôm nay',wallet?.missions.minutes!=null?wallet.missions.minutes+' phút':'—','clock')}
     </section>}
     <div className={ic3?'ic3-dashboard':'wh-grid'}>
@@ -119,22 +119,22 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         </section>}
       </div>}
       {!ic3&&showLessons&&<section className="wh-panel wh-lessons">
-        <header><h2>Bài học của tôi</h2><button data-action="course" data-id={h.course.id}>Xem tất cả ›</button></header>
+        <header><h2>{icon("book")} Bài học trong khóa</h2><button data-action="course" data-id={h.course.id}>Xem tất cả ›</button></header>
         {!rows.length&&<p>Môn này chưa có bài học đang mở.</p>}
-        {rows.map(l=>{
+        <div className="port-cards">{rows.map(l=>{
           const session=active.find(a=>a.lesson===l.number);
           const pct=session?.total?100*session.answered/session.total:l.best;
           const label=session?'Đã trả lời':l.tested?'Điểm cao nhất':pending(l)?'Đang làm':'Chưa làm';
           return <article key={l.number}>
             {ui?.illustration?<img alt="" src={ui.illustration}/>:
-              <div className="wh-item" data-art={(l.number-1)%3} aria-hidden="true"/>}
+              <div className="wh-item" data-art={(l.number-1)%5} aria-hidden="true">{l.number%5===0&&<FreightTruck/>}</div>}
             <div className="wh-progress">
-              <b>Bài {l.number} · {topic(l)}</b>
+              <b title={topic(l)}>Bài {l.number} · {topic(l)}</b>
               <div title={label}><progress value={pct} max={100} aria-label={label+' bài '+l.number}/>{fmtPercent(pct)}</div>
             </div>
             {action(l)}
           </article>;
-        })}
+        })}</div>
       </section>}
       {!ic3&&flags.ranking!==false&&<section className="wh-panel wh-rank"><Ranking weekly/></section>}
       {ic3&&<div className="ic3-side">

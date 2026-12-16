@@ -9,7 +9,9 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 process.env.STUDY_DB = ':memory:';
 process.env.HOST = '127.0.0.1';
-delete process.env.STUDY_ADMIN_PASSWORD;
+// Only the in-memory loopback server sees these per-run credentials.
+const adminPassword=crypto.randomUUID(), studentPassword=crypto.randomUUID();
+process.env.STUDY_ADMIN_PASSWORD=adminPassword;
 const { handleRequest } = await import('./server.mjs');
 const server = createServer(handleRequest);
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -81,7 +83,7 @@ try {
   const login = await fetch(origin + '/api/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username: 'admin', password: '1' }),
+    body: JSON.stringify({ username: 'admin', password: adminPassword }),
   });
   const cookie = login.headers.get('set-cookie').split(';')[0].split('=');
   await cmd('Network.setCookie', { name: cookie[0], value: cookie[1], url: origin });
@@ -104,9 +106,11 @@ try {
     distinct:q.kind==='select'&&q.labels.length===q.rows.length&&new Set(q.solution).size===q.rows.length
   }}));
   for(let i=0;i<questions.length;i+=10)await create('questions/bulk',{course:spark.id,questions:questions.slice(i,i+10)});
-  const learner=adminData.users.find(u=>u.username==='user');
-  await create('users/'+learner.id,{...learner,active:true,grants:[...learner.grants,spark.id,emptySpark.id]},'PUT');
-  const studentLogin = await fetch(origin+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'user',password:'UserLocal2026!'})});
+  const learner=await create('users',{
+    first:'Minh An',last:'Nguyễn',username:'user',role:'user',active:true,
+    password:studentPassword,confirm:studentPassword,grants:[adminData.courses[0].id,spark.id,emptySpark.id]
+  });
+  const studentLogin = await fetch(origin+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'user',password:studentPassword})});
   const studentCookie = studentLogin.headers.get('set-cookie').split(';')[0];
   const postAttempt=async(path,body)=>(await fetch(origin+'/api/'+path,{method:'POST',headers:{cookie:studentCookie,'content-type':'application/json'},body:JSON.stringify(body)})).json();
   const submission=await postAttempt('attempts',{mode:'testing',lesson:1,course:adminData.courses[0].id});
@@ -195,13 +199,21 @@ try {
   for(const [width,height] of [[1920,857],[1586,992],[1366,670],[1100,820],[390,1540],[320,810]]){
     await resize(width,height);
     await cmd('Page.navigate',{url:origin+'/study'});
-    await ready("document.querySelector('.wh-lessons article:last-child progress')?.value===60");
+    await ready("document.querySelector('.wh-lessons article:nth-child(3) progress')?.value===60");
     await js('document.fonts.ready.then(()=>true)');
     await delay(450);
     assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Tràn chiều ngang '+width);
     console.log(width,'px OK');
     assert.ok(await js("document.querySelector('.wh-stats').textContent.includes('2/10')"));
     await capture('home-'+width);
+    assert.equal(await js("document.querySelectorAll('.port-cards article').length"),5);
+    assert.ok(await js("document.querySelector('.port-scene svg').getBoundingClientRect().width>0"));
+    if(width===1366){
+      await ready("document.querySelector('.port-lift').getAnimations().length>0");
+      await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await ready("!document.querySelector('.port-scene').getAnimations({subtree:true}).length");
+      await cmd('Emulation.setEmulatedMedia',{features:[]});
+    }
     if(width===1366)await checkSettings('settings-logistics');
   }
   await cmd('Page.removeScriptToEvaluateOnNewDocument',init);

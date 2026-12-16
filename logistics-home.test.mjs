@@ -33,8 +33,8 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     assert.match(plain,/id="mock-size"/);
     home.ui={enabled:true,widgets:['stats','lessons','extras'],flags:{testing:false,mock:false,review:false},theme:{scene:2,mascot:4,color:'#177544'}};
     const themed=render();
-    assert.match(themed,/data-track="port"/);
-    assert.match(themed,/theme-autumn.webp/);
+    assert.match(themed,/port-scene/);
+    assert.match(themed,/Xem chủ đề/);
     assert.doesNotMatch(themed,/data-mode="testing"|mock-size|review-overview/);
     assert.match(themed,/data-mode="training" data-lesson="2"/);
     home.lessons=[];
