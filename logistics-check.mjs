@@ -269,6 +269,25 @@ try {
     }
     if(width===1366)await checkSettings('settings-logistics');
   }
+  await resize(1586,992);
+  await cmd('Page.navigate',{url:origin+'/study'});
+  await ready("!!document.querySelector('.port-scene')");
+  await click('.wh-sidebar [data-mode=training]');
+  await ready("document.querySelectorAll('.voy-stop').length===5");
+  await delay(500);
+  for(const [w,h] of [[1586,992],[1917,865],[1100,780],[390,844],[320,720]]){
+    await resize(w,h);
+    await capture('voyage-'+w);
+  }
+  await click('.voy-pages button:last-child');
+  await ready("document.querySelector('.voy-detail [data-action=start]').dataset.lesson==='6'");
+  await click('.voy-stop:last-of-type');
+  await ready("document.querySelector('.voy-detail [data-action=start]').dataset.lesson==='10'");
+  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await ready("!document.querySelector('.voy-map').getAnimations({subtree:true}).length");
+  await cmd('Emulation.setEmulatedMedia',{features:[]});
+  await click('.voyage [data-action=student-home]');
+  await page('home');
   await cmd('Page.removeScriptToEvaluateOnNewDocument',init);
   await resize(1920,857);
   await cmd('Page.navigate',{url:origin+'/study'});
@@ -285,11 +304,25 @@ try {
   await click('.wh-sidebar [data-mode=training]');
   await page('lessons');
   await capture('lessons');
+  const filterLesson=value=>js(`(()=>{
+    const field=document.querySelector('.voyage input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,${JSON.stringify(value)});
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await filterLesson('999');
+  await ready("!!document.querySelector('.voyage [role=status]')");
+  await filterLesson('2');
+  await ready("document.querySelector('.voy-detail [data-action=start]')?.dataset.lesson==='2'");
+  await click('.voy-detail [data-action=lesson-notes]');
+  await ready("!!document.querySelector('#dialog[open] .training-notes')");
+  await js("document.querySelector('#dialog').close()");
+  await filterLesson('');
+  await ready("document.querySelectorAll('.voy-stop').length===5");
   await click('.hv-tabs [data-mode=testing]');
   await ready("!!document.querySelector('.wh-sidebar .active[data-mode=testing]')");
   await click('.wh-sidebar [data-mode=training]');
-  await ready("!!document.querySelector('.hv-rows [data-mode=training]')");
-  await click('.hv-rows [data-action=start]');
+  await ready("!!document.querySelector('.voy-detail [data-mode=training]')");
+  await click('.voy-detail [data-action=start]');
   await ready("!!document.querySelector('.training-notes')");
   for(const [width,height] of [[1920,857],[1366,670],[1100,800],[390,844],[320,750]]){
     await resize(width,height);
@@ -299,8 +332,8 @@ try {
   await click('[data-action=student-home]');
   await page('home');
   await click('.wh-sidebar [data-mode=history]');
-  await ready("!!document.querySelector('.hv-rows [data-action=history]')");
-  await click('.hv-rows [data-action=history]');
+  await ready("!!document.querySelector('.voy-detail [data-action=history]')");
+  await click('.voy-detail [data-action=history]');
   await page('history');
   await capture('history');
   await click('[data-action=read-attempt]');
