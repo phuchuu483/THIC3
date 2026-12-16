@@ -33,8 +33,8 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     assert.match(plain,/id="mock-size"/);
     home.ui={enabled:true,widgets:['stats','lessons','extras'],flags:{testing:false,mock:false,review:false},theme:{scene:2,mascot:4,color:'#177544'}};
     const themed=render();
-    assert.match(themed,/port-scene/);
-    assert.match(themed,/Xem chủ đề/);
+    assert.doesNotMatch(themed,/port-scene|theme-subjects/);
+    assert.match(themed,/tp-view/);
     assert.doesNotMatch(themed,/data-mode="testing"|mock-size|review-overview/);
     assert.match(themed,/data-mode="training" data-lesson="2"/);
     home.lessons=[];
@@ -54,7 +54,7 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     assert.match(spark,/12 lần/);
     assert.match(spark,/Bài 1 · Kiến thức máy tính/);
     assert.match(spark,/data-mode="testing" data-lesson="1">▶ Tiếp tục học/);
-    assert.match(spark,/Xem chủ đề/);
+    assert.match(spark,/tp-view/);
     assert.doesNotMatch(spark,/data-mode="training"|mock-size|logistics-hero/);
     home.ui=null;
     course.name='Toán';course.majorName='Toán';

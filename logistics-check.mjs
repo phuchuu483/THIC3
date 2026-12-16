@@ -202,6 +202,10 @@ try {
     await resize(width,height);
     await cmd('Page.navigate',{url:origin+'/study'});
     await ready("document.querySelector('.wh-lessons article:nth-child(3) progress')?.value===60");
+    await ready("!!document.querySelector('.wh-home .tp-hero .tp-view')");
+    await capture('selected-theme-'+width);
+    await click('.course-theme');
+    await ready("!!document.querySelector('.port-scene')");
     await js('document.fonts.ready.then(()=>true)');
     await delay(450);
     assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Tràn chiều ngang '+width);
@@ -271,6 +275,8 @@ try {
   }
   await resize(1586,992);
   await cmd('Page.navigate',{url:origin+'/study'});
+  await ready("!!document.querySelector('.wh-home .tp-view')");
+  await click('.course-theme');
   await ready("!!document.querySelector('.port-scene')");
   const openWarehouse=async()=>{
     const menu='.wh-sidebar nav>details';
@@ -393,14 +399,14 @@ try {
   await click('.spark-levels [data-id="'+emptySpark.id+'"]');
   await ready("!!document.querySelector('.ic3-empty') && !!document.querySelector('.hv-badge-grid')");
   await capture('ic3-empty');
-  await click('.ic3-hero [data-action=levels]');
+  await click('.course-cover [data-action=levels]');
   await page('catalog');
   await click('.wh-sidebar nav [data-mode=overview]');
   await page('lessons');
   await click('.hub-hero button');
   await click('.spark-levels summary');
   await click('.spark-levels [data-id="'+spark.id+'"]');
-  await ready("!!document.querySelector('.ic3-hero')");
+  await ready("!!document.querySelector('.ic3-home .tp-view')");
   await ready("document.querySelector('.wh-stats').textContent.includes('0/4') && !!document.querySelector('.hv-badge-grid')");
   await capture('ic3');
   await resize(1586,1190);
@@ -453,9 +459,8 @@ try {
   await click('.ic3-balance');
   await page('shop');
   await click('[data-action=student-home]');
-  await ready("!!document.querySelector('.ic3-hero')");
+  await ready("!!document.querySelector('.ic3-home .tp-view')");
   await checkSettings('settings-ic3');
-  await click('.course-theme');
   await ready("!!document.querySelector('.tp-hero[data-track=lab]')");
   await click('.course-theme');
   await ready("!!document.querySelector('.ic3-hero')");
@@ -506,7 +511,7 @@ try {
   assert.equal(wallet.ongoing[0].mode,'training');
   assert.deepEqual(wallet.recent,[]);
   await click('[data-action=close-attempt]');
-  await ready("document.querySelector('.ic3-hero button')?.textContent.includes('Tiếp tục')");
+  await ready("document.querySelector('.course-cover .wh-start')?.textContent.includes('Tiếp tục')");
   const notePath='training-notes/'+spark.id+'/1';
   await postAttempt(notePath,{body:'Câu 8: Tạo thư mục mới'});
   const [asked]=await postAttempt(notePath,{body:'Câu 4: USB có lưu được ảnh không ạ?'});

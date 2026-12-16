@@ -2481,9 +2481,12 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .tp-hero{position:relative;overflow:hidden;border-radius:16px;isolation:isolate;display:flex;align-items:center;min-height:clamp(164px,16vw,290px);background:#ebf6ff;container-type:inline-size}
 .tp-demo .tp-hero{min-height:clamp(156px,37cqw,470px)}
 .tp-hero .tp-art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;overflow:hidden;z-index:-2}
-.tp-view{mask-image:linear-gradient(100deg,black 4%,#0001 52%,#0007)}
-.tp-hero[data-track=other] .tp-view{mask-image:none}
-.tp-hero:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 54% 64% at 21% 56%,#fffefcff 0%,#fffdfbeb 38%,transparent 87%);z-index:-1}
+.tp-hero .tp-bleed{filter:blur(14px);transform:scale(1.1);z-index:-3}
+.tp-hero .tp-scene-fit{position:absolute;inset:0;container-type:size;z-index:-2}
+.tp-hero .tp-view{object-fit:contain;margin:auto;mask-image:linear-gradient(to right,transparent,#000 6% 94%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);mask-composite:intersect}
+.tp-hero .tp-copy,.course-home .tp-hero .wh-intro{background:none;text-shadow:0 1px 2px white,0 0 6px white,0 0 14px white}
+.tp-hero .tp-copy strong,.tp-hero .wh-intro h1{filter:drop-shadow(0 0 4px #fffe)}
+.wh-home .course-cover:has(.tp-hero) .course-theme{top:auto;left:auto;bottom:6px;right:6px}
 .tp-hero .tp-face{position:absolute;bottom:-3%;right:3%;height:99%;width:auto;max-width:46%;aspect-ratio:1;object-position:bottom}
 .tp-copy{width:55%;padding:4%;overflow-wrap:anywhere;color:#102650}
 .tp-copy strong{font-size:clamp(20px,5.6cqw,44px);display:block;line-height:1.09;letter-spacing:-.03em;font-weight:800}

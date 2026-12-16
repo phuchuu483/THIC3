@@ -13,7 +13,7 @@ const number=(n:number)=>n.toLocaleString('vi-VN');
 const warehouseTopics=['Tổng quan về kho','Nhập và xuất kho','Kiểm kê hàng hóa'];
 export function CourseHome({home:h,extras,ranking,ic3}:Props){
   const store=useWallet();
-  const [showTheme,setShowTheme]=useState(false);
+  const [showTheme,setShowTheme]=useState(true);
   const theme=h.ui?.theme;
   const subject=ic3?'Tin học quốc tế':'Logistics';
   function topic(l:Lesson){

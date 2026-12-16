@@ -14,6 +14,15 @@ export function Scene({scene,className}:{scene:ThemeChoice['scene'];className:st
   const rows=[0,251,509,763,1024];
   const row=Math.floor(scene/3);
   const viewBox=[scene%3*512+3,rows[row]+3,506,rows[row+1]-rows[row]-6].join(' ');
+  // Clip the sprite cell before fitting it so adjacent themes never show in the margins.
+  if(className==='tp-view'){
+    const height=rows[row+1]-rows[row]-6;
+    return <svg className="tp-art tp-view" style={{width:`min(100%, ${50600/height}cqh)`,height:`min(100%, ${100*height/506}cqw)`}} aria-hidden="true" viewBox={`0 0 506 ${height}`} preserveAspectRatio="xMidYMid meet">
+      <svg width="506" height={height} viewBox={viewBox} overflow="hidden">
+        <image href="/assets/theme-scenes.webp" width="1536" height="1024"/>
+      </svg>
+    </svg>;
+  }
   return <SheetArt className={className} src="/assets/theme-scenes.webp" viewBox={viewBox}/>;
 }
 
@@ -46,9 +55,8 @@ export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
 }){
   const track=freight(subject)?'port':/tin học|IC3|THQT/i.test(subject)?'lab':'other';
   return <section className="tp-hero" data-track={track}>
-    <SheetArt className="tp-place" src="/assets/theme-subjects.webp"
-      viewBox={track==='port'?'0 515 1536 506':'0 3 1536 506'}/>
-    <Scene className="tp-view" scene={theme.scene}/>
+    <Scene className="tp-bleed" scene={theme.scene}/>
+    <div className="tp-scene-fit"><Scene className="tp-view" scene={theme.scene}/></div>
     <Mascot {...theme}/>
     {children??<div className="tp-copy">
       {caption && <small>{caption}</small>}
