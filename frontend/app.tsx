@@ -295,7 +295,7 @@ function StudentBrand() {
   return <div className="student-brand">{ic3?<Ic3Art name="paw"/>:<img src="/assets/hv-brand.png" width="44" height="44" alt="" />}<div><strong>Học Vui</strong></div></div>;
 }
 
-function Ic3ProfileCard({showWallet}:{showWallet:boolean}) {
+function CourseProfileCard({showWallet}:{showWallet:boolean}) {
   const wallet=useWallet()?.data;
   const level=state.course?.name.match(/level\s*(\d+)/i)?.[1];
   const lessons=state.home?.course.id===state.course?.id?state.home?.lessons??[]:[];
@@ -395,6 +395,7 @@ function Sidebar() {
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
   if(dashboard){
     const ic3=isIc3Course(course);
+    const port=!ic3&&state.page==='home';
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
       state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
     const nav=(name:string)=>({className:'nav-entry'+cssActive(active,name),'aria-current':active===name?'page' as const:undefined});
@@ -405,20 +406,28 @@ function Sidebar() {
       requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
     });
     return <aside className="sidebar wh-sidebar" aria-label="Điều hướng" hidden={state.collapsed}>
-      {ic3?<Ic3ProfileCard showWallet={flags.wallet!==false}/>:<StudentBrand/>}
+      {ic3||port?<CourseProfileCard showWallet={flags.wallet!==false}/>:<StudentBrand/>}
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
         {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
-        <details><summary className="nav-entry">{icon('book')} Bài học</summary>
+        <details><summary className="nav-entry">{icon('book')} {port?'Học tập':'Bài học'}</summary>
           <button className="nav-entry" data-action="course" data-id={course.id}>Tất cả bài học</button>
           <div className="nav-sub">{courseNavigation()}</div>
+          {port&&<>
+            {flags.training!==false&&<button className="nav-entry" data-action="course" data-id={course.id} data-mode="training">Bài tập</button>}
+            {flags.testing!==false&&<button className="nav-entry" data-action="course" data-id={course.id} data-mode="testing">Kiểm tra</button>}
+            <button className="nav-entry" data-action="course" data-mode="history" data-id={course.id}>Lịch sử</button>
+            {flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>Thành tích</button>}
+          </>}
         </details>
+        {!port&&<>
         {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
         {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
         <button {...nav('history')} data-action="course" data-mode="history" data-id={course.id}>{icon('clock')} Lịch sử</button>
+        {flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>{icon('trophy')} Thành tích</button>}
+        {flags.wallet!==false&&<button className="nav-entry" data-action="rewards-shop">{icon('coins')} Kho xu</button>}
         </>}
-        {!ic3&&flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>{icon('trophy')} Thành tích</button>}
-        {!ic3&&flags.wallet!==false&&<button className="nav-entry" data-action="rewards-shop">{icon('coins')} Kho xu</button>}
+        </>}
         <button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>
         {flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
         {!ic3&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
@@ -841,7 +850,7 @@ function CourseHeader({ic3}:{ic3:boolean}){
   return <div className="wh-header">
     <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':'Logistics'}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
-    {(!ic3||state.collapsed)&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
+    {(!ic3&&state.page!=='home'||state.collapsed)&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
 }
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {

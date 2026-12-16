@@ -1,4 +1,4 @@
-import {Harbor,FreightTruck} from './harbor';
+import {Harbor} from './harbor';
 import {CourseLogo} from './course-logo';
 import {useState,type ReactNode} from 'react';
 import type {HomeData,Lesson} from './types';
@@ -41,7 +41,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     if(!resume&&(l.completed||!modes.length))return l.tested?
       <button className="button" data-action="history" data-lesson={l.number}>Xem lại</button>:null;
     return <button className="button wh-start" data-action="start" data-mode={resume??modes[0]} data-lesson={l.number}>
-      {hero&&'▶ '}{resume?(hero?'Tiếp tục học':'Tiếp tục'):l.tested?'Luyện lại':hero?'Bắt đầu học':'Làm bài'}
+      {hero&&(ic3?'▶ ':'▶︎ ')}{resume?(hero?'Tiếp tục học':'Tiếp tục'):l.tested?'Luyện lại':hero?'Bắt đầu học':'Làm bài'}
     </button>;
   }
   const intro=<div className="wh-intro">
@@ -49,7 +49,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     <h1><CourseLogo course={h.course}/>{h.course.name}</h1>
     {ic3&&showLessons&&!next&&<button className="button wh-start" data-action="levels" data-id={h.course.id}>Chọn khóa học</button>}
     {showLessons&&next&&<>
-      <p>Bài {next.number} · {topic(next)}</p>
+      <p>Bài {next.number} · {ic3?topic(next):next.count+' câu hỏi'}</p>
       {action(next,true)}
     </>}
   </div>;
@@ -123,13 +123,17 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         {!rows.length&&<p>Môn này chưa có bài học đang mở.</p>}
         <div className="port-cards">{rows.map(l=>{
           const session=active.find(a=>a.lesson===l.number);
-          const pct=session?.total?100*session.answered/session.total:l.best;
+          const answered=session?.answered??(flags.training!==false?l.practiceAnswered:undefined);
+          const total=session?.total||l.count;
+          const pct=answered!=null&&total?100*answered/total:l.best;
           const label=session?'Đã trả lời':l.tested?'Điểm cao nhất':pending(l)?'Đang làm':'Chưa làm';
-          return <article key={l.number}>
+          return <article key={l.number} title={'Bài '+l.number+' · '+topic(l)}>
+            <span className="port-number">{l.number}</span>
             {ui?.illustration?<img alt="" src={ui.illustration}/>:
-              <div className="wh-item" data-art={(l.number-1)%5} aria-hidden="true">{l.number%5===0&&<FreightTruck/>}</div>}
+              <div className="wh-item" data-art={(l.number-1)%5} aria-hidden="true"/>}
             <div className="wh-progress">
-              <b title={topic(l)}>Bài {l.number} · {topic(l)}</b>
+              <b>Bài {l.number}</b>
+              <small>{answered!=null?answered+'/'+total+' câu đã làm':l.tested?'Điểm cao nhất':pending(l)?'Đang làm':('0/'+total+' câu đã làm')}</small>
               <div title={label}><progress value={pct} max={100} aria-label={label+' bài '+l.number}/>{fmtPercent(pct)}</div>
             </div>
             {action(l)}

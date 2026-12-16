@@ -55,22 +55,3 @@ export function Harbor(){
     </svg>
   </div>
 }
-
-export function FreightTruck(){
-  return <svg viewBox="0 0 150 100" aria-hidden="true">
-    <defs><linearGradient id="freight-blue" x2="0" y2="1">
-      <stop stopColor="#5abfff"/><stop offset="1" stopColor="#0552be"/>
-    </linearGradient></defs>
-    <ellipse cx="75" cy="85" rx="68" ry="5" fill="#0d416a24"/>
-    <rect x="54" y="15" width="87" height="52" rx="4" fill="url(#freight-blue)"/>
-    <path fill="#08478d" d="M54 15l-8 8v44h8z"/>
-    <path fill="#263b54" d="M9 65h132v10H9Z"/>
-    <path fill="#f6aa28" d="M8 68V49l11-20h28v39Z"/>
-    <path fill="#1e4467" d="M12 49l10-16h20v16Z"/>
-    <path fill="#90dafa" d="M12 49l10-16h11L21 49Z"/>
-    <rect x="7" y="57" width="9" height="6" rx="2" fill="#fff8cb"/>
-    <path fill="#ffcc48" d="M82 33l15-7 15 7v16l-15 8-15-8Z"/>
-    <path fill="transparent" stroke="#b56a11" strokeWidth="2" d="M82 33l15 8 15-8M97 41v16"/>
-    {[29,102,124].map(x=><g key={x}><circle cx={x} cy="75" r="11" fill="#1d293a"/><circle cx={x} cy="75" r="6" fill="#adc0cc"/></g>)}
-  </svg>
-}

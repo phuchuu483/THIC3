@@ -125,7 +125,9 @@ try {
       if(!url.includes('/api/session?')&&!url.includes('/api/student-rewards')&&!url.endsWith('/api/courses/1'))return response;
       const d=await response.json();
       if(d.home||d.lessons){
-        if(d.user){d.user.first='Hữu';d.user.last='Phúc';}
+        if(d.user){d.user.first='Hữu';d.user.last='Đặng Phúc';}
+        const home=d.home??d;
+        home.ui={flags:{},widgets:[],...home.ui,theme:{scene:2,mascot:4,color:'#7736ac',auto:false}};
         (d.home??d).lessons=Array.from({length:10},(_,i)=>({number:i+1,count:20,completed:i<2,tested:i<2,best:i<2?100:0,pending:i===2?['training']:[]}));
       }else if(d.badges){
         d.balance=9999724;d.streak.current=7;d.points=9998000;
@@ -208,6 +210,14 @@ try {
     await capture('home-'+width);
     assert.equal(await js("document.querySelectorAll('.port-cards article').length"),5);
     assert.ok(await js("document.querySelector('.port-scene svg').getBoundingClientRect().width>0"));
+    if(width===1920){
+      assert.equal(await js("getComputedStyle(document.querySelector('.wh-home')).getPropertyValue('--study-accent').trim()"),'#005deb');
+      await click('.course-theme');
+      await ready("!!document.querySelector('.wh-home .tp-hero')");
+      assert.equal(await js("getComputedStyle(document.querySelector('.wh-home')).getPropertyValue('--study-accent').trim()"),'#7736ac');
+      await click('.course-theme');
+      await ready("!!document.querySelector('.port-scene')");
+    }
     if(width===1366){
       await ready("document.querySelector('.port-lift').getAnimations().length>0");
       await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});

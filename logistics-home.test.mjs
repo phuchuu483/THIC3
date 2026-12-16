@@ -27,7 +27,7 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     assert.match(plain,/data-art="0"/);
     assert.match(plain,/id="warehouse-stats"/);
     assert.match(plain,/95%/);
-    assert.match(plain,/data-mode="testing" data-lesson="4">▶ Tiếp tục học/);
+    assert.match(plain,/data-mode="testing" data-lesson="4">▶︎ Tiếp tục học/);
     assert.match(plain,/data-action="history" data-lesson="1"/);
     assert.match(plain,/Nhiệm vụ ngày/);
     assert.match(plain,/id="mock-size"/);
