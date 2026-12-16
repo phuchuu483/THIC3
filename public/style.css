@@ -3846,13 +3846,6 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .gc-ticket img{mask-image:linear-gradient(90deg,transparent,#000 14%)}
 .gc-ticket{background:linear-gradient(105deg,#e3f6c9 45%,#fff3dd)}
 .gc-redeem p:empty{display:none}
-.gc-send section{display:grid;gap:14px;overflow-wrap:anywhere}
-.gc-send section>strong{background:#e8f5d9;border-radius:12px;padding:12px}
-.gc-send input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}
-.gc-recipients{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
-.gc-recipients label{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid var(--line);cursor:pointer}
-.gc-recipients label:has(:checked){background:#eef7e5}
-.gc-recipients small{display:block;font-weight:400;color:var(--muted)}
 .gc-owner{display:block;margin-top:6px;font-weight:700}
 .user-notices .admin-flyout:has(.gc-ticket){width:min(23rem,85vw)}
 .user-notices .gc-ticket{margin:7px 0;color:#153d22;white-space:normal;text-align:left}
@@ -4449,4 +4442,73 @@ dialog.nc{--accent:#045ff5;--tint:#ddf2ff;--link:#0055d8;width:min(1200px,94vw);
  .nc-pass{grid-template-columns:minmax(0,1fr) 30%;padding:12px}
  .nc-pass>div{padding:1px}
  .nc-pass code{letter-spacing:0;padding-inline:1px}
+}
+
+/* Admin: send a gift ticket */
+body:has(.gc-send[open]){overflow:hidden}
+dialog.gc-send{width:min(586px,96vw);max-width:none;max-height:95dvh;color:#123321;border:0;border-radius:23px;background:#fffefb;font-size:16px;line-height:1.35}
+.gc-send::backdrop{background:#153c28a3;backdrop-filter:blur(4px)}
+.gc-frame{display:flex;flex-direction:column;max-height:95dvh;gap:10px;padding:16px 20px;overflow-wrap:anywhere}
+.gc-frame>*{flex:none;min-width:0}
+.gc-frame :is(header,footer,h2,.gc-pick,.gc-every,.gc-hint,.gc-preview span){display:flex;align-items:center;gap:10px;margin:0}
+.gc-frame header,.gc-pick{justify-content:space-between}
+.gc-frame h2{font-size:clamp(20px,4.8vw,29px);font-weight:850}
+.gc-frame h2 i{width:1.75em;aspect-ratio:1;background:url(/assets/notice-icons.webp) right top/200% 200%}
+.gc-frame header button{border:none;background:#e5efdf;color:#134b26;border-radius:50%;width:37px;height:37px;line-height:1;font-size:26px}
+.gc-preview{position:relative;display:flex;align-items:center;min-height:clamp(110px,17dvh,151px);background:linear-gradient(130deg,#ffe89f,#fffae5 40%,#ffe080);border-radius:20px;box-shadow:inset 0 -2px #efb751;mask:radial-gradient(circle at left,transparent 12px,black 13px) left/51% 100% no-repeat,radial-gradient(circle at right,transparent 12px,black 13px) right/51% 100% no-repeat}
+.gc-preview:before{content:'';position:absolute;inset:6px;border:1.5px dashed #eb9223;border-radius:15px;pointer-events:none}
+.gc-preview>div{width:64%;padding:12px 2% 12px 6%;container-type:inline-size}
+.gc-preview strong{display:block;color:#aa3c08;font-size:clamp(21px,12cqi,38px);font-weight:900;line-height:1.15}
+.gc-preview code{display:inline-block;background:#fffdf1eb;border:1px solid #efc571;border-radius:10px;margin:5px 0;padding:3px 8px;font:bold clamp(13px,9.5cqi,23px) monospace;max-width:100%;user-select:all}
+.gc-preview span{font-size:clamp(12px,5.8cqi,16px);font-weight:600;gap:6px}
+.gc-preview span svg{color:#995712;fill:#ffcf5c;transform:rotate(-15deg);flex:none}
+.gc-preview img{position:absolute;height:98%;width:36%;object-fit:contain;object-position:center bottom;bottom:0;right:3%}
+.gc-pick{font-size:21px;font-weight:800}
+.gc-pick span,.gc-recipients em{font-size:14px;color:#195625;background:#ddf7d6;padding:5px 12px;border-radius:22px}
+.gc-find{position:relative}
+.gc-find svg{position:absolute;top:50%;left:14px;transform:translateY(-50%);pointer-events:none;color:#18522c}
+.gc-send .gc-find input[type=search]:not([type=checkbox]):not([type=radio]){width:100%;background:white;padding:8px 10px 8px 44px;min-height:43px;font-size:16px}
+.gc-frame .gc-every{padding:4px 10px;font-weight:750;cursor:pointer}
+.gc-send input[type=checkbox]{margin:0;width:20px;height:20px;accent-color:#16712b;cursor:pointer;flex:none}
+.gc-recipients{flex:0 1 auto;min-height:60px;max-height:300px;overflow:auto;overscroll-behavior:contain;border-block:1px solid #dce4da;padding:4px 0;scrollbar-width:thin}
+.gc-recipients label{display:flex;align-items:center;gap:12px;padding:6px 10px;cursor:pointer;font-weight:750;border-radius:11px;min-height:56px}
+.gc-recipients label+label{margin-top:3px}
+.gc-recipients label:hover{background:#eff7ec}
+.gc-recipients label:has(:checked){background:linear-gradient(100deg,#effcdf,#dff6d9)}
+.gc-recipients img{width:42px;height:42px;object-fit:cover;border-radius:50%;background:white;flex:none}
+.gc-recipients span{min-width:0}
+.gc-recipients small{display:block;font-size:14px;font-weight:450;color:#536354}
+.gc-recipients em{margin-left:auto;background:#fff0c5;color:#804609;font-size:12px;font-style:normal;white-space:nowrap;padding:4px 7px}
+.gc-frame .gc-hint{font-size:14px;color:#475b4d;gap:6px}
+.gc-frame .gc-hint svg{flex:none}
+.gc-frame footer{justify-content:flex-end;position:sticky;bottom:0;background:#fffefb}
+.gc-frame footer button{padding:9px 20px;font-weight:750;min-height:45px;border-radius:13px}
+.gc-frame footer .primary{min-width:34%;background:linear-gradient(#26823a,#11521e);color:#fff}
+.gc-frame [role=alert],.gc-confirm{padding:10px;background:#fff3cf;border-radius:11px;color:#7b4106;font-size:15px}
+.gc-confirm{font-size:19px;background:#edf9e9;color:#184627;text-align:center;padding:22px 10px;font-weight:700}
+.gc-confirm p{font-size:15px;font-weight:500;margin:8px 0 0}
+@media(prefers-reduced-motion:no-preference){
+ .gc-frame [data-sent=true] svg{animation:gc-flight .5s ease-in both}
+ @keyframes gc-flight{to{transform:translate(70px,-70px) rotate(12deg);opacity:0}}
+}
+@media(max-width:500px),(max-height:700px){
+ .gc-frame{padding:10px 12px;gap:6px;font-size:15px}
+ .gc-frame h2{font-size:21px}
+ .gc-frame .gc-hint{font-size:12px}
+ .gc-preview{min-height:94px}
+ .gc-preview>div{padding-block:10px}
+ .gc-pick{font-size:17px}
+ .gc-pick span{font-size:13px;padding:4px 8px}
+ .gc-frame footer button{padding:7px 12px;min-height:40px}
+ .gc-recipients label{padding:5px;gap:7px}
+ .gc-recipients img{width:33px;height:33px}
+ .gc-preview code{padding:2px 3px}
+}
+@media(max-height:490px){.gc-frame{max-height:none}.gc-recipients{max-height:40dvh}}
+@media(max-width:380px){
+ .gc-preview>div{width:68%}
+ .gc-preview img{width:31%}
+ .gc-preview span{font-size:11px;gap:3px}
+ .gc-frame [role=alert]{font-size:13px;padding:6px}
+ .gc-frame .gc-hint{line-height:1.2}
 }

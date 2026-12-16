@@ -1,11 +1,12 @@
 import {usePageState} from './reload-position';
 import {keepDraft,readDraft,outsideDialog,discardDraft} from './admin-drafts';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import type {Gift,User} from './types';
+import {BellIcon} from './admin-header-tools';
+import type {Gift,AdminUser} from './types';
 import type {Api} from './studio-model';
 import {icon} from './shared';
 
-type Props={gifts:Gift[];users:User[];api:Api;refresh:()=>Promise<void>;flash:(message:string,error?:boolean)=>void};
+type Props={gifts:Gift[];users:AdminUser[];api:Api;refresh:()=>Promise<void>;flash:(message:string,error?:boolean)=>void};
 type HistoryRow={name:string;username:string;created:number;reward:string;code:string};
 type Editor={mode:'edit'|'delete'|'history';gift?:Gift};
 const path='/admin/giftcodes';
@@ -30,45 +31,78 @@ export function GiftTicket({ticket}:{ticket:Ticket}){
   {ticket.name&&<span className="gc-owner">{ticket.name}</span>}</div>
   <img src="/assets/hv-shop-cat.png" alt=""/></div>;
 }
-function SendGift({gift,users,api,close,flash}:{gift:Gift;users:User[];api:Api;close:()=>void;flash:Props['flash']}){
+const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
+function SendGift({gift,users,api,close,flash}:{gift:Gift;users:AdminUser[];api:Api;close:()=>void;flash:Props['flash']}){
  const ref=useRef<HTMLDialogElement>(null);
- const [all,setAll]=useState(false),[search,find]=useState(''),[busy,lock]=useState(false),[error,report]=useState('');
+ const [search,find]=useState(''),[error,report]=useState('');
+ const [stage,setStage]=useState<'pick'|'confirm'|'busy'|'sent'>('pick');
  const [selected,select]=useState<number[]>([]);
- const [request]=useState(()=>random()+random());
+ const [sent,setSent]=useState<Set<number>>();
+ const [reload,retry]=useState(0);
+ const [request,newRequest]=useState(()=>random()+random());
  const students=users.filter(u=>u.role==='user');
- const count=all?students.length:selected.length;
- const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
- const visible=students.filter(u=>normalize(u.last+' '+u.first+' '+u.username).includes(normalize(search)));
+ const count=selected.length,all=count>0&&count===students.length;
+ const remaining=gift.quantity-gift.used;
+ const duplicates=selected.filter(id=>sent?.has(id)).length;
+ const busy=stage==='busy'||stage==='sent';
+ const url=path+'/'+gift.id+'/send';
+ const term=normalize(search).replace(/^@/,'');
+ const visible=students.filter(u=>normalize(u.last+' '+u.first+' '+u.username).includes(term));
  useEffect(()=>{const node=ref.current!;node.showModal();return ()=>node.close()},[]);
- async function send(){
-  if(busy||!count)return;
-  lock(true);report('');
-  try{
-   const result=await api<{delivered:number}>(path+'/'+gift.id+'/send','POST',{
-    request,code:gift.code,version:gift.version,scope:all?'all':'selected',recipients:all?[]:selected
-   });
-   close();flash('Đã gửi vé cho '+result.delivered+' học sinh.');
-  }catch(e){report(errorText(e));lock(false)}
+ useEffect(()=>{
+  let live=true;
+  api<number[]>(url).then(ids=>{if(live)setSent(new Set(ids))},e=>{if(live)report(errorText(e))});
+  return ()=>{live=false};
+ },[url,reload,api]);
+ function choose(ids:number[]){
+  select(ids);newRequest(random()+random());if(sent)report('');
  }
- return <dialog className="goods-editor gc-send" aria-label="Tặng Gift code" ref={ref}
+ async function send(){
+  if(busy||!count||!sent)return;
+  if(stage==='pick'&&(all||duplicates||count>remaining)){setStage('confirm');return}
+  setStage('busy');report('');
+  try{
+   const result=await api<{delivered:number}>(url,'POST',{
+    request,code:gift.code,version:gift.version,scope:all?'all':'selected',recipients:selected
+   });
+   setStage('sent');
+   setTimeout(()=>{close();flash('Đã gửi vé cho '+result.delivered+' học sinh.')},550);
+  }catch(e){report(errorText(e));setStage('pick')}
+ }
+ return <dialog className="gc-send" aria-labelledby="gc-send-title" ref={ref}
   onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(!busy&&outsideDialog(e.nativeEvent,e.currentTarget))close()}}>
-  <header className="dialog-head"><h2>{icon('gift')} Tặng Gift code</h2><button className="icon-button" disabled={busy} aria-label="Đóng" onClick={close}>×</button></header>
-  <section>
-   <strong>{gift.code} · {reward(gift)}</strong>
-   <label className="gc-inline"><input type="checkbox" checked={all} disabled={busy} onChange={e=>setAll(e.target.checked)}/>Tất cả học sinh hiện có ({students.length})</label>
-   {!all&&<input type="search" placeholder="Tìm tên hoặc tài khoản..." aria-label="Tìm học sinh" value={search} onChange={e=>find(e.target.value)}/>}
-   <div className="gc-recipients">
-    {(all?students:visible).map(u=><label key={u.id}><input type="checkbox" disabled={all||busy} checked={all||selected.includes(u.id)}
-     onChange={e=>select(e.target.checked?[...selected,u.id]:selected.filter(id=>id!==u.id))}/>
-     <span>{u.last} {u.first}<small>@{u.username}</small></span></label>)}
-    {!(all?students:visible).length&&<p>Không tìm thấy học sinh.</p>}
-   </div>
-   <small>Vé sẽ hiện trong thông báo của từng học sinh. Mã còn {gift.quantity-gift.used} lượt dùng chung.</small>
-   {count>gift.quantity-gift.used&&<p className="gc-soon">Số người nhận vượt số lượt còn lại. Có thể một số học sinh sẽ không đổi được quà.</p>}
-   {error&&<p role="alert">{error}</p>}
-   <footer><button className="button" disabled={busy} onClick={close}>Hủy</button>
-    <button className="button primary" disabled={!count||busy} onClick={send}>{icon('send')}{busy?'Đang gửi…':'Gửi vé ('+count+')'}</button></footer>
-  </section>
+  <div className="gc-frame">
+   <header><h2 id="gc-send-title"><i aria-hidden/>Tặng Gift code</h2><button disabled={busy} aria-label="Đóng" onClick={close}>×</button></header>
+   <div className="gc-preview"><div><strong>{reward(gift)}</strong><code>{gift.code}</code>
+    <span>{icon('ticket')} Còn {remaining} lượt dùng chung</span></div>
+    <img src="/assets/gift-sender.webp" alt=""/></div>
+   {stage==='pick'?<>
+    <div className="gc-pick"><b>Chọn học sinh</b><span aria-live="polite">Đã chọn {count}/{students.length}</span></div>
+    <div className="gc-find">{icon('search')}<input type="search" placeholder="Tìm tên hoặc tài khoản..." aria-label="Tìm học sinh" value={search} onChange={e=>find(e.target.value)}/></div>
+    <label className="gc-every"><input type="checkbox" checked={all} disabled={!students.length}
+      ref={node=>{if(node)node.indeterminate=!!count&&!all}}
+      onChange={e=>choose(e.target.checked?students.map(u=>u.id):[])}/>Tất cả học sinh ({students.length})</label>
+    <div className="gc-recipients">
+     {visible.map(u=><label key={u.id}><input type="checkbox" checked={selected.includes(u.id)}
+      onChange={e=>choose(e.target.checked?[...selected,u.id]:selected.filter(id=>id!==u.id))}/>
+      <img alt="" src={u.avatar||'/assets/hv-avatar.png'}/>
+      <span>{[u.last,u.first].filter(Boolean).join(' ')||u.username}<small>@{u.username}</small></span>
+      {sent?.has(u.id)&&<em>Đã tặng</em>}</label>)}
+     {!visible.length&&<p>Không tìm thấy học sinh.</p>}
+    </div>
+   </>:<div className="gc-confirm" role="status">
+    {stage==='sent'?'Đã gửi vé thành công!':stage==='busy'?'Đang gửi vé…':
+     <>Gửi vé cho {all?'tất cả ':''}{count} học sinh?{!!duplicates&&<p>{duplicates} học sinh đã nhận mã này và sẽ nhận thêm thông báo. Lượt dùng không tăng.</p>}</>}
+   </div>}
+   {!busy&&count>remaining&&<div role="alert">Chỉ còn {remaining} lượt, không đủ cho {count} học sinh.</div>}
+   {error&&<div role="alert">{error} {!sent&&<button className="button" onClick={()=>{report('');retry(reload+1)}}>Thử lại</button>}</div>}
+   {!error&&count<=remaining&&stage==='pick'&&<small className="gc-hint"><BellIcon/> {sent?'Vé sẽ hiện trong thông báo của từng học sinh.':'Đang kiểm tra danh sách đã tặng…'}</small>}
+   <footer>
+    <button className="button" disabled={busy} onClick={()=>stage==='confirm'?setStage('pick'):close()}>{stage==='confirm'?'Quay lại':'Hủy'}</button>
+    <button className="button primary" data-sent={stage==='sent'} disabled={!sent||!count||busy} onClick={send}>
+     {icon('send')}{stage==='sent'?'Đã gửi':stage==='busy'?'Đang gửi…':stage==='confirm'?'Xác nhận gửi':'Gửi vé ('+count+')'}</button>
+   </footer>
+  </div>
  </dialog>;
 }
 

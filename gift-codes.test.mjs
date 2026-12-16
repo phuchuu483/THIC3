@@ -63,7 +63,10 @@ test('Gift code: hạn dùng, phân quyền, đổi quà, kiểm tra giá, giớ
   assert.equal(notice.seen,0);
   await request(user,'notices/read',{id:notice.id});
   assert.equal((await tickets(user))[0].seen,1);
-  const everyone={...delivery,request:randomUUID(),scope:'all'};
+  await request(user,send,undefined,403);
+  assert.deepEqual(await request(admin,send),[studentId]);
+  await request(admin,send,{...delivery,request:randomUUID(),scope:'all',recipients:[studentId]},409);
+  const everyone={...delivery,request:randomUUID(),scope:'all',recipients:[]};
   assert.equal((await request(admin,send,everyone)).delivered,users.filter(u=>u.role==='user').length);
   assert.equal((await tickets(other))[0].ticket.name,'Lê Minh Anh');
   assert.equal((await tickets(admin)).length,0);

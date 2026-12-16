@@ -76,6 +76,12 @@ export function giftService({query,get,run,transact,fail}){
    const where=" FROM users WHERE role='user'"+(all?'':' AND id IN (SELECT value FROM json_each(?))');
    const students=query('SELECT id,username'+where,...args);
    if(!students.length||!all&&students.length!==new Set(d.recipients).size)fail(409,'Danh sách học sinh đã thay đổi. Hãy tải lại.');
+   // Older clients send [] for all. When a roster is provided, send only if it still matches.
+   if(all&&d.recipients?.length){
+    const confirmed=new Set(d.recipients);
+    if(students.length!==confirmed.size||students.some(u=>!confirmed.has(u.id)))
+     fail(409,'Danh sách học sinh đã thay đổi. Hãy tải lại trước khi gửi.');
+   }
    const reward=g.kind==='discount'?'Giảm '+g.percent+'%':g.kind==='coins'?g.coins.toLocaleString('vi-VN')+' xu':g.title;
    const body='Bạn được tặng Gift code '+g.code+' · '+reward;
    const audience=all?'Tất cả học sinh':students.length===1?students[0].username:students.length+' học sinh đã chọn';

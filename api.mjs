@@ -1011,6 +1011,11 @@ async function api(req,res,url,user,data) {
   if(unlock && method==='POST')return unlockBalances(user,Number(unlock[1]),data);
   if (path==='/api/admin/data'&&method==='GET') return adminData();
   const sendGift=/^\/api\/admin\/giftcodes\/(\d+)\/send$/.exec(path);
+  if(sendGift&&method==='GET'){
+   return query(`SELECT DISTINCT n.recipient FROM gift_tickets t
+    JOIN user_notices n ON n.history_id=t.history
+    JOIN gift_codes g ON g.id=t.gift AND g.code=t.code WHERE t.gift=?`,Number(sendGift[1])).map(row=>row.recipient);
+  }
   if(sendGift&&method==='POST'){
    const {viewers,delivered}=gifts.send(Number(sendGift[1]),data);
    if(viewers.length)notifyChat(new Set(viewers),'notice');
