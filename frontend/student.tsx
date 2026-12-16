@@ -118,8 +118,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
         )}
       </div></section>,
     extras: <div className="extras">{!state.admin && !ic3 && !warehouse && <><DailyMissions/><AwardsPanel/></>}
-        <section className="tile utility">
-          <h2>Bài cần hoàn thành</h2>
+        <CourseUtility compact={warehouse} kind="lessons" title="Bài cần hoàn thành" summary={h.lessons.filter(l=>l.completed).length+'/'+h.lessons.length+' bài'}>
           <p>Đạt 90% là qua bài</p>
           <div className="lesson-checks">
             {renderList(
@@ -136,9 +135,8 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
               )),
             )}
           </div>
-        </section>
-        {ui?.flags.review !== false && <section className="tile utility">
-          <h2>Câu sai</h2>
+        </CourseUtility>
+        {ui?.flags.review !== false && <CourseUtility compact={warehouse} kind="review" title="Câu sai" summary={h.wrong.reduce((sum,w)=>sum+w.total,0)+' câu cần ôn'}>
           {h.wrong.length ? (
             <div className="wrong-counts">
               {renderList(
@@ -157,9 +155,8 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
             kind: 'primary',
             attrs: disabled(!h.wrong.length),
           })}
-        </section>}
-        {ui?.flags.mock !== false && <section className="tile utility">
-          <h2>Thi Thử</h2>
+        </CourseUtility>}
+        {ui?.flags.mock !== false && <CourseUtility compact={warehouse} kind="exam" title="Thi Thử" summary={h.mockPending?'Đang làm':(h.course.mock_minutes??60)+' phút'}>
           <p>Thời gian làm bài: {h.course.mock_minutes ?? 60} phút</p>
           <p className="muted">{h.bank} câu đang mở trong ngân hàng</p>
           {!h.mockPending && h.bank ? (
@@ -187,7 +184,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
             kind: 'link',
             attrs: { 'data-mode': 'mock' },
           })}
-        </section>}
+        </CourseUtility>}
       </div>
   };
   if(warehouse||ic3)return <>
@@ -839,3 +836,16 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
 }
 
 export { Home, Readback, History, ReviewOverview, Review, Attempt };
+
+function CourseUtility({compact,kind,title,summary,children}:{
+  compact:boolean;kind:'lessons'|'review'|'exam';title:string;summary:string;children:ReactNode;
+}){
+  if(!compact)return <section className="tile utility"><h2>{title}</h2>{children}</section>;
+  return <details className={'tile utility ocean-tool ocean-'+kind}>
+    <summary>
+      <span aria-hidden="true"/>
+      <strong>{kind==='review'?'Ôn câu sai':kind==='exam'?'Thi thử':title}<small>{summary}</small></strong>
+    </summary>
+    {children}
+  </details>;
+}

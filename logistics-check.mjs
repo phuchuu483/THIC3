@@ -208,6 +208,17 @@ try {
     console.log(width,'px OK');
     assert.ok(await js("document.querySelector('.wh-stats').textContent.includes('2/10')"));
     await capture('home-'+width);
+    await js("document.querySelector('.ocean-shore').scrollIntoView({block:'end'})");
+    await capture("shore-"+width);
+    assert.equal(await js("document.querySelector('.port-cards [aria-current=step] b')?.textContent"),'Bài 3');
+    for(const kind of ['lessons','review','exam']){
+      const selector='.ocean-'+kind;
+      await click(selector+' summary');
+      assert.ok(await js("document.querySelector('"+selector+"').open"));
+      assert.ok(await js("document.querySelector('.layout>.content').scrollWidth<=innerWidth"));
+      await click(selector+' summary');
+    }
+    await js("document.querySelector('.topbar').scrollIntoView({block:'start'})");
     assert.equal(await js("document.querySelectorAll('.port-cards article').length"),5);
     assert.ok(await js("document.querySelector('.port-scene svg').getBoundingClientRect().width>0"));
     if(width===1920){
@@ -222,6 +233,7 @@ try {
       await ready("document.querySelector('.port-lift').getAnimations().length>0");
       await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
       await ready("!document.querySelector('.port-scene').getAnimations({subtree:true}).length");
+      await ready("!document.querySelector('.ocean-shore').getAnimations({subtree:true}).length");
       await cmd('Emulation.setEmulatedMedia',{features:[]});
     }
     if(width===1366)await checkSettings('settings-logistics');

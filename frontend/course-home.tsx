@@ -49,7 +49,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     <h1><CourseLogo course={h.course}/>{h.course.name}</h1>
     {ic3&&showLessons&&!next&&<button className="button wh-start" data-action="levels" data-id={h.course.id}>Chọn khóa học</button>}
     {showLessons&&next&&<>
-      <p>Bài {next.number} · {ic3?topic(next):next.count+' câu hỏi'}</p>
+      <p>Bài {next.number} · {topic(next)}</p>
       {action(next,true)}
     </>}
   </div>;
@@ -119,7 +119,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         </section>}
       </div>}
       {!ic3&&showLessons&&<section className="wh-panel wh-lessons">
-        <header><h2>{icon("book")} Bài học trong khóa</h2><button data-action="course" data-id={h.course.id}>Xem tất cả ›</button></header>
+        <header><h2>{icon("book")} Hành trình học tập</h2><button data-action="course" data-id={h.course.id}>Xem tất cả ›</button></header>
         {!rows.length&&<p>Môn này chưa có bài học đang mở.</p>}
         <div className="port-cards">{rows.map(l=>{
           const session=active.find(a=>a.lesson===l.number);
@@ -127,8 +127,8 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
           const total=session?.total||l.count;
           const pct=answered!=null&&total?100*answered/total:l.best;
           const label=session?'Đã trả lời':l.tested?'Điểm cao nhất':pending(l)?'Đang làm':'Chưa làm';
-          return <article key={l.number} title={'Bài '+l.number+' · '+topic(l)}>
-            <span className="port-number">{l.number}</span>
+          return <article key={l.number} aria-current={l===next&&(!l.completed||pending(l))?"step":undefined} data-complete={l.completed} title={'Bài '+l.number+' · '+topic(l)}>
+            <span className="port-number" aria-hidden="true">{l.completed?"✓":""}</span>
             {ui?.illustration?<img alt="" src={ui.illustration}/>:
               <div className="wh-item" data-art={(l.number-1)%5} aria-hidden="true"/>}
             <div className="wh-progress">
@@ -166,5 +166,21 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     </div>}
     {has('extras')&&extras}
     {ui?.widgets.includes('ranking')&&ranking}
+    {!ic3&&!(theme&&showTheme)&&<div className="ocean-shore" aria-hidden="true">
+      <svg className="ocean-school" viewBox="0 0 192 60" focusable="false">
+        <defs>
+          <g id="ocean-fish">
+            <path fill="#ffd051" d="M0 12Q16 -6 36 10L48 3L46 12L48 21L36 14Q16 30 0 12"/>
+            <path fill="#087cad" d="M12 4Q8 12 12 20L16 21Q12 12 16 3ZM22 3Q17 12 22 21L26 20Q21 12 26 4ZM31 7L34 9V15L31 17Z"/>
+            <circle cx="6" cy="11" r="1.8" fill="#062645"/>
+          </g>
+        </defs>
+        <use href="#ocean-fish" x="3" y="16"/>
+        <use href="#ocean-fish" transform="translate(61 3) scale(.8)"/>
+        <use href="#ocean-fish" transform="translate(80 33) scale(.9)"/>
+        <use href="#ocean-fish" transform="translate(133 20) scale(.65)"/>
+      </svg>
+      <i/><i/><i/>
+    </div>}
   </div>;
 }
