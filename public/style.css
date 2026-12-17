@@ -5371,3 +5371,13 @@ dialog.lumi-arcade.expanded{width:100vw;height:100dvh;border-radius:0}
 @media(max-width:600px){.lumi-arcade header{padding:6px;gap:4px}.lumi-arcade strong{width:100%;font-size:1rem}.lumi-arcade button{font-size:13px;padding:8px}}
 
 .reward-thumb .lumi-game-cover{width:100%;max-height:100%;border-radius:12px}
+
+/* Version notice is outside the React root so rerenders preserve the controls. */
+.lumi-update:not([hidden]){position:fixed;z-index:10000;right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:min(350px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border-radius:20px;background:#fff;color:#28294d;box-shadow:0 12px 48px #24245438;border:1px solid #e2e3fa;text-align:right;font:500 15px/1.5 system-ui,sans-serif}
+.lumi-update strong,.lumi-update p{display:block;text-align:left}
+.lumi-update strong{font-size:17px}
+.lumi-update p{margin:6px 0 16px;color:#515475}
+.lumi-update button,.lumi-build button{cursor:pointer;padding:10px 14px;background:#eeeefd;color:#4138ab;border:0;border-radius:12px;font:600 14px/1.4 system-ui,sans-serif}
+.lumi-update button:last-child{background:#5145d9;color:white;margin-left:8px}
+.lumi-update button:disabled{opacity:.65;cursor:wait}
+.dashboard .lumi-build{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px}

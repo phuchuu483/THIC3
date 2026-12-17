@@ -1,0 +1,139 @@
+// This tab keeps its running application until a safe reload. Never cache API data.
+export const currentBuild = new URL(import.meta.url).searchParams.get('v');
+type Release = {version:string; mode:'manual'|'idle'|'off'; prefetch:boolean; note:string};
+const interval = 5 * 60_000;
+const idleTime = 60_000;
+
+async function readRelease(): Promise<Release> {
+  const response = await fetch('/version.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if (!response.ok) throw Error('version');
+  const r = await response.json();
+  if (!/^[a-f0-9]{12}$/.test(r.version) || !['idle','manual','off'].includes(r.mode)
+      || typeof r.prefetch !== 'boolean' || typeof r.note !== 'string') throw Error('manifest');
+  return r;
+}
+
+async function prepare(r:Release) {
+  const assets = await Promise.all(['app.js','style.css'].map(async name=>{
+    const response = await fetch('/'+name+'?v='+r.version,{cache:'reload',signal:AbortSignal.timeout(20000)});
+    if (!response.ok || response.redirected) throw Error('asset');
+    return new Uint8Array(await response.arrayBuffer());
+  }));
+  const combined = new Uint8Array(assets[0].length+assets[1].length);
+  combined.set(assets[0]);
+  combined.set(assets[1],assets[0].length);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',combined));
+  const version = Array.from(digest.slice(0,6),x=>x.toString(16).padStart(2,'0')).join('');
+  if (version!==r.version) throw Error('mixed assets');
+}
+
+export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notify:(s:string)=>void) {
+  if (!currentBuild || window.top!==window) return;
+  const box=document.createElement('aside');
+  box.className='lumi-update';
+  box.hidden=true;
+  box.setAttribute('aria-label','Bản cập nhật Lumi');
+  const title=document.createElement('strong');
+  title.textContent='Lumi có phiên bản mới';
+  const detail=document.createElement('p');
+  detail.setAttribute('role','status');
+  const later=document.createElement('button'), apply=document.createElement('button');
+  later.textContent='Để sau';
+  apply.textContent='Cập nhật ngay';
+  box.append(title,detail,later,apply);
+  document.body.append(box);
+
+  let pending:Release|undefined, ready='', checking=false, loading=false;
+  let lastInput=Date.now(), lastCheck=0, deferUntil=0, shownAt=0;
+  const active=()=>{lastInput=Date.now();};
+  for(const event of ['pointerdown','pointermove','keydown','input','wheel','touchstart','focusin','scroll'])
+    window.addEventListener(event,active,{capture:true,passive:true});
+  const edited=new WeakSet<Element>();
+  document.addEventListener('input',event=>{
+    if(event.target instanceof Element)edited.add(event.target);
+  },true);
+  function safe(){
+    const dirty=Array.from(document.querySelectorAll('input,textarea,select,[contenteditable]')).some(el=>edited.has(el));
+    return !document.hidden && navigator.onLine && allowed() && !dirty &&
+      !document.fullscreenElement && !document.querySelector('dialog[open], [aria-modal="true"], iframe:focus') &&
+      !document.activeElement?.matches('textarea, input, select, [contenteditable="true"]');
+  }
+  function refresh(){
+    if(!pending || !safe() || Date.now()<deferUntil){box.hidden=true;return;}
+    if(box.hidden)shownAt=Date.now();
+    box.hidden=false;
+    const message=(pending.note || 'Cập nhật để sử dụng các cải tiến mới nhất.')+
+      (pending.mode==='idle' && idleAllowed()?' Trang chủ sẽ tự cập nhật sau 60 giây không thao tác.':'');
+    if(detail.textContent!==message)detail.textContent=message;
+    if(!loading && !checking && pending.mode==='idle' && idleAllowed() && document.hasFocus()
+      && Date.now()-Math.max(lastInput,shownAt)>idleTime)void activate(true);
+  }
+  async function activate(auto:boolean){
+    if(!pending || loading || checking || !safe())return;
+    const target=pending, input=lastInput;
+    loading=apply.disabled=later.disabled=true;
+    try{
+      if(ready!==target.version){await prepare(target);ready=target.version;}
+      const [latest,html]=await Promise.all([readRelease(),fetch(location.href,{cache:'no-store',signal:AbortSignal.timeout(10000)})]);
+      if(latest.version!==target.version || latest.mode==='off' || latest.mode!==target.mode){
+        pending=undefined;
+        lastCheck=0;
+        return;
+      }
+      if(!html.ok || html.redirected)throw Error('navigation');
+      const source=await html.text();
+      if(!['app.js','style.css'].every(name=>source.includes('/'+name+'?v='+target.version+'"')))throw Error('mixed HTML');
+      if(!safe() || (auto && (lastInput!==input || !idleAllowed() || !document.hasFocus())))return;
+      const key='lumi:reload:'+latest.version;
+      if(auto && Date.now()-Number(sessionStorage.getItem(key))<interval){deferUntil=Date.now()+interval;return;}
+      sessionStorage.setItem(key,String(Date.now()));
+      location.reload();
+    }catch{
+      notify('Chưa thể cập nhật. Lumi vẫn giữ phiên bản hiện tại.');
+      active();
+    }finally{
+      loading=apply.disabled=later.disabled=false;
+      active();
+    }
+  }
+  async function check(manual=false){
+    if(checking || loading || document.hidden || !navigator.onLine){
+      if(manual)notify(navigator.onLine?'Đang kiểm tra phiên bản…':'Kiểm tra kết nối Internet.');
+      return;
+    }
+    checking=true;
+    lastCheck=Date.now();
+    try{
+      const release=await readRelease();
+      if(release.mode==='off'||release.version===currentBuild){
+        pending=undefined;
+        if(manual)notify(release.mode==='off'?'Đang tạm dừng cập nhật.':'Lumi đang dùng phiên bản mới nhất.');
+      }else{
+        if(pending?.version!==release.version || manual){deferUntil=0;shownAt=Date.now();}
+        pending=release;
+        if(manual&&!safe())notify('Có bản mới. Hãy lưu nội dung và đóng trình soạn thảo trước khi cập nhật.');
+        const connection=(navigator as Navigator & {connection?:{saveData:boolean}}).connection;
+        if(release.prefetch && ready!==release.version && !connection?.saveData && safe()){
+          await prepare(release);
+          ready=release.version;
+        }
+      }
+    }catch{
+      pending=undefined;
+      if(manual)notify('Không kiểm tra được bản cập nhật. Vui lòng thử lại.');
+    }finally{checking=false;refresh();}
+  }
+  later.onclick=()=>{deferUntil=Date.now()+30*60_000;refresh();};
+  apply.onclick=()=>void activate(false);
+  window.addEventListener('lumi-check',()=>void check(true));
+  window.addEventListener('online',()=>void check());
+  document.addEventListener('visibilitychange',()=>{
+    active();
+    if(!document.hidden && Date.now()-lastCheck>60_000)void check();
+    refresh();
+  });
+  setInterval(()=>{
+    if(Date.now()-lastCheck>=interval)void check();
+    if(pending || !box.hidden)refresh();
+  },1000);
+}

@@ -1,3 +1,4 @@
+import {startUpdates} from './updates';
 import {festival} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
 import {softIcon} from './admin-icons';
@@ -3010,4 +3011,10 @@ setInterval(async () => {
     /* The next heartbeat retries. */
   }
 }, 30000);
-boot().catch((error) => appRoot.render(<main className="loading">{errorMessage(error)}</main>));
+boot().then(()=>startUpdates(
+  ()=>!state.busy && !state.attempt && !positionSave && !pendingChoices.size && !pendingMarks.size &&
+    !state.review?.saving.size && (state.admin ? state.adminTab==='home' :
+      ['home','lessons','catalog','history','readback'].includes(state.page)),
+  ()=>!state.admin && state.page==='home' && !!state.user && !document.querySelector('input:focus,textarea:focus'),
+  flash
+)).catch((error) => appRoot.render(<main className="loading">{errorMessage(error)}</main>));

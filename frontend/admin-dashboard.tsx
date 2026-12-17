@@ -1,3 +1,4 @@
+import {currentBuild} from './updates';
 import {softIcon} from './admin-icons';
 import {useEffect, useState} from 'react';
 import {fmtPercent, fullName, state} from './shared';
@@ -147,5 +148,8 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
           </button>;
         })}
     </section>
+    <div className="lumi-build"><span>Lumi · Bản {currentBuild}</span>
+      <button type="button" onClick={()=>window.dispatchEvent(new Event('lumi-check'))}>Kiểm tra cập nhật</button>
+    </div>
   </section>;
 }
