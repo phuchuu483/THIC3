@@ -70,7 +70,7 @@ import {
   pendingChoices,
   pendingMarks,
 } from './shared';
-import {RewardProvider,Shop,WalletButton,StudentAvatar,useWallet} from './rewards';
+import {RewardProvider,Shop,GameCenter,WalletButton,StudentAvatar,useWallet} from './rewards';
 import {Ic3Art} from './ic3-art';
 import {SparkChat,SparkMessage,catSticker} from './spark-chat';
 import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course, logistics} from './course-pages';
@@ -766,14 +766,14 @@ function ChatLauncher({ admin, ic3 }: { admin: boolean; ic3: boolean }) {
 function CourseHeader({ic3}:{ic3:boolean}){
   const wallet=useWallet()?.data;
   return <div className="wh-header">
-    <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}</strong>
+    <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'&&openGames?'　›　Trò chơi':''}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
     {(!ic3&&state.page!=='home'&&state.page!=='lessons'||state.collapsed)&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
 }
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
   const viewRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab]);
+  useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab,openGames]);
   const course = state.courses.find(item => item.id === state.course?.id);
   const ic3=isIc3Course(course);
   const dashboard=ic3||logistics(course);
@@ -1952,12 +1952,15 @@ function render() {
 function rememberStudyLocation() {
   const a = state.attempt;
   history.replaceState(
-    { study: { landing:courseLanding, page:state.page, levels:showSparkLevels, user: state.user?.id, course: state.course?.id, attempt: a?.id, started: a?.started } },
+    { study: { landing:courseLanding, page:state.page, games:state.page==='shop'&&openGames, levels:showSparkLevels, user: state.user?.id, course: state.course?.id, attempt: a?.id, started: a?.started } },
     '',
   );
 }
 let openGames=false;
-function ShopPage(){return <Shop key={String(openGames)} games={openGames}/>;}
+function ShopPage(){
+ const course=state.courses.find(c=>c.id===state.course?.id);
+ return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <GameCenter/> : <Shop key={String(openGames)} games={openGames}/>;
+}
 let catalogDetails: HomeData[] = [];
 let showSparkLevels = false;
 let courseLanding: 'home'|'lessons' = 'home';
@@ -2106,6 +2109,7 @@ async function boot() {
     state.home = data.home ?? null;
     state.course = data.home?.course || null;
     if(data.home?.ui?.sidebar === false) state.collapsed=true;
+    openGames=!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
     const position=takePosition();
     try{
       if(position && position.month!==monthKey(state.month)){

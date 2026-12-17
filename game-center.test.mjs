@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {statSync} from 'node:fs';
+import {gameCatalog,filterGames,gameAction,gameLauncher} from './frontend/game-catalog.ts';
+
+const product=(patch={})=>({id:'memory',title:'Game trí nhớ',kind:'game',image:'/assets/hv-memory.webp',stock:2,original:100,sale:null,price:100,description:'',youtube:'',active:1,category:'',archived:0,version:1,owned:false,equipped:false,...patch});
+
+test('featured cards are previews, never fictitious purchases or ownership',()=>{
+ const rows=gameCatalog([]);
+ assert.deepEqual(rows.map(e=>e.title),['Stickman Hook','Subway Dash 3D','Neon Dash','Drive Mad','Areana Survivor','BlockBlast & 2048']);
+ assert.deepEqual(rows.map(e=>e.cover),[0,1,2,3,4,5]);
+ for(const row of rows){assert.equal(row.product,undefined);assert.equal(gameAction(row,100000).enabled,false);assert.equal(gameLauncher(row),undefined)}
+ assert.equal(filterGames(rows,'mine','').length,0);
+ assert.ok(statSync(new URL('./public/assets/lumi-game-covers.webp',import.meta.url)).size>0);
+});
+
+test('real titles replace previews, correct aliases, future games and ownership',()=>{
+ const rows=gameCatalog([product({id:'a',title:'Arena Survivor',owned:true}),product({id:'b',title:'Drive Mad'}),product({id:'c',title:'New Game'}),product({id:'d',title:'Other',kind:'item'}),product({id:'e',title:'Inactive',active:0}),product({id:'f',title:'Archived owned',archived:1,owned:true})]);
+ assert.equal(rows.length,8);
+ assert.equal(rows.find(e=>e.key==='a').cover,4);
+ assert.equal(rows.find(e=>e.key==='b').cover,3);
+ assert.equal(rows.find(e=>e.key==='c').genre,'other');
+ assert.deepEqual(filterGames(rows,'mine','').map(e=>e.key),['a','f']);
+ assert.deepEqual(filterGames(rows,'racing','').map(e=>e.key),['b']);
+ assert.equal(filterGames(rows,'all','giải đố').length,1);
+ assert.equal(filterGames(rows,'all','  neon DASH  ')[0].title,'Neon Dash');
+ assert.equal(gameAction(rows.find(e=>e.key==='a'),100).enabled,false);
+});
+
+test('memory entitlement retains real price, stock, ownership and playable state',()=>{
+ const entry=patch=>gameCatalog([product(patch)]).find(e=>e.key==='memory');
+ assert.equal(gameAction(entry({}),99).label,'Chưa đủ xu');
+ assert.equal(gameAction(entry({}),100).action,'purchase');
+ assert.equal(gameAction(entry({stock:0}),100).label,'Hết hàng');
+ assert.equal(gameAction(entry({owned:true,stock:0,active:0,archived:1}),0).action,'play');
+ assert.equal(gameLauncher(entry({owned:true})),'memory');
+});

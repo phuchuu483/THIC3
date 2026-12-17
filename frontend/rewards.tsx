@@ -1,6 +1,7 @@
 import {usePageState} from './reload-position';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
+import {gameCatalog,filterGames,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
 import {state,icon,titleName} from './shared';
 
 import {ProductPrice, type Product as CatalogProduct} from './shop-manager';
@@ -135,6 +136,66 @@ function PurchaseDialog({item,balance,busy,message,onClose,onConfirm}:{item:Prod
   <dl>{[['Giá',item.price],['Số dư hiện tại',balance],['Số dư sau khi đổi',balance-item.price]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{format(Number(value))} xu</dd></div>)}</dl>
   {message&&<p role="status">{message}</p>}<footer><button className="button" disabled={busy} onClick={onClose}>Hủy</button><button className="button primary" disabled={busy||balance<item.price} onClick={onConfirm}>Xác nhận đổi xu</button></footer>
  </dialog>;
+}
+// The Game Center uses the same authoritative wallet and purchase dialog as the shop.
+function MemoryDialog({onClose}:{onClose:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const node=ref.current;node?.showModal();return ()=>node?.close()},[]);
+ return <dialog ref={ref} className="lumi-game-dialog" aria-label="Game trí nhớ" onCancel={e=>{e.preventDefault();onClose()}}>
+  <header><strong>Game trí nhớ</strong><button type="button" className="button" onClick={onClose}>Đóng</button></header><Memory/>
+ </dialog>;
+}
+export function GameCenter(){
+ const w=useContext(Context)!;
+ const [filter,setFilter]=usePageState<GameFilter>('game-center.filter','all');
+ const [query,setQuery]=usePageState('game-center.query','');
+ const [pending,setPending]=useState<Product|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
+ const d=w.data;
+ const entries=gameCatalog(d?.products??[]);
+ const rows=filterGames(entries,filter,query);
+ const owned=entries.filter(e=>e.product?.owned).length;
+ const memoryOwned=entries.some(e=>gameLauncher(e)==='memory'&&e.product?.owned);
+ async function purchase(){
+  if(!pending||busy||!d)return;
+  setBusy(true);setMessage('');
+  try{
+   await w.redeem(pending.id,false,pending.price);
+   setMessage('Đã mở khóa '+pending.title+'.');setPending(null);
+  }catch(e){w.refresh();setMessage(e instanceof Error?e.message:'Chưa mở khóa được trò chơi.');setPending(null)}
+  finally{setBusy(false)}
+ }
+ return <div className="hv-course-page lumi-game-center">
+  <header className="lumi-game-hero">
+   <div className="lumi-game-intro"><p className="lumi-game-brand">{icon('game')} LUMI GAME CENTER</p><h1>Thế giới trò chơi</h1><p>Khám phá những thử thách thú vị sau giờ học.</p></div>
+   <div className="lumi-game-hero-art" aria-hidden="true"><i data-cover="2"/><i data-cover="0"/><i data-cover="3"/></div>
+  </header>
+  {!d?<Load/>:<>
+   <div className="lumi-game-heading"><div><h2>Kho trò chơi</h2><p role="status">{rows.length} trò chơi · {owned} đã sở hữu</p></div><button type="button" className="lumi-game-wallet" data-action="rewards-shop" title="Mở cửa hàng đổi xu"><img src={art('coins.png')} alt=""/><b>{format(d.balance)} xu</b>{icon('right')}</button></div>
+   <div className="lumi-game-toolbar"><div className="lumi-game-filters" role="group" aria-label="Lọc thể loại trò chơi">
+    {([['all','Tất cả','grid'],...Object.entries(gameGenres).filter(([genre])=>entries.some(e=>e.genre===genre)).map(([genre,label])=>[genre,label,'']),['mine','Đã sở hữu','check']] as [GameFilter,string,string][]).map(([value,label,symbol])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{symbol&&icon(symbol)}{label}</button>)}
+   </div><label className="lumi-game-search">{icon('search')}<input type="search" aria-label="Tìm trò chơi" placeholder="Tìm trò chơi..." value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
+   <section className="lumi-game-grid" aria-label="Danh sách trò chơi">
+    {rows.map(entry=>{const p=entry.product,action=gameAction(entry,d.balance);return <article className="lumi-game-card" key={entry.key}>
+     <div className="lumi-game-cover" data-cover={entry.cover}>
+      {entry.cover===undefined&&p&&<img src={p.image} alt="" loading="lazy"/>}
+      <span className="lumi-game-status" data-state={p?.owned?'owned':p?'locked':'soon'}>{icon(p?.owned?'check':p?'locked':'clock')}{p?.owned?'Đã sở hữu':p?'Chưa mở khóa':'Chưa tích hợp'}</span>
+     </div>
+     <div className="lumi-game-info"><h3>{entry.title}</h3><p>{entry.subtitle}</p>
+      {p&&!p.owned&&<ProductPrice {...p}/>}
+      <button type="button" className={'lumi-game-action'+(action.action==='purchase'?' unlock':'')} disabled={!action.enabled||busy} aria-label={action.label+' '+entry.title} onClick={()=>{
+       if(!p)return;
+       if(action.action==='play')setPlay(true);
+       if(action.action==='purchase'){setMessage('');setPending(p)}
+      }}>{icon(action.action==='play'?'game':action.action==='purchase'?'locked':'clock')}{action.label}</button>
+     </div>
+    </article>})}
+    {rows.length===0&&<p className="lumi-game-empty">{filter==='mine'&&!query?'Bạn chưa sở hữu trò chơi nào.':'Không tìm thấy trò chơi phù hợp.'}</p>}
+   </section>
+   {message&&<p role="status" className="lumi-game-message">{message}</p>}
+   {pending&&<PurchaseDialog item={pending} balance={d.balance} busy={busy} message={message} onClose={()=>setPending(null)} onConfirm={()=>void purchase()}/>}
+   {play&&memoryOwned&&<MemoryDialog onClose={()=>setPlay(false)}/>}
+  </>}
+ </div>;
 }
 function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
  const [amount,setAmount]=useState('10');
