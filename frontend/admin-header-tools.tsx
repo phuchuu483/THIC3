@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {useExamAlerts,ExamAlerts} from './admin-alerts';
 import type {Api} from './studio-model';
 import { useEffect, useRef, useState } from 'react';
@@ -105,7 +106,7 @@ export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
     <button className="admin-bell" ref={bell} aria-label="Thông báo"
       aria-expanded={panel === 'notifications'} aria-controls="admin-notifications"
       onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')}>
-      <BellIcon />{unread>0&&<span className="bell-count">{unread>99?'99+':unread}</span>}
+      {softIcon('bell')}{unread>0&&<span className="bell-count">{unread>99?'99+':unread}</span>}
     </button>
     {alerts.toast&&!panel&&<div role="status" className="admin-result-toast">{alerts.toast}</div>}
     <div className="clock"><Clock icon={icon('clock')} /></div>

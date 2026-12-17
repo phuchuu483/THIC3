@@ -721,12 +721,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 }
 .dash-stats button,.dash-actions button {display:flex;align-items:center;gap:.85em;padding:1em;}
 .dash-stats strong {display:block;font-size:2em;line-height:1.15;margin-top:.15em;}
-.dash-icon {
-  display:grid;place-items:center;position:relative;flex:none;border-radius:14px;
-  width:4em;height:4em;background:#e5f1d4;color:#246738;
-}
-.dash-icon svg {width:2.15em;height:2.15em;}
-.dash-stats button:nth-child(even) .dash-icon,.dash-actions button:nth-child(2) .dash-icon {background:#ffe9c4;color:#b35a06;}
 .dash-panel {padding:1em 1.15em;display:flex;flex-direction:column;}
 .dash-head,.dash-head h2 {display:flex;align-items:center;gap:.45em;}
 .dash-head {justify-content:space-between;min-height:2.3em;margin-bottom:.6em;}
@@ -744,9 +738,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .dash-day:hover i {background:#328b39;}
 .dash-actions {flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em;}
 .dash-actions button {border:1px solid #e3e3d5;border-radius:14px;padding:.65em;gap:.65em;}
-.dash-actions .dash-icon {font-size:.74em;}
-.dash-icon b {position:absolute;bottom:12%;right:12%;color:white;background:#398236;border-radius:50%;width:1.05em;text-align:center;line-height:1.05;font-size:1.25em;}
-.dash-actions button:nth-child(2) b {background:#bf670b;}
 .dash-empty {margin:auto;text-align:center;padding:2em 0;color:var(--muted);}
 .dash-list {display:grid;flex:1;}
 .dash-row {display:grid;grid-template-columns:1.3fr 1fr .46fr 1fr;align-items:center;gap:.55em;padding:.42em .55em;font-size:.94em;}
@@ -776,7 +767,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 }
 @media(max-width:1250px){
   .dash-actions button {flex-direction:column;justify-content:center;text-align:center;font-size:.93em;}
-  .dash-stats .dash-icon {font-size:.8em;}
   .dash-row {grid-template-columns:1.2fr 1fr .56fr auto;}
 }
 @media(max-width:820px){
@@ -3755,10 +3745,6 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .gc-stats,.gc-body{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .gc-stats button{display:flex;gap:1em;padding:clamp(14px,1.4cqw,26px);align-items:center;text-align:left;color:var(--ink);font-weight:650}
 .gc-stats button:is([aria-pressed=true],:hover){border-color:#508d59;box-shadow:inset 0 0 0 1px #508d59}
-.gc-stats svg{width:clamp(46px,5cqw,78px);height:auto;padding:1em;background:#e0eeff;color:#1662ad;border-radius:16px}
-.gc-stats button:nth-child(2) svg{background:#e0f5cd;color:#217334}
-.gc-stats button:nth-child(3) svg{background:#ffedc5;color:#b05c00}
-.gc-stats button:nth-child(4) svg{background:#f1e4ff;color:#7741a4}
 .gc-stats b{display:block;font-size:clamp(26px,2.5cqw,42px);line-height:1.2;margin-top:5px}
 .gc-body{grid-template-columns:minmax(0,1.65fr) minmax(365px,1fr);align-items:start}
 .gc-body>.tile{padding:clamp(14px,1.55cqw,26px)}
@@ -4571,19 +4557,10 @@ body.admin-theme :is(.online-summary,.cd-stats,.gc-stats) button[aria-pressed=tr
 .admin-theme .dashboard{gap:clamp(14px,1.35vw,24px)}
 .admin-theme .dash-stats button{flex-direction:row-reverse;justify-content:space-between;min-width:0;font-size:1.06em;padding:1em 1.2em;gap:4px}
 .admin-theme .dash-stats strong{font-size:clamp(34px,3.3vw,60px);letter-spacing:-.04em;line-height:1}
-.admin-theme .dash-stats button .dash-icon{width:clamp(56px,6.4vw,110px);height:auto;aspect-ratio:1;background:transparent url(/assets/lumi-stats.webp) 0 0/200% 200% no-repeat}
-.admin-theme .dash-stats button:nth-child(2) .dash-icon{background-position:100% 0}
-.admin-theme .dash-stats button:nth-child(3) .dash-icon{background-position:0 100%}
-.admin-theme .dash-stats button:nth-child(4) .dash-icon{background-position:100% 100%}
-.admin-theme .dash-stats svg{display:none}
 .admin-theme .dash-head h2{letter-spacing:-.03em;font-weight:780}
 .admin-theme .dash-head h2 svg,.admin-theme .dash-head button{color:var(--green)}
 .admin-theme .dash-actions{gap:14px;margin:4px}
 .admin-theme .dash-actions button{justify-content:center;flex-direction:column;text-align:center;gap:.5em;border-radius:18px;font-weight:700}
-.admin-theme .dash-actions button .dash-icon{background:#ddd9ff;color:#5b46d9;height:3.5em;width:3.5em;box-shadow:inset 1px 2px 4px white,1px 3px 5px #8f94ca4a}
-.admin-theme .dash-actions button:nth-child(2) .dash-icon{color:#af451d;background:#ffe1d2}
-.admin-theme .dash-actions button:nth-child(3) .dash-icon{color:#057958;background:#c7f5e3}
-.admin-theme .dash-actions .dash-icon b{background:var(--green)}
 .admin-theme .dash-day i{border-color:#574be3;box-shadow:0 2px 4px #6358da45}
 .admin-theme .dash-day:hover i{background:var(--green)}
 .admin-theme .dash-day em{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-weight:700;font-style:normal;color:var(--ink)}
@@ -4607,7 +4584,7 @@ body.admin-theme :is(input:not([type=checkbox],[type=radio],[type=color],[type=f
 .admin-theme :is(.dash-actions,.dash-stats,.topbar) button:active{box-shadow:var(--inset)}
 @media(max-width:1150px){.admin-theme .topbar .clock{display:none}.admin-theme .dash-stats button{padding:.9em}}
 @media(max-width:820px){.admin-theme .lumi-find{display:none}.admin-theme .dash-stats button{font-size:14px}.admin-theme .dashboard{gap:12px}}
-@media(max-width:560px){.admin-theme .dash-stats button{padding:10px;font-size:12px}.admin-theme .dash-stats button .dash-icon{width:35%}.admin-theme .dash-stats strong{font-size:26px}.admin-theme .dash-actions{gap:10px}.admin-theme .dashboard{gap:10px}.admin-theme .dash-head h2{font-size:1em}.admin-theme .dash-head select{max-width:96px}}
+@media(max-width:560px){.admin-theme .dash-stats button{padding:10px;font-size:12px}.admin-theme .dash-stats button .lumi-icon{width:35%}.admin-theme .dash-stats strong{font-size:26px}.admin-theme .dash-actions{gap:10px}.admin-theme .dashboard{gap:10px}.admin-theme .dash-head h2{font-size:1em}.admin-theme .dash-head select{max-width:96px}}
 
 /* Shared admin editors, messages and display states */
 .admin-theme :is(.tp,.bank-preview,.mail-empty,.mail-empty strong,.gc-frame,.admin-title,.admin-flyout,.mail-grid small){color:var(--ink)}
@@ -4638,7 +4615,6 @@ body.admin-theme .course-directory label.directory-search input[type=search]{bac
 .admin-theme .chat-control .icon-button{box-shadow:var(--lift)}
 .admin-theme .cd-actions button:last-child,.admin-theme .directory-table .live-actions button:last-child{color:var(--red)}
 @media(min-width:1251px){
- .admin-theme .dash-actions .dash-icon{font-size:.88em}
  .admin-theme .dashboard .dash-actions button{font-size:1.05em}
 }
 .admin-theme dialog[data-type=notice] .dialog-head{background-color:var(--soft)}
@@ -4653,3 +4629,27 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 .admin-theme .gc-list progress::-webkit-progress-bar{background:var(--line)}
 .admin-theme .gc-list progress::-webkit-progress-value{background:var(--primary)}
 .admin-theme .preview-body .choice:not(.picked,.correct,.incorrect)>b{background:var(--soft);color:var(--green)}
+
+/* Soft UI artwork for named admin controls. Keep the controls' text labels. */
+.admin-theme .lumi-icon{
+ display:inline-block;flex:none;vertical-align:middle;width:1.65em;aspect-ratio:1;
+ background:transparent url(/assets/lumi-icons.webp) no-repeat;background-size:500% 500%;
+ pointer-events:none;filter:drop-shadow(0 2px 2px #29448825)
+}
+.admin-theme .lumi-icon.lumi-overview{background-image:url(/assets/lumi-stats.webp);background-size:200% 200%}
+.admin-theme .sidebar nav .lumi-icon{width:1.85em}
+.admin-theme .sidebar nav .nav-sub .lumi-icon{width:1.52em}
+.admin-theme .admin-bell .lumi-icon{width:30px}
+.admin-theme h2 .lumi-icon{width:1.55em;padding:0;border-radius:0;font-size:inherit}
+.admin-theme :is(.gc,.submission-manager,.md-panel,.bank-panel) h2 .lumi-icon{margin-right:.35em}
+.admin-theme .dash-stats .lumi-icon{width:clamp(56px,6.4vw,110px)}
+.admin-theme .dash-actions .lumi-icon{width:clamp(43px,5.7vh,68px)}
+.admin-theme .gc-stats .lumi-icon{width:clamp(38px,5cqw,78px)}
+.admin-theme .online-summary button .live-icon,.admin-theme .cd-stats button i{background:transparent;flex:none}
+.admin-theme .online-summary .live-icon .lumi-icon,.admin-theme .cd-stats button i .lumi-icon{width:100%}
+.admin-theme .mail-tabs button{display:flex;align-items:center;gap:.35em}
+@media(max-width:560px){
+ .admin-theme .gc-stats button{gap:5px}
+ .admin-theme .dash-actions .lumi-icon{width:38px}
+ .admin-theme .tp .tp-row button .lumi-icon{width:1.35em}
+}

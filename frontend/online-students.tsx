@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {fullName,icon} from './shared';
 import {usePageState} from './reload-position';
 import {useEffect,useState,useRef} from 'react';
@@ -124,11 +125,11 @@ export function OnlineStudents({api,courses,onSync}:{onSync:(text:string)=>void;
  return <section className="online-students" aria-label="Theo dõi học sinh">
   <div className="online-summary">{cards.map(([label,count,key,value,symbol])=>
    <button key={value} aria-pressed={filters[key]===value} onClick={()=>{setFilters(filters[key]===value?defaults:{...defaults,[key]:value});setPage(0);}}>
-    <span className="live-icon">{icon(symbol)}</span><span>{label}<strong>{rows?count:'—'}</strong></span>
+    <span className="live-icon">{softIcon(symbol)}</span><span>{label}<strong>{rows?count:'—'}</strong></span>
    </button>)}</div>
   <div className="tile online-panel">
    <div className="live-head">
-    <h2>{icon('group')}Danh sách học sinh <span>{students.length}</span></h2>
+    <h2>{softIcon('group')}Danh sách học sinh <span>{students.length}</span></h2>
     <button className="button quiet" onClick={()=>setRefresh(n=>n+1)}>{icon('history')} Làm mới</button>
    </div>
    <div className="online-filters">

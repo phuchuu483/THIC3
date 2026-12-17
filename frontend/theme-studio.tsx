@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {useState,useRef,useEffect} from 'react';
 import {icon} from './shared';
 import {uploadImage,type Api} from './studio-model';
@@ -163,7 +164,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
     <section>
       <div className="tp-row">
         {groups.slice(0,3).map((name,i)=><button key={name} aria-pressed={group===i} onClick={()=>tab(i)}>
-          {icon(['layers','calendar','medal'][i])}{name}</button>)}
+          {softIcon((['layers','calendar','medal'] as const)[i])}{name}</button>)}
         <button className="tp-end" onClick={()=>open(group)}>{icon('plus')}Tạo chủ đề</button>
       </div>
       {grid(group)}
@@ -171,7 +172,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
     </section>
     <section ref={panel} className="tp-subject" aria-label="Xem trước theo môn">
       <div className="tp-row tp-tools">
-        <h2>{icon('layers')}Xem trước theo môn</h2>
+        <h2>{softIcon('eye')}Xem trước theo môn</h2>
         {expanded&&<>
           {['Máy tính','Máy tính bảng','Điện thoại'].map((name,i)=>{
             const limit=['100%','768px','390px'][i];
@@ -208,7 +209,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       </div>
     </section>
     <section>
-      <div className="tp-row"><h2>{icon('group')}Chọn linh vật</h2>
+      <div className="tp-row"><h2>{softIcon('paw')}Chọn linh vật</h2>
         <button className="tp-end" onClick={()=>open(3)}>{icon('plus')}Thêm linh vật</button></div>
       <strong>{groups[3]}</strong>{grid(3)}
       <strong>{groups[4]}</strong>{grid(4)}
@@ -219,7 +220,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       </div>
     </section>
     <section>
-      <div className="tp-row"><h2>{icon('calendar')}Lịch chủ đề</h2>
+      <div className="tp-row"><h2>{softIcon('calendar')}Lịch chủ đề</h2>
         <label><input type="checkbox" checked={draft.auto} onChange={e=>{schedule(false);tab(0);change({auto:e.target.checked,scene:season})}}/> Tự đổi theo mùa</label>
         <label><input type="checkbox" checked={dated} onChange={e=>{schedule(e.target.checked);change({auto:false,scene:theme.scene})}}/> Đặt khoảng ngày</label>
         {dated&&<><label>Từ <input type="date" value={start} onChange={e=>{from(e.target.value);mark(true)}}/></label>

@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {themeStyle} from './theme-art';
 import {suggestedLogo} from '../course-logos.mjs';
 import {CourseLogo,LogoPicker} from './course-logo';
@@ -434,12 +435,12 @@ function Sidebar() {
   const menu = state.admin ? (
     <>
       <button className={'nav-entry' + cssActive(state.adminTab, 'home')} data-action="admin-tab" data-tab="home" aria-current={state.adminTab === 'home' ? 'page' : undefined}>
-        {icon('house')} Trang chủ
+        {softIcon('house')} Trang chủ
       </button>
       <div className="admin-course-group">
 
       <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen} aria-controls="admin-course-submenu">
-          {icon('book')} Quản lý môn học {icon('chevron')}
+          {softIcon('book')} Quản lý môn học {icon('chevron')}
         </button>
         <div id="admin-course-submenu" className="course-accordion" inert={!state.menuOpen}>
           <div className="course-accordion-clip">
@@ -450,7 +451,7 @@ function Sidebar() {
                 ['questions', 'Câu hỏi'],
               ].map(([t, n]) => (
                 <button key={t} className={'nav-entry' + cssActive(state.adminTab, t)} data-action="admin-tab" data-tab={t}>
-                  {n}
+                  {softIcon(t==='majors'?'layers':t==='courses'?'book':'question')}{n}
                 </button>
               ))}
             </div>
@@ -462,27 +463,27 @@ function Sidebar() {
         data-action="admin-tab"
         data-tab="users"
       >
-        {icon('user')} Quản lý người dùng
+        {softIcon('group')} Quản lý người dùng
       </button>
-      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{icon('group')}Tình trạng hoạt động</button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{softIcon('signal')}Tình trạng hoạt động</button>
       <button className={'nav-entry'+cssActive(state.adminTab,'submissions')} data-action="admin-tab" data-tab="submissions">
-        {icon('clipboard')} Quản lý bài làm
+        {softIcon('clipboard')} Quản lý bài làm
       </button>
       <button className={'nav-entry' + cssActive(state.adminTab, 'packs')} data-action="admin-tab" data-tab="packs">
-        {icon('bookmark')} Gói chủ đề
+        {softIcon('palette')} Gói chủ đề
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab==='achievements'?'shop-manager':state.adminTab,'shop-manager')} data-action="admin-tab" data-tab="shop-manager">
-        {icon('gift')} Quản lý phần thưởng
+        {softIcon('gift')} Quản lý phần thưởng
       </button>
       <button
         className={'nav-entry' + String(cssActive(state.adminTab, 'giftcodes'))}
         data-action="admin-tab"
         data-tab="giftcodes"
       >
-        {icon('ticket')} Gift code
+        {softIcon('ticket')} Gift code
       </button>
       <a className="nav-entry" href="/study">
-        {icon('book')} Trang người dùng
+        {softIcon('studentCap')} Trang người dùng
       </a>
     </>
   ) : (
@@ -934,7 +935,7 @@ const chatEmoji = [
 let chatDraft: {user:number; course?:number; body:string; note?:number} | undefined;
 function openChat(owner?: { id: number; name: string }) {
   if (state.admin && !owner) {
-    openModal(<><span className="mail-icon">✉</span><span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
+    openModal(<>{softIcon('mail')}<span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
       <div data-mail-root=""><LiveContent ref={inboxContent} /></div>, {type:'chat'});
   } else if (owner) {
     openModal('Chat với ' + owner.name, chatPanel(owner), {type:'chat'});

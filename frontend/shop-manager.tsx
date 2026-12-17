@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {rewardGroup,rewardRule} from '../reward-rules.mjs';
 import {actionIcon,icon} from './shared';
 import {keepDraft,readDraft,discardDraft,outsideDialog} from './admin-drafts';
@@ -238,7 +239,7 @@ export function ShopManager({api,awards=false,courses=[]}:{api:Api;awards?:boole
       (!award||tab!=='badges'||(!major&&!course)||choices.some(c=>(!course||c.id===Number(course))&&matchesCourse(p.scope!,c))));
     const visible=overview?rows.slice(0,award?4:3):rows;
     return <section className="tile prize-panel">
-      <header><h2>{icon(award?'medal':'bag')}{award?'Thành tích':'Vật phẩm'} <small>{rows.length}</small></h2>
+      <header><h2>{softIcon(award?'medal':'bag')}{award?'Thành tích':'Vật phẩm'} <small>{rows.length}</small></h2>
         <button className="button primary" disabled={busy} onClick={()=>edit({award,editor:{action:'add'}})}>+ Thêm {name}</button></header>
       {!rows.length&&<p>Không có {name} phù hợp.</p>}
       <div className="prize-list">{visible.map(p=>{

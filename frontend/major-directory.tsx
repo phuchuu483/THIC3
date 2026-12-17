@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {useLayoutEffect,useRef,useState} from 'react';
 import type {AdminData,Major} from './types';
 import {actionIcon,icon,state} from './shared';
@@ -74,12 +75,12 @@ export function MajorDirectory({data}:{data:AdminData}){
   const rows=list.slice(start,start+size);
   return <div className="course-directory">
     <div className="cd-stats md-stats">
-      <button onClick={()=>reset(false)}><i>{icon('layers')}</i><span>Tổng số ngành<b>{data.majors.length}</b></span></button>
-      <button data-action="admin-tab" data-tab="courses"><i>{icon('book')}</i><span>Tổng số môn học<b>{data.courses.length}</b></span></button>
-      <button aria-pressed={empty} onClick={()=>reset(!empty)}><i>{icon('folder')}</i><span>Ngành chưa có môn<b>{data.majors.filter(m=>!m.total).length}</b></span></button>
+      <button onClick={()=>reset(false)}><i>{softIcon('layers')}</i><span>Tổng số ngành<b>{data.majors.length}</b></span></button>
+      <button data-action="admin-tab" data-tab="courses"><i>{softIcon('book')}</i><span>Tổng số môn học<b>{data.courses.length}</b></span></button>
+      <button aria-pressed={empty} onClick={()=>reset(!empty)}><i>{softIcon('folder')}</i><span>Ngành chưa có môn<b>{data.majors.filter(m=>!m.total).length}</b></span></button>
     </div>
     <section className="tile cd-panel md-panel" id="table-data">
-      <header><h2>{empty?'Ngành chưa có môn':'Danh sách ngành'}</h2>
+      <header><h2>{softIcon('layers')}{empty?'Ngành chưa có môn':'Danh sách ngành'}</h2>
         <label className="directory-search">{icon('search')}<input type="search" placeholder="Tìm tên hoặc mã ngành" aria-label="Tìm tên hoặc mã ngành" value={search} onChange={e=>{state.tablePage=0;find(e.target.value)}}/></label>
         <div className="md-mode">{[true,false].map(g=><button key={String(g)} title={g?'Dạng thẻ':'Dạng bảng'} aria-pressed={g===grid} onClick={()=>setGrid(g)}>{icon(g?'grid':'list')}</button>)}</div>
         <button className="button primary" data-action="add-item">{icon('plus')} Thêm ngành</button>

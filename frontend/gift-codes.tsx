@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
 import {keepDraft,readDraft,outsideDialog,discardDraft} from './admin-drafts';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
@@ -217,10 +218,10 @@ export function GiftCodes({gifts,users,api,refresh,flash}:Props){
  }
  return <div className="gc">
   <div className="gc-stats">{cards.map(([label,symbol,f])=><button className="tile" key={label} aria-pressed={filter===f} onClick={()=>{reset();pick(f)}}>
-   {icon(symbol)}<span>{label}<b>{gifts.filter(r=>match(r,f)).length}</b></span></button>)}</div>
+   {softIcon(symbol)}<span>{label}<b>{gifts.filter(r=>match(r,f)).length}</b></span></button>)}</div>
   <div className="gc-body">
    <section className="tile gc-list">
-    <header><h2>Danh sách mã</h2><button className="button primary" disabled={busy} onClick={()=>open({mode:'edit'})}>＋ Tạo mã mới</button></header>
+    <header><h2>{softIcon('ticket')}Danh sách mã</h2><button className="button primary" disabled={busy} onClick={()=>open({mode:'edit'})}>＋ Tạo mã mới</button></header>
     <div className="gc-tools">
      <label>{icon('search')}<input type="search" aria-label="Tìm mã" placeholder="Tìm mã quà tặng..." value={search} onChange={e=>{find(e.target.value);go(0)}}/></label>
      <select aria-label="Trạng thái" value={filter} onChange={e=>{pick(e.target.value);go(0)}}><option value="">Trạng thái</option>
@@ -243,7 +244,7 @@ export function GiftCodes({gifts,users,api,refresh,flash}:Props){
      <b>{current+1}</b><button className="icon-button" aria-label="Trang sau" disabled={current===last} onClick={()=>go(current+1)}>{icon('right')}</button></footer>
    </section>
    {g&&<aside className="tile gc-detail">
-    <header><h2>Chi tiết mã</h2>{pill(g)}</header>
+    <header><h2>{softIcon('gift')}Chi tiết mã</h2>{pill(g)}</header>
     <GiftTicket ticket={{code:g.code,reward:reward(g)}}/>
     <dl>{[['Đã sử dụng',g.used+'/'+g.quantity+' lượt'],['Còn lại',g.quantity-g.used+' lượt'],['Mỗi tài khoản',g.perUser+' lượt'],['Bắt đầu',g.start?date(g.start):'Ngay khi mở'],['Hạn dùng',date(g.end)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <div className="gc-actions">

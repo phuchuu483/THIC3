@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {TrainingInbox,usePendingNotes} from './training-notes';
 import type {Api} from './studio-model';
 import { useState, useEffect, type ReactNode } from 'react';
@@ -73,10 +74,10 @@ export function AdminInbox({threads, panel, refresh, api}:{
   return <div className="mail-workspace" data-inbox="">
    <div className="mail-tabs" role="group" aria-label="Loại thư">
     <button type="button" aria-pressed={!training} onClick={()=>showTraining(false)}>
-      {icon('chat')} Tin nhắn {unread>0&&<b>{unread}</b>}
+      {softIcon('mail')} Tin nhắn {unread>0&&<b>{unread}</b>}
     </button>
     <button type="button" aria-pressed={training} onClick={()=>{setVisited(true);showTraining(true)}}>
-      {icon('edit')} Ghi chú Training {pending? <b aria-label={pending+' ghi chú chờ trả lời'}>{pending}</b>:null}
+      {softIcon('edit')} Ghi chú Training {pending? <b aria-label={pending+' ghi chú chờ trả lời'}>{pending}</b>:null}
     </button>
    </div>
    {visited&&<div className="mail-notes" hidden={!training}><TrainingInbox api={api}/></div>}

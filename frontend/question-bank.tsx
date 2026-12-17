@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {state,icon,actionIcon,button} from './shared';
 import {choices} from './student';
@@ -134,16 +135,16 @@ export function QuestionBank({scoped}:{scoped:AdminQuestion[]}){
     state.questionStatus,state.search,state.questionAscending,state.limit,page,rows.map(q=>q.id)]);
   return <div className="course-directory">
     <div className="cd-stats bank-stats">
-      {([['layers','Tổng số câu hỏi',scoped.length,''],['check','Đang mở',opened,'1'],['locked','Khóa',scoped.length-opened,'0']] as const)
+      {([['question','Tổng số câu hỏi',scoped.length,''],['check','Đang mở',opened,'1'],['locked','Khóa',scoped.length-opened,'0']] as const)
         .map(([symbol,label,count,status])=><button key={label} data-action="question-status" data-status={status}
-          aria-pressed={state.questionStatus===status}><i>{icon(symbol)}</i><span>{label}<b>{count}</b></span></button>)}
+          aria-pressed={state.questionStatus===status}><i>{softIcon(symbol)}</i><span>{label}<b>{count}</b></span></button>)}
       <button onClick={()=>{
         const field=document.getElementById(state.questionCourse?'question-lesson':'question-course') as HTMLSelectElement;
         field.focus();try{field.showPicker?.()}catch{/* Keyboard selection is available. */}
-      }}><i>{icon('book')}</i><span>Số bài học<b>{lessonCount}</b></span></button>
+      }}><i>{softIcon('book')}</i><span>Số bài học<b>{lessonCount}</b></span></button>
     </div>
     <section className="tile bank-panel" id="table-data">
-      <header><h2>Danh sách câu hỏi</h2>
+      <header><h2>{softIcon('question')}Danh sách câu hỏi</h2>
         {button('Thêm hàng loạt','bulk-add',{symbol:'upload',attrs:{disabled:!data.courses.length}})}
         {button('Thêm câu hỏi','add-item',{symbol:'plus',kind:'primary'})}
       </header>

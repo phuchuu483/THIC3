@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
 import {StructuredAnswer,answerText} from './structured-answer';
 import {downloadResults} from './submission-export';
@@ -169,11 +170,11 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   const start=page*limit;
   const paginate=Array.from(new Set([0,page-1,page,page+1,pages-1])).filter(n=>n>=0&&n<pages).sort((a,b)=>a-b);
   const open=(item:Row)=>{setSelected(item.id);setMobileDetail(true);};
-  const icons=['clipboard','edit','check'];
+  const icons=['clipboard','edit','check'] as const;
   return <section className={'submission-manager'+(mobileDetail&&row?' show-detail':'')}>
     <nav className="online-summary exam-tabs" aria-label="Trạng thái bài làm">
       {tabs.map((tab,i)=><button key={tab.key} aria-pressed={filters.status===tab.key} onClick={()=>filter('status',tab.key)}>
-        <span className="live-icon">{icon(icons[i])}</span>
+        <span className="live-icon">{softIcon(icons[i])}</span>
         <span>{tab.label}<strong>{tab.count??'…'}</strong></span>
         {filters.status===tab.key&&<i>{icon('check')}</i>}
       </button>)}
@@ -218,7 +219,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
     <div className="submission-columns">
       <section className="submission-list tile">
         <div className="exam-heading">
-          <h2>Danh sách bài làm {list&&<small>{list.total} lượt</small>}</h2>
+          <h2>{softIcon('clipboard')}Danh sách bài làm {list&&<small>{list.total} lượt</small>}</h2>
           <div className="exam-actions">
             <select aria-label="Sắp xếp theo" value={filters.sort} onChange={e=>filter('sort',e.target.value)}>
               <option value="time">Bắt đầu</option><option value="score">Điểm</option><option value="progress">Tiến độ</option>
@@ -281,7 +282,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
       <section className="submission-detail tile">
         <button className="button submission-back" onClick={()=>setMobileDetail(false)}>{icon('left')}Danh sách bài làm</button>
         <div className="exam-heading">
-          <h2>Chi tiết bài làm</h2>
+          <h2>{softIcon('eye')}Chi tiết bài làm</h2>
           {row&&<button className="icon-button" aria-label="Phóng to" title="Phóng to" onClick={()=>{setSelected(row.id);setExpanded(true);}}>{icon('expand')}</button>}
         </div>
         {row?<SubmissionDetail key={row.id} row={row} api={api} refresh={refresh} avatar={person(row)} expanded={expanded}
@@ -369,7 +370,7 @@ function SubmissionDetail({row,api,refresh,avatar,expanded,expand,close}:{
   return <>
     {!expanded&&<>{summary}<button className="button primary exam-open" onClick={expand}>{icon('eye')} Xem chi tiết bài làm</button></>}
     {expanded&&<dialog ref={dialog} className="exam-dialog" aria-label="Chi tiết bài làm" onClose={close}>
-      <div className="dialog-head"><h2>Chi tiết bài làm</h2><button className="icon-button" aria-label="Thu nhỏ" onClick={dismiss}>{icon('cross')}</button></div>
+      <div className="dialog-head"><h2>{softIcon('eye')}Chi tiết bài làm</h2><button className="icon-button" aria-label="Thu nhỏ" onClick={dismiss}>{icon('cross')}</button></div>
       <div className="exam-full">
         <aside>{summary}</aside>
         {q&&<article ref={answer} className="submission-answer">

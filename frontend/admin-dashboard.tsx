@@ -1,5 +1,6 @@
+import {softIcon} from './admin-icons';
 import {useEffect, useState} from 'react';
-import {fmtPercent, fullName, icon, state} from './shared';
+import {fmtPercent, fullName, state} from './shared';
 import type {AdminData, Thread} from './types';
 import type {RewardApi} from './user-rewards';
 
@@ -78,9 +79,9 @@ function Activity({data,days}:{data:Overview;days:number}){
 }
 
 const shortcuts=[
-  ['courses','book','Thêm môn học'],['questions','clipboard','Thêm câu hỏi'],
-  ['users','user','Tạo tài khoản'],['submissions','search','Xem bài làm']
-];
+  ['courses','book','Thêm môn học'],['questions','question','Thêm câu hỏi'],
+  ['users','addUser','Tạo tài khoản'],['submissions','search','Xem bài làm']
+] as const;
 
 export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
   const [days,setDays]=useState(7);
@@ -89,17 +90,17 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
   const chats=inbox.value?.filter(t=>t.sent!=null).slice(0,3);
   const overview=activity.value;
   const stats=[
-    ['courses','book','Môn học',data.courses.length],['questions','clipboard','Câu hỏi',data.questions.length],
-    ['users','user','Tài khoản',data.users.length],['online','group','Đang online',state.presence.online]
+    ['courses','book','Môn học',data.courses.length],['questions','question','Câu hỏi',data.questions.length],
+    ['users','group','Tài khoản',data.users.length],['online','signal','Đang online',state.presence.online]
   ] as const;
   return <section className="dashboard" aria-label="Trang chủ quản trị">
     <div className="dash-stats">{stats.map(([tab,symbol,label,count])=>
       <button key={tab} data-action="admin-tab" data-tab={tab}>
-        <span className="dash-icon">{icon(symbol)}</span>
+        {softIcon(symbol)}
         <span>{label}<strong data-presence={tab==='online'?'online':undefined}>{count}</strong></span>
       </button>)}</div>
     <section className="dash-panel">
-      <div className="dash-head"><h2>{icon('chart')}Hoạt động học tập</h2>
+      <div className="dash-head"><h2>{softIcon('chart')}Hoạt động học tập</h2>
         <select aria-label="Khoảng thời gian" value={days} onChange={e=>setDays(Number(e.target.value))}>
           {[7,14,30].map(n=><option key={n} value={n}>{n} ngày qua</option>)}
         </select>
@@ -110,14 +111,14 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
       </> : activity.placeholder}
     </section>
     <section className="dash-panel">
-      <div className="dash-head"><h2>{icon('layers')}Thao tác nhanh</h2></div>
+      <div className="dash-head"><h2>{softIcon('layers')}Thao tác nhanh</h2></div>
       <div className="dash-actions">{shortcuts.map(([tab,symbol,label])=>
         <button key={tab} data-tab={tab} data-action={tab==='submissions'?'admin-tab':'dashboard-add'}>
-          <span className="dash-icon">{icon(symbol)}{tab!=='submissions'&&<b>+</b>}</span>{label}
+          {softIcon(symbol)}{label}
         </button>)}</div>
     </section>
     <section className="dash-panel">
-      <div className="dash-head"><h2>{icon('clipboard')}Bài làm gần đây</h2>
+      <div className="dash-head"><h2>{softIcon('clipboard')}Bài làm gần đây</h2>
         <button data-action="admin-tab" data-tab="submissions">Xem tất cả ›</button>
       </div>
       {!overview||activity.failed ? activity.placeholder : !overview.recent.length ? <p className="dash-empty">Chưa có bài nào được nộp.</p> :
@@ -135,7 +136,7 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
         </div>}
     </section>
     <section className="dash-panel dash-inbox">
-      <div className="dash-head"><h2>{icon('chat')}Hộp thư</h2><button data-action="chat">Mở hộp thư ›</button></div>
+      <div className="dash-head"><h2>{softIcon('mail')}Hộp thư</h2><button data-action="chat">Mở hộp thư ›</button></div>
       {!chats||inbox.failed ? inbox.placeholder : !chats.length ? <p className="dash-empty">Chưa có tin nhắn.</p> :
         chats.map(t=>{
           const name=fullName(t)||t.username;

@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {useLayoutEffect,useState} from 'react';
 import type {AdminCourse,AdminData} from './types';
 import {icon,actionIcon,state} from './shared';
@@ -36,10 +37,10 @@ export function CourseDirectory({data}:{data:AdminData}){
   const start=page*size;
   const opened=data.courses.filter(c=>c.active).length;
   return <div className="course-directory">
-    <div className="cd-stats">{[
+    <div className="cd-stats">{([
       ['book','Tổng số môn',data.courses.length,''],['layers','Ngành học',data.majors.length,'major'],
       ['unlocked','Đang mở',opened,'1'],['locked','Khóa',data.courses.length-opened,'0']
-    ].map(([symbol,title,n,key])=><button key={key} type="button" onClick={()=>{
+    ] as const).map(([symbol,title,n,key])=><button key={key} type="button" onClick={()=>{
       if(key==='major'){
         const field=document.querySelector<HTMLSelectElement>('#cd-major');
         field?.focus();
@@ -47,9 +48,9 @@ export function CourseDirectory({data}:{data:AdminData}){
         return;
       }
       reset(String(key));
-    }}><i>{icon(String(symbol))}</i><span>{title}<b>{n}</b></span></button>)}</div>
+    }}><i>{softIcon(symbol)}</i><span>{title}<b>{n}</b></span></button>)}</div>
     <section className="tile cd-panel" id="table-data">
-      <header><h2>{icon('book')} Danh sách môn học <small>{list.length}</small></h2>
+      <header><h2>{softIcon('book')} Danh sách môn học <small>{list.length}</small></h2>
         <button className="button primary" data-action="add-item">{icon('plus')} Thêm môn học</button></header>
       <div className="cd-tools">
         <label className="directory-search">{icon('search')}<input type="search" value={search} aria-label="Tìm môn học" placeholder="Tìm tên môn hoặc mã môn…" onChange={e=>{first();find(e.target.value)}}/></label>

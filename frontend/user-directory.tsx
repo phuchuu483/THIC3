@@ -1,3 +1,4 @@
+import {softIcon} from './admin-icons';
 import {useEffect,useRef,useState} from 'react';
 import {usePageState} from './reload-position';
 import {actionIcon,button,fmtDate,fullName,icon,state} from './shared';
@@ -68,13 +69,13 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
    {stats.map(([label,count,symbol,r,s])=>{
     const active=role===r&&status===s;
     return <button key={label} aria-pressed={active} onClick={()=>setFilters(active?defaults:{...defaults,role:r,status:s})}>
-     <span className="live-icon">{icon(symbol)}</span><span>{label}<strong>{count}</strong></span>
+     <span className="live-icon">{softIcon(symbol)}</span><span>{label}<strong>{count}</strong></span>
     </button>;
    })}
   </div>
   <div className="tile directory-panel">
    <div className="live-head">
-    <h2>{icon('group')}Danh sách người dùng</h2>
+    <h2>{softIcon('group')}Danh sách người dùng</h2>
     {button('Thêm người dùng','add-item',{kind:'primary',symbol:'plus'})}
    </div>
    <div className="directory-filters">
