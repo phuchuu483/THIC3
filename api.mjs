@@ -26,6 +26,9 @@ const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 import { subjectStudio } from './subject-ui.mjs';
 const failures = new Map();
 const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
+// Optional, one-shot registration for the local launcher. Pages uses its own lifecycle.
+let localReady;
+export function onLocalApiReady(callback){localReady=callback}
 export function createApi({query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
 const gifts=giftService({query,get,run,transact,fail});
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
@@ -1338,6 +1341,13 @@ async function api(req,res,url,user,data) {
  fail(404,'Không tìm thấy chức năng.');
 }
 function expireAll(){ for (const a of query('SELECT * FROM attempts WHERE ended IS NULL AND deadline<=?',now())) finish(a); }
+if(localReady){
+ const runtime={get,run,query,transact,userOf,expireAll,queuePush};
+ const ready=localReady;
+ localReady=undefined;
+ ready(runtime);
+ queuePush=id=>runtime.queuePush(id);
+}
 return {api,userOf,expireAll,pruneDeletedQuestions};
 }
 export {fail};

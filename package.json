@@ -7,9 +7,9 @@
     "node": ">=24.2"
   },
   "scripts": {
-    "start": "node server.mjs",
-    "dev": "node --watch server.mjs",
-    "check": "node --check server.mjs && node --check public/app.js && tsc --noEmit",
+    "start": "node local-server.mjs",
+    "dev": "node --watch local-server.mjs",
+    "check": "node --check server.mjs && node --check local-server.mjs && node --check public/app.js && tsc --noEmit",
     "build": "vite build"
   },
   "dependencies": {

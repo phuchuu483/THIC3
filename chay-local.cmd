@@ -14,7 +14,7 @@ if /i "%~1"=="--version" (
   "%STUDY_NODE%" --version
   exit /b
 )
-"%STUDY_NODE%" --watch "%~dp0server.mjs"
+"%STUDY_NODE%" --watch "%~dp0local-server.mjs"
 exit /b
 
 :checkNode
