@@ -1,3 +1,4 @@
+import {HALLOWEEN,Spell} from './halloween';
 import {softIcon} from './admin-icons';
 import {themeStyle} from './theme-art';
 import {suggestedLogo} from '../course-logos.mjs';
@@ -424,9 +425,9 @@ function Sidebar() {
         </>}
         <button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>
         {flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
-        {!ic3&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
+        {(!ic3||state.home?.ui?.theme?.scene===HALLOWEEN)&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
-        {!ic3&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
+        {(!ic3||state.home?.ui?.theme?.scene===HALLOWEEN)&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
       </nav>
       <div className="wh-plant" aria-hidden="true">{ic3&&<Ic3Art name="laptop"/>}</div>
       <CourseSettings showCalendar={flags.calendar!==false}/>
@@ -776,7 +777,8 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const ic3=isIc3Course(course);
   const dashboard=ic3||logistics(course);
   const home=!state.admin && state.home?.course.id===state.course?.id ? state.home : null;
-  const palette=themeStyle(home?.ui?.theme?.color);
+  const halloween=ic3&&home?.ui?.theme?.scene===HALLOWEEN;
+  const palette=themeStyle(halloween?'#8723b8':home?.ui?.theme?.color);
   // Refresh only presentation data. loadHome would discard the current attempt.
   useEffect(()=>{
     if(!home)return;
@@ -805,7 +807,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   },[home]);
   const focus=ic3&&!state.admin&&state.page==='attempt';
   return (
-    <div {...events} style={palette} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+    <div {...events} style={palette} data-halloween={halloween||undefined} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&<Sidebar key={state.course?.id} />}
       <div className="content" ref={viewRef}>
         {!focus&&<header className="topbar">
@@ -1178,10 +1180,12 @@ async function displayResult(a: FinishedAttempt) {
       render();
     }
   }
+  const spell=state.home?.course.id===a.course && state.home?.ui?.theme?.scene===HALLOWEEN &&
+    isIc3Course(state.courses.find(c=>c.id===a.course)) ? <Spell/> : null;
   if (a.mode === 'training') {
     openModal(
       'Training · Bài ' + a.lesson,
-      <div className="result">
+      <div className="result">{spell}
         <h3>Đã hoàn thành lượt luyện tập</h3>
         <strong className="score">{fmtPercent(a.percent)}</strong>
         <p>{a.correct} / {a.size} câu đúng · {a.wrong} câu sai · {fmtTime(a.duration)}</p>
@@ -1194,7 +1198,7 @@ async function displayResult(a: FinishedAttempt) {
   const message = pass ? 'Òi ơi, ' + titleName() + ' giỏi quá taaa' : 'Chưa đạt, Làm lại nhe';
   openModal(
     a.mode === 'mock' ? 'Kết quả Thi Thử' : 'Kết quả Testing · Bài ' + a.lesson,
-    <div className="result">
+    <div className="result">{spell}
       <strong className="score">{fmtPercent(a.percent)}</strong>
       <div className={'result-message ' + String(pass ? 'success' : 'retry')}>
         {message}

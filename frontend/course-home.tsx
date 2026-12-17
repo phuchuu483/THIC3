@@ -40,7 +40,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     const resume=pending(l);
     if(!resume&&(l.completed||!modes.length))return l.tested?
       <button className="button" data-action="history" data-lesson={l.number}>Xem lại</button>:null;
-    return <button className="button wh-start" data-action="start" data-mode={resume??modes[0]} data-lesson={l.number}>
+    return <button className="button wh-start" data-resume={resume?true:undefined} data-action="start" data-mode={resume??modes[0]} data-lesson={l.number}>
       {hero&&(ic3?'▶ ':'▶︎ ')}{resume?(hero?'Tiếp tục học':'Tiếp tục'):l.tested?'Luyện lại':hero?'Bắt đầu học':'Làm bài'}
     </button>;
   }

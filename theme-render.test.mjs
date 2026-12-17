@@ -39,6 +39,11 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
       assert.ok(x>scene%3*512 && x+w<(scene%3+1)*512);
       assert.ok(y>edges[row] && y+h<edges[row+1]);
     }
+    const lab=(scene,mascot=0)=>renderToStaticMarkup(createElement(ThemeHero,{subject:"Tin học quốc tế",title:"IC3 Spark Level 3",theme:{scene,mascot,color:"#8723b8"}}));
+    assert.match(lab(7),/boo-cat/);
+    assert.match(lab(7,3),/tp-face/);
+    assert.doesNotMatch(lab(7,3),/boo-cat/);
+    for(let scene=0;scene<12;scene++)if(scene!==7)assert.doesNotMatch(lab(scene),/boo-scene/);
     const upload=renderToStaticMarkup(createElement(Scene,{scene:'/custom.webp',className:'tp-thumb'}));
     assert.match(upload,/<img class="tp-art tp-thumb" alt="" src="\/custom.webp"/);
     assert.match(markup,/Phóng to/);

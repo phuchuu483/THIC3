@@ -1,3 +1,4 @@
+import {HALLOWEEN,HalloweenLab} from './halloween';
 import type {ThemeChoice} from './types';
 
 // Each sheet is 1536 × 1024. Crop one cell before fitting it to the available space.
@@ -47,9 +48,10 @@ export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
   theme:ThemeChoice;title:string;subject:string;course?:number;caption?:string;children?:React.ReactNode;emblem?:React.ReactNode
 }){
   const track=freight(subject)?'port':/tin học|IC3|THQT/i.test(subject)?'lab':'other';
-  return <section className="tp-hero" data-track={track}>
-    <Scene className="tp-view" scene={theme.scene}/>
-    <Mascot {...theme}/>
+  const haunted=(track==='lab'||/\bic3\b/i.test(title))&&theme.scene===HALLOWEEN;
+  return <section className="tp-hero" data-track={track} data-lab-night={haunted||undefined}>
+    {haunted?<HalloweenLab mascot={theme.mascot}/>:<Scene className="tp-view" scene={theme.scene}/>}
+    {(!haunted||theme.mascot!==0)&&<Mascot {...theme}/>}
     {children??<div className="tp-copy">
       {caption && <small>{caption}</small>}
       <strong>{emblem}{title}</strong>
