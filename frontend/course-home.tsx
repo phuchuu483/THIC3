@@ -1,3 +1,4 @@
+import {HALLOWEEN} from './halloween';
 import {Harbor} from './harbor';
 import {CourseLogo} from './course-logo';
 import {useState,type ReactNode} from 'react';
@@ -33,7 +34,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     l.pending.find(mode=>mode!=='mock'&&flags[mode]!==false);
   const next=h.lessons.find(l=>l.number===active[0]?.lesson)??h.lessons.find(pending)??
     h.lessons.find(l=>!l.completed)??h.lessons[0];
-  const rows=h.lessons.slice(0,5);
+  const rows=h.lessons.slice(0,ic3&&h.ui?.theme?.scene===HALLOWEEN?6:5);
   if(next&&!rows.includes(next))rows[rows.length-1]=next;
   const showLessons=has('lessons');
   function action(l:Lesson,hero=false){
@@ -88,7 +89,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
             const session=active.find(a=>a.lesson===l.number);
             const practice=flags.training!==false?l.practiceAnswered:undefined;
             const pct=practice!=null?100*practice/l.count:session?.total?100*session.answered/session.total:l.best;
-            return <article key={l.number} title={topic(l)}>
+            return <article key={l.number} data-lesson-art={(l.number-1)%6} title={topic(l)}>
               <div><strong>{l.number}</strong>{l.completed&&icon('check')}</div>
               <b>Bài {l.number}</b>
               <small>{practice!=null?practice+'/'+l.count+' câu đã làm':l.count+' câu · '+(pending(l)?'Đang làm':l.completed||l.tested?'Đã làm':'Chưa làm')}</small>

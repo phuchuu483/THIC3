@@ -110,14 +110,14 @@ export function AwardsPanel({badgesOnly=false,ic3=false}={}){
  return <section className="tile hv-awards" aria-label={badgesOnly?"Huy hiệu":"Xếp hạng và thành tích"}>{!badgesOnly&&<Ranking/>}
    <div className="hv-board hv-badges"><header><h2><span aria-hidden="true">🏅</span> {badgesOnly?"Huy hiệu":"Thành tích & Huy hiệu"}</h2>
    <button type="button" onClick={()=>dialog.current?.showModal()} disabled={!ready}>Xem tất cả</button></header>
-   {ready&&!badges.length?<p>Chưa có huy hiệu cho môn này.</p>:ready?<ul className="hv-badge-grid">{(badgesOnly?badges.slice(0,3):badges).map(({image,src,title,earned})=><li key={image} className={earned?'earned':''}>
+   {ready&&!badges.length?<p>Chưa có huy hiệu cho môn này.</p>:ready?<ul className="hv-badge-grid">{(badgesOnly?badges.slice(0,3):badges).map(({image,src,title,earned})=><li key={image} data-badge={src===art("badge-"+image+".png")?image:undefined} className={earned?'earned':''}>
      {ic3&&(image==='streak'||image==='effort'||image==='excellent')&&src===art('badge-'+image+'.png')
        ?<Ic3Art name={image}/>:<img src={src} alt=""/>}
      <span>{title}</span><span className="sr-only">{earned?'Đã đạt':'Chưa đạt'}</span>
    </li>)}</ul>:<Load/>}
    <dialog className="hv-badge-dialog" ref={dialog} aria-label="Tất cả huy hiệu" onClick={e=>{if(e.target===dialog.current)dialog.current?.close();}}>
     <div><header><h2>Thành tích &amp; Huy hiệu</h2><button className="button" type="button" onClick={()=>dialog.current?.close()}>Đóng</button></header>
-    <p>{course?.name}</p><ul>{ready&&badges.map(({image,src,title,earned,current,goal,rule,bonus,mode,description,youtube,manual})=><li key={image}><img alt="" src={src}/><div><b>{title}</b><p>{rule}</p>{bonus&&<p>🎁 {bonus}</p>}{description&&<p>{description}</p>}{youtube&&<a href={youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}<small>{earned?'✓ Đã đạt':mode==='deny'?'Đã thu hồi':manual?'Chưa được trao':'Chưa đạt · '+current+'/'+goal}</small></div></li>)}</ul></div>
+    <p>{course?.name}</p><ul>{ready&&badges.map(({image,src,title,earned,current,goal,rule,bonus,mode,description,youtube,manual})=><li key={image} data-badge={src===art("badge-"+image+".png")?image:undefined} data-earned={earned}><img alt="" src={src}/><div><b>{title}</b><p>{rule}</p>{bonus&&<p>🎁 {bonus}</p>}{description&&<p>{description}</p>}{youtube&&<a href={youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}<small>{earned?'✓ Đã đạt':mode==='deny'?'Đã thu hồi':manual?'Chưa được trao':'Chưa đạt · '+current+'/'+goal}</small></div></li>)}</ul></div>
    </dialog></div></section>;
 }
 const faces=['📚','🧮','💻','🎧','🎓','📦'];

@@ -840,7 +840,7 @@ export { Home, Readback, History, ReviewOverview, Review, Attempt };
 function CourseUtility({compact,kind,title,summary,children}:{
   compact:boolean;kind:'lessons'|'review'|'exam';title:string;summary:string;children:ReactNode;
 }){
-  if(!compact)return <section className="tile utility"><h2>{title}</h2>{children}</section>;
+  if(!compact)return <section className="tile utility" data-utility={kind}><h2>{title}</h2>{children}</section>;
   return <details className={'tile utility ocean-tool ocean-'+kind}>
     <summary>
       <span aria-hidden="true"/>

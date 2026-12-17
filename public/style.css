@@ -4795,21 +4795,15 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 .layout[data-halloween] .wh-sidebar .nav-entry svg,
 .layout[data-halloween] .ic3-home .wh-stats>div>:first-child,
 .layout[data-halloween] .ic3-exchange h2 img{display:none}
-.layout[data-halloween] [data-action=student-home]{--cell:0% 0%}
-.layout[data-halloween] [data-mode=overview],.layout[data-halloween] .wh-stats>div:has(.art-book){--cell:33.333% 0%}
-.layout[data-halloween] [data-action=rewards-shop]{--cell:66.667% 0%}
-.layout[data-halloween] [data-games=true]{--cell:100% 0%}
-.layout[data-halloween] .wh-sidebar nav button:not([data-action]){--cell:0% 33.333%}
-.layout[data-halloween] [data-action=chat]{--cell:33.333% 33.333%}
-.layout[data-halloween] .wh-settings{--cell:66.667% 33.333%}
+.layout[data-halloween] .wh-stats>div:has(.art-book){--cell:33.333% 0%}
 .layout[data-halloween] .wh-stats>div:has(.art-medal){--cell:0% 66.667%}
 .layout[data-halloween] .wh-stats>div:has([src$="streak.png"]){--cell:33.333% 66.667%}
 .layout[data-halloween] .wh-stats>div:has(.art-clock){--cell:66.667% 66.667%}
-.layout[data-halloween] .ic3-cards article:nth-child(1){--cell:100% 66.667%}
-.layout[data-halloween] .ic3-cards article:nth-child(2){--cell:0% 100%}
-.layout[data-halloween] .ic3-cards article:nth-child(3){--cell:33.333% 100%}
-.layout[data-halloween] .ic3-cards article:nth-child(4){--cell:66.667% 100%}
-.layout[data-halloween] .ic3-cards article:nth-child(5){--cell:100% 100%}
+.layout[data-halloween] .ic3-cards article[data-lesson-art="0"]{--cell:100% 66.667%}
+.layout[data-halloween] .ic3-cards article[data-lesson-art="1"]{--cell:0% 100%}
+.layout[data-halloween] .ic3-cards article[data-lesson-art="2"]{--cell:33.333% 100%}
+.layout[data-halloween] .ic3-cards article[data-lesson-art="3"]{--cell:66.667% 100%}
+.layout[data-halloween] .ic3-cards article[data-lesson-art="4"]{--cell:100% 100%}
 .layout[data-halloween] .wh-sidebar .nav-entry:before,
 .layout[data-halloween] .ic3-cards article:before,
 .layout[data-halloween] .wh-stats>div:before,
@@ -4836,7 +4830,7 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 .layout[data-halloween] .ic3-home .wh-lessons progress::-moz-progress-bar{background:var(--ember)}
 .layout[data-halloween] .ic3-home .hv-my-rank{background:#562366;color:#fff}
 .layout[data-halloween] .ic3-home .hv-podium li[data-rank]{color:#3a1532}
-.layout[data-halloween] .ic3-home .hv-podium .computer-art{background:url(/assets/boo-cat.webp) center/cover #521961;outline:2px solid #ffca5c}
+.layout[data-halloween] .ic3-home .hv-podium .computer-art{outline:2px solid #ffca5c}
 .layout[data-halloween] .hv-podium .computer-art>*{display:none}
 .layout[data-halloween] .ic3-home .hv-missions li{background:#50205c;color:#fff;border-color:#9142a5}
 .layout[data-halloween] .ic3-home :is(.hv-missions li strong,.ic3-products strong){color:#ffdb81}
@@ -4877,3 +4871,162 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 .layout[data-halloween] .ic3-rewards .tile .exchange-rule{color:#35123e}
 .layout[data-halloween] .ic3-rewards .tile .button.soft{background:#ffb841;color:#37132e}
 .study-theme .layout[data-halloween] .ic3-home .wh-lessons .button[data-resume=true]{background:var(--ember);color:#34122d;border-color:#ffb63a}
+
+/* Lumi Halloween: five columns and five rows, shared by the dashboard and the chat portal. */
+[data-halloween]{
+ --spells:url(/assets/lumi-spells.webp);
+}
+.layout[data-halloween] .wh-sidebar .nav-entry:before{
+ width:1.8em;background:var(--spells) var(--slot,0% 0%)/500% 500% no-repeat
+}
+[data-halloween] .wh-sidebar [data-mode=overview]{--slot:25% 0%}
+[data-halloween] .wh-sidebar [data-action=rewards-shop]{--slot:50% 0%}
+[data-halloween] .wh-sidebar [data-games=true]{--slot:75% 0%}
+[data-halloween] .wh-sidebar nav button:not([data-action]){--slot:100% 0%}
+[data-halloween] .wh-sidebar [data-action=chat]{--slot:0% 25%}
+[data-halloween] .wh-sidebar .wh-settings{--slot:25% 25%}
+.layout[data-halloween] .topbar .admin-bell svg,
+.layout[data-halloween] .chat-control svg{display:none}
+.layout[data-halloween] .topbar .admin-bell{background:#51175f;border:1px solid var(--orchid)}
+.layout[data-halloween] .chat-control .icon-button{background:radial-gradient(at 50% 15%,#e690ff,#8118c7 70%);box-shadow:0 0 16px #cc49f975}
+[data-halloween] .admin-bell:before,[data-halloween] .chat-control button:before{
+ content:'';display:block;width:100%;aspect-ratio:1;background:var(--spells) 50% 25%/500% 500% no-repeat
+}
+[data-halloween] .chat-control button:before{width:80%;background-position:100% 25%}
+.layout[data-halloween] .ic3-cards article[data-lesson-art="5"]:before{background:var(--spells) 75% 25%/500% 500% no-repeat}
+@container (min-width:1100px){
+ .layout[data-halloween] .ic3-cards{grid-template-columns:repeat(auto-fit,minmax(15%,1fr))}
+}
+.layout[data-halloween] .ic3-home .ic3-cards article{padding-inline:6px;overflow-wrap:anywhere}
+.layout[data-halloween] .ic3-home .ic3-cards small{font-size:clamp(12px,.91cqw,16px)}
+.layout[data-halloween] .ic3-home .hv-podium .computer-art{background:var(--spells) 50% 100%/500% 500% no-repeat #521961}
+.layout[data-halloween] .ic3-home .hv-podium [data-rank="1"] .computer-art{background-position:100% 100%}
+.layout[data-halloween] .ic3-home .hv-podium [data-rank="3"] .computer-art{background-position:75% 100%}
+.layout[data-halloween] .ic3-home .hv-podium [data-rank="2"]{background:linear-gradient(#f3d4ff,#bc84ef)}
+.layout[data-halloween] .ic3-home .hv-podium [data-rank="3"]{background:linear-gradient(#ffe6c2,#fda67a)}
+
+/* Only substitute standard artwork. Uploaded products and custom badges keep their own image. */
+[data-halloween] [data-badge=streak]{--slot:0% 50%}
+[data-halloween] [data-badge=effort]{--slot:25% 50%}
+[data-halloween] [data-badge=excellent]{--slot:50% 50%}
+[data-halloween] :is([data-badge=streak],[data-badge=effort],[data-badge=excellent])> :is(img,.computer-art){display:none}
+[data-halloween] :is([data-badge=streak],[data-badge=effort],[data-badge=excellent]):before{
+ content:'';display:block;flex:none;width:min(100%,clamp(64px,6.6cqw,110px));aspect-ratio:1;
+ background:var(--spells) var(--slot)/500% 500% no-repeat
+}
+[data-halloween] .hv-badge-dialog li[data-badge]:before{width:64px}
+.layout[data-halloween] .hv-badge-grid li:not(.earned),[data-halloween] .hv-badge-dialog [data-earned=false]:before{filter:saturate(.4);opacity:.72}
+[data-halloween] .hv-badge-grid li.earned:before,[data-halloween] .hv-badge-dialog [data-earned=true]:before{filter:drop-shadow(0 0 7px #ffa621bb)}
+[data-halloween] :is(.ic3-products button,.ic3-game,.reward-thumb):has(>img[src="/assets/hv-memory.webp"]){--slot:75% 50%}
+[data-halloween] :is(.ic3-products button,.ic3-game,.reward-thumb):has(>img[src="/assets/hv-tech.png"]){--slot:75% 100%}
+[data-halloween] :is(.ic3-products button,.ic3-game,.reward-thumb):has(>img[src="/assets/hv-champion.png"]){--slot:100% 100%}
+[data-halloween] :is(.ic3-products button,.ic3-game,.reward-thumb)>img:is([src="/assets/hv-memory.webp"],[src="/assets/hv-tech.png"],[src="/assets/hv-champion.png"]){display:none}
+[data-halloween] :is(.ic3-products button,.ic3-game,.reward-thumb):has(>img:is([src="/assets/hv-memory.webp"],[src="/assets/hv-tech.png"],[src="/assets/hv-champion.png"])):before{
+ content:'';display:block;width:min(100%,clamp(58px,6.4cqw,104px));aspect-ratio:1;background:var(--spells) var(--slot)/500% 500% no-repeat
+}
+[data-halloween] .ic3-home .wh-log>div>span>svg,
+[data-halloween] .ic3-home .wh-log h2 svg,
+[data-halloween] .ic3-home .ic3-shop h2 svg,
+[data-halloween] .ic3-home .hv-missions h2 img,
+[data-halloween] .ic3-rewards .card-head>img,
+[data-halloween] .ic3-rewards .shop-mascot img{display:none}
+[data-halloween] .ic3-exchange p:after,[data-halloween] .ic3-home .hv-missions ul:before,
+[data-halloween] .ic3-home .wh-log>div>span:before,[data-halloween] .ic3-home :is(.wh-log,.ic3-shop) h2:before,
+[data-halloween] .ic3-rewards .card-head h2:before,[data-halloween] .ic3-rewards .shop-mascot:before,
+[data-halloween] .ic3-home [data-utility] h2:before{
+ content:'';display:inline-block;vertical-align:middle;flex:none;width:2em;aspect-ratio:1;
+ background:var(--spells) var(--slot)/500% 500% no-repeat
+}
+[data-halloween] .ic3-exchange p:after{display:block;width:5em;margin:auto;--slot:100% 50%}
+[data-halloween] .ic3-home .hv-missions ul:before{display:block;width:5em;margin:auto;--slot:0% 75%}
+[data-halloween] .ic3-home .wh-log h2:before{--slot:25% 75%}
+[data-halloween] .ic3-home .wh-log>div>span:before{--slot:50% 75%}
+[data-halloween] .ic3-home .ic3-shop h2:before,[data-halloween] .ic3-rewards .shop .card-head h2:before{--slot:50% 0%}
+[data-halloween] .ic3-rewards .card-head h2:before{--slot:100% 50%;margin-right:.35em}
+[data-halloween] .ic3-rewards .shop-mascot:before{width:100%;--slot:0% 100%}
+[data-halloween] .ic3-home [data-utility=lessons]{--slot:0% 75%}
+[data-halloween] .ic3-home [data-utility=review]{--slot:75% 75%}
+[data-halloween] .ic3-home [data-utility=exam]{--slot:100% 75%}
+[data-halloween] .ic3-home [data-utility] h2:before{width:clamp(60px,7cqw,110px);margin-right:.4em}
+.layout[data-halloween] .ic3-home [data-utility] .button.soft{background:#572061;color:#ffe9fb;border:1px solid #ce7ceb}
+
+/* Spark chat lives outside .layout. The dialog receives the flag only when opened from this theme. */
+#dialog.spark-chat[data-halloween]{
+ --line:#81408e;color:#fff3ff;background:#240a2e;border-color:#b753ca;box-shadow:0 18px 70px #120320aa
+}
+#dialog.spark-chat[data-halloween]::backdrop{background:#10021b99}
+#dialog.spark-chat[data-halloween] :is(.dialog-head,.spark-person){background:#2d0b36;color:#ffdc7f;border-color:#85448a}
+#dialog.spark-chat[data-halloween] :is(#dialog-title,#dialog-title small,.icon-button,.spark-person button,.spark-back,.spark-pin strong,.spark-pin button,.spark-clip){color:#ffda77;border-color:#96589c}
+#dialog.spark-chat[data-halloween] .spark-person strong{color:#fff1d3}
+#dialog.spark-chat[data-halloween] [data-presence]{color:#ddd0e7}
+#dialog.spark-chat[data-halloween] [data-online=true],#dialog.spark-chat[data-halloween] .answered{color:#8bffad}
+#dialog.spark-chat[data-halloween] .waiting{color:#ffd780}
+#dialog.spark-chat[data-halloween] .art-paw{mix-blend-mode:normal}
+#dialog.spark-chat[data-halloween] .spark-desk>aside{background:linear-gradient(#3d1147,#21082d);border-color:#803a8e}
+#dialog.spark-chat[data-halloween] .spark-cover{
+ background:radial-gradient(at 80% 80%,#933d98,#4d1758 64%);border:1px solid var(--line);color:#ffdf89
+}
+#dialog.spark-chat[data-halloween] .spark-cover:after{background:var(--spells) 25% 100%/500% 500% no-repeat;height:min(100%,45cqw);max-width:none;right:3%;bottom:0}
+#dialog.spark-chat[data-halloween] .spark-cover{container-type:inline-size}
+#dialog.spark-chat[data-halloween] .spark-cat{background:var(--spells) 50% 100%/500% 500% no-repeat}
+#dialog.spark-chat[data-halloween] .spark-list .computer-art{background:url(/assets/boo-icons.webp) 100% 66.667%/400% 400% no-repeat;aspect-ratio:1;flex:none}
+#dialog.spark-chat[data-halloween] .spark-list .computer-art>*{display:none}
+#dialog.spark-chat[data-halloween] .spark-list .computer-art{mix-blend-mode:normal}
+#dialog.spark-chat[data-halloween] .spark-list .art-security{background-position:33.333% 100%}
+#dialog.spark-chat[data-halloween] .spark-list .art-folder{background-position:100% 100%}
+#dialog.spark-chat[data-halloween] :is(.spark-list button,.spark-pin,.spark-desk label,form:not([hidden]),.support-date span){
+ background:#41164f;color:#ffefff;border-color:#824997;box-shadow:none
+}
+#dialog.spark-chat[data-halloween] :is(.spark-list button:hover,.spark-list button[aria-pressed=true],form:focus-within){background:#592161;border-color:#f8af5c}
+#dialog.spark-chat[data-halloween] :is(.spark-new,form .primary){background:linear-gradient(#ffda67,#ff871d);color:#3a102f;border-color:#ffba4c}
+#dialog.spark-chat[data-halloween] .spark-desk>section{background:radial-gradient(ellipse at 30% 80%,#41104c,#210827 80%)}
+#dialog.spark-chat[data-halloween] :is(.chat-panel,.chat-log,textarea){background:transparent;color:#fff0ff}
+#dialog.spark-chat[data-halloween] :is(textarea,input)::placeholder{color:#e4bfed}
+#dialog.spark-chat[data-halloween] .support-line>div{background:#5b2566;color:#fff5ff}
+#dialog.spark-chat[data-halloween] .support-line.outgoing>div{background:linear-gradient(125deg,#ab2cc1,#701398)}
+#dialog.spark-chat[data-halloween] .support-line>div:has(.spark-cat):has(p:empty){background:none}
+#dialog.spark-chat[data-halloween] .support-line time{color:#ffe0b5}
+#dialog.spark-chat[data-halloween] [data-action=chat-emoji]{font-size:0}
+#dialog.spark-chat[data-halloween] [data-action=chat-emoji]:before{content:'🎃';font-size:22px}
+#dialog.spark-chat[data-halloween] :focus-visible{outline:2px solid #ffc552;outline-offset:1px}
+@keyframes lumi-float{50%{translate:0 -3px}}
+@keyframes lumi-ember{to{filter:drop-shadow(0 0 5px #ffa62b99) brightness(1.12)}}
+@media(prefers-reduced-motion:no-preference){
+ [data-halloween] .chat-control button:before,[data-halloween] .ic3-cards article[data-lesson-art="1"]:before{animation:lumi-float 3s ease-in-out infinite}
+ [data-halloween] .ic3-cards article[data-lesson-art="2"]:before,[data-halloween] .ic3-exchange p:after{animation:lumi-ember 2.2s ease-in-out infinite alternate}
+ [data-halloween] :is(.nav-entry,.ic3-cards article,.ic3-game,.ic3-products button,.hv-badge-grid li,.admin-bell,.spark-cover):before,
+ [data-halloween] .spark-cat{transition:scale .18s ease}
+ [data-halloween] :is(.nav-entry,.ic3-cards article,.ic3-game,.ic3-products button,.hv-badge-grid li,.admin-bell):is(:hover,:focus-within):before,
+ [data-halloween] button.spark-cat:hover{scale:1.08}
+}
+@container (650px < width < 1100px){
+ [data-halloween] .ic3-cards:has(article:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+[data-halloween] .reward-store .reward-thumb{background:radial-gradient(#842393,#350d42)}
+[data-halloween] .reward-store .reward-thumb:before{max-width:90%;max-height:100%}
+[data-halloween] .hv-badge-dialog{background:#321041;color:#ffefff;--line:#904c9f;border-color:var(--line)}
+[data-halloween] .hv-badge-dialog a{color:#ffdd8c}
+[data-halloween] .hv-badge-dialog li[data-badge="coin-collector"]:before{content:'';display:block;flex:none;width:64px;aspect-ratio:1;background:url(/assets/boo-icons.webp) 100% 33.333%/400% 400% no-repeat}
+[data-halloween] .hv-badge-dialog li[data-badge="coin-collector"] img{display:none}
+
+/* The notifications dialog is mounted on body rather than inside the layout. */
+body:has(.layout[data-halloween]) dialog.nc{
+ --accent:#a42eb9;--link:#ffda86;--tint:#652477;--spells:url(/assets/lumi-spells.webp);
+ background:#270b36;color:#fff1ff;border-color:#a556b5
+}
+body:has(.layout[data-halloween]) .nc :is(.nc-head,.nc-tabs){border-color:#8d4999}
+body:has(.layout[data-halloween]) .nc :is(.nc-head button,.nc-head h2){color:#ffe08c}
+body:has(.layout[data-halloween]) .nc :is(.nc-row,.nc-detail,.nc-text>p,.tn-body){background:#431651;border-color:#863a8b}
+body:has(.layout[data-halloween]) .nc :is(.nc-row:hover,.nc-row[aria-pressed=true]){background:var(--tint);border-color:#ffbb5c}
+body:has(.layout[data-halloween]) .nc :is(.nc-list p,.nc-row small,time){color:#efcbee}
+body:has(.layout[data-halloween]) .nc .nc-valid b{color:#ffb495}
+body:has(.layout[data-halloween]) .nc .nc-voucher[data-state=active] b[data-soon=false]{color:#84ffaa}
+body:has(.layout[data-halloween]) .nc .nc-art{background:var(--spells) var(--slot,50% 25%)/500% 500% no-repeat;font-size:0}
+body:has(.layout[data-halloween]) .nc-head .nc-art{width:clamp(48px,6vw,76px)}
+body:has(.layout[data-halloween]) .nc .nc-tabs .nc-gift{width:26px}
+body:has(.layout[data-halloween]) .nc-gift{--slot:0% 100%}
+body:has(.layout[data-halloween]) .nc-admin{--slot:0% 25%}
+body:has(.layout[data-halloween]) .nc-award{--slot:25% 50%}
+body:has(.layout[data-halloween]) .nc-coins{--slot:100% 50%}
+body:has(.layout[data-halloween]) .nc-training{--slot:50% 75%}
+body:has(.layout[data-halloween]) .nc-lesson{--slot:25% 0%}

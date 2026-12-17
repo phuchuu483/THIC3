@@ -99,7 +99,8 @@ try {
   const major=adminData.majors.find(m=>m.name==='Tin học quốc tế')??await create('majors',{name:'Tin học quốc tế'});
   const spark=await create('courses',{name:'IC3 Spark Level 3',major:major.id,size:42});
   const emptySpark=await create('courses',{name:'IC3 Spark Level 1',major:major.id,size:42});
-  await create('ui/themes',{action:'apply',major:major.id,course:null,scene:0,mascot:8,color:'#304cd4',auto:false,start:'',end:'',all:false,revision:0});
+  const halloween=process.env.IC3_HALLOWEEN==='1';
+  await create('ui/themes',{action:'apply',major:major.id,course:null,scene:halloween?7:0,mascot:halloween?0:8,color:'#304cd4',auto:false,start:'',end:'',all:false,revision:0});
   const bank=JSON.parse(await readFile(new URL('./data/ic3-spark-level-3.json',import.meta.url),'utf8')).flat();
   const questions=bank.map(q=>({body:q.body,explanation:q.explanation,answerSpec:{
     kind:q.kind==='multi'||!q.kind?'choice':q.kind,labels:q.labels,rows:q.rows??[],solution:q.solution,
@@ -415,7 +416,7 @@ try {
   await click('.hub-hero button');
   await click('.spark-levels summary');
   await click('.spark-levels [data-id="'+spark.id+'"]');
-  await ready("!!document.querySelector('.ic3-home .tp-view')");
+  await ready(halloween?"!!document.querySelector('[data-halloween] .ic3-home .boo-cat')":"!!document.querySelector('.ic3-home .tp-view')");
   await ready("document.querySelector('.wh-stats').textContent.includes('0/4') && !!document.querySelector('.hv-badge-grid')");
   await capture('ic3');
   await resize(1586,1190);
@@ -468,7 +469,7 @@ try {
   await click('.ic3-balance');
   await page('shop');
   await click('[data-action=student-home]');
-  await ready("!!document.querySelector('.ic3-home .tp-view')");
+  await ready(halloween?"!!document.querySelector('[data-halloween] .ic3-home .boo-cat')":"!!document.querySelector('.ic3-home .tp-view')");
   await checkSettings('settings-ic3');
   await ready("!!document.querySelector('.tp-hero[data-track=lab]')");
   await click('.course-theme');
@@ -543,6 +544,7 @@ try {
   await capture('spark-chat-send');
   await ready("!!document.querySelector('.support-line .spark-cat')");
   assert.equal(await js("document.querySelector('#chat-message').value"),'');
+  assert.equal(await js("document.querySelector('#dialog').hasAttribute('data-halloween')"),halloween);
   await capture('spark-chat');
   await click('.spark-person [aria-label="Tìm tin nhắn"]');
   await js("document.querySelector('.spark-desk>section input').focus()");
@@ -639,6 +641,15 @@ try {
   }
   await click('.wh-sidebar [data-action=student-home]');
   await page('home');
+  if(halloween){
+    await ready("document.querySelectorAll('.ic3-cards article').length===6");
+    await ready("getComputedStyle(document.querySelector('.ic3-cards article:last-child'),'::before').backgroundImage.includes('lumi-spells')");
+    await capture('boo-six');
+    await js("document.querySelector('.ic3-pair').scrollIntoView()");
+    await capture('boo-rewards');
+    await js("document.querySelector('.ic3-rewards').scrollIntoView()");
+    await capture('boo-tools');
+  }
   await click('.wh-sidebar nav [data-mode=overview]');
   await page('lessons');
   if(await js("document.querySelector('.wh-sidebar').hidden"))await click('[data-action=sidebar]');

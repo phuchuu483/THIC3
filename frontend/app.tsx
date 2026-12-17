@@ -893,6 +893,7 @@ function openModal(
   { wide = false, close = 'close-modal', type = '', compactChat = false, sparkChat=false } = {},
 ) {
   dialog.className = sparkChat ? 'spark-chat' : compactChat ? 'compact-chat' : wide ? 'wide-dialog' : '';
+  dialog.toggleAttribute("data-halloween",sparkChat && state.home?.ui?.theme?.scene===HALLOWEEN);
   dialog.dataset.type = type;
   const body = (
     <>

@@ -95,3 +95,29 @@ test('Server trả đúng phiên bản JS và CSS của Gói chủ đề',async(
     assert.equal(hash.digest('hex').slice(0,12),version);
   }finally{server.close()}
 });
+
+test('IC3 Halloween giữ đúng hình theo bài, chế độ học và sticker trong chat',async()=>{
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  globalThis.window={addEventListener(){}};
+  globalThis.location={pathname:'/study'};
+  globalThis.matchMedia=()=>({matches:false});
+  try {
+    const {CourseHome}=await server.ssrLoadModule('/frontend/course-home.tsx');
+    const {SparkMessage,catSticker}=await server.ssrLoadModule('/frontend/spark-chat.tsx');
+    const lessons=Array.from({length:6},(_,i)=>({number:i+1,pending:[],count:30,best:0}));
+    const course={id:1,name:'IC3 Spark Level 3',size:30};
+    const render=(scene,rows=lessons)=>renderToStaticMarkup(createElement(CourseHome,{ic3:true,home:{
+      course,lessons:rows,stats:{count:0},ui:{enabled:true,widgets:['lessons'],flags:{testing:false,ranking:false},greeting:'Chào em!',theme:{scene,mascot:0}}
+    }}));
+    const html=render(7);
+    assert.equal(html.match(/data-lesson-art=/g)?.length,6);
+    assert.match(html,/boo-cat/);
+    assert.doesNotMatch(html,/data-mode="testing"/);
+    assert.equal(render(1).match(/data-lesson-art=/g)?.length,5);
+    assert.match(render(7,[lessons[5]]),/data-lesson-art="5"/);
+    const sticker=renderToStaticMarkup(createElement(SparkMessage,{body:'Cảm ơn '+catSticker}));
+    assert.match(sticker,/Cảm ơn/);
+    assert.match(sticker,/class="spark-cat"/);
+    assert.ok(statSync('public/assets/lumi-spells.webp').size>0);
+  }finally{delete globalThis.window;await server.close()}
+});
