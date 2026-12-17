@@ -4,7 +4,7 @@ self.addEventListener('fetch', event => {
  const url = new URL(event.request.url);
  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
  event.respondWith(fetch(event.request).catch(() => new Response(
-  '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learning · Mất kết nối</title><main><h1>Chưa kết nối được với Learning</h1><p>Kiểm tra kết nối Internet để tiếp tục học.</p><a href="">Thử lại</a></main></html>',
+  '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumi · Mất kết nối</title><main><h1>Chưa kết nối được với Lumi</h1><p>Kiểm tra kết nối Internet để tiếp tục học.</p><a href="">Thử lại</a></main></html>',
   { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
  )));
 });
@@ -22,9 +22,9 @@ self.addEventListener('push',event=>{
   if('setAppBadge' in self.navigator){
    try{if(unread)await self.navigator.setAppBadge(unread);else await self.navigator.clearAppBadge();}catch{}
   }
-  if(unread>0)await self.registration.showNotification('Học Vui · Hộp thư người dùng',{
+  if(unread>0)await self.registration.showNotification('Lumi · Hộp thư người dùng',{
    body:'Bạn có '+unread+' tin nhắn chưa đọc từ học sinh.',
-   icon:'/assets/learning-192.png',badge:'/assets/learning-192.png',
+   icon:'/assets/lumi-192.png',badge:'/assets/lumi-192.png',
    tag:'student-chat',renotify:true,data:{kind:'chat'}
   });
  })());

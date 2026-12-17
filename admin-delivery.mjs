@@ -46,7 +46,7 @@ export async function deliverMail(db,env,send=fetch){
   try{
    const res=await send('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(7000),redirect:'error',
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'exam-'+job.id},
-    body:JSON.stringify({from:env.MAIL_FROM,to:[env.ADMIN_EMAIL],subject:'Học Vui · Học sinh đã nộp bài',text:job.summary})});
+    body:JSON.stringify({from:env.MAIL_FROM,to:[env.ADMIN_EMAIL],subject:'Lumi · Học sinh đã nộp bài',text:job.summary})});
    if(!res.ok)throw Error('Mail rejected');
    await db.write('UPDATE exam_mail SET sent=? WHERE id=?',Date.now(),job.id);
   }catch{

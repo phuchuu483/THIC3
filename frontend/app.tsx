@@ -292,8 +292,7 @@ function courseNavigation(destination: 'home' | 'lessons' = 'home') {
   );
 }
 function StudentBrand() {
-  const ic3=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
-  return <div className="student-brand">{ic3?<Ic3Art name="paw"/>:<img src="/assets/hv-brand.png" width="44" height="44" alt="" />}<div><strong>Học Vui</strong></div></div>;
+  return <div className="student-brand"><img src="/assets/lumi-192.png" width="44" height="44" alt=""/><div><strong>Lumi</strong></div></div>;
 }
 
 function CourseProfileCard({showWallet}:{showWallet:boolean}) {
@@ -305,13 +304,7 @@ function CourseProfileCard({showWallet}:{showWallet:boolean}) {
   const description=completed+'/'+lessons.length+' bài đã hoàn thành';
   return <section className="ic3-identity" aria-label="Tài khoản học tập">
     <strong>
-      <svg viewBox="0 0 44 38" aria-hidden="true">
-        <ellipse cx="6" cy="17" rx="5" ry="7" transform="rotate(-28 6 17)"/>
-        <ellipse cx="16" cy="8" rx="5" ry="7" transform="rotate(-12 16 8)"/>
-        <ellipse cx="28" cy="8" rx="5" ry="7" transform="rotate(12 28 8)"/>
-        <ellipse cx="38" cy="17" rx="5" ry="7" transform="rotate(28 38 17)"/>
-        <path d="M8 30C8 26 12 24 15 20Q22 11 29 20C32 24 36 26 36 30Q36 39 26 35Q22 33 18 35Q8 39 8 30"/>
-      </svg>Học Vui
+      <img src="/assets/lumi-192.png" alt="" width="40" height="40"/>Lumi
     </strong>
     <p>Học · Luyện · Nhận xu · Chơi</p>
     <button className="ic3-account" data-action="personal-profile" title={titleName()+' · '+description}>
@@ -517,7 +510,7 @@ function Sidebar() {
   );
   return (
     <aside className="sidebar" aria-label="Điều hướng" {...(state.collapsed ? { hidden: true } : {})}>
-      {state.admin && <button type="button" className="admin-brand" aria-label="Học Vui · Trang chủ quản trị" data-action="admin-tab" data-tab="home"><img src="/assets/studio-bieu-tuong-dau-chan-meo.png" alt="" /><div><strong>Học Vui</strong><small>Quản trị hệ thống</small></div></button>}
+      {state.admin && <button type="button" className="admin-brand" aria-label="Lumi · Trang chủ quản trị" data-action="admin-tab" data-tab="home"><img src="/assets/lumi-192.png" alt="" /><div><strong>Lumi</strong><small>Quản trị hệ thống</small></div></button>}
       {!state.admin && <StudentBrand />}
       {!state.admin && <div className="account">
         <StudentAvatar/>
@@ -549,7 +542,7 @@ window.addEventListener('appinstalled', () => {
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker
     .register('/sw.js')
-    .catch((error) => console.warn('Learning service worker:', error));
+    .catch((error) => console.warn('Lumi service worker:', error));
 }
 function installButton(withLabel=false) {
   if (
@@ -559,7 +552,7 @@ function installButton(withLabel=false) {
   )
     return '';
   if(withLabel)return <button data-action="install-learning">{icon('download')} Cài ứng dụng</button>;
-  return actionIcon('Cài Learning', 'download', 'install-learning');
+  return actionIcon('Cài Lumi', 'download', 'install-learning');
 }
 async function installLearning() {
   if (installPrompt) {
@@ -573,18 +566,18 @@ async function installLearning() {
     }
   }
   openModal(
-    'Cài Learning',
+    'Cài Lumi',
     <div className="modal-fields">
       <p>
         <b>iPhone hoặc iPad</b>
         <br />
-        Mở Learning trong Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Bật “Mở dưới dạng ứng dụng web” nếu
+        Mở Lumi trong Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Bật “Mở dưới dạng ứng dụng web” nếu
         có, rồi chọn Thêm.
       </p>
       <p>
         <b>Android</b>
         <br />
-        Mở Learning trong Chrome, nhấn ⋮ → Cài đặt ứng dụng hoặc Thêm vào màn hình chính, rồi xác nhận.
+        Mở Lumi trong Chrome, nhấn ⋮ → Cài đặt ứng dụng hoặc Thêm vào màn hình chính, rồi xác nhận.
       </p>
       <p>
         <b>Máy tính</b>
@@ -822,7 +815,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : <strong>Quản trị hệ thống</strong>}
+                {state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -2254,6 +2247,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
       state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
       if(tab==='questions')state.questionAscending=true;
+      if(['majors','courses','questions'].includes(tab))state.menuOpen=true;
       state.adminTab = tab;
       state.search = '';
       state.tablePage = 0;

@@ -55,18 +55,23 @@ function Activity({data,days}:{data:Overview;days:number}){
     return {label:date.format(day*86400000),n:totals.get(day)??0,x:i*100/(days-1)};
   });
   const step=Math.max(1,Math.ceil(Math.max(...points.map(p=>p.n))/4));
-  const line=points.map(p=>p.x+','+(100-25*p.n/step)).join(' ');
+  const y=(n:number)=>100-25*n/step;
+  const line=points.reduce((path,p,i)=>{
+    if(!i)return 'M0 '+y(p.n);
+    const prev=points[i-1],mid=(prev.x+p.x)/2;
+    return path+` C${mid} ${y(prev.n)} ${mid} ${y(p.n)} ${p.x} ${y(p.n)}`;
+  },'');
   return <div className="dash-plot" role="img" aria-label={points.map(p=>p.label+': '+p.n+' bài nộp').join(', ')}>
     {[0,1,2,3,4].map(i=><span className="dash-gridline" key={i} style={{bottom:i*25+'%'}}><span>{i*step}</span></span>)}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="dash-area" x1="0" y1="0" x2="0" y2="1">
-        <stop stopColor="#88c95e" stopOpacity=".68"/><stop offset="1" stopColor="#88c95e" stopOpacity=".07"/>
+        <stop stopColor="#786bff" stopOpacity=".68"/><stop offset="1" stopColor="#786bff" stopOpacity=".07"/>
       </linearGradient></defs>
-      <polygon points={'0,100 '+line+' 100,100'} fill="url(#dash-area)" stroke="none"/>
-      <polyline points={line} stroke="#389141" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>
+      <path d={line+" L100 100 L0 100 Z"} fill="url(#dash-area)" stroke="none"/>
+      <path d={line} fill="none" stroke="#5845ee" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>
     </svg>
     {points.map((p,i)=><div className="dash-day" key={i} style={{left:p.x+'%',width:100/days+'%'}} title={p.label+' · '+p.n+' bài nộp'}>
-      <i style={{bottom:25*p.n/step+'%'}}/>
+      <i style={{bottom:25*p.n/step+'%'}}>{days===7&&<em>{p.n}</em>}</i>
       {(i===days-1 || (i%Math.ceil(days/7)===0 && i<days-Math.ceil(days/7))) && <span>{p.label}</span>}
     </div>)}
   </div>;

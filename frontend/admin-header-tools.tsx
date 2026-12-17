@@ -5,6 +5,32 @@ import { Clock } from './controls';
 import { fmtDate, icon } from './shared';
 export type SentNotice = {id:number; body:string; sent:number; audience:string|null; delivered:number};
 
+const destinations=[
+ ['home','Trang chủ'],['majors','Tên ngành'],['courses','Danh sách môn học'],
+ ['questions','Ngân hàng câu hỏi'],['users','Quản lý người dùng'],['online','Tình trạng hoạt động'],
+ ['submissions','Quản lý bài làm'],['packs','Gói chủ đề'],['shop-manager','Quản lý phần thưởng'],
+ ['giftcodes','Gift code'],['profile','Thông tin admin']
+];
+const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
+function AdminSearch({onFocus}:{onFocus:()=>void}){
+ const [query,setQuery]=useState('');
+ const matches=destinations.filter(([,label])=>normalize(label).includes(normalize(query)));
+ return <div className="lumi-find" onFocus={onFocus} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setQuery('')}}
+   onKeyDown={e=>{
+     if(e.key==='Escape')setQuery('');
+     if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&!e.nativeEvent.isComposing){
+       e.preventDefault();
+       e.currentTarget.querySelector('button')?.click();
+     }
+   }}>
+   {icon('search')}<input type="search" aria-label="Tìm chức năng" placeholder="Tìm chức năng..." value={query} onChange={e=>setQuery(e.target.value)}/>
+   {query.trim()&&<div className="lumi-results">
+    {matches.map(([tab,label])=><button key={tab} data-action="admin-tab" data-tab={tab} onClick={()=>setQuery('')}>{label}</button>)}
+    {!matches.length&&<p>Không tìm thấy chức năng</p>}
+   </div>}
+ </div>;
+}
+
 type Panel = 'notifications' | 'account';
 export function BellIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16c1.4-1.5 1.8-3.4 1.8-6a5.2 5.2 0 0 1 10.4 0c0 2.6.4 4.5 1.8 6l.6.9H4.4zM10 20a2.3 2.3 0 0 0 4 0M12 3V2"/></svg>;
@@ -75,6 +101,7 @@ export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
   }, [panel]);
 
   return <div className="admin-header-tools" ref={root}>
+    <AdminSearch onFocus={()=>setPanel(null)}/>
     <button className="admin-bell" ref={bell} aria-label="Thông báo"
       aria-expanded={panel === 'notifications'} aria-controls="admin-notifications"
       onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')}>
