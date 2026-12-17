@@ -23,7 +23,7 @@ export function plan(objects,cols){
  if(!col('users','opening_coins'))add('account-opening');
  if(!has('shop_products'))add('shop-products');
  if(!col('shop_products','active'))add('shop-settings');
- add('arcade','gift-codes','training-notes');
+ add('arcade','gift-codes','training-notes','live-attempt-tabs');
  if(!col('user_notices','training_note'))add('training-note-links');
  add('achievements','reward-actions','streak-adjustments');
  if(!col('users','email'))add('admin-alerts');
@@ -38,7 +38,7 @@ export function plan(objects,cols){
  return out.join('\n')+'\n';
 }
 function checkSchema(names,cols){
- const missing=[...tables(),'wallet_new_user','wallet_streak','wallet_exam_points','wallet_transaction','attempt_points','app_revision'].filter(t=>!names.includes(t));
+ const missing=[...tables(),'live_study_tabs','wallet_new_user','wallet_streak','wallet_exam_points','wallet_transaction','attempt_points','app_revision'].filter(t=>!names.includes(t));
  test(!missing.length,'Thiếu cấu trúc D1: '+missing.join(', '));
  for(const c of ['users.email','users.opening_coins','shop_products.category','shop_products.active','user_notices.training_note'])
   test(cols.includes(c),'Thiếu cột '+c);
@@ -46,7 +46,7 @@ function checkSchema(names,cols){
 const objectsSQL="SELECT name FROM sqlite_schema WHERE type IN ('table','trigger','view')";
 const colsSQL="SELECT m.name||'.'||p.name AS name FROM sqlite_schema m JOIN pragma_table_info(m.name) p WHERE m.type='table' AND m.name IN ('users','shop_products','user_notices')";
 function validateBackup(file){
- const db=new DatabaseSync(':memory:');
+ const db=new DatabaseSync(':memory:',{enableForeignKeyConstraints:false});
  try{
   db.exec(read(file));
   const names=q=>db.prepare(q).all().map(r=>r.name);
