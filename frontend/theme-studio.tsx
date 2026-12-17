@@ -16,7 +16,7 @@ const library:Art[]=[
   ...scenes.map((name,value)=>({name,value,group:Math.floor(value/4)})),
   ...faces.map((name,value)=>({name,value,group:value<5?3:4}))
 ];
-type Settings={regular?:ThemeChoice;event?:ThemeChoice & {start:string;end:string}};
+type Settings={original?:boolean;regular?:ThemeChoice;event?:ThemeChoice & {start:string;end:string}};
 type Data={revision:number;day:string;art:{asset:number;name:string;kind:string}[];
   choices:{major:number|null;course:number|null;settings:Settings}[]};
 type Props={api:Api;flash:(message:string,error?:boolean)=>void;majors:Major[];courses:AdminCourse[]};
@@ -43,8 +43,16 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
 }){
   const subject=label(majors.find(m=>m.id===major)!.name);
   const members=courses.filter(c=>c.major===major);
+  const resetDialog=useRef<HTMLDialogElement>(null);
+  const [scope,setScope]=useState<'course'|'major'|'both'>(course===null?'major':'course');
+  const [resetError,setResetError]=useState('');
+  const ic3=majors.filter(m=>/tin học quốc tế|\bIC3\b|\bTHQT\b/i.test(m.name));
+  const logistics=majors.filter(m=>freight(m.name));
+  const paired=[...new Set([...ic3,...logistics])];
+  const canPair=ic3.length>0&&logistics.length>0&&paired.some(m=>m.id===major);
+  const targets=scope==='both'?paired:majors.filter(m=>m.id===major);
   const overrides=members.filter(m=>data.choices.some(c=>c.course===m.id &&
-    (c.settings.regular || (c.settings.event && c.settings.event.start<=data.day && data.day<=c.settings.event.end))));
+    (c.settings.original || c.settings.regular || (c.settings.event && c.settings.event.start<=data.day && data.day<=c.settings.event.end))));
   const title=members.find(c=>c.id===course)?.name??subject;
   const items=library.concat(data.art.map(a=>({group:kinds.indexOf(a.kind),name:a.name,value:'/api/ui-image/'+a.asset})));
   const base=data.choices.find(c=>c.major===major)?.settings;
@@ -52,10 +60,14 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   const settings=own??base;
   const port=freight(subject);
   const defaults={scene:0,mascot:port?3:4,color:port?'#26713e':'#304cd4',auto:false};
-  const regular=settings?.regular??base?.regular??defaults;
+  const regular=settings?.original?defaults:settings?.regular??base?.regular??defaults;
   const event=settings?.event;
   const activeEvent=event && event.start<=data.day && data.day<=event.end;
-  const current=activeEvent?event:regular;
+  const inherits=course!==null&&!own?.regular&&!own?.original&&!activeEvent;
+  const parentEvent=base?.event;
+  const fallback=inherits&&parentEvent&&parentEvent.start<=data.day&&data.day<=parentEvent.end?parentEvent:regular;
+  const current=activeEvent?event:fallback;
+  const original=current===defaults;
   const category=(v:ThemeChoice['scene'])=>items.find(a=>a.group<3&&a.value===v)?.group??0;
   const [draft,edit]=useState<ThemeChoice>(current);
   const [group,tab]=useState(category(current.scene));
@@ -113,6 +125,19 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   function load(choice:ThemeChoice,scheduled:boolean){
     edit(choice);tab(category(choice.scene));schedule(scheduled);mark(false);applyAll(false);
     from(event?.start??data.day);to(event?.end??data.day);
+  }
+  async function restore(){
+    if(busy)return;
+    lock(true);setResetError('');
+    try{
+      const next=await api<Data>(path,'POST',{action:'restore',revision:data.revision,
+        majors:targets.map(m=>m.id),course:scope==='course'?course:null});
+      set(next);
+      load(defaults,false);
+      from(next.day);to(next.day);
+      resetDialog.current?.close();
+      flash('Đã khôi phục giao diện gốc cho '+(scope==='course'?title:targets.map(m=>label(m.name)).join(', '))+'.');
+    }catch(e){setResetError((e as Error).message)}finally{lock(false)}
   }
   async function save(action='apply'){
     if(busy)return;
@@ -202,11 +227,18 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
         {overrides.length} môn đang dùng chủ đề riêng. Để đổi màu cho từng môn, hãy chọn môn có dấu “Riêng” ở trên.
       </p>}
       </>}
+      {!expanded&&<div className="tp-restore">
+        <small role="status">{original?'Đang dùng giao diện gốc. Mẫu bên dưới chỉ để xem trước.':
+          'Đang dùng '+(inherits?'chủ đề của ngành':'chủ đề')+' · '+(items.find(i=>i.group<3&&i.value===current.scene)?.name??'Tùy chỉnh')}</small>
+        <button type="button" aria-haspopup="dialog" onClick={()=>{
+          setScope(course===null?'major':'course');setResetError('');resetDialog.current?.showModal();
+        }}>{icon('resetFilter')}Khôi phục giao diện gốc</button>
+      </div>}
       {preview}
       <div className="tp-row">
         {['#304cd4','#7730b5','#26713e','#ae4722'].map(color=><button key={color} aria-label={color} className="tp-dot" style={{background:color}} onClick={()=>change({color})}>{draft.color===color&&icon('check')}</button>)}
         <input aria-label="Màu tùy chỉnh" type="color" value={draft.color} onChange={e=>change({color:e.target.value})}/>
-        {(own||all)&&<button onClick={()=>save('reset')}>Gỡ chủ đề</button>}
+        {(own||all)&&<button onClick={()=>save('reset')}>{course!==null&&!all?'Dùng chủ đề của ngành':'Gỡ chủ đề'}</button>}
       </div>
     </section>
     <section>
@@ -216,7 +248,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       <strong>{groups[4]}</strong>{grid(4)}
       <div className="tp-row">
         <label><input type="checkbox" checked={all} onChange={e=>applyAll(e.target.checked)}/> Áp dụng cho tất cả môn học</label>
-        <button className="tp-end" onClick={()=>{load(current,current===event)}}>{icon('resetFilter')}Đặt lại</button>
+        <button className="tp-end" onClick={()=>{load(current,current===event)}}>{icon('resetFilter')}Bỏ thay đổi</button>
         <button className="tp-ok" onClick={()=>save()}>{icon('check')}{dated?'Lưu lịch':'Lưu & áp dụng'}</button>
       </div>
     </section>
@@ -233,6 +265,27 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       {event&&<small>{data.day>event.end?'Đã kết thúc':activeEvent?'Đang áp dụng':'Đã lên lịch'} · {items.find(i=>i.group<3&&i.value===event.scene)?.name} · {event.start} → {event.end}</small>}
       <small>Giờ Việt Nam · Xuân từ tháng 3, hè từ tháng 6, thu từ tháng 9, đông từ tháng 12. Lịch riêng được ưu tiên đến hết ngày cuối, sau đó trở về gói thường.</small>
     </section>
+    <dialog ref={resetDialog} className="tp-restore-dialog" aria-labelledby="restore-heading"
+      onCancel={e=>{if(busy)e.preventDefault()}}>
+      <h2 id="restore-heading">Khôi phục giao diện gốc</h2>
+      <label>Phạm vi khôi phục
+        <select value={scope} onChange={e=>setScope(e.target.value as typeof scope)}>
+          {course!==null&&<option value="course">Chỉ môn {title}</option>}
+          <option value="major">Toàn ngành {subject}</option>
+          {canPair&&<option value="both">Cả IC3 và Logistics</option>}
+        </select>
+      </label>
+      <p>{scope==='course'
+        ?'Gỡ chủ đề và lịch riêng của '+title+'. Môn này sẽ dùng giao diện gốc, kể cả khi ngành có chủ đề chung.'
+        :'Gỡ chủ đề chung, chủ đề riêng và lịch chủ đề của tất cả môn thuộc '+targets.map(m=>label(m.name)).join(', ')+'.'}</p>
+      <p>Giữ nguyên bài học, tiến độ, quyền truy cập và thư viện ảnh.</p>
+      {dirty&&<small>Thay đổi chưa lưu trong trình chỉnh sửa sẽ bị bỏ.</small>}
+      {resetError&&<p role="alert">{resetError}</p>}
+      <div className="tp-row">
+        <button type="button" onClick={()=>resetDialog.current?.close()}>Hủy</button>
+        <button type="button" className="tp-ok" onClick={restore}>{busy?'Đang khôi phục…':'Xác nhận khôi phục'}</button>
+      </div>
+    </dialog>
     <dialog ref={modal} onCancel={e=>{if(busy)e.preventDefault()}}>
       <h2>{adding<3?'Tạo chủ đề':'Thêm linh vật'}</h2>
       <label>Nhóm<select value={adding} onChange={e=>add(+e.target.value)}>{groups.map((g,i)=>(i<3)===(adding<3)&&<option value={i} key={g}>{g}</option>)}</select></label>

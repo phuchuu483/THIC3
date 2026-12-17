@@ -5215,3 +5215,13 @@ body:has(.layout[data-halloween]) .nc-lesson{--slot:25% 0%}
  [data-halloween] .road-action:before{transition:scale .2s}
  [data-halloween] .road-action:is(:hover,:focus-visible):before{scale:1.08}
 }
+
+/* Theme Studio: restoring the published appearance is separate from discarding a draft. */
+.tp .tp-restore{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.tp .tp-restore small{flex:1 1 12rem;line-height:1.45}
+.tp .tp-restore button{font-size:.91em}
+.tp .tp-restore-dialog{width:min(94vw,32rem);max-height:90dvh;overflow:auto;border-radius:18px}
+.tp .tp-restore-dialog p{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.tp .tp-restore-dialog label{min-width:0}
+.tp .tp-restore-dialog .tp-row{justify-content:flex-end}
+.tp .tp-restore-dialog [role=alert]{color:var(--red)}

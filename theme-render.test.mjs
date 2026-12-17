@@ -47,6 +47,12 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     const upload=renderToStaticMarkup(createElement(Scene,{scene:'/custom.webp',className:'tp-thumb'}));
     assert.match(upload,/<img class="tp-art tp-thumb" alt="" src="\/custom.webp"/);
     assert.match(markup,/Phóng to/);
+    assert.match(markup,/Khôi phục giao diện gốc/);
+    assert.match(markup,/Đang dùng giao diện gốc/);
+    assert.doesNotMatch(markup,/Cả IC3 và Logistics/);
+    props.majors.push({id:2,name:'Logictics'});
+    assert.match(render(),/Cả IC3 và Logistics/);
+    assert.match(renderToStaticMarkup(createElement(ThemeEditor,{...props,major:2})),/Toàn ngành Logistics/);
     assert.match(markup,/data-expanded="false"/);
     for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'])
       assert.ok(markup.includes(label),label);
@@ -57,6 +63,12 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     props.courses=[{major:1,id:9,name:'IC3'}];
     data.choices=[{course:9,settings:{regular:{scene:0,mascot:4,color:'#304cd4',auto:false}}}];
     assert.match(render(),/1 môn đang dùng chủ đề riêng/);
+    data.choices=[{course:9,settings:{original:true}},{major:1,settings:{regular:{scene:7,mascot:0,color:'#8723b8',auto:false}}}];
+    const restored=renderToStaticMarkup(createElement(ThemeEditor,{...props,course:9}));
+    assert.match(restored,/Chỉ môn IC3/);
+    assert.match(restored,/Đang dùng giao diện gốc/);
+    assert.match(restored,/Dùng chủ đề của ngành/);
+    assert.doesNotMatch(restored,/boo-scene/);
     const tiles=renderToStaticMarkup(createElement(ThemeModules,{subject:'Logistics',course:3,color:'#116622',flags:{testing:false},widgets:['lessons']}));
     assert.match(tiles,/Training/);
     assert.doesNotMatch(tiles,/Testing|Ôn câu sai|Thi thử/);
@@ -109,6 +121,14 @@ test('IC3 Halloween giữ đúng hình theo bài, chế độ học và sticker 
     const render=(scene,rows=lessons)=>renderToStaticMarkup(createElement(CourseHome,{ic3:true,home:{
       course,lessons:rows,stats:{count:0},ui:{enabled:true,widgets:['lessons'],flags:{testing:false,ranking:false},greeting:'Chào em!',theme:{scene,mascot:0}}
     }}));
+    for(const ic3 of [true,false]){
+      const restored=renderToStaticMarkup(createElement(CourseHome,{ic3,home:{
+        course:ic3?course:{id:2,name:'Quản trị kho hàng và tồn kho'},lessons,stats:{count:0},
+        ui:{enabled:true,widgets:['lessons'],flags:{ranking:false,testing:false},greeting:'Chào em!'}
+      }}));
+      assert.match(restored,ic3?/ic3-hero/:/port-scene/);
+      assert.doesNotMatch(restored,/boo-scene|course-theme|tp-hero/);
+    }
     const html=render(7);
     assert.equal(html.match(/data-lesson-art=/g)?.length,6);
     assert.match(html,/boo-cat/);

@@ -26,17 +26,38 @@ export function themeStudio({query,get,run,transact,fail}) {
     const rows = query(`SELECT t.settings FROM courses c JOIN theme_choices t
       ON t.course=c.id OR t.major=c.major WHERE c.id=? ORDER BY t.course IS NULL`,id);
     for (const row of rows) {
-      const active = resolveTheme(JSON.parse(row.settings));
-      if (active) return active;
+      const settings = JSON.parse(row.settings);
+      const active = resolveTheme(settings);
+      if (active || settings.original) return active;
     }
     return null;
+  }
+  function restore({majors,course}) {
+    if (!Array.isArray(majors) || !majors.length ||
+        majors.some(id=>!Number.isSafeInteger(id) || !get('SELECT id FROM majors WHERE id=?',id)))
+      fail(400,'Ngành học không hợp lệ.');
+    if (course!==null) {
+      if (majors.length!==1 || !Number.isSafeInteger(course) ||
+          !get('SELECT id FROM courses WHERE id=? AND major=?',course,majors[0]))
+        fail(400,'Môn học không thuộc ngành đã chọn.');
+      // Removing a course choice alone would re-enable the parent theme and calendar.
+      run('INSERT INTO theme_choices(course,settings) VALUES(?,?) ON CONFLICT(course) DO UPDATE SET settings=excluded.settings',
+        course,JSON.stringify({original:true}));
+      return;
+    }
+    for (const id of majors) {
+      run('DELETE FROM theme_choices WHERE course IN (SELECT id FROM courses WHERE major=?)',id);
+      run('DELETE FROM theme_choices WHERE major=?',id);
+    }
   }
   function route(method,d) {
     if (method==='GET') return catalog();
     if (method!=='POST') fail(405,'Phương thức không hợp lệ.');
     return transact(()=>{
       if (revision()!==d.revision) fail(409,'Có thay đổi từ phiên khác. Tải lại trang trước khi lưu.');
-      if (d.action==='add') {
+      if (d.action==='restore') {
+        restore(d);
+      } else if (d.action==='add') {
         if (!['animal','character','season','event','special'].includes(d.kind) ||
           typeof d.name!=='string' || !d.name.trim() || d.name.length>40 ||
           !Number.isSafeInteger(d.asset) || !get("SELECT id FROM ui_assets WHERE id=? AND url LIKE 'data:%'",d.asset))
@@ -68,17 +89,18 @@ export function themeStudio({query,get,run,transact,fail}) {
 
           const previous=JSON.parse(old?.settings||'{}');
           const choice={scene,mascot,color,auto};
-          const settings=d.action==='reset'?{}:d.action==='cancel'?{regular:previous.regular}:
-            start?{regular:previous.regular,event:{...choice,start,end}}:{regular:choice,event:previous.event};
-          if (!settings.regular && !settings.event) run('DELETE FROM theme_choices WHERE '+key+'=?',id);
+          const normal=previous.original?{original:true}:{regular:previous.regular};
+          const settings=d.action==='reset'?{}:d.action==='cancel'?normal:
+            start?{...normal,event:{...choice,start,end}}:{regular:choice,event:previous.event};
+          if (!settings.original && !settings.regular && !settings.event) run('DELETE FROM theme_choices WHERE '+key+'=?',id);
           else run('INSERT INTO theme_choices('+key+',settings) VALUES(?,?) ON CONFLICT('+key+') DO UPDATE SET settings=excluded.settings',id,JSON.stringify(settings));
           if (d.all) {
             // A global event must not erase individual course settings after it ends.
             if (start && d.action==='apply' || d.action==='cancel') {
               for (const row of query('SELECT course,settings FROM theme_choices WHERE course IN (SELECT id FROM courses WHERE major=?)',major)) {
-                const {regular}=JSON.parse(row.settings);
-                if (!regular) run('DELETE FROM theme_choices WHERE course=?',row.course);
-                else run('UPDATE theme_choices SET settings=? WHERE course=?',JSON.stringify({regular,event:settings.event}),row.course);
+                const {regular,original}=JSON.parse(row.settings);
+                if (!regular && !original) run('DELETE FROM theme_choices WHERE course=?',row.course);
+                else run('UPDATE theme_choices SET settings=? WHERE course=?',JSON.stringify({regular,original,event:settings.event}),row.course);
               }
             } else run('DELETE FROM theme_choices WHERE course IN (SELECT id FROM courses WHERE major=?)',major);
           }
