@@ -298,7 +298,7 @@ function StudentBrand() {
   return <div className="student-brand"><img src="/assets/lumi-192.png" width="44" height="44" alt=""/><div><strong>Lumi</strong></div></div>;
 }
 
-function CourseProfileCard({showWallet}:{showWallet:boolean}) {
+function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
   const wallet=useWallet()?.data;
   const level=state.course?.name.match(/level\s*(\d+)/i)?.[1];
   const lessons=state.home?.course.id===state.course?.id?state.home?.lessons??[]:[];
@@ -309,7 +309,7 @@ function CourseProfileCard({showWallet}:{showWallet:boolean}) {
     <strong>
       <img src="/assets/lumi-192.png" alt="" width="40" height="40"/>Lumi
     </strong>
-    <p>Học · Luyện · Nhận xu · Chơi</p>
+    <p>{ic3?'Học · Luyện · Nhận xu · Chơi':'Học tập · Luyện tập · Kiểm tra'}</p>
     <button className="ic3-account" data-action="personal-profile" title={titleName()+' · '+description}>
       <StudentAvatar/>
       <span>
@@ -403,7 +403,7 @@ function Sidebar() {
       requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
     });
     return <aside className="sidebar wh-sidebar" aria-label="Điều hướng" hidden={state.collapsed}>
-      {ic3||port?<CourseProfileCard showWallet={flags.wallet!==false}/>:<StudentBrand/>}
+      {ic3||port?<CourseProfileCard ic3={ic3} showWallet={ic3&&flags.wallet!==false}/>:<StudentBrand/>}
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
         {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
@@ -421,11 +421,10 @@ function Sidebar() {
         {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
         <button {...nav('history')} data-action="course" data-mode="history" data-id={course.id}>{icon('clock')} Lịch sử</button>
         {flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>{icon('trophy')} Thành tích</button>}
-        {flags.wallet!==false&&<button className="nav-entry" data-action="rewards-shop">{icon('coins')} Kho xu</button>}
         </>}
         </>}
-        <button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>
-        {flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
+        {ic3&&<button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>}
+        {ic3&&flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
         {(!ic3||festival(state.home?.ui?.theme?.scene))&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
         {(!ic3||festival(state.home?.ui?.theme?.scene))&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
@@ -768,7 +767,7 @@ function CourseHeader({ic3}:{ic3:boolean}){
   return <div className="wh-header">
     <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'&&openGames?'　›　Trò chơi':''}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
-    {(!ic3&&state.page!=='home'&&state.page!=='lessons'||state.collapsed)&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
+    {ic3&&state.collapsed&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
 }
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
@@ -1956,6 +1955,10 @@ function rememberStudyLocation() {
     '',
   );
 }
+function shopAvailable(){
+ const course=state.courses.find(c=>c.id===state.course?.id);
+ return !logistics(course)||isIc3Course(course);
+}
 let openGames=false;
 function ShopPage(){
  const course=state.courses.find(c=>c.id===state.course?.id);
@@ -2040,7 +2043,12 @@ async function openReview(filter: string) {
   render();
 }
 async function resumeStudy(saved:ReloadPosition){
-  if(saved.page==='shop'){state.page='shop';render();return true;}
+  if(saved.page==='shop'){
+    state.page=shopAvailable()?'shop':'home';
+    rememberStudyLocation();
+    render();
+    return true;
+  }
   if(!state.course)return false;
   if(saved.page==='history'||saved.page==='readback'){
     await loadHistory(saved.lesson??0,saved.lesson===null?'mock':'testing',saved);
@@ -2109,7 +2117,7 @@ async function boot() {
     state.home = data.home ?? null;
     state.course = data.home?.course || null;
     if(data.home?.ui?.sidebar === false) state.collapsed=true;
-    openGames=!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
+    openGames=shopAvailable()&&!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
     const position=takePosition();
     try{
       if(position && position.month!==monthKey(state.month)){
@@ -2133,7 +2141,7 @@ async function boot() {
         }else if(saved.page==='catalog'){
           return await openCatalog(state.course.id,!!saved.levels);
         }else if(saved.page==='lessons'||saved.page==='shop'){
-          state.page=saved.page;
+          state.page=saved.page==='shop'&&!shopAvailable()?'home':saved.page;
         }
       }
       rememberStudyLocation();
@@ -2240,6 +2248,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'levels':
       return openCatalog(id,action==='levels');
     case 'rewards-shop':
+      if(!shopAvailable())return;
       openGames=element.dataset.games==='true';
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       state.attempt=null;
