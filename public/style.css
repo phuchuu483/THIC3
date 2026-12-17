@@ -15,17 +15,6 @@
  font-synthesis: none;
 }
 @media(min-width:1051px){
- .admin-theme .sidebar {
-   display:flex; flex-direction:column; height:calc(100svh - 1.3rem); max-height:calc(100svh - 1.3rem); top:.65rem; padding-bottom:0;
-   background-repeat:no-repeat;
- }
- .admin-theme .sidebar[hidden] {display:none;}
- .admin-theme .sidebar>* { flex-shrink:0;
- }
- .admin-theme .sidebar::after {
-   content:''; display:block; flex:0 0 92px; margin:0;
-   background:linear-gradient(#fffbf2,transparent 24%),url('/assets/studio-sidebar-meo-thu-kho.png') center 58% / cover;
- }
  .studio-workspace .studio-footer {padding-right:3.65rem;}
 }
 .studio-workspace .course-line .course-menu {width:1.5rem;min-height:32px; appearance:none; padding:.1rem; text-align:center;}
@@ -612,13 +601,6 @@ tbody tr.selected { background: #e5eed6; }
  .studio-workspace .studio-tabs>button {flex-basis:28%;}
  .studio-workspace .asset-grid,.studio-tuning {grid-template-columns:minmax(0,1fr);}
 }
-@media(min-width:1051px) and (min-height:640px){
- .admin-theme .sidebar {overflow:hidden;}
- .admin-theme .sidebar nav {flex:1 1 auto; min-height:0; overflow-y:auto; align-content:start; scrollbar-width:thin;}
- .admin-theme .sidebar::after {flex-basis:clamp(72px,11vh,95px);}
-}
-
-.admin-theme .sidebar::after {background: url('/assets/studio-sidebar-meo-thu-kho.png') center bottom / contain no-repeat;}
 .admin-account-tools {display:flex;align-items:center;gap:.3rem;padding:.25rem .4rem;border-radius:.8rem;background:#fffbf3;}
 .admin-account-tools span {font-weight:650;padding-inline:.3rem;}
 .course-art-icon {width:2rem;height:2rem;object-fit:contain;flex:none;}
@@ -763,7 +745,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 @media(min-width:1051px){
   .dashboard {min-height:calc(100svh - clamp(78px,11vh,120px) - 2.2rem);grid-template-rows:auto minmax(min-content,1fr) auto;}
   .admin-theme .content:has(.dashboard) .topbar {min-height:clamp(78px,11vh,120px);padding:.65rem 1rem;}
-  .admin-theme .layout:has(.dashboard) .sidebar :is(.nav-entry,.nav-main) {min-height:38px;padding:7px 8px;gap:8px;font-size:14px;}
 }
 @media(max-width:1250px){
   .dash-actions button {flex-direction:column;justify-content:center;text-align:center;font-size:.93em;}
@@ -814,12 +795,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .course-accordion:not([inert]) .nav-entry:nth-child(2),.course-accordion[inert] .nav-entry:nth-child(2) {transition-delay:40ms;}
 .course-accordion:not([inert]) .nav-entry:nth-child(3),.course-accordion[inert] .nav-entry:first-child {transition-delay:80ms;}
 .course-accordion[inert] .nav-entry {opacity:0;transform:translateY(-8px);}
-@media(min-width:1051px) and (min-height:640px){
- .admin-theme .sidebar nav {scrollbar-gutter:stable;margin-inline-end:-12px;padding-inline-end:2px;overflow-anchor:none;}
-}
-@media(max-width:1050px),(max-height:639px){
- .admin-theme .sidebar {scrollbar-gutter:stable;overflow-anchor:none;}
-}
 @media(prefers-reduced-motion:reduce){
  .admin-course-group .nav-main svg:last-child,.admin-course-group .course-accordion,.admin-course-group .course-accordion .nav-entry {transition:none;}
 }
@@ -835,7 +810,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .admin-theme .presence :is(b,small) {font-size:14px;line-height:1.4;}
 .admin-theme .presence>div::before {content:'';width:8px;height:8px;border-radius:50%;background:#57974a;margin-right:2px;}
 .admin-theme .presence>div+div::before {background:#91978d;}
-@media(min-width:1051px) and (max-height:639px){.admin-theme .sidebar::after{display:none;}}
 
 .theme-editor {container-type:inline-size;}
 .theme-editor .studio-action-header {position:sticky;top:0;z-index:3;background:var(--paper);padding-block:.6rem .8rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;}
@@ -1036,7 +1010,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .online-empty {text-align:center;padding:2em 0;color:var(--muted)}
 @media(min-width:1051px){
  .admin-theme .content:has(.online-students) .topbar {min-height:clamp(80px,11vh,120px);padding:.65rem 1rem}
- .admin-theme .layout:has(.online-students) .sidebar :is(.nav-entry,.nav-main) {min-height:38px;padding:7px 8px;gap:8px;font-size:14px}
 }
 @media(max-width:1260px){
  .online-summary button {padding:.8em;gap:.7em}
@@ -2225,7 +2198,6 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .account-detail h2 {margin:0;font-size:1.2em}
 @media(min-width:1051px){
  .admin-theme .content:has(.user-directory) .topbar {min-height:clamp(80px,11vh,120px);padding:.65rem 1rem}
- .admin-theme .layout:has(.user-directory) .sidebar :is(.nav-entry,.nav-main) {min-height:38px;padding:7px 8px;gap:8px;font-size:14px}
 }
 @media(max-width:1430px){
  .directory-panel {padding:.85em}
@@ -2385,7 +2357,6 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 }
 @media(min-width:1051px){
  .admin-theme .content:has(.submission-manager) .topbar {min-height:clamp(76px,10vh,105px);padding:.6rem 1rem}
- .admin-theme .layout:has(.submission-manager) .sidebar :is(.nav-entry,.nav-main) {min-height:38px;padding:7px 8px;gap:8px;font-size:14px}
  .submission-detail .exam-open {width:calc(100% - 3.5em)}
 }
 @media(max-width:1450px){
@@ -4525,13 +4496,52 @@ body.admin-theme .layout>.content>.topbar{background:none;box-shadow:none;border
 .admin-theme .tp .tp-row .tp-ok,.admin-theme .prize-bar .button[aria-pressed=true],.admin-theme .chat-control .icon-button{
  background:var(--primary);box-shadow:inset 1px 2px 3px #ffffff80,3px 5px 10px #5652cf38;color:white;border-color:#574ce2
 }
-.admin-theme .sidebar .presence{order:2;border-color:var(--line)}
+/* Fit the navigation before allocating remaining space to the illustration. */
+.admin-theme .layout .sidebar:not([hidden]){
+ --menu-row:clamp(32px,calc((100dvh - 228px)/12),50px);
+ display:flex;flex-direction:column;gap:6px;padding:12px;overflow:visible;max-height:none
+}
+.admin-theme .sidebar .presence{order:2;border-color:var(--line);padding:8px 0 0}
+.admin-theme .sidebar nav,.admin-theme .sidebar .nav-sub{grid-template-columns:minmax(0,1fr);gap:2px}
+.admin-theme .sidebar nav{flex:none;min-width:0}
+.admin-theme .sidebar nav :is(.nav-entry,.nav-main){
+ min-width:0;min-height:var(--menu-row);padding:1px 9px;gap:9px;
+ font-size:clamp(14px,.88vw,16px);line-height:1.25
+}
+.admin-theme .sidebar nav .nav-sub{padding:2px 0 0 12px}
+.admin-theme .sidebar nav .nav-sub .nav-entry{font-size:14px}
 @media(min-width:1051px){
- .admin-theme .layout:not(.is-collapsed){grid-template-columns:clamp(245px,16vw,290px) minmax(0,1fr);gap:clamp(16px,1.4vw,26px)}
- .admin-theme .layout .sidebar:after{order:1;background:url(/assets/lumi-cat.webp) center bottom/contain no-repeat;flex-basis:clamp(58px,calc(42vh - 214px),204px)}
- .admin-theme .sidebar:has(.nav-main[aria-expanded=true]):after{flex-basis:60px}
- .admin-theme .layout .sidebar nav{margin-inline:0;scrollbar-gutter:auto;scrollbar-color:#a5b7db transparent;padding:5px 4px}
- .admin-theme .layout:has(.dashboard) .sidebar nav :is(.nav-entry,.nav-main){font-size:clamp(14px,.91vw,17px);min-height:clamp(38px,5vh,51px)}
+ .admin-theme .layout:not(.is-collapsed){grid-template-columns:clamp(260px,16vw,304px) minmax(0,1fr);gap:clamp(16px,1.4vw,26px)}
+ .admin-theme .sidebar{top:.65rem;min-height:calc(100dvh - 1.3rem)}
+ .admin-theme .sidebar:after{
+  content:'';order:1;flex:1 1 0;background:url(/assets/lumi-cat.webp) center bottom/auto min(100%,190px) no-repeat
+ }
+ .admin-theme .sidebar:not(:has(.nav-main[aria-expanded=true])) nav{--menu-row:clamp(32px,6.4dvh,52px)}
+}
+@media(max-width:1050px){
+ .admin-theme .layout .sidebar:not([hidden]){--menu-row:clamp(30px,calc((100dvh - 235px)/12),46px)}
+ .admin-theme .sidebar .admin-brand{padding:0}
+}
+@media(max-height:650px){
+ .admin-theme .layout .sidebar:not([hidden]){padding:6px 10px;gap:3px}
+ .admin-theme .sidebar .admin-brand{padding:0}
+ .admin-theme .sidebar .admin-brand img{width:32px;height:32px}
+ .admin-theme .sidebar .admin-brand strong{font-size:26px}
+ .admin-theme .sidebar .presence{padding:4px 0 0}
+ .admin-theme .sidebar nav .lumi-icon{max-width:23px}
+ .admin-theme .sidebar:has(.nav-main[aria-expanded=true]):after{background-image:none}
+}
+@media(max-width:1050px) and (min-width:530px) and (max-height:545px){
+ .admin-theme .layout .sidebar:not([hidden]){width:min(640px,100vw - 24px);--menu-row:30px}
+ .admin-theme .sidebar nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-theme .sidebar .admin-course-group{display:contents}
+ .admin-theme .sidebar .course-accordion{grid-column:1/-1}
+ .admin-theme .sidebar nav .nav-sub{grid-template-columns:repeat(3,minmax(0,1fr));padding:0}
+ .admin-theme .sidebar nav .nav-sub .nav-entry{font-size:13px;gap:4px;padding-inline:3px}
+ .admin-theme .sidebar .presence{display:none}
+}
+@media(min-width:1051px) and (max-height:510px),(max-width:529px) and (max-height:545px),(max-height:315px){
+ .admin-theme .layout .sidebar:not([hidden]){position:static;width:auto;min-height:0}
 }
 .admin-theme .topbar :is(.admin-bell,.admin-avatar,.clock,.icon-button),.admin-theme .dash-actions button,
 .admin-theme .button:not(.primary,.danger,[aria-pressed=true]),.admin-theme .cd-actions button,.admin-theme .live-actions button,
