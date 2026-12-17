@@ -466,26 +466,7 @@ export function mount(container, api) {
     const lv = LEVELS[levelIndex];
     const offsetY = Math.max(0, (height - 520) * 0.5);
 
-    // Sky
-    const sky = ctx.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#60c5f1');
-    sky.addColorStop(0.7, '#bde0fe');
-    sky.addColorStop(1, '#e0fbfc');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, width, height);
-
-    // Clouds
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < 6; i++) {
-      const cx = ((i * 310 - camX * 0.15) % (width + 360)) - 120;
-      const cy = 65 + (i % 3) * 38;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-      ctx.arc(cx + 22, cy - 8, 28, 0, Math.PI * 2);
-      ctx.arc(cx + 46, cy, 22, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
+    api.art.scene(ctx,width,height);
     ctx.save();
     ctx.translate(-camX, offsetY);
 
@@ -502,17 +483,30 @@ export function mount(container, api) {
     ctx.lineTo(lv.terrain[lv.terrain.length - 1].x, 760);
     ctx.lineTo(lv.terrain[0].x, 760);
     ctx.closePath();
-    ctx.fillStyle = '#52b788';
+    const soil=ctx.createLinearGradient(0,235,0,550);
+    soil.addColorStop(0,'#fbba63');soil.addColorStop(.6,'#a55839');soil.addColorStop(1,'#522945');
+    ctx.fillStyle=soil;
     ctx.fill();
 
+    ctx.save();ctx.clip();
+    for(let i=Math.floor(camX/22);i<(camX+width)/22;i++){
+      const x=i*22,y=getSurfaceY(lv,x);
+      for(let j=0;j<16;j++){
+        ctx.fillStyle=(i+j)%2?'#ffdc892c':'#32103336';
+        ctx.beginPath();ctx.ellipse(x+9*Math.sin(j+i),y+23+j*24+7*Math.sin(i*j),6+3*Math.cos(i),5,.4,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.restore();
     // Top grass edge
     ctx.beginPath();
     ctx.moveTo(lv.terrain[0].x, lv.terrain[0].y);
     for (let i = 1; i < lv.terrain.length; i++) {
       ctx.lineTo(lv.terrain[i].x, lv.terrain[i].y);
     }
-    ctx.strokeStyle = '#2d6a4f';
-    ctx.lineWidth = 8;
+    ctx.strokeStyle='#60321f';ctx.lineWidth=24;ctx.stroke();
+    ctx.strokeStyle='#529021';ctx.lineWidth=19;ctx.stroke();
+    ctx.strokeStyle='#b4ef40';ctx.lineWidth=12;ctx.stroke();
+    ctx.strokeStyle='#ffe693';ctx.lineWidth=5;
     ctx.stroke();
 
     // Wooden bridges
@@ -560,51 +554,14 @@ export function mount(container, api) {
     ctx.lineTo(38, 22 - truck.frontComp * 0.45);
     ctx.stroke();
 
-    // Truck body
-    ctx.fillStyle = '#e63946';
-    ctx.strokeStyle = '#1d2433';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(-48, -12, 96, 22, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    // Cab
-    ctx.fillStyle = '#ffb703';
-    ctx.beginPath();
-    ctx.roundRect(-24, -32, 46, 22, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    // Window
-    ctx.fillStyle = '#90e0ef';
-    ctx.beginPath();
-    ctx.roundRect(-4, -28, 20, 14, 3);
-    ctx.fill();
+    api.art.sprite(ctx,1,0,-20,138,90);
 
     // Wheels
     const drawWheel = (wx, wy) => {
       ctx.save();
       ctx.translate(wx, wy);
       ctx.rotate(truck.wheelSpin);
-      ctx.fillStyle = '#1d2433';
-      ctx.beginPath();
-      ctx.arc(0, 0, truck.wheelRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#adb5bd';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, 0, truck.wheelRadius - 8, 0, Math.PI * 2);
-      ctx.stroke();
-      // Spokes
-      ctx.strokeStyle = '#f8f9fa';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-10, 0);
-      ctx.lineTo(10, 0);
-      ctx.moveTo(0, -10);
-      ctx.lineTo(0, 10);
-      ctx.stroke();
+      api.art.sprite(ctx,2,0,0,truck.wheelRadius*2.1,truck.wheelRadius*2.1);
       ctx.restore();
     };
 

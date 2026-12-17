@@ -35,7 +35,7 @@ const TILE_COLORS_2048 = {
 export function mount(container, api) {
   const root = document.createElement('div');
   root.style.cssText =
-    'position:relative;width:100%;height:100%;background:linear-gradient(160deg,#151934,#1e2450);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px;overflow:hidden;';
+    'position:relative;width:100%;height:100%;background:radial-gradient(ellipse at 50% 30%,#23469d,#0b1846 65%,#070e2c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px;overflow:hidden;';
   container.appendChild(root);
 
   let mode = 'blast'; // 'blast' | '2048'
@@ -432,6 +432,8 @@ export function mount(container, api) {
         ctx.beginPath();
         ctx.roundRect(px + 2, py + 2, cell - 4, cell - 4, 7);
         ctx.fill();
+        if(filled)api.art.gloss(ctx,px+2,py+2,cell-4,cell-4);
+        else{ctx.strokeStyle='#345294';ctx.lineWidth=1;ctx.stroke()}
       }
     }
 
@@ -462,6 +464,7 @@ export function mount(container, api) {
         ctx.beginPath();
         ctx.roundRect(startX + cx * miniCell + 1.5, startY + cy * miniCell + 1.5, miniCell - 3, miniCell - 3, 5);
         ctx.fill();
+        api.art.gloss(ctx,startX + cx * miniCell + 1.5, startY + cy * miniCell + 1.5, miniCell - 3, miniCell - 3);
       }
     }
 
@@ -475,6 +478,7 @@ export function mount(container, api) {
         ctx.beginPath();
         ctx.roundRect(startX + cx * cell + 2, startY + cy * cell + 2, cell - 4, cell - 4, 7);
         ctx.fill();
+        api.art.gloss(ctx,startX + cx * cell + 2, startY + cy * cell + 2, cell - 4, cell - 4);
       }
     }
 
@@ -536,6 +540,7 @@ export function mount(container, api) {
         ctx.beginPath();
         ctx.roundRect(x, y, cell, cell, 12);
         ctx.fill();
+        if(val)api.art.gloss(ctx,x, y, cell, cell);
 
         if (val > 0) {
           ctx.fillStyle = fg;

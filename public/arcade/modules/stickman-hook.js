@@ -423,23 +423,7 @@ export function mount(container, api) {
   function draw() {
     const lv = LEVELS[levelIndex];
 
-    // Sky gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, '#ff8c42');
-    grad.addColorStop(0.55, '#ffd166');
-    grad.addColorStop(1, '#fff3b0');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Parallax hills
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    for (let i = 0; i < 6; i++) {
-      const hx = ((i * 380 - camX * 0.25) % (width + 500)) - 150;
-      ctx.beginPath();
-      ctx.arc(hx, height + 60, 220, Math.PI, 0);
-      ctx.fill();
-    }
-
+    api.art.scene(ctx,width,height);
     ctx.save();
     ctx.scale(camZoom, camZoom);
     ctx.translate(-camX, (height / camZoom - 560) * 0.5);
@@ -458,7 +442,9 @@ export function mount(container, api) {
       ctx.save();
       ctx.translate(pad.x, pad.y);
       ctx.rotate(pad.angle);
-      ctx.fillStyle = '#06d6a0';
+      const padLight=ctx.createLinearGradient(0,-10,0,10);
+      padLight.addColorStop(0,'#eeffff');padLight.addColorStop(.38,'#00ecff');padLight.addColorStop(.5,'#0065ac');padLight.addColorStop(1,'#05245f');
+      ctx.fillStyle = padLight;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -483,23 +469,21 @@ export function mount(container, api) {
       }
 
       ctx.beginPath();
-      ctx.arc(a.x, a.y, 11, 0, Math.PI * 2);
-      ctx.fillStyle = isHooked ? '#ff2a5f' : '#ffffff';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#1d2433';
-      ctx.fill();
+      ctx.arc(a.x,a.y,14,0,Math.PI*2);
+      ctx.lineWidth=7;ctx.strokeStyle='#bd5c00';ctx.stroke();
+      ctx.lineWidth=5;ctx.strokeStyle='#ffcd29';ctx.stroke();
+      ctx.beginPath();ctx.arc(a.x,a.y,14,3.5,5.4);
+      ctx.lineWidth=2;ctx.strokeStyle='white';ctx.stroke();
     }
-
-    // Grapple rope
-    if (hookedAnchor) {
+    const tilt=hookedAnchor?Math.atan2(hookedAnchor.y-player.y,hookedAnchor.x-player.x)+1.08:Math.sin(player.angle)*.55;
+    if(hookedAnchor){
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(player.x, player.y);
-      ctx.lineTo(hookedAnchor.x, hookedAnchor.y);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
-      ctx.stroke();
+      ctx.moveTo(player.x+17*Math.cos(tilt)+30*Math.sin(tilt),player.y+17*Math.sin(tilt)-30*Math.cos(tilt));
+      ctx.lineTo(hookedAnchor.x,hookedAnchor.y);
+      ctx.strokeStyle='#884516';ctx.lineWidth=5;ctx.stroke();
+      ctx.setLineDash([4,2]);ctx.lineWidth=3;ctx.strokeStyle='#ffe59c';ctx.stroke();
+      ctx.restore();
     }
 
     // Scarf / speed trail
@@ -509,7 +493,7 @@ export function mount(container, api) {
       for (let i = 1; i < player.trail.length; i++) {
         ctx.lineTo(player.trail[i].x, player.trail[i].y);
       }
-      ctx.strokeStyle = 'rgba(255, 42, 95, 0.72)';
+      ctx.strokeStyle = 'rgba(255, 201, 20, 0.65)';
       ctx.lineWidth = 7;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -519,26 +503,9 @@ export function mount(container, api) {
     // Stickman character
     ctx.save();
     ctx.translate(player.x, player.y);
-    ctx.rotate(player.angle);
-    // Body circle / curled or extended
-    ctx.fillStyle = '#1d2433';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Eyes
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(5, -4, 3.2, 0, Math.PI * 2);
-    ctx.arc(11, -4, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Headband
-    ctx.fillStyle = '#ff2a5f';
-    ctx.fillRect(-player.r + 1, -11, player.r * 2 - 2, 5);
+    ctx.rotate(tilt);
+    ctx.shadowColor='white';ctx.shadowBlur=5;
+    api.art.sprite(ctx,0,0,0,76,74);
     ctx.restore();
 
     // Particles

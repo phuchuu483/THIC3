@@ -599,23 +599,7 @@ export function mount(container, api) {
     ctx.save();
     ctx.translate(-camX, -camY);
 
-    // Arena floor & grid
-    ctx.fillStyle = '#141a30';
-    ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
-    ctx.strokeStyle = 'rgba(76, 201, 240, 0.08)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= ARENA_SIZE; x += 60) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, ARENA_SIZE);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= ARENA_SIZE; y += 60) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(ARENA_SIZE, y);
-      ctx.stroke();
-    }
+    api.art.scene(ctx,ARENA_SIZE,ARENA_SIZE);
 
     // Arena boundary
     ctx.strokeStyle = '#ff4d6d';
@@ -636,13 +620,14 @@ export function mount(container, api) {
 
     // Enemies
     for (const e of enemies) {
-      ctx.fillStyle = e.flash > 0 ? '#ffffff' : e.color;
+      if(e.flash>0)ctx.globalAlpha=.65;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#0e1324';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+      ctx.ellipse(e.x,e.y+e.r*.72,e.r,.38*e.r,0,0,Math.PI*2);
+      ctx.fillStyle='#172f4655';ctx.fill();
+      const kind=e.type==='shooter'?7:e.type==='tank'?8:6;
+      api.art.sprite(ctx,kind,e.x,e.y,e.r*2.65,e.r*(2.25+.12*Math.sin(time*6+e.x)));
+      ctx.globalAlpha=1;
+      if(e.type==='boss'){ctx.fillStyle='#ffae00';ctx.font='24px sans-serif';ctx.fillText('♛',e.x-10,e.y-e.r-12)}
 
       // HP bar for damaged / boss enemies
       if (e.hp < e.maxHp || e.type === 'boss') {
@@ -689,18 +674,14 @@ export function mount(container, api) {
     // Player
     ctx.save();
     ctx.translate(player.x, player.y);
-    ctx.rotate(player.aimAngle);
-    ctx.fillStyle = player.invuln > 0 && Math.floor(time * 20) % 2 === 0 ? '#ffffff' : '#00f5d4';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Gun barrel
-    ctx.fillStyle = '#ffd166';
-    ctx.fillRect(8, -4, 18, 8);
+    if(player.invuln>0&&Math.floor(time*20)%2===0)ctx.globalAlpha=.55;
+    ctx.scale(Math.cos(player.aimAngle)<0?-1:1,1);
+    api.art.sprite(ctx,3,-6,-4,86,78);
     ctx.restore();
+    ctx.fillStyle='#19253e';ctx.fillRect(player.x-29,player.y-46,58,8);
+    ctx.fillStyle='#8dff43';ctx.fillRect(player.x-27,player.y-44,54*player.hp/player.maxHp,4);
+    ctx.beginPath();ctx.arc(player.x+Math.cos(player.aimAngle)*39,player.y+Math.sin(player.aimAngle)*39,4,0,Math.PI*2);
+    ctx.fillStyle='#00edff';ctx.fill();ctx.strokeStyle='#103475';ctx.lineWidth=1.5;ctx.stroke();
 
     // Particles
     for (const p of particles) {

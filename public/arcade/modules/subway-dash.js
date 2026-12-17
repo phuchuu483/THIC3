@@ -49,20 +49,20 @@ export function mount(container, api) {
   wrap.appendChild(renderer.domElement);
 
   // Lights
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x3b4252, 1.0);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9bb7fb, 2.15);
   scene.add(hemi);
   const dir = new THREE.DirectionalLight(0xfff5d6, 1.15);
   dir.position.set(12, 22, 10);
   scene.add(dir);
 
   // Ground & rails
-  const groundMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+  const groundMat = new THREE.MeshLambertMaterial({ color: 0x425985 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 140), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, 0, -52);
   scene.add(ground);
 
-  const grassMat = new THREE.MeshLambertMaterial({ color: 0x2a9d8f });
+  const grassMat = new THREE.MeshLambertMaterial({ color: 0x97bad5 });
   const leftGrass = new THREE.Mesh(new THREE.PlaneGeometry(40, 140), grassMat);
   leftGrass.rotation.x = -Math.PI / 2;
   leftGrass.position.set(-27, -0.02, -52);
@@ -71,7 +71,7 @@ export function mount(container, api) {
   rightGrass.position.x = 27;
   scene.add(rightGrass);
 
-  const railMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+  const railMat = new THREE.MeshLambertMaterial({ color: 0xc8f6ff });
   for (const lx of LANES) {
     for (const off of [-0.65, 0.65]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 130), railMat);
@@ -92,49 +92,56 @@ export function mount(container, api) {
   }
 
   const buildings = [];
-  const bColors = [0xff6b6b, 0x4ecdc4, 0xffd166, 0x457b9d, 0x9b5de5, 0xf4a261];
-  for (let i = 0; i < 24; i++) {
-    const h = 4 + Math.random() * 9;
-    const b = new THREE.Mesh(
-      new THREE.BoxGeometry(3.6, h, 4.5),
-      new THREE.MeshLambertMaterial({ color: bColors[i % bColors.length] })
-    );
-    const side = i % 2 === 0 ? -1 : 1;
-    b.position.set(side * (9.5 + Math.random() * 2.5), h / 2, 10 - Math.floor(i / 2) * 8.5);
-    scene.add(b);
-    buildings.push(b);
+  // Reuse geometry and materials across the moving station bays.
+  const beam=new THREE.MeshBasicMaterial({color:0x244879});
+  const light=new THREE.MeshBasicMaterial({color:0x83fbff});
+  const arch=new THREE.TorusGeometry(7.5,.14,6,30,Math.PI);
+  const pillar=new THREE.BoxGeometry(.35,4,.35);
+  const strip=new THREE.BoxGeometry(.14,.09,102);
+  for(const side of [-1,1]){
+    for(const x of [4.35,6.6]){
+      const line=new THREE.Mesh(strip,light);
+      line.position.set(side*x,.08,-40);scene.add(line);
+    }
   }
-
-  // Runner character
-  const runner = new THREE.Group();
-  const bodyMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.75, 0.95, 0.45),
-    new THREE.MeshLambertMaterial({ color: 0x00f5d4 })
-  );
-  bodyMesh.position.y = 1.25;
-  runner.add(bodyMesh);
-
-  const headMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.55, 0.55, 0.55),
-    new THREE.MeshLambertMaterial({ color: 0xffd166 })
-  );
-  headMesh.position.y = 2.05;
-  runner.add(headMesh);
-
-  const capMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.6, 0.18, 0.68),
-    new THREE.MeshLambertMaterial({ color: 0xef233c })
-  );
-  capMesh.position.set(0, 2.34, -0.08);
-  runner.add(capMesh);
-
-  const legGeo = new THREE.BoxGeometry(0.26, 0.75, 0.28);
-  const legMat = new THREE.MeshLambertMaterial({ color: 0x1d3557 });
-  const leftLeg = new THREE.Mesh(legGeo, legMat);
-  leftLeg.position.set(-0.2, 0.42, 0);
-  const rightLeg = new THREE.Mesh(legGeo, legMat);
-  rightLeg.position.set(0.2, 0.42, 0);
-  runner.add(leftLeg, rightLeg);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(7.6,7.6,110,32,1,true,0,Math.PI),
+    new THREE.MeshBasicMaterial({color:0x97dafa,side:THREE.DoubleSide,transparent:true,opacity:.45}));
+  roof.rotation.set(Math.PI/2,0,Math.PI/2);
+  roof.position.set(0,4,-43);scene.add(roof);
+  const panel=new THREE.PlaneGeometry(8.5,7.6);
+  const station=new THREE.TextureLoader().load('/assets/lumi-station.webp');
+  station.colorSpace=THREE.SRGBColorSpace;
+  station.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const walls=Array.from({length:3},(_,i)=>{
+    const segment=panel.clone();
+    const uv=segment.attributes.uv;
+    for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+i)/3);
+    return segment;
+  });
+  const glass=new THREE.MeshBasicMaterial({map:station,side:THREE.DoubleSide});
+  const trim=new THREE.BoxGeometry(.2,.16,8.4);
+  for(let i=0;i<12;i++){
+    const bay=new THREE.Group();
+    const ring=new THREE.Mesh(arch,beam);ring.position.y=4;bay.add(ring);
+    for(const side of [-1,1]){
+      const post=new THREE.Mesh(pillar,beam);post.position.set(side*7.5,2,0);bay.add(post);
+      const wall=new THREE.Mesh(walls[i%3],glass);wall.rotation.y=Math.PI/2;wall.position.set(side*7.55,3.8,-4.25);bay.add(wall);
+      for(const y of [.16,7.6]){
+        const lamp=new THREE.Mesh(trim,light);lamp.position.set(side*7.4,y,-4.25);bay.add(lamp);
+      }
+    }
+    bay.position.z=10-i*8.5;scene.add(bay);buildings.push(bay);
+  }
+  function actorMap(index){
+    const map=new THREE.CanvasTexture(api.art.texture(index));
+    map.colorSpace=THREE.SRGBColorSpace;
+    return map;
+  }
+  const runner=new THREE.Group();
+  const hero=new THREE.Sprite(new THREE.SpriteMaterial({map:actorMap(4),transparent:true,alphaTest:.1}));
+  hero.scale.set(1.32,2.58,1);hero.position.y=1.32;runner.add(hero);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.65,24),new THREE.MeshBasicMaterial({color:0x051938,transparent:true,opacity:.48}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=.11;scene.add(shadow);
 
   const shieldSphere = new THREE.Mesh(
     new THREE.SphereGeometry(1.45, 16, 12),
@@ -169,8 +176,8 @@ export function mount(container, api) {
   const coins = [];
   const powerups = [];
 
-  const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 14);
-  const coinMat = new THREE.MeshLambertMaterial({ color: 0xffd166, emissive: 0x553300 });
+  const coinGeo=new THREE.PlaneGeometry(.9,.9);
+  const coinMat=new THREE.MeshBasicMaterial({map:actorMap(5),transparent:true,alphaTest:.1,side:THREE.DoubleSide});
 
   function clearEntities() {
     for (const o of obstacles) scene.remove(o.mesh);
@@ -217,6 +224,11 @@ export function mount(container, api) {
         );
         win.position.set(0, 1.9, 3.6);
         g.add(win);
+        win.material.color.setHex(0x142d59);
+        for(const side of [-1,1]){
+          const lamp=new THREE.Mesh(new THREE.BoxGeometry(.5,.19,.1),light);
+          lamp.position.set(side*.64,.74,3.64);g.add(lamp);
+        }
         g.position.set(LANES[l], 0, z);
         scene.add(g);
         obstacles.push({ mesh: g, lane: l, type: 'train', halfZ: 3.6, minY: 0, maxY: 2.7 });
@@ -258,7 +270,7 @@ export function mount(container, api) {
     const coinLane = lanePool[Math.floor(Math.random() * lanePool.length)];
     for (let k = 0; k < 5; k++) {
       const m = new THREE.Mesh(coinGeo, coinMat);
-      m.rotation.z = Math.PI / 2;
+      m.rotation.y = 0;
       m.position.set(LANES[coinLane], 1.15, z - 4 + k * 2.2);
       scene.add(m);
       coins.push({ mesh: m, collected: false });
@@ -454,8 +466,9 @@ export function mount(container, api) {
 
     // Leg swing
     runCycle += dt * speed * 0.6;
-    leftLeg.rotation.x = playerY > 0.1 ? 0.5 : Math.sin(runCycle) * 0.7;
-    rightLeg.rotation.x = playerY > 0.1 ? -0.5 : -Math.sin(runCycle) * 0.7;
+    hero.position.y=1.32+Math.abs(Math.sin(runCycle))*.11;
+    hero.material.rotation=.055*Math.sin(runCycle);
+    shadow.position.x=playerX;
 
     // Scroll world
     for (const t of ties) {
@@ -519,7 +532,7 @@ export function mount(container, api) {
     for (let i = coins.length - 1; i >= 0; i--) {
       const c = coins[i];
       c.mesh.position.z += speed * dt;
-      c.mesh.rotation.y += dt * 4.5;
+      c.mesh.rotation.y = .7*Math.sin(runCycle+c.mesh.position.z*.3);
 
       if (magnetTimer > 0 && c.mesh.position.z > -18 && c.mesh.position.z < 4) {
         c.mesh.position.x += (playerX - c.mesh.position.x) * Math.min(1, dt * 10);
@@ -635,6 +648,7 @@ export function mount(container, api) {
     window.removeEventListener('resize', resize);
     container.removeEventListener('touchstart', onTouchStart);
     container.removeEventListener('touchend', onTouchEnd);
+    station.dispose();hero.material.map.dispose();coinMat.map.dispose();
     renderer.dispose();
   };
 }

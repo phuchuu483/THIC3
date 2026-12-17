@@ -484,29 +484,9 @@ export function mount(container, api) {
     const lv = LEVELS[levelIdx];
     const camX = player.x - width * 0.28;
 
-    // Background gradient
-    const bg = ctx.createLinearGradient(0, 0, 0, height);
-    bg.addColorStop(0, lv.bg1);
-    bg.addColorStop(1, lv.bg2);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, width, height);
-
-    // Parallax neon grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-    ctx.lineWidth = 1;
-    const gridOff = -(camX * 0.35) % 60;
-    for (let x = gridOff; x < width; x += 60) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, floorY);
-      ctx.stroke();
-    }
-    for (let y = 0; y < floorY; y += 60) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
+    api.art.scene(ctx,width,height);
+    ctx.fillStyle='rgba(21,4,58,.24)';
+    ctx.fillRect(0,0,width,height);
 
     // Ceiling line
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -567,7 +547,10 @@ export function mount(container, api) {
     for (const [gx, gy] of lv.blocks) {
       const bx = gx * TILE;
       const by = floorY - (gy + 1) * TILE;
-      ctx.fillStyle = '#1b1b3a';
+      const glass=ctx.createLinearGradient(0,by,0,by+TILE);
+      glass.addColorStop(0,'#bdffff');glass.addColorStop(.13,'#09dbff');
+      glass.addColorStop(.22,'#1166bc');glass.addColorStop(1,'#18034d');
+      ctx.fillStyle=glass;
       ctx.strokeStyle = '#4cc9f0';
       ctx.lineWidth = 2.5;
       ctx.fillRect(bx, by, TILE, TILE);
@@ -601,7 +584,9 @@ export function mount(container, api) {
     for (const [gx, gy] of lv.spikes) {
       const sx = gx * TILE;
       const sy = floorY - gy * TILE;
-      ctx.fillStyle = '#f72585';
+      const crystal=ctx.createLinearGradient(0,sy-TILE,0,sy);
+      crystal.addColorStop(0,'#fff');crystal.addColorStop(.6,'#ff94fc');crystal.addColorStop(1,'#cd00fc');
+      ctx.fillStyle=crystal;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -637,8 +622,8 @@ export function mount(container, api) {
       for (let i = 1; i < player.trail.length; i++) {
         ctx.lineTo(player.trail[i].x, player.trail[i].y);
       }
-      ctx.strokeStyle = lv.accent;
-      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = player.mode==='cube'?'#ffae23':lv.accent;
+      ctx.globalAlpha = 0.85;
       ctx.lineWidth = 10;
       ctx.lineCap = 'round';
       ctx.stroke();
@@ -654,7 +639,8 @@ export function mount(container, api) {
 
       if (player.mode === 'cube') {
         const s = player.size;
-        ctx.fillStyle = lv.accent;
+        ctx.shadowColor='#ff9b00';ctx.shadowBlur=14;
+        ctx.fillStyle='#ff9100';
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -662,11 +648,8 @@ export function mount(container, api) {
         ctx.fill();
         ctx.stroke();
 
-        // Geometry Dash face
-        ctx.fillStyle = '#090018';
-        ctx.fillRect(-9, -8, 6, 6);
-        ctx.fillRect(3, -8, 6, 6);
-        ctx.fillRect(-9, 4, 18, 4);
+        ctx.shadowBlur=0;
+        api.art.gloss(ctx,-s/2,-s/2,s,s);
       } else {
         // Ship sprite
         ctx.fillStyle = '#f72585';
