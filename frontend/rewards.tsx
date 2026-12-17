@@ -1,7 +1,7 @@
 import {usePageState} from './reload-position';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
-import {gameCatalog,filterGames,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
+import {gameCatalog,browseGames,type GameOrder,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
 import {state,icon,titleName} from './shared';
 
 import {ProductPrice, type Product as CatalogProduct} from './shop-manager';
@@ -147,12 +147,22 @@ function MemoryDialog({onClose}:{onClose:()=>void}){
 }
 export function GameCenter(){
  const w=useContext(Context)!;
- const [filter,setFilter]=usePageState<GameFilter>('game-center.filter','all');
+ const [filter,setFilter]=usePageState<GameFilter>('game-center.genre','all');
  const [query,setQuery]=usePageState('game-center.query','');
  const [pending,setPending]=useState<Product|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
  const d=w.data;
  const entries=gameCatalog(d?.products??[]);
- const rows=filterGames(entries,filter,query);
+ const [mine,setMine]=usePageState('game-center.mine',false);
+ const [order,setOrder]=usePageState<GameOrder>('game-center.order','recommended');
+ const [page,setPage]=usePageState('game-center.page',1);
+ const heading=useRef<HTMLHeadingElement>(null);
+ const {rows,current,pages,total,start}=browseGames(entries,filter,query,mine,order,page);
+ function goTo(next:number){
+  setPage(next);
+  heading.current?.focus({preventScroll:true});
+  heading.current?.scrollIntoView({block:'start'});
+ }
+ function clearFilters(){setQuery('');setFilter('all');setMine(false);setPage(1)}
  const owned=entries.filter(e=>e.product?.owned).length;
  const memoryOwned=entries.some(e=>gameLauncher(e)==='memory'&&e.product?.owned);
  async function purchase(){
@@ -166,31 +176,55 @@ export function GameCenter(){
  }
  return <div className="hv-course-page lumi-game-center">
   <header className="lumi-game-hero">
-   <div className="lumi-game-intro"><p className="lumi-game-brand">{icon('game')} LUMI GAME CENTER</p><h1>Thế giới trò chơi</h1><p>Khám phá những thử thách thú vị sau giờ học.</p></div>
+   <div className="lumi-game-intro"><h1>Thế giới trò chơi</h1>
+    <label className="lumi-game-search">{icon('search')}<input type="search" aria-label="Tìm trò chơi" placeholder="Tìm theo tên hoặc thể loại" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/></label>
+   </div>
    <div className="lumi-game-hero-art" aria-hidden="true"><i data-cover="2"/><i data-cover="0"/><i data-cover="3"/></div>
   </header>
   {!d?<Load/>:<>
-   <div className="lumi-game-heading"><div><h2>Kho trò chơi</h2><p role="status">{rows.length} trò chơi · {owned} đã sở hữu</p></div><button type="button" className="lumi-game-wallet" data-action="rewards-shop" title="Mở cửa hàng đổi xu"><img src={art('coins.png')} alt=""/><b>{format(d.balance)} xu</b>{icon('right')}</button></div>
-   <div className="lumi-game-toolbar"><div className="lumi-game-filters" role="group" aria-label="Lọc thể loại trò chơi">
-    {([['all','Tất cả','grid'],...Object.entries(gameGenres).filter(([genre])=>entries.some(e=>e.genre===genre)).map(([genre,label])=>[genre,label,'']),['mine','Đã sở hữu','check']] as [GameFilter,string,string][]).map(([value,label,symbol])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{symbol&&icon(symbol)}{label}</button>)}
-   </div><label className="lumi-game-search">{icon('search')}<input type="search" aria-label="Tìm trò chơi" placeholder="Tìm trò chơi..." value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
+   <div className="lumi-game-heading">
+    <div className="lumi-game-filters" role="group" aria-label="Kho trò chơi">
+     <button type="button" aria-pressed={!mine} onClick={()=>{setMine(false);setPage(1)}}>{icon('grid')} Tất cả ({entries.length})</button>
+     <button type="button" aria-pressed={mine} onClick={()=>{setMine(true);setPage(1)}}>{icon('check')} Đã sở hữu ({owned})</button>
+    </div>
+    <button type="button" className="lumi-game-wallet" data-action="rewards-shop" title="Mở cửa hàng đổi xu"><img src={art('coins.png')} alt=""/><b>{format(d.balance)} xu</b>{icon('right')}</button>
+   </div>
+   <div className="lumi-game-toolbar">
+    <h2 ref={heading} tabIndex={-1} aria-live="polite">{pages>1?(start+1)+'–'+(start+rows.length)+' / ':''}{total} trò chơi</h2>
+    <div className="lumi-game-options">
+     <select aria-label="Thể loại" value={filter} onChange={e=>{setFilter(e.target.value as GameFilter);setPage(1)}}>
+      <option value="all">Mọi thể loại</option>
+      {Object.entries(gameGenres).filter(([key])=>key===filter||entries.some(e=>e.genre===key)).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+     </select>
+     <select aria-label="Sắp xếp" value={order} onChange={e=>{setOrder(e.target.value as GameOrder);setPage(1)}}>
+      <option value="recommended">Đề xuất</option><option value="az">Tên A – Z</option><option value="za">Tên Z – A</option>
+     </select>
+    </div>
+   </div>
    <section className="lumi-game-grid" aria-label="Danh sách trò chơi">
     {rows.map(entry=>{const p=entry.product,action=gameAction(entry,d.balance);return <article className="lumi-game-card" key={entry.key}>
      <div className="lumi-game-cover" data-cover={entry.cover}>
       {entry.cover===undefined&&p&&<img src={p.image} alt="" loading="lazy"/>}
-      <span className="lumi-game-status" data-state={p?.owned?'owned':p?'locked':'soon'}>{icon(p?.owned?'check':p?'locked':'clock')}{p?.owned?'Đã sở hữu':p?'Chưa mở khóa':'Chưa tích hợp'}</span>
+      <span className="lumi-game-status" data-state={p?.owned?'owned':p?'locked':'soon'}>{icon(p?.owned?'check':p?'locked':'clock')}{p?.owned?'Đã sở hữu':p?'Chưa mở khóa':'Sắp ra mắt'}</span>
      </div>
      <div className="lumi-game-info"><h3>{entry.title}</h3><p>{entry.subtitle}</p>
       {p&&!p.owned&&<ProductPrice {...p}/>}
-      <button type="button" className={'lumi-game-action'+(action.action==='purchase'?' unlock':'')} disabled={!action.enabled||busy} aria-label={action.label+' '+entry.title} onClick={()=>{
+      {p?<button type="button" className={'lumi-game-action'+(action.action==='purchase'?' unlock':'')} disabled={!action.enabled||busy} aria-label={action.label+' '+entry.title} onClick={()=>{
        if(!p)return;
        if(action.action==='play')setPlay(true);
        if(action.action==='purchase'){setMessage('');setPending(p)}
-      }}>{icon(action.action==='play'?'game':action.action==='purchase'?'locked':'clock')}{action.label}</button>
+      }}>{icon(action.action==='play'?'game':action.action==='purchase'?'locked':'clock')}{action.label}</button>:null}
      </div>
     </article>})}
-    {rows.length===0&&<p className="lumi-game-empty">{filter==='mine'&&!query?'Bạn chưa sở hữu trò chơi nào.':'Không tìm thấy trò chơi phù hợp.'}</p>}
+    {rows.length===0&&<div className="lumi-game-empty"><p>{mine&&!owned?'Bạn chưa sở hữu trò chơi nào.':'Không tìm thấy trò chơi phù hợp.'}</p><button type="button" onClick={clearFilters}>Xem tất cả trò chơi</button></div>}
    </section>
+   {pages>1&&<nav className="lumi-game-pages" aria-label="Chuyển trang trò chơi">
+    <button type="button" disabled={current===1} onClick={()=>goTo(current-1)}>Trước</button>
+    <select aria-label="Chọn trang" value={current} onChange={e=>goTo(Number(e.target.value))}>
+     {Array.from({length:pages},(_,i)=><option key={i} value={i+1}>Trang {i+1} / {pages}</option>)}
+    </select>
+    <button type="button" disabled={current===pages} onClick={()=>goTo(current+1)}>Sau</button>
+   </nav>}
    {message&&<p role="status" className="lumi-game-message">{message}</p>}
    {pending&&<PurchaseDialog item={pending} balance={d.balance} busy={busy} message={message} onClose={()=>setPending(null)} onConfirm={()=>void purchase()}/>}
    {play&&memoryOwned&&<MemoryDialog onClose={()=>setPlay(false)}/>}

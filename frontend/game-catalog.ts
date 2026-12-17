@@ -17,7 +17,7 @@ const featured=[
  {title:'BlockBlast & 2048',genre:'puzzle',subtitle:'Tư duy logic',cover:5},
 ] as const;
 export const gameGenres:Record<GameGenre,string>={action:'Hành động',racing:'Đua xe',puzzle:'Giải đố',other:'Khác'};
-const normalize=(value:string)=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('vi').replace(/[^a-z0-9]/g,'');
+const normalize=(value:string)=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('vi').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'');
 const alias=(name:string)=>normalize(name)==='arenasurvivor'?'areanasurvivor':normalize(name);
 
 export function gameCatalog(products:GameProduct[]):GameEntry[]{
@@ -52,4 +52,22 @@ export function gameAction(entry:GameEntry,balance:number){
  if(!p.active||p.archived||!p.stock)return {label:'Hết hàng',enabled:false,action:'none'} as const;
  if(balance<p.price)return {label:'Chưa đủ xu',enabled:false,action:'none'} as const;
  return {label:'Mở khóa',enabled:true,action:'purchase'} as const;
+}
+
+export type GameOrder='recommended'|'az'|'za';
+const byTitle=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});
+const pageSize=12;
+export function browseGames(entries:GameEntry[],filter:GameFilter,query:string,mine:boolean,order:GameOrder,page:number){
+ const matches=filterGames(entries,filter,query).filter(e=>!mine||e.product?.owned);
+ if(order==='recommended'){
+  // Put launchable titles first, keeping the catalogue order within each group.
+  matches.sort((a,b)=>Number(!!gameLauncher(b))-Number(!!gameLauncher(a)));
+ }else{
+  matches.sort((a,b)=>byTitle.compare(a.title,b.title)*(order==='az'?1:-1));
+ }
+ const total=matches.length;
+ const pages=Math.max(1,Math.ceil(total/pageSize));
+ const current=Math.min(pages,Math.max(1,page));
+ const start=(current-1)*pageSize;
+ return {rows:matches.slice(start,start+pageSize),current,pages,total,start};
 }

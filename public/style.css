@@ -5291,10 +5291,7 @@ body:has(.layout[data-festival]) .nc-lesson{--slot:25% 0%}
 .lumi-game-hero{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;min-height:clamp(150px,19cqw,210px);padding:clamp(18px,3cqw,36px);border-radius:22px;color:white;background:radial-gradient(circle at 81% 12%,var(--game-glow),transparent 44%),linear-gradient(120deg,var(--game-hero),var(--game-blue) 69%,var(--game-glow));box-shadow:0 6px 18px #16487a22}
 .lumi-game-hero:after{content:"";position:absolute;right:-28px;top:-90px;width:300px;height:300px;border:1px solid #fff4;box-shadow:0 0 0 25px #fff1,0 0 0 50px #fff1;border-radius:50%;z-index:-1}
 .lumi-game-intro{position:relative;z-index:2;max-width:60%;display:grid;gap:8px;justify-items:start}
-.lumi-game-intro .lumi-game-brand{display:flex;align-items:center;gap:8px;color:#fff;font-size:clamp(.7rem,1.3cqw,.9rem);font-weight:750;letter-spacing:.04em;margin:0}
-.lumi-game-brand svg{width:23px;height:23px}
 .lumi-game-intro h1{margin:0;font-size:clamp(1.65rem,3.9cqw,3rem);font-weight:850;letter-spacing:-.035em;line-height:1.1;color:#fff}
-.lumi-game-intro p{margin:0;color:#edf7ff;font-size:clamp(.85rem,1.6cqw,1.12rem)}
 .lumi-game-hero-art{position:absolute;right:3%;width:39%;height:85%;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .lumi-game-hero-art i{display:block;flex:0 0 36%;aspect-ratio:1/1.08;max-height:94%;border:3px solid #ffffffa8;border-radius:13px;background-image:url('/assets/lumi-game-covers.webp');background-size:300% 200%;box-shadow:0 8px 18px #09295670}
 .lumi-game-hero-art i:nth-child(1){transform:rotate(-13deg) translateX(12px)}
@@ -5303,8 +5300,6 @@ body:has(.layout[data-festival]) .nc-lesson{--slot:25% 0%}
 .lumi-game-center [data-cover="0"]{--cover-x:0%;--cover-y:0%;--card-y:15%}.lumi-game-center [data-cover="1"]{--cover-x:50%;--cover-y:0%;--card-y:15%}.lumi-game-center [data-cover="2"]{--cover-x:100%;--cover-y:0%;--card-y:15%}.lumi-game-center [data-cover="3"]{--cover-x:0%;--cover-y:100%;--card-y:85%}.lumi-game-center [data-cover="4"]{--cover-x:50%;--cover-y:100%;--card-y:85%}.lumi-game-center [data-cover="5"]{--cover-x:100%;--cover-y:100%;--card-y:85%}
 .lumi-game-hero-art [data-cover]{background-position:var(--cover-x) var(--cover-y)}
 .lumi-game-heading,.lumi-game-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;flex-wrap:wrap}
-.lumi-game-heading h2{font-size:clamp(1.35rem,2.4cqw,1.9rem);margin:0;color:var(--game-dark);font-weight:850;line-height:1.2}
-.lumi-game-heading p{margin:5px 0 0;color:var(--game-muted);font-size:.9rem}
 .lumi-game-wallet{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--game-border);border-radius:13px;padding:8px 12px;background:var(--game-card);color:var(--game-dark);box-shadow:0 2px 8px #16395d0b;white-space:nowrap}
 .lumi-game-wallet img{width:26px;height:26px;object-fit:contain}.lumi-game-wallet svg{width:16px;height:16px}
 .lumi-game-toolbar{margin-top:-8px;gap:10px}
@@ -5336,3 +5331,31 @@ body:has(.layout[data-festival]) .nc-lesson{--slot:25% 0%}
 @container(max-width:720px){.lumi-game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lumi-game-search{flex:1 1 100%}.lumi-game-center{gap:14px}.lumi-game-hero{border-radius:16px}}
 @container(max-width:410px){.lumi-game-grid{grid-template-columns:1fr}.lumi-game-hero-art{opacity:.6;right:-2%}.lumi-game-intro{max-width:72%}.lumi-game-heading{align-items:start}.lumi-game-filters button{padding:9px 10px}.lumi-game-info h3{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){.lumi-game-card{transition:none}.lumi-game-card:hover{transform:none}}
+
+/* Game library */
+.lumi-game-intro{width:min(520px,56%);gap:16px}
+.lumi-game-search{width:100%;box-sizing:border-box;min-height:46px;box-shadow:0 4px 16px #082f6626}
+.lumi-game-toolbar h2{margin:0;font-size:1.12rem;color:var(--game-dark);scroll-margin-top:90px}
+.lumi-game-options,.lumi-game-pages{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.lumi-game-pages{justify-content:center}
+.lumi-game-center select,.lumi-game-pages button,.lumi-game-empty button{border-radius:10px;border:1px solid var(--game-border);color:var(--game-dark);background-color:var(--game-card);font:inherit;font-size:.92rem;font-weight:650;padding:7px 10px;width:auto;min-height:42px;cursor:pointer}
+.lumi-game-pages button,.lumi-game-empty button{color:var(--game-blue);background:var(--game-soft)}
+.lumi-game-pages button:disabled{opacity:.48;cursor:default}
+.lumi-game-center select:focus-visible{outline:3px solid var(--game-blue-light);outline-offset:2px}
+.lumi-game-filters button[aria-pressed=true]{background:var(--game-blue);color:white;border-color:var(--game-blue)}
+.lumi-game-info{padding:14px;gap:6px}
+.lumi-game-info h3{font-size:clamp(1rem,1.45cqw,1.18rem)}
+@container(min-width:1040px){.lumi-game-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
+@container(min-width:1650px){.lumi-game-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@container(max-width:600px){
+ .lumi-game-intro{width:100%;max-width:100%}
+ .lumi-game-hero-art{width:30%;height:44%;top:4%;right:5%}
+ .lumi-game-intro h1{max-width:68%;font-size:1.5rem}
+ .lumi-game-filters button{font-size:.88rem;padding:10px 8px;min-height:42px}
+ .lumi-game-filters{gap:5px}
+ .lumi-game-wallet{font-size:.86rem}
+ .lumi-game-options{width:100%}
+ .lumi-game-options select{flex:1;min-width:0}
+ .lumi-game-pages{gap:4px}
+ .lumi-game-pages>*{font-size:.85rem!important;padding-inline:7px!important}
+}

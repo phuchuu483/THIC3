@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
-import {gameCatalog,filterGames,gameAction,gameLauncher} from './frontend/game-catalog.ts';
+import {browseGames,gameCatalog,filterGames,gameAction,gameLauncher} from './frontend/game-catalog.ts';
 
 const product=(patch={})=>({id:'memory',title:'Game trí nhớ',kind:'game',image:'/assets/hv-memory.webp',stock:2,original:100,sale:null,price:100,description:'',youtube:'',active:1,category:'',archived:0,version:1,owned:false,equipped:false,...patch});
 
@@ -34,4 +34,17 @@ test('memory entitlement retains real price, stock, ownership and playable state
  assert.equal(gameAction(entry({stock:0}),100).label,'Hết hàng');
  assert.equal(gameAction(entry({owned:true,stock:0,active:0,archived:1}),0).action,'play');
  assert.equal(gameLauncher(entry({owned:true})),'memory');
+});
+
+test('large library pages are complete, bounded and sortable with combined filters',()=>{
+ const entries=gameCatalog(Array.from({length:103},(_,i)=>product({id:'g'+i,title:'Đường đua '+(i+1),owned:i%2===0})));
+ const page=n=>browseGames(entries,'other','duong dua',true,'az',n);
+ assert.equal(page(1).total,52);
+ assert.equal(page(1).pages,5);
+ assert.equal(page(999).current,5);
+ assert.equal(page(5).rows.length,4);
+ assert.deepEqual([1,2,3,4,5].flatMap(n=>page(n).rows.map(e=>e.key)),Array.from({length:52},(_,i)=>'g'+2*i));
+ assert.equal(browseGames(entries,'other','',false,'za',1).rows[0].key,'g102');
+ assert.equal(browseGames(entries,'action','',true,'az',3).rows.length,0);
+ assert.equal(browseGames(gameCatalog([product()]),'all','',false,'recommended',1).rows[0].key,'memory');
 });
