@@ -117,13 +117,28 @@ export function mount(container, api) {
   const ctx = canvas.getContext('2d');
   container.appendChild(canvas);
 
+  // Kenney New Platformer Pack (CC0), https://kenney.nl/assets/new-platformer-pack
+  // Decode asynchronously. Drawing falls back to canvas shapes during loading.
+  const tiles = {};
+  for (const key of ['star','spring','spring-out','rope','flag-yellow-a','flag-yellow-b']) {
+    const img = new Image();
+    img.onload = () => { tiles[key] = img; };
+    img.src = '/assets/hook-' + key + '.png';
+  }
+  const visited = new Set();
+  const springs = new Map();
   const hud = document.createElement('div');
   hud.className = 'hud-overlay';
   hud.innerHTML = `
     <div class="hud-top">
       <div class="hud-pill" id="shLevel">Màn 1 / ${LEVELS.length}</div>
       <div class="hud-pill" id="shProgress">0%</div>
-      <div class="hud-pill" id="shHint">Giữ Chuột / Space để đu dây</div>
+      <div class="hud-pill" id="shStars"></div>
+      <button type="button" class="hud-pill" id="shPause" style="cursor:pointer;min-width:40px;min-height:38px" aria-label="Tạm dừng"><span aria-hidden="true" style="display:inline-block;width:11px;height:14px;border-left:4px solid white;border-right:4px solid white;vertical-align:middle"></span></button>
+    </div>
+    <div id="shHint" role="status" style="align-self:center;margin-bottom:5%;padding:12px 20px;border-radius:18px;background:#092852ed;color:white;text-align:center;box-shadow:0 5px 16px #04316938">
+      <strong>Giữ chuột, chạm hoặc giữ Space để đu</strong><br>
+      <span style="color:#ffe598">Thả để bay đến vòng tiếp theo</span>
     </div>
   `;
   container.appendChild(hud);
@@ -131,6 +146,40 @@ export function mount(container, api) {
   const levelEl = hud.querySelector('#shLevel');
   const progressEl = hud.querySelector('#shProgress');
 
+  const hint=hud.querySelector('#shHint');
+  const stars=hud.querySelector('#shStars');
+  const pause=hud.querySelector('#shPause');
+  const progress=document.createElement('progress');
+  progress.max=100;
+  progress.setAttribute('aria-label','Tiến độ màn chơi');
+  progress.style.cssText='width:clamp(45px,16vw,210px);height:9px;accent-color:#ffca32;margin-right:8px;vertical-align:middle';
+  const percent=document.createElement('span');
+  progressEl.replaceChildren(progress,percent);
+  const starCount=document.createElement('span');
+  const starIcon=new Image(26,26);
+  starIcon.alt='Sao';
+  starIcon.src='/assets/hook-star.png';
+  stars.style.cssText='display:flex;align-items:center;gap:2px;padding:4px 9px';
+  stars.replaceChildren(starIcon,starCount);
+  const updateStars=()=>{ starCount.textContent=visited.size+' / '+LEVELS[levelIndex].anchors.length; };
+  function togglePause(){
+    if(state==='playing'){
+      state='paused';
+      holding=false;
+      hookedAnchor=null;
+      showModal('Tạm dừng',LEVELS[levelIndex].name,[
+        {label:'Tiếp tục',action:togglePause},
+        {label:'Chơi lại',secondary:true,action:()=>resetLevel()}
+      ]);
+    }else if(state==='paused'){
+      clearModal();
+      lastTime=performance.now();
+      state='playing';
+    }
+  }
+  pause.onclick=()=>{pause.blur();togglePause()};
+  function onBlur(){if(state==='playing')togglePause()}
+  function onVisibility(){if(document.hidden)onBlur()}
   let modal = null;
   let rafId = 0;
   let lastTime = performance.now();
@@ -140,7 +189,7 @@ export function mount(container, api) {
   let levelIndex = Math.min(api.storage.getBest('stickman-hook', 1) - 1, LEVELS.length - 1);
   if (levelIndex < 0) levelIndex = 0;
 
-  let state = 'playing'; // playing | won | lost
+  let state = 'ready';
   let holding = false;
   let hookedAnchor = null;
   let ropeLen = 0;
@@ -209,7 +258,14 @@ export function mount(container, api) {
     clearModal();
     levelIndex = ((idx % LEVELS.length) + LEVELS.length) % LEVELS.length;
     const lv = LEVELS[levelIndex];
-    state = 'playing';
+    state = 'ready';
+    visited.clear();
+    springs.clear();
+    updateStars();
+    hint.hidden=false;
+    pause.hidden=true;
+    progress.value=0;
+    percent.textContent='0%';
     holding = false;
     hookedAnchor = null;
     ropeLen = 0;
@@ -264,15 +320,27 @@ export function mount(container, api) {
   }
 
   function startHold() {
-    if (state !== 'playing') return;
-    holding = true;
-    const a = findBestAnchor();
-    if (a) {
-      hookedAnchor = a;
-      ropeLen = Math.max(70, Math.min(270, Math.hypot(player.x - a.x, player.y - a.y)));
-      api.sfx.hook();
-      spawnParticles(a.x, a.y, '#ffffff', 8);
+    if (state==='ready'){
+      state='playing';
+      hint.hidden=true;
+      pause.hidden=false;
+      lastTime=performance.now();
     }
+    if (state !== 'playing' || holding) return;
+    holding = true;
+    attach(270);
+  }
+
+  function attach(limit){
+    const a=findBestAnchor();
+    if(!a)return;
+    hookedAnchor=a;
+    ropeLen=Math.max(70,Math.min(limit,Math.hypot(player.x-a.x,player.y-a.y)));
+    api.sfx.hook();
+    const fresh=!visited.has(a);
+    visited.add(a);
+    updateStars();
+    spawnParticles(a.x,a.y,fresh?'#ffd334':'#ffffff',fresh?12:5);
   }
 
   function endHold() {
@@ -302,14 +370,7 @@ export function mount(container, api) {
     if (state !== 'playing') return;
 
     // Auto-hook if user is holding and enters anchor range
-    if (holding && !hookedAnchor) {
-      const a = findBestAnchor();
-      if (a) {
-        hookedAnchor = a;
-        ropeLen = Math.max(70, Math.min(265, Math.hypot(player.x - a.x, player.y - a.y)));
-        api.sfx.hook();
-      }
-    }
+    if (holding && !hookedAnchor) attach(265);
 
     const gravity = 980;
     player.vy += gravity * dt;
@@ -366,6 +427,7 @@ export function mount(container, api) {
         player.vx = Math.max(player.vx * 0.9, 260) + nx * 360;
         player.vy = ny * 720;
         player.angVel = 10;
+        springs.set(pad,time);
         api.sfx.bounce();
         spawnParticles(player.x, player.y + player.r, '#06d6a0', 14);
       }
@@ -383,22 +445,27 @@ export function mount(container, api) {
     camX += (targetCamX - camX) * Math.min(1, dt * 6);
 
     const pct = Math.max(0, Math.min(100, Math.floor((player.x / lv.finishX) * 100)));
-    progressEl.textContent = `${pct}%`;
+    progress.value=pct;
+    percent.textContent = `${pct}%`;
 
     // Win check
     if (player.x >= lv.finishX) {
       state = 'won';
+      pause.hidden=true;
       hookedAnchor = null;
       api.sfx.win();
       api.updateBest(levelIndex + 1);
       spawnParticles(player.x, player.y, '#ffd166', 35);
       spawnParticles(player.x, player.y, '#06d6a0', 25);
+      const recordKey='stickman-stars-'+levelIndex;
+      api.storage.setBest(recordKey,visited.size);
+      const score=' • ⭐ '+visited.size+'/'+lv.anchors.length+' · Kỷ lục '+api.storage.getBest(recordKey);
       const isLast = levelIndex === LEVELS.length - 1;
       showModal(
         isLast ? '🏆 Phá Đảo Stickman Hook!' : '🎉 Qua Màn Thành Công!',
         isLast
-          ? 'Bạn đã hoàn thành tất cả 6 màn đu dây vật lý!'
-          : `Bạn đã vượt qua ${lv.name} cực mượt!`,
+          ? 'Bạn đã hoàn thành tất cả 6 màn đu dây vật lý!'+score
+          : `Bạn đã vượt qua ${lv.name} cực mượt!`+score,
         [
           {
             label: isLast ? 'Chơi lại từ Màn 1' : 'Màn tiếp theo ▶',
@@ -410,8 +477,9 @@ export function mount(container, api) {
     }
 
     // Lose check (fell into pit)
-    if (player.y > 670) {
+    if (state==='playing' && player.y > 670) {
       state = 'lost';
+      pause.hidden=true;
       hookedAnchor = null;
       api.sfx.crash();
       showModal('💥 Rơi Xuống Vực!', `Tiến độ đạt ${pct}% ở ${lv.name}. Thử lại nhé!`, [
@@ -423,10 +491,16 @@ export function mount(container, api) {
   function draw() {
     const lv = LEVELS[levelIndex];
 
-    api.art.scene(ctx,width,height);
     ctx.save();
-    ctx.scale(camZoom, camZoom);
-    ctx.translate(-camX, (height / camZoom - 560) * 0.5);
+    const bgWidth=Math.max(width*1.12,height*1.45);
+    const bgHeight=Math.max(height,bgWidth*.5);
+    ctx.translate((width-bgWidth)*.5+width*.055*Math.cos(camX/700),(height-bgHeight)*.5);
+    api.art.scene(ctx,bgWidth,bgHeight);
+    ctx.restore();
+    ctx.save();
+    const zoom=camZoom*Math.min(1,height/560,width/600);
+    ctx.scale(zoom,zoom);
+    ctx.translate(-camX, (height / zoom - 560) * 0.5);
 
     // Finish line checkered ribbon
     const fx = lv.finishX;
@@ -437,11 +511,22 @@ export function mount(container, api) {
       ctx.fillRect(fx + 16, y, 16, 28);
     }
 
+    const flag=tiles[Math.sin(time*10)>0?'flag-yellow-a':'flag-yellow-b'];
+    if(flag)ctx.drawImage(flag,fx+30,84,90,90);
+
     // Bounce pads
     for (const pad of lv.pads) {
       ctx.save();
       ctx.translate(pad.x, pad.y);
       ctx.rotate(pad.angle);
+      const age=time-(springs.get(pad)??-1);
+      const spring=tiles[age<.22?'spring-out':'spring'];
+      if(spring){
+        const lift=age<.22?Math.sin(age*Math.PI/.22)*9:0;
+        for(const side of [-1,1]){
+          ctx.drawImage(spring,side*pad.w*.24-24,-15-lift,48,47+lift);
+        }
+      }
       const padLight=ctx.createLinearGradient(0,-10,0,10);
       padLight.addColorStop(0,'#eeffff');padLight.addColorStop(.38,'#00ecff');padLight.addColorStop(.5,'#0065ac');padLight.addColorStop(1,'#05245f');
       ctx.fillStyle = padLight;
@@ -461,9 +546,14 @@ export function mount(container, api) {
       const isTarget = !hookedAnchor && nearest === a;
 
       if (isTarget || isHooked) {
+        ctx.save();
+        ctx.shadowColor='#0064c7';ctx.shadowBlur=9;
+        ctx.fillStyle=isHooked?'#0aa878':'#0063bd';
+        ctx.beginPath();ctx.arc(a.x,a.y,23,0,Math.PI*2);ctx.fill();
+        ctx.restore();
         ctx.beginPath();
         ctx.arc(a.x, a.y, isHooked ? 22 : 20 + Math.sin(time * 8) * 3, 0, Math.PI * 2);
-        ctx.strokeStyle = isHooked ? '#ff2a5f' : 'rgba(255,255,255,0.85)';
+        ctx.strokeStyle = isHooked ? '#9effd9' : '#ffffff';
         ctx.lineWidth = 3;
         ctx.stroke();
       }
@@ -474,15 +564,27 @@ export function mount(container, api) {
       ctx.lineWidth=5;ctx.strokeStyle='#ffcd29';ctx.stroke();
       ctx.beginPath();ctx.arc(a.x,a.y,14,3.5,5.4);
       ctx.lineWidth=2;ctx.strokeStyle='white';ctx.stroke();
+      if(visited.has(a)){
+        ctx.strokeStyle='white';ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(a.x-6,a.y);ctx.lineTo(a.x-1,a.y+5);ctx.lineTo(a.x+7,a.y-5);ctx.stroke();
+      }else if(tiles.star){
+        ctx.drawImage(tiles.star,a.x-14,a.y-14,28,28);
+      }
     }
     const tilt=hookedAnchor?Math.atan2(hookedAnchor.y-player.y,hookedAnchor.x-player.x)+1.08:Math.sin(player.angle)*.55;
     if(hookedAnchor){
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(player.x+17*Math.cos(tilt)+30*Math.sin(tilt),player.y+17*Math.sin(tilt)-30*Math.cos(tilt));
-      ctx.lineTo(hookedAnchor.x,hookedAnchor.y);
-      ctx.strokeStyle='#884516';ctx.lineWidth=5;ctx.stroke();
-      ctx.setLineDash([4,2]);ctx.lineWidth=3;ctx.strokeStyle='#ffe59c';ctx.stroke();
+      const handX=player.x+17*Math.cos(tilt)+30*Math.sin(tilt);
+      const handY=player.y+17*Math.sin(tilt)-30*Math.cos(tilt);
+      const dx=hookedAnchor.x-handX,dy=hookedAnchor.y-handY;
+      const length=Math.max(0,Math.hypot(dx,dy)-15);
+      ctx.translate(handX,handY);
+      ctx.rotate(Math.atan2(dy,dx)-Math.PI/2);
+      ctx.fillStyle='#824216';ctx.fillRect(-4,0,8,length);
+      if(tiles.rope){
+        const steps=Math.ceil(length/24);
+        for(let i=0;i<steps;i++)ctx.drawImage(tiles.rope,24,0,16,64,-3,i*length/steps,6,length/steps+.4);
+      }
       ctx.restore();
     }
 
@@ -503,6 +605,7 @@ export function mount(container, api) {
     // Stickman character
     ctx.save();
     ctx.translate(player.x, player.y);
+    if(state==='ready')ctx.translate(0,Math.sin(time*3)*5);
     ctx.rotate(tilt);
     ctx.shadowColor='white';ctx.shadowBlur=5;
     api.art.sprite(ctx,0,0,0,76,74);
@@ -511,6 +614,10 @@ export function mount(container, api) {
     // Particles
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      if(tiles.star&&p.color==='#ffd334'){
+        ctx.drawImage(tiles.star,p.x-12,p.y-12,24,24);
+        continue;
+      }
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -524,7 +631,7 @@ export function mount(container, api) {
   function loop(now) {
     const dt = Math.min(0.033, (now - lastTime) / 1000);
     lastTime = now;
-    update(dt);
+    if(state!=='paused')update(Math.max(0,dt));
     draw();
     rafId = requestAnimationFrame(loop);
   }
@@ -541,6 +648,8 @@ export function mount(container, api) {
   };
   const onTouchEnd = () => endHold();
   const onKeyDown = (e) => {
+    if(e.code==='KeyP'&&!e.repeat){togglePause();return}
+    if(e.target.closest?.('button')&&e.code==='Space')return;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
       e.preventDefault();
       if (!e.repeat) startHold();
@@ -560,7 +669,10 @@ export function mount(container, api) {
   window.addEventListener('touchend', onTouchEnd);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('resize', resize);
+  window.addEventListener('blur',onBlur);
+  document.addEventListener('visibilitychange',onVisibility);
+  window.addEventListener('touchcancel',onTouchEnd);
+  window.addEventListener('resize',resize);
 
   resize();
   resetLevel(levelIndex);
@@ -574,6 +686,9 @@ export function mount(container, api) {
     window.removeEventListener('touchend', onTouchEnd);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('resize', resize);
+    window.removeEventListener('blur',onBlur);
+    document.removeEventListener('visibilitychange',onVisibility);
+    window.removeEventListener('touchcancel',onTouchEnd);
+    window.removeEventListener('resize',resize);
   };
 }
