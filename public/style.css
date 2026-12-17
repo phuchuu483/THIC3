@@ -4663,3 +4663,39 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
  .admin-theme .dash-actions .lumi-icon{width:38px}
  .admin-theme .tp .tp-row button .lumi-icon{width:1.35em}
 }
+
+/* Lumi desktop rail: reveal labels above the page, keeping the content grid stable. */
+@media (min-width:1051px) and (any-hover:hover), (min-width:1051px) and (pointer:none){
+ .admin-theme .layout:not(.is-collapsed){
+  --rail:80px;
+  grid-template-columns:var(--rail) minmax(0,1fr)
+ }
+ .admin-theme .layout .sidebar:not([hidden]){
+  width:var(--rail);padding-inline:12px;overflow:clip;
+  transition:width .22s cubic-bezier(.22,1,.36,1),box-shadow .22s
+ }
+ .admin-theme .layout .sidebar:is(:hover,:has(:focus-visible)):not([hidden]){
+  width:clamp(268px,16vw,304px);
+  box-shadow:var(--shadow),12px 8px 28px #1d32612b
+ }
+ .admin-theme .sidebar .admin-brand{justify-content:flex-start;gap:10px}
+ .admin-theme .sidebar .admin-brand img{width:56px;object-fit:contain;flex:none}
+ .admin-theme .sidebar nav :is(.nav-entry,.nav-main){
+  padding-inline:12px;white-space:nowrap;overflow:clip;gap:12px;
+  transition:color .15s,background-color .15s,opacity .22s,transform .22s
+ }
+ .admin-theme .sidebar nav .lumi-icon{width:30px;max-width:none}
+ .admin-theme .sidebar nav .nav-sub{padding-left:0}
+ .admin-theme .sidebar nav .nav-sub .lumi-icon{width:26px;margin-inline:2px}
+ .admin-theme .sidebar nav .nav-sub .nav-entry{gap:20px}
+ .admin-theme .sidebar .presence{flex-wrap:nowrap;min-width:224px}
+ .admin-theme .sidebar:not(:hover,:has(:focus-visible)) :is(.admin-brand div,.presence,.nav-main svg){opacity:0}
+ .admin-theme .sidebar:not(:hover,:has(:focus-visible)) nav :is(.nav-entry,.nav-main){color:transparent}
+ .admin-theme .sidebar:not(:hover,:has(:focus-visible)):after{background-size:contain}
+ .admin-theme .sidebar :is(.admin-brand div,.presence){transition:opacity .18s}
+ .admin-theme .sidebar nav :focus-visible{outline-offset:-3px}
+}
+@media(prefers-reduced-motion:reduce){
+ .admin-theme .layout .sidebar:not([hidden]),.admin-theme .sidebar nav :is(.nav-entry,.nav-main),
+ .admin-theme .sidebar :is(.admin-brand div,.presence){transition:none}
+}
