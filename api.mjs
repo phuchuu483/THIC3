@@ -1,3 +1,4 @@
+import {readPlan,localRead,eventPrefix,onlineSql} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
@@ -32,7 +33,6 @@ export function onLocalApiReady(callback){localReady=callback}
 export function createApi({query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
 const gifts=giftService({query,get,run,transact,fail});
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
-const eventPrefix='HV-event:';
 function rewardNotice(owner,kind,body){
  run('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',owner,eventPrefix+json({kind,body}),now());
  notifyChat(owner,'notice');
@@ -69,7 +69,6 @@ function access(user, id) {
  if (!course || (user.role !== 'admin' && !get('SELECT 1 FROM grants WHERE user=? AND course=?',user.id,id))) fail(404,'Không tìm thấy môn học được cấp quyền.');
  return course;
 }
-const onlineSql = 'active=1 AND seen>? AND EXISTS (SELECT 1 FROM sessions WHERE user=users.id AND expires>?)';
 function presence() {
  const time=now();
  const row = get('SELECT COUNT(*) AS total, COUNT(CASE WHEN '+onlineSql+' THEN 1 END) AS online FROM users WHERE active=1',time-90_000,time);
@@ -669,6 +668,10 @@ async function api(req,res,url,user,data) {
   if (path==='/api/session'&&method==='GET') return { user:null };
   fail(401,'Bạn cần đăng nhập.');
  }
+ if(method==='GET'){
+  const plan=readPlan(url,user,fail);
+  if(plan)return localRead(plan,query);
+ }
  if(path==='/api/gift-preview'&&method==='POST')return gifts.preview(user.id,data.code);
  if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){
   const course=Number(url.searchParams.get('course'))||0;
@@ -676,7 +679,7 @@ async function api(req,res,url,user,data) {
   if(method==='POST'&&data.action==='gift')gifts.claim(user.id,data);
   else if(method==='POST' && data.action==='exchange')wallet.exchange(user,data.points,data.requestId);
   else if(method==='POST')wallet.purchase(user,data.id,data.wear===true,data.price);
-  return wallet.summary(user,course);
+  return wallet.summary(user,course,url.searchParams.get('rankings')!=='skip');
  }
  if(path==='/api/session/activity' && method==='POST'){
   const statement=liveReport(user.sessionKey,data,now());
@@ -736,40 +739,6 @@ async function api(req,res,url,user,data) {
   });
   notifyChat(new Set(viewers),'notice');
   return {};
- }
- if (path==='/api/notices' && method==='GET') {
-  const {unread,through}=get('SELECT COUNT(*) AS unread,MAX(id) AS through FROM user_notices WHERE recipient=? AND seen=0',user.id);
-  const limit=url.searchParams.get('limit')==='100'?100:50;
-  const before=Number(url.searchParams.get('before'));
-  const filter=url.searchParams.get('filter');
-  const center=url.searchParams.has('center');
-  const items=url.searchParams.has('list') ? query(`SELECT n.id,n.body,n.sent,n.seen,n.training_note AS trainingNote,n.history_id,
-   t.code AS ticketCode,t.reward,coalesce(o.end,t.expires) AS expires,
-   CASE WHEN t.history IS NULL THEN NULL
-    WHEN (SELECT count(*) FROM gift_claims WHERE gift=t.gift AND owner=n.recipient)>=coalesce(o.perUser,1) THEN 'used'
-    WHEN coalesce(o.end,t.expires,'')<>'' AND coalesce(o.end,t.expires)<date('now','+7 hours') THEN 'expired'
-    WHEN g.id IS NULL OR g.active<>1 OR coalesce(o.archived,0)=1 THEN 'locked'
-    WHEN o.start>date('now','+7 hours') THEN 'pending'
-    WHEN g.quantity<=(SELECT count(*) FROM gift_claims WHERE gift=g.id) THEN 'empty'
-    ELSE 'active' END AS status
-   FROM user_notices n LEFT JOIN gift_tickets t ON t.history=n.history_id
-   LEFT JOIN gift_codes g ON g.id=t.gift AND g.code=t.code
-   LEFT JOIN gift_options o ON o.gift=g.id
-   WHERE n.recipient=? AND (?=0 OR n.id<?)
-   ${filter==='gift'?'AND t.history IS NOT NULL':filter==='unread'?'AND n.seen=0':''}
-   ORDER BY ${center?'':'n.seen,'}n.id DESC LIMIT ?`,user.id,before?1:0,Number.isSafeInteger(before)?before:0,limit+1)
-   .map(({ticketCode,reward,expires,status,history_id,...item})=>{
-    if(ticketCode)return {...item,ticket:{code:ticketCode,reward,expires,status,available:status==='active',name:[user.last,user.first].filter(Boolean).join(' ').trim()||user.username}};
-    if(!history_id&&!item.trainingNote&&item.body.startsWith(eventPrefix)){
-     try{
-      const event=JSON.parse(item.body.slice(eventPrefix.length));
-      if(['award','coins','lesson'].includes(event.kind)&&typeof event.body==='string')
-       return {...item,kind:event.kind,body:event.body,course:event.kind==='lesson'?event.course:undefined};
-     }catch{/* Keep legacy plain text. */}
-    }
-    return item;
-   }) : [];
-  return {unread,through,items:items.slice(0,limit),more:items.length>limit};
  }
  if (path==='/api/notices/read' && method==='POST') {
   const result=data.all===true
@@ -833,21 +802,6 @@ async function api(req,res,url,user,data) {
    return {body};
   });
  }
- if (path==='/api/admin/chats' && method==='GET') {
-  if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
-  return query(`WITH unread AS (
-    SELECT msg.owner,COUNT(*) AS total FROM chat_unread r
-    JOIN chat_messages msg ON msg.id=r.message WHERE r.viewer=? AND msg.reply=0 GROUP BY msg.owner
-   ) SELECT u.id,u.username,u.first,u.last,m.body,m.reply,m.sent,m.id AS latest,COALESCE(unread.total,0) AS unread
-    FROM users u LEFT JOIN chat_messages m ON m.id=(SELECT MAX(id) FROM chat_messages WHERE owner=u.id)
-    LEFT JOIN unread ON unread.owner=u.id
-    WHERE u.role='user' OR m.id IS NOT NULL ORDER BY m.id DESC,u.last,u.first,u.id`,user.id);
- }
- if (method==='GET' && (path==='/api/chat/unread' || path==='/api/admin/chat-unread')) {
-  const admin=path==='/api/admin/chat-unread';
-  if (admin && user.role!=='admin') fail(403,'Trang này dành cho Admin.');
-  return get('SELECT COUNT(*) AS unread FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=? AND m.reply=?',user.id,Number(!admin));
- }
  const chatRoute=/^\/api\/admin\/chats\/(\d+)$/.exec(path);
  if (path==='/api/chat' || chatRoute) {
   if (chatRoute && user.role!=='admin') fail(403,'Cuộc trò chuyện này dành cho Admin.');
@@ -866,14 +820,6 @@ async function api(req,res,url,user,data) {
    run('UPDATE users SET chat_allowed=? WHERE id=?',Number(data.chatAllowed),owner);
    notifyChat(owner);
    return {chatAllowed:data.chatAllowed};
-  }
-  if (method==='GET') {
-   const after=count(Number(url.searchParams.get('after')||0),0,Number.MAX_SAFE_INTEGER,'Mốc tin nhắn');
-   const messages=query('SELECT id,reply,body,sent FROM chat_messages WHERE owner=? AND id>? ORDER BY id',owner,after);
-   if (!url.searchParams.has('thread')) return messages;
-   const admin=chatRoute?null:get(`SELECT users.first,users.last,(${onlineSql}) AS online FROM users WHERE users.role='admin' AND users.active=1
-    ORDER BY (SELECT MAX(m.id) FROM chat_messages m WHERE m.owner=? AND m.sender=users.id AND m.reply=1) DESC,users.id LIMIT 1`,now()-90_000,now(),owner);
-   return {messages,chatAllowed,adminOnline:Boolean(admin?.online),canManageChat:Boolean(chatRoute && account.role==='user'),adminName:admin?[admin.last,admin.first].join(' '):null};
   }
   if (method==='DELETE' && chatRoute) {
    run('DELETE FROM chat_messages WHERE owner=?',owner);
@@ -952,7 +898,6 @@ async function api(req,res,url,user,data) {
    return {ok:true};
   }
   if(path==='/api/admin/training-notes'&&method==='GET'){
-   if(url.searchParams.has('count'))return get('SELECT COUNT(*) AS pending FROM training_notes WHERE reply IS NULL');
    return query(`SELECT n.id,n.body,n.sent,n.reply,n.replied,n.lesson,c.name AS course,u.username,
     u.last || ' ' || u.first AS student FROM training_notes n JOIN users u ON u.id=n.owner
     JOIN courses c ON c.id=n.course ORDER BY n.reply IS NULL DESC,n.id DESC`);

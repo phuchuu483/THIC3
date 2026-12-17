@@ -100,8 +100,24 @@ function errorMessage(error: unknown) {
 function errorStatus(error: unknown) {
   return error instanceof Error && 'status' in error ? error.status : undefined;
 }
-async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  if (method !== 'GET') preparedRead = null;
+// Share only in-flight reads. A mutation or incoming event invalidates older work.
+const inFlight=new Map<string,Promise<unknown>>();
+async function api<T = unknown>(path:string,method='GET',body?:unknown):Promise<T>{
+  if(method!=='GET'){
+    if(path!=='/session/activity')inFlight.clear();
+    return sendRequest<T>(path,method,body);
+  }
+  if(!/^\/(?:admin\/(?:chat-unread|chats|training-notes|online-students)|chat|notices|session)(?:[/?]|$)/.test(path))
+    return sendRequest<T>(path);
+  const key=state.user?.id+':'+path;
+  const pending=inFlight.get(key);
+  if(pending)return structuredClone(await pending) as T;
+  const request=sendRequest<T>(path);
+  inFlight.set(key,request);
+  try{return await request}finally{if(inFlight.get(key)===request)inFlight.delete(key)}
+}
+async function sendRequest<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  if (method !== 'GET' && path!=='/session/activity') preparedRead = null;
   const opts: RequestInit = { method, credentials: 'same-origin' };
   if (body !== undefined) {
     opts.headers = { 'Content-Type': 'application/json' };
@@ -709,37 +725,48 @@ function ChatLauncher({ admin, ic3 }: { admin: boolean; ic3: boolean }) {
     };
     const updateCount = () => { void update().catch(() => {}); };
     const sync = (reset: boolean) => {
-      if (reset && !admin) window.dispatchEvent(new Event('user-notices-refresh'));
       updateCount();
       void refreshChat(reset).catch((error) => flash(errorMessage(error), true));
     };
-    const visible = () => { if (!document.hidden) sync(true); };
-    const events = new EventSource('/api/chat/events');
-    function refreshSubmissions() {
-      if(!admin) return;
-      window.dispatchEvent(new Event('submissions-refresh'));
-    }
-    events.onopen = () => {sync(true);refreshSubmissions();if(admin)window.dispatchEvent(new Event('training-notes-refresh'));};
-    events.onmessage = (event) => {
-      if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
-      if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
-      if(event.data==='submission'){refreshSubmissions();return;}
-      if (event.data === 'notice') {
-        if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
-        return;
+    let events:EventSource|undefined,opened=document.hidden;
+    function connect(){
+     if(document.hidden){events?.close();events=undefined;return}
+     if(events)return;
+     events = new EventSource('/api/chat/events');
+      function refreshSubmissions() {
+        if(!admin) return;
+        window.dispatchEvent(new Event('submissions-refresh'));
       }
-      if (admin) window.dispatchEvent(new Event('dashboard-chat-refresh'));
-      if (event.data === 'read' && !dialog.querySelector('[data-inbox]')) updateCount();
-      else sync(event.data === 'reset');
-    };
+      events.onopen = () => {
+        if(!opened){opened=true;return}
+        inFlight.clear();
+        sync(true);
+        refreshSubmissions();
+        window.dispatchEvent(new Event(admin?'training-notes-refresh':'user-notices-refresh'));
+      };
+      events.onmessage = (event) => {
+        inFlight.clear();
+        if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
+        if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
+        if(event.data==='submission'){refreshSubmissions();return;}
+        if (event.data === 'notice') {
+          if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
+          return;
+        }
+        if (admin) window.dispatchEvent(new Event('dashboard-chat-refresh'));
+        if (event.data === 'read' && !dialog.querySelector('[data-inbox]')) updateCount();
+        else sync(event.data === 'reset');
+      };
+    }
+    connect();
     updateCount();
     window.addEventListener('chat-unread-refresh', updateCount);
-    document.addEventListener('visibilitychange', visible);
+    document.addEventListener('visibilitychange', connect);
     return () => {
       request++;
-      events.close();
+      events?.close();
       window.removeEventListener('chat-unread-refresh', updateCount);
-      document.removeEventListener('visibilitychange', visible);
+      document.removeEventListener('visibilitychange', connect);
     };
   }, [admin]);
   const title = admin ? 'Hộp thư người dùng' : 'Chat với admin';
@@ -1876,10 +1903,12 @@ function newActivityTab(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 let activityTab=newActivityTab();
-let activityQueue=Promise.resolve();
+let activityQueue=Promise.resolve(),activityVersion=0;
 function reportAttempt(attempt:number|null,changed=false){
- const tab=activityTab;
- activityQueue=activityQueue.then(async()=>{await api('/session/activity','POST',{tab,attempt,changed});}).catch(()=>{});
+ const tab=activityTab, version=++activityVersion;
+ activityQueue=activityQueue.then(async()=>{
+   if(version!==activityVersion || tab!==activityTab)return;
+   await api('/session/activity','POST',{tab,attempt,changed});}).catch(()=>{});
 }
 function StudentCatalog() {
   return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
@@ -1891,7 +1920,12 @@ function Learning() {
  useEffect(()=>{
   if(!student)return;
   let away=false;
-  const report=()=>{if(!away)reportAttempt(viewing);};
+  let last=Date.now();
+  const report=()=>{
+   const now=Date.now();
+   if(away||now-last<(document.hidden?39000:19000))return;
+   last=now;reportAttempt(viewing);
+  };
   const restore=()=>{
    if(!away)return;
    away=false;
@@ -1899,14 +1933,14 @@ function Learning() {
    reportAttempt(viewing,true);
   };
   const leave=()=>{
-   away=true;
+   away=true;activityVersion++;
    const body=new Blob([JSON.stringify({tab:activityTab,attempt:null,closed:true})],{type:'application/json'});
    if(!navigator.sendBeacon?.('/api/session/activity',body)){
     void fetch('/api/session/activity',{method:'POST',body,keepalive:true}).catch(()=>{});
    }
   };
   reportAttempt(viewing,true);
-  const timer=setInterval(report,15000);
+  const timer=setInterval(report,20000);
   document.addEventListener('visibilitychange',report);
   window.addEventListener('pagehide',leave);
   window.addEventListener('pageshow',restore);
@@ -3027,12 +3061,14 @@ async function checkActiveSession() {
     checkingSession = false;
   }
 }
-setInterval(checkActiveSession, 5000);
+setInterval(checkActiveSession, 15000);
 document.addEventListener('visibilitychange', checkActiveSession);
 window.addEventListener('pageshow', checkActiveSession);
 setInterval(tick, 1000);
+let refreshingSession=false;
 setInterval(async () => {
-  if (!state.user || document.hidden) return;
+  if (!state.user || document.hidden || refreshingSession) return;
+  refreshingSession=true;
   try {
     const fresh = await api<Session>('/session');
     if (!fresh.user) return location.replace('/');
@@ -3044,7 +3080,7 @@ setInterval(async () => {
     if (state.admin) await refreshActivity();
   } catch {
     /* The next heartbeat retries. */
-  }
+  } finally {refreshingSession=false}
 }, 30000);
 boot().then(()=>startUpdates(
   ()=>!state.busy && !state.attempt && !positionSave && !pendingChoices.size && !pendingMarks.size &&
