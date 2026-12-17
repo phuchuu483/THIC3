@@ -167,6 +167,12 @@ try {
       const cards=[...document.querySelectorAll('.road-card')];
       const start=cards[0].lastElementChild.getBoundingClientRect().left;
       return cards.every(card=>{
+        if(card.closest('[data-halloween]')){
+          const art=getComputedStyle(card,'::before'),label=card.lastElementChild.getBoundingClientRect();
+          const file=card.dataset.lessonArt==='5'?'lumi-spells.webp':'boo-icons.webp';
+          return art.backgroundImage.includes(file)&&parseFloat(art.width)>0&&art.width===art.height&&
+            label.left-card.getBoundingClientRect().left>=parseFloat(art.width)&&Math.abs(label.left-start)<1;
+        }
         const svg=card.querySelector('.computer-art'),view=svg.viewBox.baseVal;
         const img=svg.getBoundingClientRect(),row=card.getBoundingClientRect();
         const label=card.lastElementChild.getBoundingClientRect();
@@ -503,6 +509,7 @@ try {
   await click('[data-action=bookmark]');
   assert.equal(await js("document.querySelector('#practice-notes textarea').value"),'');
   await typeDraft('Em cần giải thích thêm phần này.');
+  if(halloween)await ready("getComputedStyle(document.querySelector('#practice-notes .boo-writer')).backgroundImage.includes('boo-notes') || innerWidth<=960 || innerHeight<=660");
   await capture('ic3-practice-notes');
   await click('.note-links [data-index="0"]');
   await ready("document.querySelector('#practice-notes textarea').value.startsWith('Em muốn')");
@@ -612,6 +619,7 @@ try {
   await ready('!document.fullscreenElement');
   await click('.road-action[data-action=history]');
   await page('history');
+  if(halloween)await ready("document.querySelector('.stage-head h1')?.textContent==='Lịch sử kiểm tra'");
   await capture('ic3-hub-history');
   await click('.stage-head [data-action=home]');
   await page('lessons');

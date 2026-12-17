@@ -1,3 +1,4 @@
+import {HALLOWEEN} from './halloween';
 import {CourseLogo} from './course-logo';
 import {ThemeHero,ThemeModules} from './theme-art';
 import {TrainingNotes} from './training-notes';
@@ -311,7 +312,7 @@ function History() {
     <div className="table-tools">
       <label>
         <select id="history-limit" defaultValue={state.historyLimit} aria-label="Số mục mỗi trang">
-          {renderList([10, 20, 50].map((n) => <option>{n}</option>))}
+          {renderList([10, 20, 50].map((n) => <option key={n}>{n}</option>))}
         </select>{' '}
         mục mỗi trang
       </label>
@@ -327,11 +328,12 @@ function History() {
       </label>
     </div>
   );
+  const spooky=state.home?.ui?.theme?.scene===HALLOWEEN && isIc3Course(state.courses.find(c=>c.id===state.course?.id));
   const heading = (
     <div className="stage-head">
       {button('Về trang môn học', 'home', { symbol: 'left' })}
       <div>
-        <h1>{state.lesson ? 'Lịch sử Testing' : 'Lịch sử Thi Thử'}</h1>
+        <h1>{state.lesson ? (spooky?'Lịch sử kiểm tra':'Lịch sử Testing') : 'Lịch sử Thi Thử'}</h1>
         <p>
           {state.lesson ? 'Bài ' + state.lesson + ' · ' : ''}
           {state.course?.name ?? ''}
@@ -389,7 +391,7 @@ function historyResults() {
       ''
     );
   const detail = (
-    <section className="history-result">
+    <section className="history-result" data-passed={selected.percent>=90}>
       <h2>Kết quả lượt làm</h2>
       <p>{fmtDate(selected.ended)}</p>
       <strong className="score">{fmtPercent(selected.percent)}</strong>
@@ -404,7 +406,7 @@ function historyResults() {
   );
   const rows = renderList(
     list.map((a) => (
-      <tr
+      <tr key={a.id}
         tabIndex={0}
         data-action="history-item"
         data-id={a.id}
@@ -719,7 +721,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
       <div className="number-grid">
         {renderList(
           a.questions.map((item, i) => (
-            <button
+            <button key={i}
               aria-label={
                 'Câu ' +
                 String(i + 1) +
@@ -801,7 +803,7 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
   if(focus){
     const title=a.mode==='mock'?'Thi thử':(a.mode==='training'?'Bài tập':'Kiểm tra')+' · Bài '+a.lesson;
     const answered=a.answers.filter((answer,i)=>(pendingChoices.has(i)?pendingChoices.get(i):answer)!=null).length;
-    return <section className="stage focus-stage">
+    return <section className="stage focus-stage" data-mode={a.mode}>
       <header className="focus-head">
         <button className="button" data-action="close-attempt" title="Quay lại và giữ tiến độ" aria-label="Quay lại và giữ tiến độ">{icon('left')}</button>
         <h1><span>{state.course?.name} · </span>{title}</h1>

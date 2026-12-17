@@ -81,7 +81,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
           return <li key={l.number}>
             <button className="road-step" data-lesson={l.number} aria-pressed={current===l} aria-controls="road-detail" onClick={()=>choose(l)}>
               <span className="road-dot" data-done={l.completed}>{l.completed?icon('check'):l.number}</span>
-              <span className="road-card" data-done={l.completed}>
+              <span className="road-card" data-lesson-art={(l.number-1)%6} data-done={l.completed}>
                 <Ic3Art name={level3?sparkArt[(l.number-1)%sparkArt.length]:illustrations[(l.number-1)%illustrations.length]}/>
                 {showPractice?<span>
                   <span className="road-count"><b>Bài {l.number}</b><span>{l.practiceAnswered??0}/{l.count} câu</span></span>

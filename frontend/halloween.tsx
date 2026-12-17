@@ -17,7 +17,11 @@ export function HalloweenLab({mascot}:{mascot:ThemeChoice['mascot']}){
     </div>}
   </div>;
 }
-export function Spell(){
+export function updateCountdownWarning(timer:HTMLElement,seconds:number){
+  timer.toggleAttribute('data-urgent',seconds<=300);
+}
+export function Spell({percent}:{percent:number}){
+  if(percent<90)return null;
   return <span aria-hidden="true" className="boo-spell">{Array.from({length:12},(_,i)=>
     <i key={i} style={{transform:'rotate('+i*30+'deg)'}}>✦</i>)}</span>;
 }

@@ -1,4 +1,4 @@
-import {HALLOWEEN,Spell} from './halloween';
+import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
 import {softIcon} from './admin-icons';
 import {themeStyle} from './theme-art';
 import {suggestedLogo} from '../course-logos.mjs';
@@ -1182,7 +1182,7 @@ async function displayResult(a: FinishedAttempt) {
     }
   }
   const spell=state.home?.course.id===a.course && state.home?.ui?.theme?.scene===HALLOWEEN &&
-    isIc3Course(state.courses.find(c=>c.id===a.course)) ? <Spell/> : null;
+    isIc3Course(state.courses.find(c=>c.id===a.course)) ? <Spell percent={a.percent}/> : null;
   if (a.mode === 'training') {
     openModal(
       'Training · Bài ' + a.lesson,
@@ -1439,7 +1439,10 @@ function tick() {
   if (!a?.deadline) return;
   const remaining = Math.max(0, Math.ceil((a.deadline - Date.now() - clockOffset) / 1000));
   const timer = document.querySelector<HTMLElement>('#countdown');
-  if (timer) timer.textContent = fmtTime(remaining);
+  if (timer) {
+    timer.textContent = fmtTime(remaining);
+    updateCountdownWarning(timer,remaining);
+  }
   if (!remaining) perform(submit);
 }
 async function refreshActivity() {

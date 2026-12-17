@@ -121,3 +121,53 @@ test('IC3 Halloween giữ đúng hình theo bài, chế độ học và sticker 
     assert.ok(statSync('public/assets/lumi-spells.webp').size>0);
   }finally{delete globalThis.window;await server.close()}
 });
+
+test('Lumi Halloween: lộ trình, ghi chú, kiểm tra, lịch sử và ngưỡng hiệu ứng',async()=>{
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  globalThis.window={addEventListener(){}};
+  globalThis.document={fullscreenEnabled:true};
+  globalThis.location={pathname:'/study'};
+  globalThis.matchMedia=()=>({matches:false});
+  try{
+    const load=name=>server.ssrLoadModule('/frontend/'+name+'.tsx');
+    const {state}=await load('shared');
+    const {Spell,updateCountdownWarning}=await load('halloween');
+    const {Ic3Roadmap}=await load('ic3-roadmap');
+    const {Attempt,History}=await load('student');
+    const render=(component,props={})=>renderToStaticMarkup(createElement(component,props));
+    const course={id:3,name:'IC3 Spark Level 3',size:30};
+    const lessons=Array.from({length:6},(_,i)=>({number:i+1,count:i===5?9:30,pending:[],practiceAnswered:0}));
+    const home={course,lessons,bank:159,ui:{enabled:true,flags:{},theme:{scene:7}}};
+    Object.assign(state,{course,home,courses:[course],user:{id:1},lesson:1});
+    const path=render(Ic3Roadmap,{home});
+    assert.equal(path.match(/data-lesson-art=/g)?.length,6);
+    assert.match(path,/data-lesson-art="5"/);
+    state.attempt={id:2,mode:'training',course:3,lesson:1,size:1,position:0,questions:[{id:1,body:'Câu hỏi',options:['Một','Hai']}],marks:[],answers:[null]};
+    const practice=render(Attempt);
+    assert.match(practice,/id="practice-notes"/);
+    assert.doesNotMatch(practice,/id="countdown"/);
+    state.attempt={...state.attempt,mode:'testing',deadline:Date.now()+400000,answers:[1]};
+    const exam=render(Attempt);
+    assert.doesNotMatch(exam,/id="practice-notes"/);
+    assert.match(exam,/id="countdown"/);
+    assert.match(exam,/choice picked/);
+    const timer={toggleAttribute(name,on){assert.equal(name,'data-urgent');this.urgent=on}};
+    for(const n of [301,300,299,0,600]){
+      updateCountdownWarning(timer,n);
+      assert.equal(timer.urgent,n<=300);
+    }
+    state.history=[{id:1,mode:'testing',percent:3,size:30,wrong:29,correct:1,ended:Date.now(),duration:2700}];
+    Object.assign(state,{historySearch:'',historyPage:0,historyLimit:10});
+    const history=render(History);
+    assert.match(history,/Lịch sử kiểm tra/);
+    assert.match(history,/Ôn lại 29 câu sai/);
+    home.ui.theme.scene=1;
+    assert.match(render(History),/Lịch sử Testing/);
+    assert.equal(render(Spell,{percent:89}),'');
+    assert.match(render(Spell,{percent:90}),/boo-spell/);
+    assert.ok(statSync('public/assets/boo-notes.webp').size>0);
+  }finally{
+    for(const key of ['window','document','location','matchMedia'])delete globalThis[key];
+    await server.close();
+  }
+});

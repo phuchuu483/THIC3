@@ -133,6 +133,7 @@ export function TrainingNotes({api,course,lesson,position,questionCount}:{api:Ap
   {error&&<div role="alert">{error} <button className="button quiet" onClick={refresh}>Thử lại</button></div>}
   {!data&&!error&&<small>Đang tải ghi chú…</small>}
   {direct&&history?<details><summary>Ghi chú đã gửi ({data?.length})</summary>{history}</details>:history}
+  {direct&&<div className="boo-writer" aria-hidden="true"><i/><i/><i/></div>}
   {!inline&&data&&!data.length&&<p>Chưa có ghi chú đã gửi. Mở Training để ghi lại thắc mắc của em.</p>}
   </div>
  </section>;

@@ -4799,11 +4799,11 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 .layout[data-halloween] .wh-stats>div:has(.art-medal){--cell:0% 66.667%}
 .layout[data-halloween] .wh-stats>div:has([src$="streak.png"]){--cell:33.333% 66.667%}
 .layout[data-halloween] .wh-stats>div:has(.art-clock){--cell:66.667% 66.667%}
-.layout[data-halloween] .ic3-cards article[data-lesson-art="0"]{--cell:100% 66.667%}
-.layout[data-halloween] .ic3-cards article[data-lesson-art="1"]{--cell:0% 100%}
-.layout[data-halloween] .ic3-cards article[data-lesson-art="2"]{--cell:33.333% 100%}
-.layout[data-halloween] .ic3-cards article[data-lesson-art="3"]{--cell:66.667% 100%}
-.layout[data-halloween] .ic3-cards article[data-lesson-art="4"]{--cell:100% 100%}
+.layout[data-halloween] [data-lesson-art="0"]{--cell:100% 66.667%}
+.layout[data-halloween] [data-lesson-art="1"]{--cell:0% 100%}
+.layout[data-halloween] [data-lesson-art="2"]{--cell:33.333% 100%}
+.layout[data-halloween] [data-lesson-art="3"]{--cell:66.667% 100%}
+.layout[data-halloween] [data-lesson-art="4"]{--cell:100% 100%}
 .layout[data-halloween] .wh-sidebar .nav-entry:before,
 .layout[data-halloween] .ic3-cards article:before,
 .layout[data-halloween] .wh-stats>div:before,
@@ -4857,7 +4857,7 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 .layout[data-halloween] .ic3-home .ic3-shop button b{color:white}
 .layout[data-halloween] .road-banner .art-banner{visibility:hidden}
 .layout[data-halloween] .road-banner{
- background:url(/assets/boo-cat.webp) right bottom/auto 95% no-repeat,linear-gradient(90deg,#fff3ea 35%,#dbb6ff)
+ background:url(/assets/boo-cat.webp) 98% bottom/44% auto no-repeat,radial-gradient(at 93% 75%,#b444ba,#48104f 75%)
 }
 .layout[data-halloween] .road-dot[data-done=true]{background:#9237c3;color:#fff}
 .tp-demo:has([data-lab-night]) .tp-modes>div{background:linear-gradient(#5a2168,#31103f)!important;color:white}
@@ -4893,7 +4893,7 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
  content:'';display:block;width:100%;aspect-ratio:1;background:var(--spells) 50% 25%/500% 500% no-repeat
 }
 [data-halloween] .chat-control button:before{width:80%;background-position:100% 25%}
-.layout[data-halloween] .ic3-cards article[data-lesson-art="5"]:before{background:var(--spells) 75% 25%/500% 500% no-repeat}
+.layout[data-halloween] [data-lesson-art="5"]:before{background:var(--spells) 75% 25%/500% 500% no-repeat}
 @container (min-width:1100px){
  .layout[data-halloween] .ic3-cards{grid-template-columns:repeat(auto-fit,minmax(15%,1fr))}
 }
@@ -5030,3 +5030,188 @@ body:has(.layout[data-halloween]) .nc-award{--slot:25% 50%}
 body:has(.layout[data-halloween]) .nc-coins{--slot:100% 50%}
 body:has(.layout[data-halloween]) .nc-training{--slot:50% 75%}
 body:has(.layout[data-halloween]) .nc-lesson{--slot:25% 0%}
+
+/* Lumi – IC3 learning screens. Keep the theme inside the active course. */
+.study-theme .layout[data-halloween] :is(.study-hub,.focus-stage,.stage:has(:where(#user-history-results))){
+ --line:#93529e;--ink:#fff5ff;--muted:#edd0f6;--forest:#fff7ee;--gold:#ffdb79;
+ --card:linear-gradient(130deg,#511a5b,#36113f);--field:#461850;
+ color:var(--ink);accent-color:#ffac38
+}
+.study-theme .layout[data-halloween] :is(.roadmap>section,.focus-stage .exercise,.focus-picker,.focus-picker .navigator,.stage:has(:where(#user-history-results))),
+[data-halloween] #practice-notes{
+ background:var(--night);border-color:var(--line);color:var(--ink);box-shadow:0 8px 25px #13001855
+}
+.study-theme .layout[data-halloween] :is(.study-hub,.focus-stage,.stage:has(:where(#user-history-results))) :is(h1,h2,h3){color:var(--forest);text-shadow:none}
+.study-theme .layout[data-halloween] :is(.study-hub,.focus-stage,.stage:has(:where(#user-history-results))) .button:not(.primary,.bookmark-active){
+ background:var(--plum);border:1px solid #b365c2;color:#fff4ff
+}
+.study-theme .layout[data-halloween] :is(.road-detail .road-action>span.road-primary,.focus-stage .exercise-footer .button.primary,.history-result .result-actions .button.primary,.focus-stage .button.bookmark-active){
+ color:#371025;background:var(--ember);border-color:#ffcb60;box-shadow:inset 0 1px 2px #fff8,0 2px 9px #ff921924
+}
+[data-halloween] :is(.study-hub,.focus-stage,.history-attempts) .button:enabled:hover{filter:brightness(1.18)}
+.study-theme .layout[data-halloween] :is(.road-path,.stage:has(:where(#user-history-results))) :is(input[type=search],select,.search){
+ color:#fff6ff;background:var(--field);border-color:var(--line);color-scheme:dark
+}
+.layout[data-halloween] :is(.road-path,.table-tools,.focus-stage) ::placeholder{color:#e6bedf;opacity:1}
+.layout[data-halloween] :is(.road-meter,.focus-progress) progress{accent-color:#ffad35;background:#73417d}
+.layout[data-halloween] :is(.road-meter,.focus-progress) progress::-webkit-progress-bar{background:#73417d}
+.layout[data-halloween] :is(.road-meter,.focus-progress) progress::-webkit-progress-value{background:var(--ember);border-radius:16px}
+.layout[data-halloween] :is(.road-meter,.focus-progress) progress::-moz-progress-bar{background:var(--ember);border-radius:16px}
+
+/* Lesson path and selected lesson. */
+.layout[data-halloween] .roadmap :is(.road-meter,.road-return,.road-action>span:last-child){color:var(--gold)}
+.layout[data-halloween] .roadmap :is(.road-card small,.road-action small,.road-count>span){color:#faeaff}
+.layout[data-halloween] .roadmap :is(header b,.road-path h3,.road-goal,.road-dot,.road-outline){background:#582165;border-color:#b470c4;color:#ffe6a6}
+.layout[data-halloween] .road-path li:not(:last-child):before{background:#b779bd}
+.layout[data-halloween] .roadmap :is(.road-card,.road-action){background:var(--card);border-color:#9754a9}
+.layout[data-halloween] .roadmap :is(.road-step:hover .road-card,.road-action:hover,.road-action[data-mode=training]){background:var(--plum);border-color:#d889ed}
+.study-theme .layout[data-halloween] .roadmap .road-step[aria-pressed=true] :is(.road-dot,.road-card){
+ background:linear-gradient(110deg,#652445,#4d1d58);color:#fff4ce;border-color:#ffbf40;
+ outline:1px solid #ffa12b;box-shadow:0 0 10px #ff981679
+}
+.layout[data-halloween] .road-card{grid-template-columns:var(--thumb-height) minmax(0,1fr)}
+[data-halloween] .road-card .computer-art,[data-halloween] .road-action>:first-child,[data-halloween] .road-goal .computer-art{display:none}
+[data-halloween] .road-card:before,[data-halloween] .road-action:before,[data-halloween] .road-goal:before{
+ content:'';display:block;flex:none;width:var(--thumb-height,clamp(40px,4.8cqw,72px));aspect-ratio:1;
+ background:url(/assets/boo-icons.webp) var(--cell,33.333% 0%)/400% 400% no-repeat
+}
+[data-halloween] .road-goal:before{width:2em;--cell:0% 66.667%}
+[data-halloween] .road-action[data-mode=training]:before{background:var(--spells) 0 75%/500% 500% no-repeat}
+[data-halloween] .road-action[data-mode=testing]:before{background:var(--spells) 100% 75%/500% 500% no-repeat}
+[data-halloween] .road-action[data-action=history]:before{background:var(--spells) 25% 75%/500% 500% no-repeat}
+[data-halloween] .road-banner{border:1px solid #be6acc}
+[data-halloween] .road-banner>div{padding-right:0;width:52%}
+[data-halloween] .road-banner:before{
+ content:'';position:absolute;bottom:7%;left:53%;width:9px;height:23px;border-radius:3px;
+ background:linear-gradient(90deg,#ec963c,#ffe2a5,#cc642c);box-shadow:0 -7px 12px #ffa01a
+}
+[data-halloween] .road-banner:after{content:'';position:absolute;left:53%;bottom:calc(7% + 23px);width:9px;height:14px;
+ border-radius:80% 20% 58% 45%;transform-origin:bottom;background:#fff6a2;box-shadow:0 0 7px 3px #ff9424,0 0 26px 10px #ff942455
+}
+@keyframes lumi-candle{0%,100%{rotate:-7deg;scale:1 .93}42%{rotate:9deg;scale:.95 1.08;opacity:.84}76%{rotate:2deg;scale:.92 1}}
+[data-halloween] .study-hub :is(.road-reader,.ic3-course-picker){--forest:#341a4d;--ink:#35174d;--muted:#654c72;--line:#d7bfec;color:#35174d}
+@container(max-width:490px){
+ [data-halloween] .road-action:before{width:30px}
+ [data-halloween] .road-action{flex-wrap:wrap}
+ [data-halloween] .road-count{flex-wrap:wrap}
+ [data-halloween] .road-action .practice-meter{flex-wrap:wrap}
+ [data-halloween] .road-action .practice-meter progress{min-width:32px}
+}
+
+/* Fullscreen tests have a separate layout root; keep the question surface opaque. */
+.study-theme .layout[data-halloween][data-study-page=attempt][data-study-track=ic3]:not(:has(.sidebar)){
+ background:linear-gradient(#18042369,#1d0527a6),url(/assets/boo-lab.webp) center/cover no-repeat #210829
+}
+.layout[data-halloween] :is(.focus-head,.focus-progress){background:#2c0a39ed;color:#fff1dd;border-color:#743880}
+.layout[data-halloween] .focus-head .timer{background:#522051;color:var(--gold);font-variant-numeric:tabular-nums}
+.layout[data-halloween] .focus-head .timer svg{display:none}
+.layout[data-halloween] .focus-head .timer:before{content:'';width:1.65em;aspect-ratio:1;background:var(--spells) 100% 75%/500% 500% no-repeat}
+.layout[data-halloween] .focus-head .timer:has([data-urgent]){color:#ffacac;background:#651630;outline:2px solid #ff596c}
+.layout[data-halloween] .focus-stage .exercise header b{color:var(--gold)}
+[data-halloween] .focus-stage .exercise header b:before{
+ content:'';display:inline-block;vertical-align:middle;margin-right:.35em;width:1.62em;aspect-ratio:1;
+ background:url(/assets/boo-icons.webp) 33.333% 100%/400% 400% no-repeat
+}
+.layout[data-halloween] .focus-stage .exercise-footer{border-color:var(--line)}
+.layout[data-halloween] .focus-stage .choice{color:#fff7fc;background:var(--card);border-color:#b167c2}
+.layout[data-halloween] .focus-stage .choice>b{border-color:#d095df;color:#ffe9ff}
+.layout[data-halloween] .focus-stage .choice:enabled:hover{background:#662776;border-color:#ec9dfa}
+.layout[data-halloween] .focus-stage .choice[aria-pressed=true]{
+ border-color:#ffd66e;box-shadow:inset 0 0 0 1px #ffc244;background:#652652
+}
+.layout[data-halloween] .focus-stage .choice[aria-pressed=true]>b{background:var(--ember);color:#341330;border-color:#ffcd5e}
+.layout[data-halloween] .focus-stage :is(.choice.correct,.feedback,.number-key.answered.right){background:#12473f;color:#d3ffea;border-color:#65ebac}
+.layout[data-halloween] .focus-stage :is(.choice.incorrect,.feedback.incorrect,.number-key.answered.wrong){background:#60203e;color:#ffe6e8;border-color:#ff8999}
+.layout[data-halloween] .focus-stage .feedback a{color:#ffdc90}
+.layout[data-halloween] .focus-picker .number-key:not(.answered){color:white;background:var(--field);border-color:#a45daf}
+.layout[data-halloween] .focus-picker .number-key.answered{background:#8838a9;color:#fff}
+.layout[data-halloween] .focus-picker .number-key[aria-current=step]{outline-color:var(--gold)}
+.layout[data-halloween] .focus-picker .number-key.marked:after{background:#ffbe41}
+.layout[data-halloween] .focus-stage .structured-answer :is(table,tr,th,td,.answer-trigger,.answer-options,select){
+ background:#41134e;color:#ffefff;border-color:var(--line);color-scheme:dark
+}
+.layout[data-halloween] .focus-stage .structured-answer :is(.answer-options button,.multi-option){color:#fff3fc}
+.layout[data-halloween] .focus-stage .structured-answer :is(.answer-options button:hover,.answer-options button[aria-pressed=true],.multi-option:has(:checked),.answer-picker[data-filled=true] .answer-trigger){
+ background:#692458;outline:2px solid var(--gold);outline-offset:-2px;color:var(--gold)
+}
+.layout[data-halloween] .focus-stage .structured-answer :is([role=radio][aria-checked=true],[type=checkbox]){color:var(--gold);accent-color:#ffb837}
+.layout[data-halloween] .focus-stage .structured-answer :is([role=alert],.is-wrong){color:#ffabb8}
+.layout[data-halloween] .focus-stage .structured-answer .is-right{color:#90ffbf}
+.layout[data-halloween] .focus-stage .answer-mark.is-wrong{background:#612039}
+.layout[data-halloween] .focus-stage .answer-mark.is-right{background:#103d39}
+[data-halloween] .focus-stage .multi-option{padding:.5em .7em;border:1px solid var(--line);background:var(--card);border-radius:12px}
+[data-halloween] .focus-stage .matrix-radio[aria-checked=true] span{box-shadow:inset 0 0 0 3px #48104f}
+[data-halloween] #practice-notes .note-toggle svg:first-child{display:none}
+[data-halloween] #practice-notes .note-toggle:before{content:'';width:1.7em;aspect-ratio:1;background:var(--spells) 0 75%/500% 500% no-repeat}
+[data-halloween] #practice-notes :is(.note-toggle svg:last-child,.tn-current,.note-send,.note-links button){
+ background:#60245f;color:var(--gold);border-color:#b361bf
+}
+[data-halloween] #practice-notes .note-send:enabled:hover,
+[data-halloween] #practice-notes .note-links button:is(:hover,[aria-current=step]){background:var(--ember);color:#360d32}
+[data-halloween] #practice-notes :is(textarea,.tn-body){background:var(--field);color:white;border-color:#b361bf}
+[data-halloween] #practice-notes textarea:focus{outline-color:var(--gold)}
+[data-halloween] #practice-notes small{color:#ebcdef}
+[data-halloween] #practice-notes summary{color:#ffdc89}
+[data-halloween] #practice-notes small[role=status]:has(svg){color:#9bffcb}
+[data-halloween] #practice-notes .tn-reply{background:#225148;border-color:#77eca1}
+/* Local coordinates match the trimmed 760 × 386 transparent notes illustration. */
+.boo-writer{display:none}
+@media(min-width:961px) and (min-height:661px){
+ [data-halloween] #practice-notes .boo-writer{
+  display:block;position:relative;justify-self:center;width:min(100%,43dvh);aspect-ratio:760/386;
+  background:url(/assets/boo-notes.webp) center/contain no-repeat;pointer-events:none
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ .boo-writer i{position:absolute;opacity:0}
+ .boo-writer i:nth-child(-n+2){
+  left:43.3%;top:42%;width:5.4%;height:9%;border-radius:50%;background:#ffbd76;
+  box-shadow:inset 0 -3px #662411;animation:lumi-blink 5.5s infinite
+ }
+ .boo-writer i:nth-child(2){left:52.5%;top:43%}
+ .boo-writer i:last-child{
+  inset:0;opacity:1;background:inherit;clip-path:polygon(30% 45%,34% 45%,46% 73%,47% 84%,39% 80%,30% 55%);
+  transform-origin:43% 75%;animation:lumi-write 2.5s ease-in-out infinite
+ }
+}
+@keyframes lumi-blink{0%,91%,96%,100%{opacity:0}93%,94%{opacity:1}}
+@keyframes lumi-write{0%,36%,74%,100%{rotate:0deg}12%,24%,48%,60%{rotate:1.8deg}18%,30%,54%,66%{rotate:-1.4deg}}
+@media(max-width:460px){
+ [data-halloween] .focus-stage .exercise header b:before,[data-halloween] .focus-stage .timer:before{display:none}
+ [data-halloween] .focus-stage .exercise header{flex-wrap:wrap}
+}
+
+/* Attempt history and score details */
+.layout[data-halloween] .stage:has(:where(#user-history-results)) :is(.stage-head p,.table-tools,.empty,.history-result p){color:var(--muted)}
+.layout[data-halloween] .stage:has(:where(#user-history-results)) :is(.stage-head,.table-tools){flex-wrap:wrap}
+.layout[data-halloween] .history-attempts>section{background:#310f40;border-color:var(--line)}
+.layout[data-halloween] .history-attempts :is(h2,th){background:var(--plum);color:#ffe9ca}
+.layout[data-halloween] .history-list h2:before,.layout[data-halloween] .history-result h2:before{
+ content:'';display:inline-block;vertical-align:middle;width:1.5em;aspect-ratio:1;margin-right:.35em;background:var(--spells) 25% 75%/500% 500% no-repeat
+}
+.layout[data-halloween] .history-result h2:before{background-position:50% 75%}
+.layout[data-halloween] .history-list :is(th,td){border-color:#743883;font-variant-numeric:tabular-nums}
+.layout[data-halloween] .history-list td{padding-block:.85em;color:inherit}
+.layout[data-halloween] .history-list tbody tr{color:#ffefff;background:#38113e}
+.layout[data-halloween] .history-list tbody tr:nth-child(even){background:#48184e}
+.layout[data-halloween] .history-list tbody tr:is(:hover,:focus-visible){background:#692470;outline:2px solid #df8bea;outline-offset:-2px}
+.layout[data-halloween] .history-list tbody tr.selected{background:#6a294c;outline:2px solid #ffc350;outline-offset:-2px;color:#ffe285;font-weight:700}
+.layout[data-halloween] .history-result .score{display:flex;align-items:center;justify-content:center;gap:.24em;color:var(--gold)}
+.layout[data-halloween] .history-result .score:after{content:'';width:1.28em;aspect-ratio:1;background:var(--spells) 75% 75%/500% 500% no-repeat}
+.layout[data-halloween] .history-result[data-passed=true] .score:after{background-position:100% 100%}
+.layout[data-halloween] .history-result .metric{background:var(--card);color:#ffe4cd;overflow-wrap:anywhere}
+.layout[data-halloween] .history-result .metric:first-child{color:#adffd2}
+.layout[data-halloween] .history-result .metric.wrong{color:#ffb2bc}
+.layout[data-halloween] .history-result .metric small{color:inherit}
+.layout[data-halloween] .history-result .result-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+.layout[data-halloween] .history-result .result-actions .button{justify-content:center;white-space:normal}
+@media(prefers-reduced-motion:no-preference){
+ [data-halloween] :is(.road-meter,.focus-progress) progress::-webkit-progress-value{transition:width .32s ease-out}
+ [data-halloween] :is(.road-meter,.focus-progress) progress::-moz-progress-bar{transition:transform .32s ease-out}
+ [data-halloween] .road-banner:after{animation:lumi-candle 1.7s ease-in-out infinite}
+ [data-halloween] .road-card[data-lesson-art="1"]:before{animation:lumi-float 3.2s ease-in-out infinite}
+ [data-halloween] .road-card[data-lesson-art="2"]:before,
+ [data-halloween] .focus-stage[data-mode=training] .exercise header b:before{animation:lumi-ember 2.2s ease-in-out infinite alternate}
+ [data-halloween] .road-action:before{transition:scale .2s}
+ [data-halloween] .road-action:is(:hover,:focus-visible):before{scale:1.08}
+}
