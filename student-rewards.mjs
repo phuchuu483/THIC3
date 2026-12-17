@@ -122,7 +122,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
    if(youtube&&!youtubeVideo(youtube))fail(400,'Hãy nhập đường dẫn video YouTube hợp lệ (https).');
    const asset=typeof image==='string' && /^\/api\/ui-image\/(\d+)$/.exec(image);
    const copied=!old&&typeof data.copyFrom==='string'&&get('SELECT 1 FROM '+table+' WHERE id=? AND image=? AND archived=0',data.copyFrom,image??null);
-   if(!image || (!copied && image!==old?.image && (!asset || !get("SELECT 1 FROM ui_assets WHERE id=? AND url LIKE 'data:image/png;base64,%'",Number(asset[1])))))fail(400,'Hãy tải ảnh '+noun+' lên.');
+   if(!image || (!copied && image!==old?.image && (!asset || !get("SELECT 1 FROM ui_assets WHERE id=? AND (url LIKE 'data:image/png;base64,%' OR url LIKE 'kv:%')",Number(asset[1])))))fail(400,'Hãy tải ảnh '+noun+' lên.');
    if(!(achievement&&stock===null)&&(!Number.isSafeInteger(stock)||stock<0||stock>2147483647))fail(400,'Số lượng phải là số nguyên từ 0 đến 2.147.483.647.');
    const kind=achievement?'item':data.kind??old?.kind;
    if(!['item','avatar','game'].includes(kind))fail(400,'Loại sản phẩm không hợp lệ.');

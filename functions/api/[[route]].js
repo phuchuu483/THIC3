@@ -1,3 +1,4 @@
+import {mediaRoute} from '../../cloud/media.mjs';
 import {pushChat,deliverMail,cloudDelivery,mailReady} from '../../admin-delivery.mjs';
 import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
 import { createHash } from 'node:crypto';
@@ -68,6 +69,10 @@ export async function onRequest(context) {
   if (!token && url.pathname!=='/api/login') {
    if (url.pathname==='/api/session' && method==='GET') return Response.json({user:null},{headers});
    fail(401,'Bạn cần đăng nhập.');
+  }
+  if (token && (url.pathname.startsWith('/api/ui-image/') || url.pathname.startsWith('/api/admin/ui/assets'))) {
+   const response=await mediaRoute(env,request,token,bodyOf,new Headers(headers));
+   if (response) return response;
   }
   if ((url.pathname==='/api/admin/online-students' && method==='GET') || (url.pathname==='/api/session/activity' && method==='POST')){
    const key=createHash('sha256').update(token).digest('hex'),time=Date.now();

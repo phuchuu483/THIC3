@@ -1,3 +1,4 @@
+import {MediaPicker} from './media-picker';
 import {currentBuild} from './updates';
 import {softIcon} from './admin-icons';
 import {useEffect, useState} from 'react';
@@ -112,7 +113,7 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
       </> : activity.placeholder}
     </section>
     <section className="dash-panel">
-      <div className="dash-head"><h2>{softIcon('layers')}Thao tác nhanh</h2></div>
+      <div className="dash-head"><h2>{softIcon('layers')}Thao tác nhanh</h2><MediaPicker api={api}/></div>
       <div className="dash-actions">{shortcuts.map(([tab,symbol,label])=>
         <button key={tab} data-tab={tab} data-action={tab==='submissions'?'admin-tab':'dashboard-add'}>
           {softIcon(symbol)}{label}

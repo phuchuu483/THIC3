@@ -1,3 +1,4 @@
+import {MediaPicker} from './media-picker';
 import {ProductPrice} from './product-price';
 import {softIcon} from './admin-icons';
 import {rewardGroup,rewardRule} from '../reward-rules.mjs';
@@ -118,6 +119,7 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes,items}:{
             <small>PNG, JPG, WebP hoặc GIF · tối đa 5 MB</small>
           </label>
         </div>
+        <MediaPicker api={api} disabled={busy} pick={a=>setImage(a.url)}/>
         <label>Tên {noun}<input name="title" required maxLength={100} defaultValue={value('title')??(copying?product?.title.slice(0,89)+' (bản sao)':product?.title)}/></label>
         <div className="goods-pair">
           <label>Loại {noun}<select name="kind" value={kind} onChange={e=>setKind(e.target.value)}>

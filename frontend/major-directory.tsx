@@ -1,3 +1,4 @@
+import {MediaPicker} from './media-picker';
 import {softIcon} from './admin-icons';
 import {useLayoutEffect,useRef,useState} from 'react';
 import type {AdminData,Major} from './types';
@@ -44,7 +45,7 @@ export function MajorEditor({major,api,draft}:{major?:Major;api:Api;draft?:FormD
       <input hidden ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{
         const image=e.target.files?.[0];e.target.value='';if(image)void upload(image);
       }}/>
-      <div className="logo-actions">
+      <div className="logo-actions"><MediaPicker api={api} disabled={busy} pick={a=>{setBanner(a.url);report('')}}/>
         <button type="button" className="button" disabled={busy} onClick={()=>file.current?.click()}>{busy?'Đang tải…':'Tải ảnh lên'}</button>
         <button type="button" className="button" disabled={busy} onClick={()=>{setBanner('');report('')}}>Khôi phục mặc định</button>
       </div>

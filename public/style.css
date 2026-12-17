@@ -5411,3 +5411,16 @@ dialog.lumi-arcade.expanded{width:100vw;height:100dvh;border-radius:0}
  .port-glint,.ocean-shore i,.boo-leaf,.dock-fish{animation:none}
 }
 [data-resting] *,[data-resting]::before,[data-resting]::after,[data-resting] *::before,[data-resting] *::after{animation-play-state:paused!important}
+
+dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:clamp(14px,3vw,26px);border:0;border-radius:22px;color:#263758;background:#f5f8ff;box-shadow:0 24px 85px #11295640}
+.lumi-media::backdrop{background:#14264680}
+.lumi-media .lm-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
+.lumi-media h2{margin:0;font-size:21px}
+.lumi-media progress{width:100%;accent-color:#4769dc}
+.lumi-media input:not([hidden]){min-width:0;max-width:100%;flex:1;padding:10px;border:1px solid #bdcde8;border-radius:12px;background:white;color:#243957}
+.lumi-media .lm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px}
+.lumi-media article{min-width:0;border-radius:16px;padding:12px;background:white;border:1px solid #dce4f3}
+.lumi-media article img{display:block;width:100%;height:115px;object-fit:contain;border-radius:9px;background:#edf2fb}
+.lumi-media article strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:9px 0 4px}
+.lumi-media article .button{font-size:13px;padding:7px 10px}
+.lumi-media [role=alert]{color:#a12533}

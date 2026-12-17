@@ -24,8 +24,20 @@ const featureKeys = [
 ];
 const widgetKeys = ['stats', 'lessons', 'extras', 'ranking'];
 
+export const librarySQL = `SELECT id,name, CASE WHEN url LIKE 'kv:%' THEN 'KV' ELSE 'D1' END AS storage,
+        CASE WHEN url LIKE 'kv:%' THEN CAST(substr(url,4) AS INTEGER)
+        ELSE (length(rtrim(url,'='))-22)*3/4 END AS bytes
+        FROM ui_assets WHERE url LIKE 'kv:%' OR url LIKE 'data:image/png;base64,%' ORDER BY id DESC`;
+export function imageLibrary(items,kv) {
+  return {kv,items:items.map(item=>({...item,url:'/api/ui-image/'+item.id}))};
+}
+
+export function imageName(name,fail) {
+  if (typeof name !== 'string' || !name.trim() || name.length > 100) fail(400,'Tên ảnh không hợp lệ.');
+  return name.trim();
+}
 // Uploads arrive as canvas-encoded PNG. Retain only image-critical chunks.
-function checkedPng(text, fail) {
+export function checkedPng(text, fail) {
   const bad = () => fail(400, 'Ảnh PNG không hợp lệ hoặc vượt giới hạn.');
   if (typeof text !== 'string' || text.length > 96000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) bad();
   const b = Buffer.from(text, 'base64');
@@ -88,7 +100,7 @@ function checkedPng(text, fail) {
   for (let i = 0; i < expected; i += stride) if (pixels[i] > 4) bad();
   return Buffer.concat(chunks).toString('base64');
 }
-export function subjectStudio({ get, query, run, transact, fail }) {
+export function subjectStudio({ get, query, run, transact, fail, kv=false }) {
   const themes=themeStudio({get,query,run,transact,fail});
   const base = () => ({
     courseIcon: '',
@@ -98,8 +110,8 @@ export function subjectStudio({ get, query, run, transact, fail }) {
   });
   const assets = () =>
     query(
-      'SELECT id,name,CASE WHEN url LIKE ? THEN ? || id ELSE url END AS url FROM ui_assets ORDER BY id',
-      'data:%',
+      'SELECT id,name,CASE WHEN url LIKE ? OR url LIKE ? THEN ? || id ELSE url END AS url FROM ui_assets ORDER BY id',
+      'data:%','kv:%',
       '/api/ui-image/'
     );
   const packs = () =>
@@ -209,16 +221,24 @@ export function subjectStudio({ get, query, run, transact, fail }) {
         assets: assets(),
         records: query(`SELECT ${scope.key} FROM ${scope.table}_configs`).map(r=>record(r[scope.key],scope)),
       };
+    if (path === '/api/admin/ui/assets' && method === 'GET') {
+      return imageLibrary(query(librarySQL),kv);
+    }
+    if (path === '/api/admin/ui/assets' && method === 'PATCH') {
+      const name = imageName(data.name,fail);
+      if (!Number.isSafeInteger(data.id) || !get("SELECT id FROM ui_assets WHERE id=? AND (url LIKE 'kv:%' OR url LIKE 'data:image/png;base64,%')",data.id))
+        fail(404,'Không tìm thấy ảnh.');
+      run('UPDATE ui_assets SET name=? WHERE id=?',name,data.id);
+      return {ok:true};
+    }
     if (path === '/api/admin/ui/assets' && method === 'POST') {
       const bytes = checkedPng(data.image, fail),
         url = 'data:image/png;base64,' + bytes;
-      check(
-        typeof data.name === 'string' && data.name.trim() && data.name.length <= 100,
-        'Tên ảnh không hợp lệ.'
-      );
-      run('INSERT OR IGNORE INTO ui_assets(name,url) VALUES(?,?)', data.name, url);
-      const { id } = get('SELECT id FROM ui_assets WHERE url=?', url);
-      return { id, name: data.name, url: '/api/ui-image/' + id };
+      const name = imageName(data.name,fail);
+      const duplicate = !!get('SELECT id FROM ui_assets WHERE url=?',url);
+      run('INSERT OR IGNORE INTO ui_assets(name,url) VALUES(?,?)', name, url);
+      const row = get('SELECT id,name FROM ui_assets WHERE url=?', url);
+      return { ...row, duplicate, url: '/api/ui-image/' + row.id };
     }
     if (path === '/api/admin/ui/packs' && method === 'POST') {
       const c = validate(data.config);

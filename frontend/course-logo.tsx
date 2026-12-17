@@ -1,3 +1,4 @@
+import {MediaPicker} from './media-picker';
 import {useRef,useState} from 'react';
 import {logos,suggestedLogo} from '../course-logos.mjs';
 import type {Course} from './types';
@@ -43,7 +44,7 @@ export function LogoPicker({course,draft,api}:{course?:Identity;draft?:FormData;
       <input hidden ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{
         const image=e.target.files?.[0];e.target.value='';if(image)void upload(image);
       }}/>
-      <div className="logo-actions"><button type="button" className="button" disabled={busy} onClick={()=>file.current?.click()}>Tải ảnh lên</button>
+      <div className="logo-actions"><MediaPicker api={api} disabled={busy} pick={a=>{choose(a.url);report('')}}/><button type="button" className="button" disabled={busy} onClick={()=>file.current?.click()}>Tải ảnh lên</button>
         <button type="button" className="button" disabled={busy} onClick={()=>{choose('');report('')}}>Khôi phục mặc định</button></div>
       {error&&<p role="alert">{error}</p>}
       {busy&&<input type="hidden" name="logoBusy" value="1"/>}

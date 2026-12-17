@@ -1,3 +1,4 @@
+compatibility_flags = ["nodejs_compat"]
 name = "learning"
 pages_build_output_dir = "./public"
 compatibility_date = "2026-12-01"
@@ -11,3 +12,11 @@ database_id = "e5c136a9-48db-4073-8aca-6882ecbf8031"
 binding = "DB"
 database_name = "learning-preview"
 database_id = "4be0cac8-3c66-4203-b44c-dc9a95477548"
+
+[[env.production.kv_namespaces]]
+binding = "MEDIA"
+id = "9e0214224fd14f85b1a5b315dd4b9c48"
+
+[[env.preview.kv_namespaces]]
+binding = "MEDIA"
+id = "73c4bc4d81104449a7b59f3de6618cc5"

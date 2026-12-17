@@ -38,7 +38,7 @@ function rewardNotice(owner,kind,body){
  notifyChat(owner,'notice');
 }
 const wallet=rewards({query,get,run,transact,fail,rewardNotice});
-const studio = subjectStudio({query,get,run,transact,fail});
+const studio = subjectStudio({query,get,run,transact,fail,kv:!!env.MEDIA});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';
  if (!result || result.length > max) fail(400, label + ' bắt buộc, tối đa ' + max + ' ký tự.');
@@ -374,7 +374,7 @@ function courseWrite(data,id) {
  let logo=data.logo;
  if(logo!==undefined){
   const upload=typeof logo==='string'&&/^\/api\/ui-image\/([1-9]\d*)$/.exec(logo);
-  if(!logos.some(([key])=>logo===key)&&!(upload&&get("SELECT id FROM ui_assets WHERE id=? AND url LIKE 'data:image/png;base64,%'",Number(upload[1]))))
+  if(!logos.some(([key])=>logo===key)&&!(upload&&get("SELECT id FROM ui_assets WHERE id=? AND (url LIKE 'data:image/png;base64,%' OR url LIKE 'kv:%')",Number(upload[1]))))
    fail(400,'Biểu tượng môn học không hợp lệ.');
  }
  if (id) run('UPDATE courses SET name=?,size=?,major=?,active=COALESCE(?,active) WHERE id=?',name,size,major,data.active===undefined?null:active,id);
@@ -1202,7 +1202,7 @@ async function api(req,res,url,user,data) {
     const {banner}=data;
     if (banner!==undefined && banner!=='') {
      const asset=typeof banner==='string' && /^\/api\/ui-image\/([1-9]\d*)$/.exec(banner);
-     if (!asset || !get("SELECT id FROM ui_assets WHERE id=? AND url LIKE 'data:image/png;base64,%'",Number(asset[1])))
+     if (!asset || !get("SELECT id FROM ui_assets WHERE id=? AND (url LIKE 'data:image/png;base64,%' OR url LIKE 'kv:%')",Number(asset[1])))
       fail(400,'Ảnh bìa ngành không hợp lệ.');
     }
     if (id) run('UPDATE majors SET name=? WHERE id=?',name,id);

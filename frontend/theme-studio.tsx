@@ -1,8 +1,9 @@
+import {MediaPicker} from './media-picker';
 import {festival} from './festival';
 import {softIcon} from './admin-icons';
 import {useState,useRef,useEffect} from 'react';
 import {icon} from './shared';
-import {uploadImage,type Api} from './studio-model';
+import {uploadImage,type Api,type Asset} from './studio-model';
 import {freight,ThemeHero,ThemeModules,Mascot,Scene} from './theme-art';
 import type {Major,AdminCourse,ThemeChoice} from './types';
 
@@ -73,6 +74,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   const [group,tab]=useState(category(current.scene));
   const [all,applyAll]=useState(false),[busy,lock]=useState(false),[dirty,mark]=useState(false);
   const [dated,schedule]=useState(current===event),[start,from]=useState(event?.start??data.day),[end,to]=useState(event?.end??data.day);
+  const [selected,selectAsset]=useState<Asset>();
   const [adding,add]=useState(0),[issue,report]=useState('');
   const modal=useRef<HTMLDialogElement>(null);
   const panel=useRef<HTMLElement>(null);
@@ -158,15 +160,15 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       flash(action==='apply'&&dated?'Đã lưu lịch chủ đề.':'Đã cập nhật gói chủ đề.');
     }catch(e){flash((e as Error).message,true)}finally{lock(false)}
   }
-  function open(kind:number){add(kind);report('');modal.current?.showModal()}
+  function open(kind:number){add(kind);selectAsset(undefined);report('');modal.current?.showModal()}
   async function upload(){
     const name=modal.current!.querySelector<HTMLInputElement>('[name=name]')!.value.trim();
     const file=modal.current!.querySelector<HTMLInputElement>('[type=file]')!.files?.[0];
-    if(!name||!file)return report('Nhập tên và chọn ảnh.');
+    if(!name||(!file&&!selected))return report('Nhập tên và chọn ảnh.');
     if(items.some(i=>i.group===adding&&i.name===name))return report('Tên đã có trong nhóm.');
     lock(true);
     try{
-      const asset=await uploadImage(file,api);
+      const asset=selected??await uploadImage(file!,api);
       const next=await api<Data>(path,'POST',{revision:data.revision,action:'add',kind:kinds[adding],name,asset:asset.id});
       set(next);
       if(adding<3){tab(adding);change({scene:asset.url,auto:false})}else change({mascot:asset.url});
@@ -290,7 +292,12 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       <h2>{adding<3?'Tạo chủ đề':'Thêm linh vật'}</h2>
       <label>Nhóm<select value={adding} onChange={e=>add(+e.target.value)}>{groups.map((g,i)=>(i<3)===(adding<3)&&<option value={i} key={g}>{g}</option>)}</select></label>
       <label>Tên<input name="name" maxLength={40}/></label>
-      <label>Ảnh {adding<3?'ngang 2:1':'vuông nền trong suốt'} · tối đa 5 MB<input type="file" accept="image/png,image/jpeg,image/webp,image/gif"/></label>
+      <label>Ảnh {adding<3?'ngang 2:1':'vuông nền trong suốt'} · tối đa 5 MB<input type="file" onChange={()=>selectAsset(undefined)} accept="image/png,image/jpeg,image/webp,image/gif"/></label>
+      <MediaPicker api={api} disabled={busy} pick={a=>{
+        modal.current!.querySelector<HTMLInputElement>('[type=file]')!.value='';
+        selectAsset(a);report('');
+      }}/>
+      {selected&&<small>Đã chọn · {selected.name}</small>}
       {issue&&<p role="alert">{issue}</p>}
       <div className="tp-row"><button onClick={()=>modal.current?.close()}>Hủy</button><button className="tp-ok" onClick={upload}>Thêm vào thư viện</button></div>
     </dialog>

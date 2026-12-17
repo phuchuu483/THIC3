@@ -60,7 +60,7 @@ export function themeStudio({query,get,run,transact,fail}) {
       } else if (d.action==='add') {
         if (!['animal','character','season','event','special'].includes(d.kind) ||
           typeof d.name!=='string' || !d.name.trim() || d.name.length>40 ||
-          !Number.isSafeInteger(d.asset) || !get("SELECT id FROM ui_assets WHERE id=? AND url LIKE 'data:%'",d.asset))
+          !Number.isSafeInteger(d.asset) || !get("SELECT id FROM ui_assets WHERE id=? AND (url LIKE 'data:%' OR url LIKE 'kv:%')",d.asset))
           fail(400,'Tên hoặc ảnh không hợp lệ.');
         if (get('SELECT id FROM theme_art WHERE kind=? AND name=?',d.kind,d.name.trim()))
           fail(400,'Tên này đã có trong nhóm.');

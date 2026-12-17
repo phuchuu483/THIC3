@@ -1,5 +1,6 @@
 import type { SubjectUI } from './types';
 export interface Asset {
+  duplicate?: boolean;
   id: number;
   name: string;
   url: string;
@@ -154,6 +155,7 @@ export async function uploadImage(file: File, api: Api) {
       canvas.height = Math.max(1, Math.round(image.height * scale));
       const ctx = canvas.getContext('2d');
       if (!ctx) throw Error('Không thể đọc ảnh.');
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       const data = canvas.toDataURL('image/png').split(',')[1];
       if (data.length <= 96000)
