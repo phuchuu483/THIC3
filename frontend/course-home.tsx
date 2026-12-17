@@ -1,4 +1,4 @@
-import {HALLOWEEN} from './halloween';
+import {festival} from './festival';
 import {Harbor} from './harbor';
 import {CourseLogo} from './course-logo';
 import {useState,type ReactNode} from 'react';
@@ -34,7 +34,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     l.pending.find(mode=>mode!=='mock'&&flags[mode]!==false);
   const next=h.lessons.find(l=>l.number===active[0]?.lesson)??h.lessons.find(pending)??
     h.lessons.find(l=>!l.completed)??h.lessons[0];
-  const rows=h.lessons.slice(0,ic3&&h.ui?.theme?.scene===HALLOWEEN?6:5);
+  const rows=h.lessons.slice(0,ic3&&festival(h.ui?.theme?.scene)?6:5);
   if(next&&!rows.includes(next))rows[rows.length-1]=next;
   const showLessons=has('lessons');
   function action(l:Lesson,hero=false){

@@ -1,4 +1,4 @@
-import {HALLOWEEN} from './halloween';
+import {festival} from './festival';
 import {CourseLogo} from './course-logo';
 import {ThemeHero,ThemeModules} from './theme-art';
 import {TrainingNotes} from './training-notes';
@@ -328,12 +328,12 @@ function History() {
       </label>
     </div>
   );
-  const spooky=state.home?.ui?.theme?.scene===HALLOWEEN && isIc3Course(state.courses.find(c=>c.id===state.course?.id));
+  const seasonal=festival(state.home?.ui?.theme?.scene) && isIc3Course(state.courses.find(c=>c.id===state.course?.id));
   const heading = (
     <div className="stage-head">
       {button('Về trang môn học', 'home', { symbol: 'left' })}
       <div>
-        <h1>{state.lesson ? (spooky?'Lịch sử kiểm tra':'Lịch sử Testing') : 'Lịch sử Thi Thử'}</h1>
+        <h1>{state.lesson ? (seasonal?'Lịch sử kiểm tra':'Lịch sử Testing') : 'Lịch sử Thi Thử'}</h1>
         <p>
           {state.lesson ? 'Bài ' + state.lesson + ' · ' : ''}
           {state.course?.name ?? ''}

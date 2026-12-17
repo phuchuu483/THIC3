@@ -40,6 +40,15 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
       assert.ok(y>edges[row] && y+h<edges[row+1]);
     }
     const lab=(scene,mascot=0)=>renderToStaticMarkup(createElement(ThemeHero,{subject:"Tin học quốc tế",title:"IC3 Spark Level 3",theme:{scene,mascot,color:"#8723b8"}}));
+    assert.match(lab(6),/noel-cat/);
+    assert.doesNotMatch(lab(6,3),/noel-cat/);
+    assert.match(lab(6,3),/tp-face/);
+    const port=renderToStaticMarkup(createElement(ThemeHero,{subject:'Logistics',title:'Kho',theme:{scene:6,mascot:0,color:'#00604b'}}));
+    assert.match(port,/theme-wide-6/);
+    assert.doesNotMatch(port,/noel-scene/);
+    for(const art of ['room','lumi','notes','lessons','ui']){
+      assert.ok(statSync('public/assets/noel-'+art+'.webp').size>0);
+    }
     assert.match(lab(7),/boo-cat/);
     assert.match(lab(7,3),/tp-face/);
     assert.doesNotMatch(lab(7,3),/boo-cat/);
@@ -129,6 +138,8 @@ test('IC3 Halloween giữ đúng hình theo bài, chế độ học và sticker 
       assert.match(restored,ic3?/ic3-hero/:/port-scene/);
       assert.doesNotMatch(restored,/boo-scene|course-theme|tp-hero/);
     }
+    assert.equal(render(6).match(/data-lesson-art=/g)?.length,6);
+    assert.match(render(6),/noel-scene/);
     const html=render(7);
     assert.equal(html.match(/data-lesson-art=/g)?.length,6);
     assert.match(html,/boo-cat/);
@@ -142,7 +153,7 @@ test('IC3 Halloween giữ đúng hình theo bài, chế độ học và sticker 
   }finally{delete globalThis.window;await server.close()}
 });
 
-test('Lumi Halloween: lộ trình, ghi chú, kiểm tra, lịch sử và ngưỡng hiệu ứng',async()=>{
+for(const scene of [6,7])test('Lumi '+(scene===6?'Giáng sinh':'Halloween')+': lộ trình, ghi chú, kiểm tra, lịch sử và ngưỡng hiệu ứng',async()=>{
   const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
   globalThis.window={addEventListener(){}};
   globalThis.document={fullscreenEnabled:true};
@@ -157,7 +168,7 @@ test('Lumi Halloween: lộ trình, ghi chú, kiểm tra, lịch sử và ngưỡ
     const render=(component,props={})=>renderToStaticMarkup(createElement(component,props));
     const course={id:3,name:'IC3 Spark Level 3',size:30};
     const lessons=Array.from({length:6},(_,i)=>({number:i+1,count:i===5?9:30,pending:[],practiceAnswered:0}));
-    const home={course,lessons,bank:159,ui:{enabled:true,flags:{},theme:{scene:7}}};
+    const home={course,lessons,bank:159,ui:{enabled:true,flags:{},theme:{scene}}};
     Object.assign(state,{course,home,courses:[course],user:{id:1},lesson:1});
     const path=render(Ic3Roadmap,{home});
     assert.equal(path.match(/data-lesson-art=/g)?.length,6);

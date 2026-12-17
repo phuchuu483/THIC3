@@ -1,3 +1,4 @@
+import {festival} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
 import {softIcon} from './admin-icons';
 import {themeStyle} from './theme-art';
@@ -425,9 +426,9 @@ function Sidebar() {
         </>}
         <button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>
         {flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
-        {(!ic3||state.home?.ui?.theme?.scene===HALLOWEEN)&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
+        {(!ic3||festival(state.home?.ui?.theme?.scene))&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
-        {(!ic3||state.home?.ui?.theme?.scene===HALLOWEEN)&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
+        {(!ic3||festival(state.home?.ui?.theme?.scene))&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
       </nav>
       <div className="wh-plant" aria-hidden="true">{ic3&&<Ic3Art name="laptop"/>}</div>
       <CourseSettings showCalendar={flags.calendar!==false}/>
@@ -777,8 +778,11 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const ic3=isIc3Course(course);
   const dashboard=ic3||logistics(course);
   const home=!state.admin && state.home?.course.id===state.course?.id ? state.home : null;
-  const halloween=ic3&&home?.ui?.theme?.scene===HALLOWEEN;
-  const palette=themeStyle(halloween?'#8723b8':home?.ui?.theme?.color);
+  const season=ic3?festival(home?.ui?.theme?.scene):undefined;
+  const palette=themeStyle(season==='christmas'?'#00604b':season==='halloween'?'#8723b8':home?.ui?.theme?.color);
+  useEffect(()=>{
+    if(dialog.open && dialog.classList.contains('spark-chat'))setChatFestival(season);
+  },[season]);
   // Refresh only presentation data. loadHome would discard the current attempt.
   useEffect(()=>{
     if(!home)return;
@@ -807,7 +811,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   },[home]);
   const focus=ic3&&!state.admin&&state.page==='attempt';
   return (
-    <div {...events} style={palette} data-halloween={halloween||undefined} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+    <div {...events} style={palette} data-festival={season} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&<Sidebar key={state.course?.id} />}
       <div className="content" ref={viewRef}>
         {!focus&&<header className="topbar">
@@ -887,13 +891,18 @@ async function chooseReviewAnswer(choice: number | null) {
     refreshReview(r);
   }
 }
+function setChatFestival(season:ReturnType<typeof festival>){
+  if(season)dialog.dataset.festival=season;
+  else delete dialog.dataset.festival;
+}
+
 function openModal(
   title: ReactNode,
   content: ReactNode,
   { wide = false, close = 'close-modal', type = '', compactChat = false, sparkChat=false } = {},
 ) {
   dialog.className = sparkChat ? 'spark-chat' : compactChat ? 'compact-chat' : wide ? 'wide-dialog' : '';
-  dialog.toggleAttribute("data-halloween",sparkChat && state.home?.ui?.theme?.scene===HALLOWEEN);
+  setChatFestival(sparkChat && state.home?.course.id===state.course?.id ? festival(state.home?.ui?.theme?.scene) : undefined);
   dialog.dataset.type = type;
   const body = (
     <>
