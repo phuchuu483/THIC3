@@ -9,12 +9,12 @@ export type GameEntry={key:string;title:string;genre:GameGenre;subtitle:string;c
 // A server catalogue product is matched by its title; future products still appear
 // automatically, with their uploaded cover, even if not in this list.
 const featured=[
- {title:'Stickman Hook',genre:'action',subtitle:'Vượt chướng ngại',cover:0},
- {title:'Subway Dash 3D',genre:'action',subtitle:'Chạy bất tận',cover:1},
- {title:'Neon Dash',genre:'action',subtitle:'Phản xạ nhanh',cover:2},
- {title:'Drive Mad',genre:'racing',subtitle:'Lái xe vượt địa hình',cover:3},
- {title:'Areana Survivor',genre:'action',subtitle:'Sinh tồn',cover:4},
- {title:'BlockBlast & 2048',genre:'puzzle',subtitle:'Tư duy logic',cover:5},
+ {title:'Stickman Hook',genre:'action',subtitle:'Vượt chướng ngại',cover:0,id:'stickman-hook'},
+ {title:'Subway Dash 3D',genre:'action',subtitle:'Chạy bất tận',cover:1,id:'subway-dash'},
+ {title:'Neon Dash',genre:'action',subtitle:'Phản xạ nhanh',cover:2,id:'geometry-dash'},
+ {title:'Drive Mad',genre:'racing',subtitle:'Lái xe vượt địa hình',cover:3,id:'drive-mad'},
+ {title:'Arena Survivor',genre:'action',subtitle:'Sinh tồn',cover:4,id:'arena-survivor'},
+ {title:'Block Blast & 2048',genre:'puzzle',subtitle:'Tư duy logic',cover:5,id:'block-blast'},
 ] as const;
 export const gameGenres:Record<GameGenre,string>={action:'Hành động',racing:'Đua xe',puzzle:'Giải đố',other:'Khác'};
 const normalize=(value:string)=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('vi').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'');
@@ -24,7 +24,7 @@ export function gameCatalog(products:GameProduct[]):GameEntry[]{
  const available=products.filter(p=>p.kind==='game'&&(p.owned||p.active&&!p.archived));
  const matched=new Set<string>();
  const entries:GameEntry[]=featured.flatMap<GameEntry>(meta=>{
-  const found=available.filter(p=>alias(p.title)===alias(meta.title));
+  const found=available.filter(p=>p.id===meta.id||(!featured.some(f=>f.id===p.id)&&alias(p.title)===alias(meta.title)));
   found.forEach(p=>matched.add(p.id));
   return found.length?found.map(product=>({...meta,key:product.id,title:product.title,product})):[{...meta,key:'preview:'+meta.cover}];
  });
@@ -39,10 +39,15 @@ export function filterGames(entries:GameEntry[],filter:GameFilter,query:string){
  return entries.filter(e=>(filter==='all'||(filter==='mine'?e.product?.owned:e.genre===filter))&&
   (!q||normalize(e.title+' '+e.subtitle+' '+gameGenres[e.genre]).includes(q)));
 }
-// Only the existing memory game has a local launcher in this version of THIC3.
-// Extend this allowlist when the actual, authorized game implementations are integrated.
-export function gameLauncher(entry:GameEntry):'memory'|undefined{
- return entry.product?.id==='memory'?'memory':undefined;
+export function arcadeCover(id:string){
+ return featured.find(game=>game.id===id)?.cover;
+}
+export function arcadeId(id:string){
+ return featured.find(game=>game.id===id)?.id;
+}
+export function gameLauncher(entry:GameEntry){
+ const id=entry.product?.id;
+ return id==='memory'?'memory':id?arcadeId(id):undefined;
 }
 export function gameAction(entry:GameEntry,balance:number){
  const p=entry.product;

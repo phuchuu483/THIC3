@@ -1,7 +1,7 @@
 import {usePageState} from './reload-position';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
-import {gameCatalog,browseGames,type GameOrder,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
+import {arcadeCover,arcadeId,gameCatalog,browseGames,type GameOrder,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
 import {state,icon,titleName} from './shared';
 
 import {ProductPrice, type Product as CatalogProduct} from './shop-manager';
@@ -145,11 +145,42 @@ function MemoryDialog({onClose}:{onClose:()=>void}){
   <header><strong>Game trí nhớ</strong><button type="button" className="button" onClick={onClose}>Đóng</button></header><Memory/>
  </dialog>;
 }
+function ArcadeDialog({game,onClose}:{game:Product;onClose:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const frame=useRef<HTMLIFrameElement>(null);
+ const [round,restart]=useState(0);
+ useEffect(()=>{
+  const el=dialog.current!;
+  el.showModal();
+  return ()=>el.close();
+ },[]);
+ async function fullscreen(){
+  const el=dialog.current!;
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else await el.querySelector('section')!.requestFullscreen();
+   frame.current?.focus();
+  }catch{el.classList.toggle('expanded')}
+ }
+ return <dialog ref={dialog} className="lumi-arcade" aria-label={game.title} onCancel={onClose}>
+  <section><header><strong>{game.title}</strong>
+   <button onClick={()=>restart(n=>n+1)}>Chơi lại</button>
+   <button onClick={fullscreen}>Toàn màn hình</button>
+   <button onClick={onClose}>Thoát</button>
+  </header>
+  <iframe ref={frame} key={round} title={game.title} onLoad={()=>frame.current?.focus()} src={'/arcade/player.html?game='+encodeURIComponent(game.id)}/>
+  </section>
+ </dialog>;
+}
+function OwnedArcade({products,id,close}:{products:Product[];id:string;close:()=>void}){
+ const game=products.find(p=>p.kind==='game'&&p.owned&&p.id===id&&arcadeId(id));
+ return game?<ArcadeDialog game={game} onClose={close}/>:null;
+}
 export function GameCenter(){
  const w=useContext(Context)!;
  const [filter,setFilter]=usePageState<GameFilter>('game-center.genre','all');
  const [query,setQuery]=usePageState('game-center.query','');
- const [pending,setPending]=useState<Product|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
+ const [pending,setPending]=useState<Product|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
  const d=w.data;
  const entries=gameCatalog(d?.products??[]);
  const [mine,setMine]=usePageState('game-center.mine',false);
@@ -211,7 +242,7 @@ export function GameCenter(){
       {p&&!p.owned&&<ProductPrice {...p}/>}
       {p?<button type="button" className={'lumi-game-action'+(action.action==='purchase'?' unlock':'')} disabled={!action.enabled||busy} aria-label={action.label+' '+entry.title} onClick={()=>{
        if(!p)return;
-       if(action.action==='play')setPlay(true);
+       if(action.action==='play'){if(p.id==='memory')setPlay(true);else setArcade(p.id)}
        if(action.action==='purchase'){setMessage('');setPending(p)}
       }}>{icon(action.action==='play'?'game':action.action==='purchase'?'locked':'clock')}{action.label}</button>:null}
      </div>
@@ -227,6 +258,7 @@ export function GameCenter(){
    </nav>}
    {message&&<p role="status" className="lumi-game-message">{message}</p>}
    {pending&&<PurchaseDialog item={pending} balance={d.balance} busy={busy} message={message} onClose={()=>setPending(null)} onConfirm={()=>void purchase()}/>}
+   {arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/> }
    {play&&memoryOwned&&<MemoryDialog onClose={()=>setPlay(false)}/>}
   </>}
  </div>;
@@ -261,7 +293,7 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
   <small role="status">{notice|| (wallet.points<10?'Cần thêm '+(10-wallet.points)+' điểm để đổi 1 xu.':!valid?'Chọn bội số của 10 trong số điểm khả dụng.':'Đổi điểm và mua hàng vẫn giữ nguyên thành tích xếp hạng.')}</small>
  </section>;
 }
-export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false);
+export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
  const [code,input]=useState(''),[offer,setOffer]=useState<Offer>(),[notice,notify]=useState('');
  const discount=offer?.kind==='discount'?offer:undefined;
  function reset(){input('');setOffer(undefined)}
@@ -330,7 +362,8 @@ export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)
   <div className="shop-grid hv-goods">
    {visibleProducts.map(payable).map(p=>
     <article className="product" key={p.id}>
-      <div className="reward-thumb"><img alt="" src={p.image}/></div>
+      <div className="reward-thumb">{p.image==='/assets/lumi-game-covers.webp'&&arcadeId(p.id)?
+       <div className="lumi-game-cover" data-cover={arcadeCover(p.id)}/>:<img alt="" src={p.image}/>}</div>
       <h3>{p.title}</h3>
       {p.description&&<p>{p.description}</p>}
       {p.youtube&&<a href={p.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
@@ -338,7 +371,9 @@ export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)
         {discount?<div className="product-price"><del>{format(p.sale??p.original)} xu</del><span>−{discount.percent}%</span><strong>{format(p.price)} xu</strong></div>:<ProductPrice {...p}/>}
         <small>{p.stock?'Còn '+p.stock+' sản phẩm':'Hết hàng'}</small>
       </>}
-      {p.owned ? p.kind==='game'&&p.id==='memory'?
+      {p.owned ? p.kind==='game'&&arcadeId(p.id)?
+        <button className="button primary" onClick={()=>setArcade(p.id)}>Chơi ngay</button>:
+        p.kind==='game'&&p.id==='memory'?
         <button className="button primary" onClick={()=>setPlay(v=>!v)}>{play?'Đóng trò chơi':'Chơi ngay'}</button>:
         p.kind==='avatar'&&<button className="button primary" disabled={busy||p.equipped} onClick={()=>void act(p)}>
           {p.equipped?'Đang dùng':'Dùng avatar'}
@@ -349,5 +384,5 @@ export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)
         </button>}
     </article>)}
   </div>
- {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;
+ {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;
 }

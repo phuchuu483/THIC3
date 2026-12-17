@@ -7,7 +7,7 @@ const product=(patch={})=>({id:'memory',title:'Game trí nhớ',kind:'game',imag
 
 test('featured cards are previews, never fictitious purchases or ownership',()=>{
  const rows=gameCatalog([]);
- assert.deepEqual(rows.map(e=>e.title),['Stickman Hook','Subway Dash 3D','Neon Dash','Drive Mad','Areana Survivor','BlockBlast & 2048']);
+ assert.deepEqual(rows.map(e=>e.title),['Stickman Hook','Subway Dash 3D','Neon Dash','Drive Mad','Arena Survivor','Block Blast & 2048']);
  assert.deepEqual(rows.map(e=>e.cover),[0,1,2,3,4,5]);
  for(const row of rows){assert.equal(row.product,undefined);assert.equal(gameAction(row,100000).enabled,false);assert.equal(gameLauncher(row),undefined)}
  assert.equal(filterGames(rows,'mine','').length,0);
@@ -47,4 +47,28 @@ test('large library pages are complete, bounded and sortable with combined filte
  assert.equal(browseGames(entries,'other','',false,'za',1).rows[0].key,'g102');
  assert.equal(browseGames(entries,'action','',true,'az',3).rows.length,0);
  assert.equal(browseGames(gameCatalog([product()]),'all','',false,'recommended',1).rows[0].key,'memory');
+});
+
+test('six configured products launch by stable ID, with one entitlement per game',async()=>{
+ const {games}=await import('./public/arcade/registry.js');
+ const {DatabaseSync}=await import('node:sqlite');
+ const {readFileSync}=await import('node:fs');
+ const db=new DatabaseSync(':memory:');
+ for(const file of ['shop-products','shop-settings','arcade','arcade'])
+  db.exec(readFileSync(new URL('./cloud/'+file+'.sql',import.meta.url),'utf8'));
+ const items=db.prepare("SELECT *,original AS price FROM shop_products WHERE kind='game' AND id!='memory'").all();
+ assert.equal(items.length,6);
+ const entries=gameCatalog(items);
+ assert.equal(entries.length,6);
+ for(const [i,g] of games.entries()){
+  const e=entries[i];
+  assert.equal(e.title,g.title);
+  assert.equal(gameLauncher(e),g.id);
+  assert.equal(gameAction(e,e.product.price).action,'purchase');
+  assert.equal(gameAction(e,0).enabled,false);
+  assert.equal(gameAction({...e,product:{...e.product,owned:true}},0).action,'play');
+  assert.equal(gameCatalog([{...e.product,title:'Tên mới'}]).find(row=>row.key===g.id).cover,i);
+  assert.ok(statSync(new URL('./public/arcade/modules/'+g.id+'.js',import.meta.url)).size>0);
+ }
+ db.close();
 });
