@@ -26,7 +26,7 @@ export function Ic3Art({name}:{name:Ic3Image}){
   return <svg aria-hidden="true" className={'computer-art art-'+name}
     viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" style={{aspectRatio:width+'/'+height}}>
     <svg width={width} height={height} overflow="hidden">
-      <image href="/assets/ic3-art.png" width="1585" height="992" x={-x} y={-y}/>
+      <image href="/assets/opt-ic3-art-original-99b31d3addcb.webp" width="1585" height="992" x={-x} y={-y}/>
     </svg>
   </svg>;
 }

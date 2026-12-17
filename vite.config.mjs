@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 
 // The Node server and Pages serve the same checked-in HTML and fixed filenames.
 // Change both request URLs together whenever either part of the UI changes.
-function versionInterface() {
+function versionInterface(_,bundle) {
   const file=name=>new URL('./public/'+name,import.meta.url);
   const hash=createHash('sha256');
   for(const name of ['app.js','style.css']) hash.update(readFileSync(file(name)));
@@ -14,7 +14,14 @@ function versionInterface() {
     throw new Error('Invalid release.json');
   writeFileSync(file('version.json'),JSON.stringify({...policy,version})+'\n');
   const html=readFileSync(file('index.html'),'utf8');
-  const next=html.replace(/"(\/(?:app\.js|style\.css))(?:\?v=[a-f0-9]+)?"/g, '"$1?v='+version+'"');
+  const common=Object.keys(bundle).find(name=>name.startsWith('chunks/common-'));
+  if(!common)throw Error('Missing shared module');
+  for(const chunk of Object.values(bundle)){
+    if(chunk.type==='chunk' && chunk.imports.includes('app.js'))throw Error('A lazy module imports the app entry');
+  }
+  const next=html.replace(/<link rel="modulepreload" href="\/chunks\/common-[^"]+">\s*/g,'')
+    .replace('<script type="module"', '<link rel="modulepreload" href="/'+common+'">\n <script type="module"')
+    .replace(/"(\/(?:app\.js|style\.css))(?:\?v=[a-f0-9]+)?"/g, '"$1?v='+version+'"');
   if(next!==html)writeFileSync(file('index.html'),next);
 }
 
@@ -25,7 +32,10 @@ export default defineConfig({
  build: {
   outDir: 'public',
   emptyOutDir: false,
-  rollupOptions: {input: 'frontend/app.tsx', output: {entryFileNames: 'app.js'}}
+  rollupOptions: {input: 'frontend/app.tsx', output: {entryFileNames: 'app.js',chunkFileNames:'chunks/[name]-[hash].js',
+    manualChunks(id){
+      if(id.includes('/node_modules/') || /frontend\/(shared|rewards|student|admin-model|admin-header-tools|admin-icons|admin-drafts|question-bank|major-directory|studio-model|reload-position|product-price|updates)\.tsx?$/.test(id))return 'common';
+    }}}
  },
  define: {'process.env.NODE_ENV': JSON.stringify('production')}
 });

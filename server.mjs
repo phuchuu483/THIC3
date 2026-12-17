@@ -2,7 +2,7 @@ import {existsSync} from 'node:fs';
 import {deliverMail,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { randomBytes, scryptSync } from 'node:crypto';
+import { createHash, randomBytes, scryptSync } from 'node:crypto';
 import { createApi,fail } from './api.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -180,14 +180,22 @@ export async function handleRequest(req,res) {
    const user=userOf(req);
    if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':'/'}); return res.end(); }
   }
-  const staticPath=/^\/(?:assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav))$/.test(route)?route:null;
+  const staticPath=/^\/(?:chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav))$/.test(route)?route:null;
   if (!staticPath && !['/','/index.html','/admin','/study'].includes(route) && !route.startsWith('/admin/')) fail(404,'Không tìm thấy trang.');
   const asset=staticPath || '/index.html';
   if(asset==='/ui-preview.html') res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
   let buffer;
   try { buffer=readFileSync(new URL('public'+asset,root)); }
   catch { fail(404,'Không tìm thấy tài nguyên.'); }
-  res.writeHead(200,{'Content-Type':mime[asset.split('.').at(-1)],'Content-Length':buffer.length,'Cache-Control':asset.startsWith('/assets/')?'public, max-age=3600':'no-cache'});
+  const immutable=asset.startsWith('/chunks/')||/^\/assets\/opt-[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(asset);
+  res.setHeader('Cache-Control',immutable?'public, max-age=31536000, immutable':
+    asset.startsWith('/assets/')?'public, max-age=3600':asset==='/version.json'?'no-store':'no-cache');
+  if(!immutable && asset!=='/version.json'){
+    const etag='"'+createHash('sha256').update(buffer).digest('hex')+'"';
+    res.setHeader('ETag',etag);
+    if(req.headers['if-none-match']===etag){res.writeHead(304);return res.end();}
+  }
+  res.writeHead(200,{'Content-Type':mime[asset.split('.').at(-1)],'Content-Length':buffer.length});
   return res.end(req.method==='HEAD' ? undefined:buffer);
  } catch (error) {
   if (!error.status) console.error(error);

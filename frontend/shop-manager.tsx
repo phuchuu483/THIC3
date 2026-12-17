@@ -1,3 +1,4 @@
+import {ProductPrice} from './product-price';
 import {softIcon} from './admin-icons';
 import {rewardGroup,rewardRule} from '../reward-rules.mjs';
 import {actionIcon,icon} from './shared';
@@ -28,15 +29,6 @@ export type Product = {
 const kinds = {game:'Trò chơi', avatar:'Avatar', item:'Vật phẩm'};
 const coins = (price:number)=>price.toLocaleString('vi-VN')+' xu';
 const message = (error:unknown)=>error instanceof Error ? error.message : 'Vui lòng thử lại.';
-
-export function ProductPrice({original,sale}:Pick<Product,'original'|'sale'>){
-  const discount = sale ? 100*(original-sale)/original : 0;
-  return <div className="product-price">
-    {sale!==null && <><del>{coins(original)}</del>
-      <span>-{discount<0.1?'<0,1':discount>99.9?'>99,9':discount.toLocaleString('vi-VN',{maximumFractionDigits:1})}%</span></>}
-    <strong>{coins(sale ?? original)}</strong>
-  </div>;
-}
 
 type Editor = {action:'add'} | {action:'edit'|'delete'|'copy'; product:CatalogRow};
 function ProductEditor({editor,api,close,saved,categories,awards,scopes,items}:{

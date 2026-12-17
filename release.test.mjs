@@ -20,3 +20,24 @@ test('Release polling stays independent of the API and bypasses static caches',(
   assert.equal(typeof manifest.prefetch,'boolean');
   assert.equal(typeof manifest.note,'string');
 });
+
+test('Immutable images match their fingerprints and the browser loads one shared runtime',()=>{
+  const css=read('public/style.css').toString(), entry=read('public/app.js').toString();
+  const chunks=new Set(entry.match(/chunks\/[a-z-]+-[\w-]{8}\.js/g));
+  const common=Array.from(chunks).find(name=>name.startsWith('chunks/common-'));
+  assert.ok(common && read('public/index.html').toString().includes('rel="modulepreload" href="/'+common+'"'));
+  assert.ok([...chunks].some(name=>name.startsWith('chunks/game-shop-')));
+  let all=css+entry;
+  for(const name of chunks){
+    const code=read('public/'+name).toString();
+    assert.doesNotMatch(code,/from["']\.\.\/app\.js/);
+    all+=code;
+  }
+  const images=new Set(all.match(/\/assets\/opt-[a-z0-9-]+-[a-f0-9]{12}\.webp/g));
+  assert.ok(images.size>0);
+  for(const path of images){
+    const bytes=read('public'+path);
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    assert.ok(path.endsWith('-'+createHash('sha256').update(bytes).digest('hex').slice(0,12)+'.webp'),path);
+  }
+});

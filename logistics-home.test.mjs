@@ -50,7 +50,7 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     home.stats.attempts=12;
     home.ui={enabled:true,widgets:['stats','lessons'],flags:{training:false,mock:false},theme:{scene:0,mascot:8,color:'#304cd4'}};
     const spark=render();
-    assert.match(spark,/ic3-art.png/);
+    assert.match(spark,/opt-ic3-art-original-[a-f0-9]{12}\.webp/);
     assert.match(spark,/12 lần/);
     assert.match(spark,/Bài 1 · Kiến thức máy tính/);
     assert.match(spark,/data-mode="testing" data-lesson="1">▶ Tiếp tục học/);

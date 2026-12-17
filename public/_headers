@@ -12,3 +12,7 @@
   Cache-Control: no-store
 /sw.js
   Cache-Control: no-cache
+/assets/opt-*
+  Cache-Control: public, max-age=31536000, immutable
+/chunks/*
+  Cache-Control: public, max-age=31536000, immutable

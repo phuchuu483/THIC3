@@ -109,7 +109,15 @@ test('Server trả đúng phiên bản JS và CSS của Gói chủ đề',async(
       assert.equal(res.status,200);
       const bytes=Buffer.from(await res.arrayBuffer());
       hash.update(bytes);
-      const content=bytes.toString();
+      let content=bytes.toString();
+      if(name==='app.js'){
+        const panels=content.match(/chunks\/admin-panels-[\w-]{8}\.js/)?.[0];
+        assert.ok(panels);
+        const response=await fetch(url+'/'+panels);
+        assert.equal(response.status,200);
+        assert.match(response.headers.get('cache-control'),/immutable/);
+        content+=await response.text();
+      }
       assert.ok(content.includes('tp-subject'));
       assert.doesNotMatch(content,/tp-preview-modal|tp-full|Nâng cao|Cấu hình giao diện/);
     }

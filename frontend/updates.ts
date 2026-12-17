@@ -1,5 +1,6 @@
 // This tab keeps its running application until a safe reload. Never cache API data.
-export const currentBuild = new URL(import.meta.url).searchParams.get('v');
+const entry=typeof document==='undefined'?null:document.querySelector?.<HTMLScriptElement>('script[type="module"][src^="/app.js"]');
+export const currentBuild = new URL(entry?.src||import.meta.url).searchParams.get('v');
 type Release = {version:string; mode:'manual'|'idle'|'off'; prefetch:boolean; note:string};
 const interval = 5 * 60_000;
 const idleTime = 60_000;
@@ -25,6 +26,13 @@ async function prepare(r:Release) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',combined));
   const version = Array.from(digest.slice(0,6),x=>x.toString(16).padStart(2,'0')).join('');
   if (version!==r.version) throw Error('mixed assets');
+  // The shared module is needed by every screen. Verify the next copy before reloading.
+  const common=new TextDecoder().decode(assets[0]).match(/chunks\/common-[A-Za-z0-9_-]{8}\.js/);
+  if(common){
+    const module=await fetch('/'+common[0],{signal:AbortSignal.timeout(20000)});
+    if(!module.ok || !module.headers.get('content-type')?.includes('javascript'))throw Error('missing module');
+    await module.arrayBuffer();
+  }
 }
 
 export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notify:(s:string)=>void) {

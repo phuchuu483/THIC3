@@ -1051,7 +1051,7 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 
 /* Admin inbox */
 #dialog:has([data-mail-root]) {width:min(96vw,1400px);height:min(92dvh,790px);max-width:100%;overflow:hidden;background:#f8f9f3;border-radius:24px;--hero:clamp(90px,15dvh,135px);color:#142e22}
-#dialog:has([data-mail-root]) .dialog-head {height:var(--hero);padding:0 2%;background:linear-gradient(90deg,#e3efde 31%,transparent 59%),url(/assets/mail-garden.png) right 44% / auto 168% no-repeat,#e3efde}
+#dialog:has([data-mail-root]) .dialog-head {height:var(--hero);padding:0 2%;background:linear-gradient(90deg,#e3efde 31%,transparent 59%),var(--img-mail-garden) right 44% / auto 168% no-repeat,#e3efde}
 #dialog:has([data-mail-root]) h2 {display:flex;align-items:center;gap:18px;font-size:clamp(22px,2.3vw,34px);margin:0}
 #dialog:has([data-mail-root]) h2 small {display:block;font-size:clamp(12px,1.08vw,16px);font-weight:500;margin-top:5px}
 #dialog:has([data-mail-root]) .dialog-head button {background:#fffffff0;align-self:flex-start;margin-top:14px}
@@ -1145,7 +1145,7 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 #dialog:has(.support-art) {width:min(94vw,1240px);height:min(89dvh,780px);max-width:none;overflow:hidden;border:3px solid #fffdeb;border-radius:32px;background:#edf4d3;color:#113e1c;container-type:size}
 #dialog:has(.support-art)::backdrop {backdrop-filter:blur(3px);background:#1d231b80}
 #dialog:has(.support-art) .modal-content {height:100%;display:grid;grid-template-columns:28% minmax(0,1fr);grid-template-rows:clamp(74px,12dvh,108px) minmax(0,1fr);padding:5px}
-.support-art {grid-area:1/1/3/2;display:flex;flex-direction:column;align-items:flex-start;padding:4.4cqh 2.3cqw;background:url(/assets/student-support.png) center/100% 100% no-repeat;border-radius:25px 0 0 25px}
+.support-art {grid-area:1/1/3/2;display:flex;flex-direction:column;align-items:flex-start;padding:4.4cqh 2.3cqw;background:var(--img-student-support) center/100% 100% no-repeat;border-radius:25px 0 0 25px}
 .support-art>div {display:grid;place-items:center;color:white;background:linear-gradient(#51b936,#177020);border-radius:26%;width:8cqh;height:8cqh;box-shadow:0 5px 14px #315c2038}
 .support-art svg,.support-line svg {width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
 .support-art>div svg {width:60%;height:60%}
@@ -1155,7 +1155,7 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .support-art li {display:flex;align-items:center;gap:10px}
 .support-art li:before {content:'✓';color:#3f9d24}
 .support-art li svg {color:#30782b}
-#dialog:has(.support-art) .dialog-head {position:relative;padding:0 2cqw;background:linear-gradient(90deg,#f9fce7 29%,#f7fbe000 67%),url(/assets/mail-garden.png) right 44% / auto 165% no-repeat,#edf6d6;border:2px solid #fffef0;border-radius:26px 26px 0 0;gap:12px}
+#dialog:has(.support-art) .dialog-head {position:relative;padding:0 2cqw;background:linear-gradient(90deg,#f9fce7 29%,#f7fbe000 67%),var(--img-mail-garden) right 44% / auto 165% no-repeat,#edf6d6;border:2px solid #fffef0;border-radius:26px 26px 0 0;gap:12px}
 #dialog:has(.support-art) h2 {display:flex;align-items:center;gap:14px;font-size:clamp(18px,1.9cqw,25px);margin:0;flex:1;line-height:1.25}
 #dialog:has(.support-art) h2 img,.support-line img,.support-initial {width:clamp(42px,5cqw,64px);aspect-ratio:1;object-fit:cover;border-radius:50%;background:white;box-shadow:0 3px 9px #48452124;flex:none}
 #dialog [data-presence] {display:block;font-size:.71em;font-weight:500;margin-top:5px;color:#57604d}
@@ -1196,7 +1196,7 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
  #dialog:has(.support-art) {width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
  #dialog:has(.support-art) .modal-content {grid-template-columns:100%;grid-template-rows:72px minmax(0,1fr);padding:0}
  .support-art {display:none}
- #dialog:has(.support-art) .dialog-head {gap:5px;border-radius:0;background-image:linear-gradient(90deg,#f9fce7 45%,#f7fbe055),url(/assets/mail-garden.png)}
+ #dialog:has(.support-art) .dialog-head {gap:5px;border-radius:0;background-image:linear-gradient(90deg,#f9fce7 45%,#f7fbe055),var(--img-mail-garden)}
  #dialog:has(.support-art) h2 {font-size:16px;gap:7px}
  .support-info summary,#dialog:has(.support-art) .dialog-head button {width:38px;height:38px}
  #dialog:has(.support-art) .chat-log {padding:14px 10px}
@@ -1216,7 +1216,7 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
   --study-banner: url('/assets/hv-ic3.webp');
 }
 .study-theme:has([data-study-track="logistics"]) {
-  --study-room: url('/assets/hv-warehouse.webp');
+  --study-room: var(--img-hv-warehouse);
   --study-banner: url('/assets/hv-logistics.webp');
 }
 .study-theme::before {
@@ -1310,8 +1310,8 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .study-theme .hero:not(:has(.subject-banner,.subject-mascot)) :is(h1,p) { max-width: 60%; overflow-wrap: anywhere; }
 .study-theme .stat-icon { background: center / contain no-repeat; }
 .study-theme .stats .stat:nth-child(1) .stat-icon { background-image: url('/assets/hv-charts.png'); }
-.study-theme .stats .stat:nth-child(2) .stat-icon { background-image: url('/assets/hv-book.png'); }
-.study-theme .stats .stat:nth-child(3) .stat-icon { background-image: url('/assets/hv-clock.png'); }
+.study-theme .stats .stat:nth-child(2) .stat-icon { background-image: url(/assets/opt-hv-book-original-dbd2e8a583a8.webp); }
+.study-theme .stats .stat:nth-child(3) .stat-icon { background-image: url(/assets/opt-hv-clock-original-ec5158fb4f11.webp); }
 .study-theme .stats .stat-icon svg { visibility: hidden; }
 .study-theme .lesson { border-top: 3px solid #adc78f; }
 .study-theme .lesson-number { background: #e6efda; color: var(--green); border-radius: 14px; }
@@ -1336,7 +1336,7 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 /* Student shell, lesson dashboard and login */
 .study-theme { --lesson-art: url('/assets/hv-computer.png'); }
 .study-theme:has([data-study-track="logistics"]) { --lesson-art: url('/assets/hv-stock.png'); }
-.study-theme:has(.login-view)::before { background: linear-gradient(160deg,#0a2e1cb8,#0a2e1c59),url('/assets/hv-warehouse.webp') center / cover; }
+.study-theme:has(.login-view)::before { background: linear-gradient(160deg,#0a2e1cb8,#0a2e1c59),var(--img-hv-warehouse) center / cover; }
 .study-theme .login-card { position: relative; width: min(420px,100%); border-top: 1px solid var(--line); padding: 28px 26px; gap: 14px; }
 .study-theme .login-card .student-brand { justify-content: flex-start; }
 .study-theme .login-card h1 { text-align: left; font-size: 1.35rem; margin: 0; }
@@ -1802,8 +1802,8 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .study-theme [data-study-track="ic3"] .dash .stats {grid-template-columns:repeat(4,minmax(0,1fr));margin:0;}
 .study-theme [data-study-track="ic3"] .stats .stat-icon {background-size:contain;}
 .study-theme [data-study-track="ic3"] .stats .stat:nth-child(2) .stat-icon {background-image:url('/assets/hv-charts.png');}
-.study-theme [data-study-track="ic3"] .stats .stat:nth-child(3) .stat-icon {background-image:url('/assets/hv-book.png');}
-.study-theme [data-study-track="ic3"] .stats .stat:nth-child(4) .stat-icon {background-image:url('/assets/hv-clock.png');}
+.study-theme [data-study-track="ic3"] .stats .stat:nth-child(3) .stat-icon {background-image:url(/assets/opt-hv-book-original-dbd2e8a583a8.webp);}
+.study-theme [data-study-track="ic3"] .stats .stat:nth-child(4) .stat-icon {background-image:url(/assets/opt-hv-clock-original-ec5158fb4f11.webp);}
 .study-theme [data-study-track="ic3"] .stat--coins {background:linear-gradient(135deg,#fff0c9,var(--paper));text-align:left;color:var(--green);}
 .study-theme [data-study-track="ic3"] .stat--coins img {width:44px;height:44px;object-fit:contain;}
 .study-theme [data-study-track="ic3"] .card-head>img {width:34px;height:34px;object-fit:contain;}
@@ -2493,9 +2493,9 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .wh-sidebar .nav-sub,.wh-sidebar .nav-major{min-width:0}
 .wh-sidebar .wh-settings{margin:0 .6vw;border-top:1px solid #c9c4bb;padding-top:.5vw}
 .study-theme .layout .wh-sidebar::after{display:none}
-.wh-item{background:url(/assets/logistics-items.png) no-repeat;background-size:200% 200%;aspect-ratio:1.5}
+.wh-item{background:var(--img-logistics-items) no-repeat;background-size:200% 200%;aspect-ratio:1.5}
 .wh-plant{flex:1 1 0;min-height:0;max-height:16vw;container-type:size;display:grid;place-items:center;margin:auto 0 .6vw}
-.wh-plant:before{content:'';width:min(100cqw,112cqh);aspect-ratio:1.12;background:url(/assets/logistics-items.png) 91.8% 100% / 268% 200% no-repeat}
+.wh-plant:before{content:'';width:min(100cqw,112cqh);aspect-ratio:1.12;background:var(--img-logistics-items) 91.8% 100% / 268% 200% no-repeat}
 .study-theme .layout:is([data-study-track=logistics],[data-study-track=ic3])>.content{padding-top:0}
 .layout[data-study-track=logistics] .chat-control:not(.has-unread){display:none}
 .study-theme .layout[data-study-track=ic3]:has(>.chat-control)>.content{
@@ -3248,7 +3248,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .spark-desk>aside{padding:16px;gap:14px;background:linear-gradient(#d8edff,#eef8ff);border-right:1px solid #cee5fb}
 .spark-cover{background:linear-gradient(140deg,#81ccff,#e3f6ff 70%);border-radius:16px;padding:14px 5%;position:relative;overflow:hidden;flex:none}
 .spark-cover strong{display:block;font-size:clamp(21px,2vw,30px);line-height:1.12;margin-bottom:8px}
-.spark-cover:after,.spark-cat{background:url(/assets/spark-chat.png) left center/200% auto no-repeat}
+.spark-cover:after,.spark-cat{background:var(--img-spark-chat) left center/200% auto no-repeat}
 .spark-cover:after{content:'';position:absolute;right:0;bottom:-5%;height:110%;aspect-ratio:1;max-width:54%}
 .spark-desk label:not([for]){display:flex;align-items:center;padding:0 12px;gap:8px;background:white;border-radius:14px;border:1px solid #bddafa;flex:none}
 .spark-desk label:focus-within{outline:2px solid #127aff}
@@ -3845,7 +3845,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .wh-home .wh-hero{background:none;overflow:visible;min-height:calc(21vw - 42px)}
 .port-scene{
  pointer-events:none;position:absolute;right:calc(-1 * var(--shore-edge));top:calc(-1 * clamp(54px,min(3.9vw,6.6dvh),76px));
- width:100vw;aspect-ratio:2;background:url(/assets/harbor.webp) center/contain no-repeat;
+ width:100vw;aspect-ratio:2;background:var(--img-harbor) center/contain no-repeat;
  mask-image:linear-gradient(black 80%,transparent);
 }
 .port-scene svg{stroke:none;display:block;width:100%;height:100%}
@@ -3966,7 +3966,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 /* One canvas under the navigation and the dashboard. Only the controls are inset. */
 .study-theme .layout:has(.port-scene){
  --shore-edge:1rem;
- background:#079fc1 url(/assets/logistics-sea.png) center top/max(100%,480dvh) auto fixed no-repeat;
+ background:#079fc1 var(--img-logistics-sea) center top/max(100%,480dvh) auto fixed no-repeat;
  overflow-x:clip;padding-bottom:0
 }
 @media(min-width:1051px){
@@ -4028,14 +4028,14 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .ocean-tool summary{list-style:none;display:flex;align-items:center;gap:.65em;cursor:pointer;color:#0a2957;font-size:clamp(16px,1.4cqw,23px)}
 .ocean-tool summary::-webkit-details-marker{display:none}
 .ocean-tool summary>span{flex:none;width:clamp(48px,5cqw,84px);aspect-ratio:1;background:url(/assets/port-icons.webp) 50% 0/300% auto no-repeat}
-.ocean-review summary>span{background:url(/assets/hv-book.png) center/contain no-repeat}
-.ocean-exam summary>span{background:url(/assets/hv-clock.png) center/contain no-repeat}
+.ocean-review summary>span{background:url(/assets/opt-hv-book-original-dbd2e8a583a8.webp) center/contain no-repeat}
+.ocean-exam summary>span{background:url(/assets/opt-hv-clock-original-ec5158fb4f11.webp) center/contain no-repeat}
 .ocean-tool summary small{display:block;font-size:.8em;font-weight:600;margin-top:3px}
 .ocean-tool summary:after{content:"→";margin-left:auto;display:grid;place-items:center;flex:none;border-radius:50%;background:#065dda;color:white;width:1.7em;height:1.7em}
 .ocean-tool[open] summary{margin-bottom:12px}
 .ocean-tool[open] summary:after{transform:rotate(90deg)}
 .ocean-shore{position:relative;height:clamp(105px,9vw,190px);pointer-events:none;isolation:isolate}
-.ocean-shore:before{content:"";position:absolute;bottom:0;right:calc(-1 * var(--shore-edge));width:100vw;height:max(33.333vw,200px);background:url(/assets/logistics-sea.png) right bottom/cover no-repeat;mask-image:linear-gradient(transparent,#000 65%);z-index:-1}
+.ocean-shore:before{content:"";position:absolute;bottom:0;right:calc(-1 * var(--shore-edge));width:100vw;height:max(33.333vw,200px);background:var(--img-logistics-sea) right bottom/cover no-repeat;mask-image:linear-gradient(transparent,#000 65%);z-index:-1}
 .wh-home:has(.port-scene){position:relative}
 .wh-home .ocean-shore{z-index:-1}
 .ocean-school{position:absolute;top:10%;left:30%;width:clamp(112px,14vw,240px);height:auto;fill:none;stroke:none}
@@ -4076,7 +4076,7 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 
 /* Logistics exercise map */
 .study-theme .layout:has(.voyage){
- background:#008ccb url(/assets/voyage-sea.webp) center/100% 100% no-repeat;
+ background:#008ccb var(--img-voyage-sea) center/100% 100% no-repeat;
  --forest:#081f54;--study-accent:#0663e8;--study-on-accent:white;
  max-width:none;padding:0 1.6vw;gap:1.5vw
 }
@@ -5381,3 +5381,33 @@ dialog.lumi-arcade.expanded{width:100vw;height:100dvh;border-radius:0}
 .lumi-update button:last-child{background:#5145d9;color:white;margin-left:8px}
 .lumi-update button:disabled{opacity:.65;cursor:wait}
 .dashboard .lumi-build{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px}
+
+/* Load one image per scene at the selected viewport size. */
+:root{
+ --img-harbor:url(/assets/opt-harbor-original-da953ac1d355.webp);
+ --img-hv-warehouse:url(/assets/hv-warehouse.webp);
+ --img-logistics-items:url(/assets/opt-logistics-items-original-ef486ee07bd8.webp);
+ --img-logistics-sea:url(/assets/opt-logistics-sea-original-131c432f55a1.webp);
+ --img-mail-garden:url(/assets/opt-mail-garden-original-e4fb86c8717d.webp);
+ --img-spark-chat:url(/assets/opt-spark-chat-original-c08cfbcc8091.webp);
+ --img-student-support:url(/assets/opt-student-support-original-190cbb8e82be.webp);
+ --img-voyage-sea:url(/assets/voyage-sea.webp);
+}
+@media(max-width:720px){:root{
+ --img-harbor:url(/assets/opt-harbor-small-d66d325d10e6.webp);
+ --img-hv-warehouse:url(/assets/opt-hv-warehouse-small-b04b83a22e35.webp);
+ --img-logistics-items:url(/assets/opt-logistics-items-small-bdb100e4c3e0.webp);
+ --img-logistics-sea:url(/assets/opt-logistics-sea-small-30015213e5e3.webp);
+ --img-mail-garden:url(/assets/opt-mail-garden-small-486c384dd690.webp);
+ --img-spark-chat:url(/assets/opt-spark-chat-small-b948e8829ea6.webp);
+ --img-student-support:url(/assets/opt-student-support-small-3a9de6aa0352.webp);
+ --img-voyage-sea:url(/assets/opt-voyage-sea-small-77607c291121.webp);
+}}
+.lumi-spinner{display:inline-block;vertical-align:middle;width:22px;height:22px;margin-left:6px;border:3px solid #aaa6ee;border-top-color:#5145d9;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.lumi-spinner{animation:lumi-spin .8s linear infinite}}
+@keyframes lumi-spin{to{transform:rotate(1turn)}}
+@media(max-width:720px){
+ .study-theme .layout:has(.port-scene){background-attachment:scroll}
+ .port-glint,.ocean-shore i,.boo-leaf,.dock-fish{animation:none}
+}
+[data-resting] *,[data-resting]::before,[data-resting]::after,[data-resting] *::before,[data-resting] *::after{animation-play-state:paused!important}

@@ -5,7 +5,6 @@ import {softIcon} from './admin-icons';
 import {themeStyle} from './theme-art';
 import {suggestedLogo} from '../course-logos.mjs';
 import {CourseLogo,LogoPicker} from './course-logo';
-import {ThemeStudio} from './theme-studio';
 import {syncChatBadge} from './admin-alerts';
 import {TrainingNotes,usePendingNotes} from './training-notes';
 import {choiceCount} from '../answer-code.mjs';
@@ -15,11 +14,7 @@ import {takePosition,restoreScroll,type ReloadPosition} from './reload-position'
 import {QuestionPreview,filterBank} from './question-bank';
 import {MajorEditor} from './major-directory';
 import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
-import {ShopManager} from './shop-manager';
-import { AdminInbox } from './admin-inbox';
 import { AdminHeaderTools, BellIcon, type SentNotice } from './admin-header-tools';
-import {OnlineStudents} from './online-students';
-import { SubmissionManager } from './submission-manager';
 import type {
   AdminData,
   AdminUser,
@@ -71,12 +66,12 @@ import {
   pendingChoices,
   pendingMarks,
 } from './shared';
-import {RewardProvider,Shop,GameCenter,WalletButton,StudentAvatar,useWallet} from './rewards';
+import {RewardProvider,WalletButton,StudentAvatar,useWallet} from './rewards';
 import {Ic3Art} from './ic3-art';
 import {SparkChat,SparkMessage,catSticker} from './spark-chat';
 import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course, logistics} from './course-pages';
 import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
-import { activityLabel, tables, AdminView, scopedQuestions } from './admin';
+import { activityLabel, tables, scopedQuestions } from './admin-model';
 import { createRef, useEffect, useRef, useState } from 'react';
 import {QuestionEditor,questionPayload,questionTypes} from './question-editor';
 import {draftIssue} from './structured-answer';
@@ -84,7 +79,12 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
 import {NoticeCenter} from './notice-center';
-import { GiftCodes } from './gift-codes';
+// Load feature modules before rendering their synchronous dialogs and restoring scroll.
+let adminPanels:typeof import('./admin-panels');
+let gameShop:typeof import('./game-shop');
+async function prepareShop(){
+  gameShop ??= await import('./game-shop');
+}
 const app = document.querySelector<HTMLElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 const notice = document.querySelector<HTMLElement>('#notice')!;
@@ -600,7 +600,7 @@ function Login() {
       <div className="login-media">{mediaButtons()}</div>
       <form className="login-card" data-form="login">
         <StudentBrand />
-        <img className="student-login-mascot" alt="" src="/assets/hv-login-cat.png" />
+        <img className="student-login-mascot" alt="" fetchPriority="high" srcSet="/assets/opt-hv-login-cat-small-86eb7ecca228.webp 240w, /assets/opt-hv-login-cat-original-f74eda89f7d5.webp 512w" sizes="(max-width: 720px) 100px, 145px" src="/assets/opt-hv-login-cat-original-f74eda89f7d5.webp" />
         <h1>Xin chào, cùng học nhé!</h1>
         <label>
           Tên đăng nhập
@@ -803,6 +803,16 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
       window.removeEventListener('focus',refreshTheme);
     };
   },[home]);
+  // Pause decorative scenes only. Exam timers and notifications stay independent.
+  useEffect(()=>{
+    if(state.admin || !('IntersectionObserver' in window))return;
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries)entry.target.toggleAttribute('data-resting', !entry.isIntersecting);
+    },{rootMargin:'80px'});
+    const scenes=document.querySelectorAll('.port-scene,.ocean-shore,.voy-map,.dock-art,.boo-scene');
+    scenes.forEach(scene=>observer.observe(scene));
+    return ()=>{observer.disconnect();scenes.forEach(scene=>scene.removeAttribute('data-resting'));};
+  },[home,state.page,season]);
   const focus=ic3&&!state.admin&&state.page==='attempt';
   return (
     <div {...events} style={palette} data-festival={season} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
@@ -1080,7 +1090,7 @@ async function refreshChat(reset = false, threadOnly = false) {
   if (inbox && !threadOnly) {
     const chats = await api<Thread[]>('/admin/chats');
     if (!inbox.isConnected || request !== chatRefresh) return;
-    inboxContent.current?.(<AdminInbox api={api} threads={chats} panel={chatPanel}
+    inboxContent.current?.(<adminPanels.AdminInbox api={api} threads={chats} panel={chatPanel}
       refresh={()=>void refreshChat(false,true).catch(error=>flash(errorMessage(error),true))} />);
   }
   const log = dialog.querySelector<HTMLElement>('.chat-log');
@@ -1450,16 +1460,19 @@ function tick() {
 }
 async function refreshActivity() {
   const users = state.adminData?.users;
-  if (!users || state.adminTab !== 'users') return;
+  if (!users || state.adminTab !== 'users' || document.hidden) return;
   const updates = new Map(
     (await api<Pick<AdminUser, 'id' | 'avatar' | 'seen' | 'online' | 'points' | 'coins' | 'streak'>[]>('/admin/activity')).map((u) => [u.id, u]),
   );
   if (users !== state.adminData?.users) return;
+  let changed=false;
   for (const user of users) {
     const update = updates.get(user.id);
-    if (update) Object.assign(user, update);
+    if (!update)continue;
+    if (Object.entries(update).some(([key,value])=>user[key as keyof AdminUser]!==value))changed=true;
+    Object.assign(user,update);
   }
-  if (state.adminTab === 'users') render();
+  if (changed && state.adminTab === 'users') render();
 }
 function coursePreview(item?: AdminCourse) {
   const div = dialog.querySelector<HTMLElement>('#course-preview');
@@ -1908,8 +1921,8 @@ function Learning() {
   if (state.admin)
     return (
       <Layout activityStatus={activityStatus}>
-        {state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
-          <GiftCodes
+        {state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <adminPanels.ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <adminPanels.OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <adminPanels.SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
+          <adminPanels.GiftCodes
             gifts={state.adminData.giftcodes}
             users={state.adminData.users}
             api={api}
@@ -1917,7 +1930,7 @@ function Learning() {
             refresh={loadAdmin}
           />
         ) : (
-          state.adminData && state.adminTab === 'packs' ? <ThemeStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash}/> : <AdminView api={api} key={state.adminTab}/>
+          state.adminData && state.adminTab === 'packs' ? <adminPanels.ThemeStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash}/> : <adminPanels.AdminView api={api} key={state.adminTab}/>
         )}
       </Layout>
     );
@@ -1957,7 +1970,7 @@ function shopAvailable(){
 let openGames=false;
 function ShopPage(){
  const course=state.courses.find(c=>c.id===state.course?.id);
- return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <GameCenter/> : <Shop key={String(openGames)} games={openGames}/>;
+ return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <gameShop.GameCenter/> : <gameShop.Shop key={String(openGames)} games={openGames}/>;
 }
 let catalogDetails: HomeData[] = [];
 let showSparkLevels = false;
@@ -2001,7 +2014,7 @@ function syncQuestionCourse(id:number) {
   if(!course||(state.questionLesson&&!scopedQuestions().some(q=>q.lesson===state.questionLesson)))state.questionLesson=0;
 }
 async function loadAdmin(saved?:ReloadPosition) {
-  state.adminData = await api<AdminData>('/admin/data');
+  [state.adminData,adminPanels] = await Promise.all([api<AdminData>('/admin/data'),import('./admin-panels')]);
   state.tablePage = saved?.tablePage??(state.adminTab==='questions'?state.tablePage:0);
   if(saved && (isTable(saved.adminTab)||['home','profile','online','submissions','achievements','shop-manager','packs','giftcodes'].includes(saved.adminTab))){
     state.adminTab=saved.adminTab;
@@ -2088,6 +2101,17 @@ async function boot() {
     params.set('course', saved.course);
     params.set('owner', saved.user);
   }
+  if(location.pathname==='/' || location.pathname==='/index.html'){
+    // Start the login background in parallel with the session request.
+    const background=getComputedStyle(document.documentElement).getPropertyValue('--img-hv-warehouse').trim();
+    const src=background.match(/^url\(["']?(\/assets\/[-a-z0-9]+\.webp)["']?\)$/)?.[1];
+    if(src && !document.querySelector('link[data-login-art]')){
+      const hint=document.createElement('link');
+      hint.dataset.loginArt='true';
+      hint.rel='preload';hint.as='image';hint.href=src;
+      document.head.append(hint);
+    }
+  }
   const data = await api<Session>('/session' + (study ? '?' + params : ''));
   state.notes = data.notes || {};
   state.user = data.user;
@@ -2114,6 +2138,7 @@ async function boot() {
     if(data.home?.ui?.sidebar === false) state.collapsed=true;
     openGames=shopAvailable()&&!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
     const position=takePosition();
+    if((position?.page==='shop'||saved?.page==='shop') && shopAvailable())await prepareShop();
     try{
       if(position && position.month!==monthKey(state.month)){
         const [year,month]=position.month.split('-').map(Number);
@@ -2244,6 +2269,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return openCatalog(id,action==='levels');
     case 'rewards-shop':
       if(!shopAvailable())return;
+      await prepareShop();
       openGames=element.dataset.games==='true';
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       state.attempt=null;
@@ -2585,6 +2611,15 @@ function prepareRead(event: SyntheticEvent) {
   const el = event.target.closest<HTMLButtonElement>('[data-action]');
   if (!el || el.disabled || !state.course || state.busy) return;
   const { action, lesson, mode, id } = el.dataset;
+  if(action==='rewards-shop' && !gameShop && shopAvailable()){
+    const network=(navigator as Navigator & {connection?:{saveData:boolean;effectiveType:string}}).connection;
+    if(!network?.saveData && !network?.effectiveType?.endsWith('2g') && !('relatedTarget' in event && event.relatedTarget instanceof Node && el.contains(event.relatedTarget))){
+      const warm=()=>{if(!document.hidden && el.isConnected && el.matches(':hover,:focus-within'))void prepareShop().catch(()=>{});};
+      if('requestIdleCallback' in window)window.requestIdleCallback(warm,{timeout:800});
+      else setTimeout(warm,150);
+    }
+    return;
+  }
   let path;
   if (action === 'history') path = historyPath(lesson, mode);
   else if (action === 'read-attempt') path = '/attempts/' + id;

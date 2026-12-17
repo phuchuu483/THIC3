@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {festival} from './festival';
 import {Harbor} from './harbor';
 import {CourseLogo} from './course-logo';
@@ -55,7 +56,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     </>}
   </div>;
   function metric(image:string,label:string,value:string,art?:Ic3Image){
-    return <div>{ic3&&art?<Ic3Art name={art}/>:<img src={'/assets/hv-'+image+'.png'} alt=""/>}
+    return <div>{ic3&&art?<Ic3Art name={art}/>:<img src={thumbnail('/assets/hv-'+image+'.png')} alt=""/>}
       <div>{label}<strong data-long={value.length>14}>{value}</strong></div></div>;
   }
   const products=(wallet?.products??[]).filter(p=>p.active&&!p.archived&&(p.kind!=='game'||flags.games!==false))
@@ -100,7 +101,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         </section>}
         <div className="ic3-pair">
           {flags.points!==false&&flags.wallet!==false&&<section className="wh-panel ic3-exchange">
-            <h2><img alt="" src="/assets/hv-coins.png"/>Điểm → Xu</h2>
+            <h2><img alt="" src={thumbnail('/assets/hv-coins.png')}/>Điểm → Xu</h2>
             <p>Nhận điểm khi làm bài kiểm tra và thi thử. Đổi điểm tại cửa hàng để mở khóa vật phẩm.</p>
             <strong>10 điểm = 1 xu</strong>
             <button data-action="rewards-shop">Đổi điểm tại cửa hàng →</button>
@@ -110,7 +111,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         {flags.wallet!==false&&<section className="wh-panel ic3-shop">
           <header><h2>{icon('store')} {flags.games===false?'Vật phẩm':'Trò chơi và vật phẩm'}</h2>{shopLink}</header>
           <div className="ic3-products">
-            <img src="/assets/hv-shop-cat.png" alt=""/>
+            <img loading="lazy" decoding="async" src="/assets/hv-shop-cat.png" alt=""/>
             {products.map(p=><button key={p.id} data-action="rewards-shop" data-games={p.kind==='game'&&!p.category}>
               <img alt="" src={p.image}/><b>{p.title}</b>
               <strong>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':number(p.price)+' xu'}</strong>
