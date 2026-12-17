@@ -409,12 +409,6 @@ function Sidebar() {
         {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
         <details key={state.page}><summary className={'nav-entry'+(state.page==='lessons'?' active':'')}>{icon('book')} {port?'Học tập':'Bài học'}</summary>
           <div className="nav-sub">{courseNavigation('lessons')}</div>
-          {port&&<>
-            {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">Bài tập</button>}
-            {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">Kiểm tra</button>}
-            <button className="nav-entry" data-action="course" data-mode="history" data-id={course.id}>Lịch sử</button>
-            {flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>Thành tích</button>}
-          </>}
         </details>
         {!port&&<>
         {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
