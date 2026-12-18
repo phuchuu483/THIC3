@@ -1,4 +1,5 @@
 import {buildPushPayload} from '@block65/webcrypto-web-push';
+// Workers rejects redirect: error. Use manual and reject all non-2xx responses.
 
 export function mailReady(env){
  return Boolean(env.RESEND_API_KEY && env.MAIL_FROM && env.ADMIN_EMAIL);
@@ -28,7 +29,7 @@ export async function pushChat(db,env,message,send=fetch){
    const sub=JSON.parse(row.subscription);
    if(!validDevice(sub))return;
    const payload=await buildPushPayload({data:{kind:'chat',unread:row.unread},options:{ttl:600}},sub,vapid);
-   const res=await send(sub.endpoint,{...payload,redirect:'error',signal:AbortSignal.timeout(9000)});
+   const res=await send(sub.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(9000)});
    if([404,410].includes(res.status))await db.write('DELETE FROM admin_devices WHERE endpoint=? AND session_key=?',sub.endpoint,row.session_key);
    else if(!res.ok)console.warn('Web Push HTTP',res.status);
   }catch{console.warn('Web Push delivery failed');}
@@ -50,18 +51,24 @@ export async function pushExams(db,env,send=fetch){
  await Promise.all(rows.map(async job=>{
   const claimed=await db.write('UPDATE exam_push SET due=?,tries=tries+1 WHERE id=? AND attempt=? AND session_key=? AND due<=? AND tries=?',now+120000,job.id,job.attempt,job.session_key,now,job.tries);
   if(!claimed)return;
+  let stage='subscription';
   try{
    const sub=JSON.parse(job.subscription);
    if(!validDevice(sub))throw Error('Invalid subscription');
+   stage='encryption';
    const payload=await buildPushPayload({data:{kind:'exam',attempt:job.attempt},options:{ttl:600}},sub,vapid);
-   const res=await send(sub.endpoint,{...payload,redirect:'error',signal:AbortSignal.timeout(9000)});
+   stage='network';
+   const res=await send(sub.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(9000)});
+   stage='HTTP '+res.status;
    if([404,410].includes(res.status)){
     await db.write('DELETE FROM admin_devices WHERE endpoint=? AND session_key=?',sub.endpoint,job.session_key);
     return;
    }
    if(!res.ok)throw Error('Delivery failed');
-  }catch{
-   console.warn('Exam push delivery failed, attempt',job.tries+1);
+  }catch(error){
+   const code=String(error?.name||'Error').replace(/[^a-zA-Z]/g,'').slice(0,32);
+   const detail=String(error?.message).match(/base64|export|extractable|importKey|deriveBits|Invalid character|not a function|key usage|JWK|HMAC|digest|ECDH|ECDSA|subrequests|network connection/i)?.[0]||'';
+   console.warn('Exam push failure '+stage+' '+code+' '+detail+' attempt '+(job.tries+1));
    if(job.tries<5){
     await db.write('UPDATE exam_push SET due=? WHERE id=? AND attempt=?',Date.now()+30000*2**job.tries,job.id,job.attempt);
     return;
@@ -88,7 +95,7 @@ export async function deliverMail(db,env,send=fetch){
   const claimed=await db.write('UPDATE exam_mail SET due=?,tries=tries+1 WHERE id=? AND sent IS NULL AND due<=? AND tries=?',lease,job.id,now,job.tries);
   if(!claimed)return;
   try{
-   const res=await send('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(7000),redirect:'error',
+   const res=await send('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(7000),redirect:'manual',
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'exam-'+job.id},
     body:JSON.stringify({from:env.MAIL_FROM,to:[env.ADMIN_EMAIL],subject:'Lumi · Học sinh đã nộp bài',text:job.summary})});
    if(!res.ok)throw Error('Mail rejected');

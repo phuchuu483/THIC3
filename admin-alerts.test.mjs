@@ -60,6 +60,7 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  assert.equal((await req(admin,'/admin/alerts')).unread,1);
  const sent=[];
  const fake=async(url,options)=>{
+  assert.equal(options.redirect,'manual');
   assert.equal(url,'https://api.resend.com/emails');
   assert.deepEqual(JSON.parse(options.body).to,['admin@example.org']);
   sent.push(options.headers['Idempotency-Key']);
@@ -89,6 +90,7 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  assert.equal(queued(),2);
  let examCalls=0;
  const sendExam=async(url,options)=>{
+  assert.equal(options.redirect,'manual');
   assert.equal(url,sub.endpoint);
   assert.match(options.headers.authorization,/^vapid /);
   assert.equal(options.headers['content-encoding'],'aes128gcm');
@@ -105,6 +107,7 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  assert.equal((await req(admin,'/admin/chat-unread')).unread,1);
  let pushes=0;
  await pushChat(delivery,env,msg.id,async(url,options)=>{
+  assert.equal(options.redirect,'manual');
   assert.equal(url,sub.endpoint);assert.match(options.headers.authorization,/^vapid /);
   assert.equal(options.headers['content-encoding'],'aes128gcm');
   pushes++;return {status:201,ok:true};
