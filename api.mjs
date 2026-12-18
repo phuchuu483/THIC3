@@ -12,7 +12,7 @@ class HttpError extends Error { constructor(status,message) { super(message); th
 const fail = (code, message) => { throw new HttpError(code, message); };
 const json = JSON.stringify;
 const parse = JSON.parse;
-const now = Date.now;
+
 const derive = promisify(scrypt);
 const digest = value => createHash('sha256').update(value).digest('hex');
 
@@ -31,15 +31,15 @@ const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
 // Optional, one-shot registration for the local launcher. Pages uses its own lifecycle.
 let localReady;
 export function onLocalApiReady(callback){localReady=callback}
-export function createApi({query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
+export function createApi({now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
 const gifts=giftService({query,get,run,transact,fail});
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
 function rewardNotice(owner,kind,body){
  run('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',owner,eventPrefix+json({kind,body}),now());
  notifyChat(owner,'notice');
 }
-const wallet=rewards({query,get,run,transact,fail,rewardNotice});
-const personal=profiles({get,query,run,transact,fail,rewardNotice,wallet,digest,notifyChat,eventPrefix});
+const wallet=rewards({clock:now,query,get,run,transact,fail,rewardNotice});
+const personal=profiles({clock:now,get,query,run,transact,fail,rewardNotice,wallet,digest,notifyChat,eventPrefix});
 const studio = subjectStudio({query,get,run,transact,fail,kv:!!env.MEDIA});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';
@@ -349,12 +349,17 @@ function reviewItems(user,course,url) {
 }
 const equippedAvatar = '(SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6) WHERE sr.owner=users.id AND sr.equipped=1 LIMIT 1) AS avatar';
 function adminData() {
+ const grants=new Map();
+ for(const row of query('SELECT user,course FROM grants')){
+  if(!grants.has(row.user))grants.set(row.user,[]);
+  grants.get(row.user).push(row.course);
+ }
  return {
   giftcodes:gifts.list(),
   majors:query('SELECT m.id,m.name,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
-  users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
+  users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:grants.get(u.id)??[]}))
  };
 }
 function courseWrite(data,id) {
@@ -648,13 +653,13 @@ async function api(req,res,url,user,data) {
   if (limit?.until>now() && limit.count>=10) fail(429,'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.');
   const name=required(data.username,'Tên đăng nhập',48);
   const raw=typeof data.password==='string' && data.password.length<=128 ? data.password : '';
-  const account=get('SELECT * FROM users WHERE username=?',name);
+  const account=await get('SELECT * FROM users WHERE username=?',name);
   if (!await matches(raw,account?.password||dummyPassword)||!account) {
    if (!limit || limit.until<=now()) failures.set(address,{until:now()+60_000,count:1});
    else limit.count++;
    fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');
   }
-  if (!get('SELECT active FROM users WHERE id=?',account.id)?.active) {
+  if (!(await get('SELECT active FROM users WHERE id=?',account.id))?.active) {
    fail(403,'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ admin.');
   }
   failures.delete(address);
