@@ -103,14 +103,27 @@ function errorMessage(error: unknown) {
 function errorStatus(error: unknown) {
   return error instanceof Error && 'status' in error ? error.status : undefined;
 }
-// Share only in-flight reads. A mutation or incoming event invalidates older work.
+// Reuse only recent, already-authorized course reports for navigation.
+const courseReports=new Map<number,{owner:number;time:number;home:HomeData}>();
+let reportEpoch=0;
+function rememberReport(home:HomeData){
+  if(state.user)courseReports.set(home.course.id,{owner:state.user.id,time:performance.now(),home});
+}
+function recentReport(id:number){
+  const report=courseReports.get(id);
+  if(report && report.owner===state.user?.id && performance.now()-report.time<30000)return report.home;
+}
+function invalidateReports(){
+  reportEpoch++;
+  courseReports.clear();
+}
 const inFlight=new Map<string,Promise<unknown>>();
 async function api<T = unknown>(path:string,method='GET',body?:unknown):Promise<T>{
   if(method!=='GET'){
-    if(path!=='/session/activity')inFlight.clear();
+    if(path!=='/session/activity'){inFlight.clear();invalidateReports();}
     return sendRequest<T>(path,method,body);
   }
-  if(!/^\/(?:admin\/(?:chat-unread|chats|training-notes|online-students)|chat|notices|session)(?:[/?]|$)/.test(path))
+  if(!/^\/(?:admin\/(?:chat-unread|chats|training-notes|online-students)|chat|notices|session|student-catalog|courses)(?:[/?]|$)/.test(path))
     return sendRequest<T>(path);
   const key=state.user?.id+':'+path;
   const pending=inFlight.get(key);
@@ -286,7 +299,7 @@ function courseNavigation(destination: 'home' | 'lessons' = 'home') {
     Array.from(groups, ([id, courses]) => {
       const open = !state.foldedMajors.has(id);
       const courseButton = (c: Course, label = c.name) => (
-        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action={destination==='lessons'&&logistics(c)&&!isIc3Course(c)?'course':'student-home'} data-id={c.id}><CourseLogo course={c}/>{label}</button>
+        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action={destination==='lessons'?'course':'student-home'} data-id={c.id}><CourseLogo course={c}/>{label}</button>
       );
       const groups=courseFamilies(courses);
       const links=courses.filter(c=>!familyOf(c)).map(c=>courseButton(c));
@@ -399,7 +412,7 @@ function Ic3LessonMenu() {
           <button aria-label="Đóng danh sách bài học" onClick={()=>panel.current?.close()}>{icon('cross')}</button>
         </header>
         <div className="nav-sub">
-          {courseNavigation()}
+          {courseNavigation('lessons')}
         </div>
       </div>
     </dialog>
@@ -414,9 +427,16 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
   const needsReports=courses.some(c=>c.id!==home?.course.id);
   useEffect(()=>{
     if(!open||!needsReports||!visible||reports.length)return;
+    const cached=courses.map(c=>recentReport(c.id));
+    if(cached.every((h):h is HomeData=>!!h)){setReports(cached);return;}
+    const epoch=reportEpoch,owner=state.user?.id;
     let live=true;
     api<{details:HomeData[]}>('/student-catalog?course='+first.id)
-      .then(r=>{if(live)setReports(r.details)})
+      .then(r=>{
+        if(!live||owner!==state.user?.id||epoch!==reportEpoch)return;
+        r.details.forEach(rememberReport);
+        setReports(r.details);
+      })
       .catch(()=>{/* Keep course links available when progress is unavailable. */});
     return ()=>{live=false};
   },[open,needsReports,visible,first.id,reports.length]);
@@ -438,7 +458,7 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
         const level=levelOf(c);
         const spark=level&&/^[123]$/.test(level)&&/\bIC3\s+Spark\b/i.test(c.name);
         return <button key={c.id} className={current?"learn-course nav-entry active":"learn-course"} aria-current={current?'true':undefined}
-          data-action={current||(!isIc3Course(c)&&logistics(c))?'course':'student-home'} data-id={c.id} data-mode={current?"overview":undefined}>
+          data-action="course" data-id={c.id} data-mode="overview">
           {spark?<span className="learn-spark" data-level={level} aria-hidden="true"/>:
             level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={c}/>}
           <span className="learn-label">{c.name}
@@ -816,7 +836,7 @@ function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }
         inFlight.clear();
         if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
         if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
-        if(event.data==='submission'){refreshSubmissions();return;}
+        if(event.data==='submission'){invalidateReports();refreshSubmissions();return;}
         if (event.data === 'notice') {
           if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
           return;
@@ -882,6 +902,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
       try {
         const {ui}=await api<Pick<HomeData,'ui'>>('/courses/'+home.course.id+'/ui');
         if(live && state.home===home && !state.admin && JSON.stringify(home.ui?.theme)!==JSON.stringify(ui?.theme)){
+          courseReports.delete(home.course.id);
           state.home={...home,ui};
           render();
         }
@@ -2092,6 +2113,7 @@ async function openCatalog(id:number, levels:boolean) {
   const result=await api<{courses:Course[];selected:number|null;details:HomeData[]}>('/student-catalog?course='+id);
   state.courses=result.courses;
   catalogDetails=result.details;
+  result.details.forEach(rememberReport);
   const selected=result.details.find(h=>h.course.id===result.selected);
   state.home=selected??null;
   state.course=selected?.course??null;
@@ -2102,9 +2124,11 @@ async function openCatalog(id:number, levels:boolean) {
   render();
   window.scrollTo(0,0);
 }
-async function loadHome(id: number, landing=courseLanding) {
+async function loadHome(id: number, landing=courseLanding, navigate=false) {
+  const cached=navigate && recentReport(id);
   try {
-    state.home = await api<HomeData>('/courses/' + id);
+    state.home = cached || await api<HomeData>('/courses/' + id);
+    if(!cached)rememberReport(state.home);
     state.course = state.home.course;
   } catch (error) {
     if (errorStatus(error) !== 404) throw error;
@@ -2245,7 +2269,9 @@ async function boot() {
   state.collapsed = false;
   if (data.courses) {
     state.courses = data.courses;
+    invalidateReports();
     state.home = data.home ?? null;
+    if(state.home)rememberReport(state.home);
     state.course = data.home?.course || null;
     openGames=shopAvailable()&&!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
     const position=takePosition();
@@ -2398,14 +2424,14 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       window.scrollTo(0,0);
       return;
     case 'student-home':
-      if(Number.isSafeInteger(id)&&id>0)return loadHome(id,'home');
-      return state.course ? loadHome(state.course.id,'home') : undefined;
+      if(Number.isSafeInteger(id)&&id>0)return loadHome(id,'home',true);
+      return state.course ? loadHome(state.course.id,'home',true) : undefined;
     case 'lesson-tab':
     case 'course':
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
         element.dataset.mode==='training'?'training':'overview';
       if(action==='lesson-tab'||(state.page==='lessons'&&id===state.course?.id))return render();
-      await loadHome(id,'lessons');
+      await loadHome(id,'lessons',true);
       window.scrollTo(0,0);
       return;
     case 'home':
@@ -2797,7 +2823,7 @@ function handleClick(event: ReactMouseEvent) {
     chooseAnswer(Number(el.dataset.index));
     return;
   }
-  if (['start', 'history', 'review-attempt', 'review-lesson', 'read-attempt'].includes(el.dataset.action)) {
+  if (['course','student-home','rewards-shop','start', 'history', 'review-attempt', 'review-lesson', 'read-attempt'].includes(el.dataset.action)) {
     el.setAttribute('aria-busy', 'true');
     perform(() => handleAction(el.dataset.action, el)).finally(() => el.removeAttribute('aria-busy'));
   } else perform(() => handleAction(el.dataset.action, el));
