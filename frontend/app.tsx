@@ -4,7 +4,7 @@ import {startUpdates} from './updates';
 import {festival} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
 import {softIcon} from './admin-icons';
-import {themeStyle} from './theme-art';
+import {studyPalette,StudyResult,studyNavigation} from './study-ui';
 import {suggestedLogo} from '../course-logos.mjs';
 import {CourseLogo,LogoPicker} from './course-logo';
 import {syncChatBadge} from './admin-alerts';
@@ -465,18 +465,19 @@ function LearningMenu({visible}:{visible:boolean}){
 }
 
 function Sidebar() {
-  const [learning,setLearning]=useState(true);
   const course=state.courses.find(c=>c.id===state.course?.id);
   const dashboard=!state.admin && course && (logistics(course)||isIc3Course(course));
+  const navigation=studyNavigation(state.page,!!dashboard&&isIc3Course(course));
+  const [learning,setLearning]=useState(navigation.expanded);
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
   if(dashboard){
     const ic3=isIc3Course(course);
+    const learningActive=ic3?navigation.active:learning;
     const port=!ic3&&(state.page==='home'||state.page==='lessons');
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
       state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
-    const nav=(name:string)=>({className:'nav-entry'+(learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
+    const nav=(name:string)=>({className:'nav-entry'+(!ic3&&learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
     const jump=(id:string)=>perform(async()=>{
-      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       if(state.page!=='home')await loadHome(course.id,'home');
       else render();
       requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
@@ -486,7 +487,9 @@ function Sidebar() {
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
         <details className="learning" open={learning} onToggle={event=>setLearning(event.currentTarget.open)}>
-          <summary className={'nav-entry learn-trigger'+(learning?' active':'')}>
+          <summary className={'nav-entry learn-trigger'+(learningActive?' active':'')}
+            aria-current={navigation.active?'page':undefined}
+            data-action={navigation.enter?'course':undefined} data-id={course.id} data-mode="overview">
             {icon('book')} Học tập <span>{icon('chevron')}</span>
           </summary>
           <LearningMenu visible={learning&&!state.collapsed}/>
@@ -865,7 +868,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const dashboard=ic3||logistics(course);
   const home=!state.admin && state.home?.course.id===state.course?.id ? state.home : null;
   const season=ic3?festival(home?.ui?.theme?.scene):undefined;
-  const palette=themeStyle(season==='christmas'?'#00604b':season==='halloween'?'#8723b8':home?.ui?.theme?.color);
+  const palette=studyPalette(season,home?.ui?.theme?.color);
   useEffect(()=>{
     if(dialog.open && dialog.classList.contains('spark-chat'))setChatFestival(season);
   },[season]);
@@ -908,7 +911,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const focus=ic3&&!state.admin&&state.page==='attempt';
   return (
     <div {...events} style={palette} data-festival={season} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
-      {!focus&&<Sidebar key={state.course?.id} />}
+      {!focus&&<Sidebar key={ic3?state.course?.id+':'+state.page:state.course?.id} />}
       <div className="content" ref={viewRef}>
         {!focus&&<header className="topbar">
           {actionIcon(state.collapsed ? 'Hiện sidebar' : 'Ẩn sidebar', 'menu', 'sidebar', {
@@ -945,7 +948,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   );
 }
 matchMedia('(max-width: 1050px)').addEventListener('change', (event) => {
-  if (!event.matches || state.collapsed) return;
+  if (!state.admin || !event.matches || state.collapsed) return;
   if (document.querySelector('.settings-dialog[open]')) return;
   state.collapsed = true;
   if (app.querySelector('.sidebar')) render();
@@ -1289,6 +1292,13 @@ async function displayResult(a: FinishedAttempt) {
       flash(errorMessage(error), true);
       render();
     }
+  }
+  const course=state.courses.find(c=>c.id===a.course);
+  const ui=state.home?.course.id===a.course?state.home.ui:undefined;
+  if(course && isIc3Course(course) && (a.mode==='training'||a.mode==='testing')){
+    openModal(null,<StudyResult attempt={a} course={course.name} theme={ui?.theme}
+      review={ui?.flags.review!==false}/>,{type:'study-result'});
+    return;
   }
   const spell=state.home?.course.id===a.course && state.home?.ui?.theme?.scene===HALLOWEEN &&
     isIc3Course(state.courses.find(c=>c.id===a.course)) ? <Spell percent={a.percent}/> : null;
@@ -2088,7 +2098,6 @@ async function openCatalog(id:number, levels:boolean) {
   showSparkLevels=levels && id===result.selected;
   state.attempt=null;
   state.page='catalog';
-  if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
   rememberStudyLocation();
   render();
   window.scrollTo(0,0);
@@ -2097,7 +2106,6 @@ async function loadHome(id: number, landing=courseLanding) {
   try {
     state.home = await api<HomeData>('/courses/' + id);
     state.course = state.home.course;
-    if(state.home.ui?.sidebar === false) state.collapsed=true;
   } catch (error) {
     if (errorStatus(error) !== 404) throw error;
     state.courses = await api<Course[]>('/courses');
@@ -2234,11 +2242,11 @@ async function boot() {
     return;
   }
   state.admin = false;
+  state.collapsed = false;
   if (data.courses) {
     state.courses = data.courses;
     state.home = data.home ?? null;
     state.course = data.home?.course || null;
-    if(data.home?.ui?.sidebar === false) state.collapsed=true;
     openGames=shopAvailable()&&!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
     const position=takePosition();
     if((position?.page==='shop'||saved?.page==='shop') && shopAvailable())await prepareShop();
@@ -2383,7 +2391,6 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       if(!shopAvailable())return;
       await prepareShop();
       openGames=element.dataset.games==='true';
-      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       state.attempt=null;
       state.page='shop';
       rememberStudyLocation();
@@ -2391,12 +2398,10 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       window.scrollTo(0,0);
       return;
     case 'student-home':
-      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       if(Number.isSafeInteger(id)&&id>0)return loadHome(id,'home');
       return state.course ? loadHome(state.course.id,'home') : undefined;
     case 'lesson-tab':
     case 'course':
-      if (matchMedia('(max-width: 1050px)').matches) state.collapsed = true;
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
         element.dataset.mode==='training'?'training':'overview';
       if(action==='lesson-tab'||(state.page==='lessons'&&id===state.course?.id))return render();

@@ -5739,3 +5739,54 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
 @media(max-height:740px){
  .ic3-identity .lumi-xp{margin-top:5px}
 }
+
+/* Learners control the drawer, including on short classroom displays. */
+.study-theme .layout[data-study-track]>.sidebar.learn-sidebar{
+ overflow-y:auto;overscroll-behavior:contain
+}
+@media(max-width:1050px){
+ .study-theme .layout[data-study-track]>.content>.topbar{position:sticky;top:0;z-index:7}
+ .study-theme .layout[data-study-track]>.sidebar.learn-sidebar{
+  top:4.45rem;margin-block:0;max-height:calc(100dvh - 5.2rem)
+ }
+}
+
+/* IC3 results are rendered outside the course layout, with its own copy of the palette. */
+dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px;background:white;color:#102c53}
+.spark-result,.layout[data-study-track=ic3]:not([data-festival]) .history-result:is([data-mode=training],[data-mode=testing]){
+ --accent:var(--study-accent,#0966de);--wash:color-mix(in srgb,var(--accent) 9%,white);
+ --ink:#102c53;--line:#dce7f5;--muted:#496080;--paper:white;
+}
+.spark-result .dialog-head{background:var(--wash);padding:1rem 1.25rem}
+.spark-result .dialog-head small{color:var(--muted);overflow-wrap:anywhere}
+.spark-result h2{margin:.18rem 0 0;font-size:clamp(1.03rem,4vw,1.32rem)}
+.spark-result .icon-button{background:white;border-radius:50%;color:var(--ink)}
+.spark-summary{display:flex;align-items:center;justify-content:center;gap:1.35rem;padding:1.5rem 1rem;position:relative}
+.spark-summary h3{display:flex;align-items:center;gap:.45rem;margin:0 0 .32rem;font-size:1.15rem}
+.spark-summary img{width:2rem}
+.spark-summary p{margin:.25rem 0 0;color:var(--muted);font-size:.91rem}
+.spark-score{
+ display:grid;place-items:center;flex:none;width:7rem;aspect-ratio:1;border-radius:50%;font-size:1.65rem;
+ background:radial-gradient(closest-side,white 82%,transparent 84%),conic-gradient(var(--accent) var(--score),var(--wash) 0)
+}
+.spark-result .result-metrics{padding-inline:1rem;text-align:center}
+.spark-result .result-actions{padding:1.25rem 1rem}
+.spark-result .button{border-radius:12px;min-height:44px;background:white;color:var(--ink);border-color:var(--line)}
+:is(.spark-result,.layout[data-study-track=ic3]:not([data-festival]) .history-result:is([data-mode=training],[data-mode=testing])) .metric{
+ border-radius:14px;background:var(--wash);color:var(--ink);border:0;overflow-wrap:anywhere
+}
+:is(.spark-result,.layout[data-study-track=ic3]:not([data-festival]) .history-result:is([data-mode=training],[data-mode=testing])) .metric:first-child{background:#e1f8ef;color:#086444}
+:is(.spark-result,.layout[data-study-track=ic3]:not([data-festival]) .history-result:is([data-mode=training],[data-mode=testing])) .metric.wrong{background:#ffefef;color:#a43140}
+:is(.spark-result,.layout[data-study-track=ic3]:not([data-festival]) .history-result:is([data-mode=training],[data-mode=testing])) .metric small{color:inherit}
+:is(.spark-result,.layout[data-study-track=ic3]:not([data-festival]) .history-result:is([data-mode=training],[data-mode=testing])) .result-actions .button.primary{
+ background:var(--accent);color:var(--study-on-accent,white);border-color:transparent
+}
+.layout[data-study-track=ic3]:not([data-festival]) .history-result:is([data-mode=training],[data-mode=testing]) h2{background:var(--wash);color:var(--ink)}
+@media(max-width:480px){
+ .spark-summary{flex-direction:column;gap:.6rem;text-align:center;padding:1rem}
+ .spark-summary h3{justify-content:center}
+ .spark-score{width:5.8rem;font-size:1.35rem}
+ .spark-result .result-metrics{padding-inline:.55rem;gap:.3rem}
+ .spark-result .metric small{font-size:.77rem}
+ .spark-result .result-actions .button{flex:1 0 auto;justify-content:center}
+}
