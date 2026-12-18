@@ -433,9 +433,11 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
         const percent=lessons.length?Math.floor(100*lessons.filter(l=>l.completed).length/lessons.length):0;
         const started=lessons.some(l=>l.completed||l.tested||l.practiceAnswered||l.pending.length);
         const level=levelOf(c);
+        const spark=level&&/^[123]$/.test(level)&&/\bIC3\s+Spark\b/i.test(c.name);
         return <button key={c.id} className={current?"learn-course nav-entry active":"learn-course"} aria-current={current?'true':undefined}
           data-action={current||(!isIc3Course(c)&&logistics(c))?'course':'student-home'} data-id={c.id} data-mode={current?"overview":undefined}>
-          {level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={c}/>}
+          {spark?<span className="learn-spark" data-level={level} aria-hidden="true"/>:
+            level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={c}/>}
           <span className="learn-label">{c.name}
             {current&&<small>{percent===100?'Đã hoàn thành':'Đang học'}</small>}
           </span>

@@ -5510,3 +5510,18 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
 .learn-sidebar .learn-trigger{--slot:25% 0%;--cell:33.333% 0%}
 .learn-sidebar .learn-list .learn-course:before{display:none}
 .learn-sidebar .learning:not([open])>.learn-trigger{color:inherit}
+
+/* IC3 Spark sidebar artwork follows the course level, even with filtered access. */
+.learn-sidebar .learn-spark{
+ width:clamp(26px,15cqw,40px);aspect-ratio:1;mix-blend-mode:multiply;
+ background:url(/assets/spark-sidebar.webp) 0 50%/300% 100% no-repeat
+}
+.learn-sidebar .learn-spark[data-level="2"]{background-position:50% 50%}
+.learn-sidebar .learn-spark[data-level="3"]{background-position:100% 50%}
+.learn-sidebar .learn-course[aria-current] .learn-spark{grid-row:1/3;width:clamp(31px,18cqw,48px)}
+@media (prefers-reduced-motion:no-preference){
+ .learn-sidebar .learn-spark{transition:transform .32s ease,filter .28s ease}
+ .learn-course:is(:hover,:focus-visible) .learn-spark[data-level="1"]{filter:brightness(1.16) drop-shadow(0 0 3px #9b64ff88)}
+ .learn-course:is(:hover,:focus-visible) .learn-spark[data-level="2"]{transform:rotate(15deg)}
+ .learn-course:is(:hover,:focus-visible) .learn-spark[data-level="3"]{transform:translate(2px,-4px)}
+}
