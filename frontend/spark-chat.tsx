@@ -2,16 +2,17 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {icon,fmtDate} from './shared';
 import {Ic3Art} from './ic3-art';
 import {summaries,sparkTopics} from './ic3-roadmap';
+import {topics as warehouseTopics} from './voyage';
 import {useCourseNotes} from './training-notes';
 import type {Api} from './studio-model';
 import type {CourseDetails} from './types';
 
 export const catSticker='😸👍';
-export function SparkMessage({body}:{body:string}){
- const context=body.match(/^\[IC3 Spark Level 3 · (Bài \d+[^\n]*?) · Ghi chú #\d+\]\n/i);
+export function SparkMessage({body,courseName}:{body:string;courseName?:string}){
+ const context=body.match(/^\[([^\n]+?) · (Bài \d+[^\n]*?) · Ghi chú #\d+\]\n/i);
  const text=body.slice(context?.[0].length??0).replace(catSticker,'').trim();
  return <>
-  {context&&<small className="spark-ref">{icon('book')} {context[1]}</small>}
+  {context&&<small className="spark-ref">{icon('book')} {context[1]===courseName?context[2]:context[1]+' · '+context[2]}</small>}
   <p>{text}</p>
   {body.includes(catSticker)&&<span className="spark-cat" role="img" aria-label="Mèo khen giỏi"/>}
  </>;
@@ -22,7 +23,7 @@ function label(note:{lesson:number;body:string}){
  return 'Bài '+note.lesson+(numbers.length?' · Câu '+numbers.join(', '):'');
 }
 
-export function SparkChat({api,course,initial,children}:{api:Api;course:CourseDetails;initial?:number;children:(clip:ReactNode)=>ReactNode}){
+export function SparkChat({api,course,initial,port=false,children}:{api:Api;course:CourseDetails;initial?:number;port?:boolean;children:(clip:ReactNode)=>ReactNode}){
  const {data,error,refresh}=useCourseNotes(api,course.id);
  const [selected,select]=useState(initial);
  const [query,search]=useState('');
@@ -33,7 +34,8 @@ export function SparkChat({api,course,initial,children}:{api:Api;course:CourseDe
  const reader=useRef<HTMLDialogElement>(null);
  const note=data?.find(n=>n.id===selected);
  const visible=data?.filter(n=>normalize([label(n),n.body,n.reply].join(' ')).includes(normalize(query)));
- const summary=note&&course.size===42?summaries[note.lesson-1]:undefined;
+ const summary=note&&!port&&course.size===42?summaries[note.lesson-1]:undefined;
+ const topic=note&&port&&/quản trị kho hàng/i.test(course.name)?warehouseTopics[note.lesson-1]:note&&summary?sparkTopics[note.lesson-1]:undefined;
  function choose(id?:number){
   select(id);
   setList(false);
@@ -56,7 +58,7 @@ export function SparkChat({api,course,initial,children}:{api:Api;course:CourseDe
   observer.observe(log,{childList:true,subtree:true});
   return ()=>observer.disconnect();
  },[filter]);
- return <div className="spark-desk" data-list={showList} data-note={note?.id}
+ return <div className="spark-desk" data-port={port||undefined} data-list={showList} data-note={note?.id}
    data-context={note?'['+course.name+' · '+label(note)+' · Ghi chú #'+note.id+']':undefined}>
   <aside>
    <div className="spark-cover"><strong>Ghi chú<br/>của em</strong><span>{data?.length??0} ghi chú</span></div>
@@ -66,7 +68,7 @@ export function SparkChat({api,course,initial,children}:{api:Api;course:CourseDe
     {error?<button onClick={refresh}>Không tải được ghi chú. Thử lại</button>:!data?<p>Đang tải…</p>:!visible?.length?
      <p>{query?'Không tìm thấy ghi chú.':'Ghi chú em gửi trong phần Bài tập sẽ xuất hiện ở đây.'}</p>:visible.map(n=>
      <button key={n.id} aria-pressed={note===n} onClick={()=>choose(n.id)} title={fmtDate(n.sent)}>
-      <Ic3Art name={/thư mục|tệp/i.test(n.body)?'folder':/bảo mật|mật khẩu/i.test(n.body)?'security':'computer'}/>
+      {port?<span className="port-note-art" aria-hidden="true" data-art={(n.lesson-1)%5}/>:<Ic3Art name={/thư mục|tệp/i.test(n.body)?'folder':/bảo mật|mật khẩu/i.test(n.body)?'security':'computer'}/>}
       <span><small>{label(n)}</small><strong>{n.body.replace(/^Câu \d+:\s*/,'')}</strong>
        <small className={n.reply?'answered':'waiting'}>{n.reply?'Đã trả lời':'Chờ trả lời'}</small></span>
      </button>)}
@@ -89,9 +91,9 @@ export function SparkChat({api,course,initial,children}:{api:Api;course:CourseDe
     <p>{note.body}</p>
     {note.reply&&<p><b>Quản trị viên · </b>{note.reply}</p>}
     <dialog className="settings-dialog road-reader" ref={reader} aria-label={label(note)}>
-     <div><header><h2>Bài {note.lesson} {summary&&sparkTopics[note.lesson-1]}</h2>
+     <div><header><h2>Bài {note.lesson} {topic??course.name}</h2>
       <button aria-label="Đóng bài học" onClick={()=>reader.current?.close()}>{icon('cross')}</button></header>
-      <section>{summary?.map(line=><p key={line}>{line}</p>)}<h3>{label(note)}</h3><p>{note.body}</p></section>
+      <section>{summary?.map(line=><p key={line}>{line}</p>)}<h3>{label(note)}</h3><p>{note.body}</p>{note.reply&&<p><b>Quản trị viên · </b>{note.reply}</p>}</section>
      </div>
     </dialog>
    </div>}

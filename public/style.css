@@ -345,6 +345,11 @@ tbody tr.selected { background: #e5eed6; }
 #notice.error { background: #923721; }
 @media (max-width: 1050px) {
  .layout { grid-template-columns: minmax(0,1fr); }
+ .admin-theme .layout { padding-bottom:calc(5rem + env(safe-area-inset-bottom)); }
+ .admin-theme .chat-control {
+   right:calc(1rem + env(safe-area-inset-right));
+   bottom:calc(1rem + env(safe-area-inset-bottom));
+ }
  .sidebar { position: fixed; top: 4.45rem; left: .75rem; width: min(300px,calc(100vw - 1.5rem)); max-height: calc(100dvh - 5.2rem); }
  .login-card { margin-left: 0; }
 }
@@ -352,7 +357,6 @@ tbody tr.selected { background: #e5eed6; }
  .exam-grid, .profile-grid { grid-template-columns: minmax(0,1fr); }
  .stage-head { flex-wrap: wrap; align-items: center; }
  .stage-head>div { flex-basis: 100%; order: 3; }
- .admin-theme .layout { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
  .admin-card .scroll-table table { display: block; }
  .admin-card .scroll-table thead {
    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
@@ -751,8 +755,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
   .dash-row {grid-template-columns:1.2fr 1fr .56fr auto;}
 }
 @media(max-width:820px){
-  .admin-theme .layout:has(.dashboard) {padding-bottom:1em;}
-  .layout:has(.dashboard) .chat-control {position:relative;right:auto;bottom:auto;justify-self:end;margin-right:.6em;}
   .dashboard {grid-template-columns:minmax(0,1fr);}
   .dash-stats {grid-template-columns:repeat(2,1fr);}
   .dash-actions button {flex-direction:row;}
@@ -1036,8 +1038,10 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
  .live-actions {justify-content:end}
  .online-pager {padding:0;justify-content:center}
  .online-pager small {width:100%;text-align:center}
- .admin-theme .layout:has(.online-students) {padding-bottom:1em}
- .layout:has(.online-students) .chat-control {position:relative;right:auto;bottom:auto;justify-self:end;grid-column:-2/-1;margin:.5rem}
+ @media(min-width:1051px){
+  .admin-theme .layout:has(.online-students) {padding-bottom:1em}
+  .layout:has(.online-students) .chat-control {position:relative;right:auto;bottom:auto;justify-self:end;grid-column:-2/-1;margin:.5rem}
+ }
 }
 @media(max-width:500px){
  .live-head h2 {font-size:1.05em}
@@ -2232,8 +2236,10 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
  .directory-value {white-space:normal;overflow-wrap:anywhere}
  .user-directory .online-pager {padding:0;justify-content:center}
  .user-directory .online-pager small {width:100%;text-align:center}
- .admin-theme .layout:has(.user-directory) {padding-bottom:1em}
- .layout:has(.user-directory) .chat-control {position:relative;right:auto;bottom:auto;justify-self:end;grid-column:-2/-1;margin:.5rem}
+ @media(min-width:1051px){
+  .admin-theme .layout:has(.user-directory) {padding-bottom:1em}
+  .layout:has(.user-directory) .chat-control {position:relative;right:auto;bottom:auto;justify-self:end;grid-column:-2/-1;margin:.5rem}
+ }
 }
 @media(max-width:545px){
  .user-directory .live-head h2 {font-size:1.12em}
@@ -2389,8 +2395,6 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
  .exam-filters .icon-button {justify-self:stretch}
  .exam-filters label {grid-column:1/-1}
  .exam-dates label {width:100%;justify-content:space-between}
- .admin-theme .layout:has(.submission-manager) {padding-bottom:1em}
- .layout:has(.submission-manager) .chat-control {position:relative;right:auto;bottom:auto;justify-self:end;grid-column:-2/-1;margin:.5rem}
 }
 
 /* Gói chủ đề */
@@ -2497,20 +2501,19 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .wh-plant{flex:1 1 0;min-height:0;max-height:16vw;container-type:size;display:grid;place-items:center;margin:auto 0 .6vw}
 .wh-plant:before{content:'';width:min(100cqw,112cqh);aspect-ratio:1.12;background:var(--img-logistics-items) 91.8% 100% / 268% 200% no-repeat}
 .study-theme .layout:is([data-study-track=logistics],[data-study-track=ic3])>.content{padding-top:0}
-.layout[data-study-track=logistics] .chat-control:not(.has-unread){display:none}
 .study-theme .layout[data-study-track=ic3]:has(>.chat-control)>.content{
  padding-bottom:calc(clamp(48px,4.4vw,66px) + 24px + env(safe-area-inset-bottom))
 }
-.layout[data-study-track=ic3] .chat-control{
+.layout:is([data-study-track=ic3],[data-study-track=logistics]) .chat-control{
  position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));margin:0
 }
-.layout[data-study-track=ic3] .chat-control .icon-button{
+.layout:is([data-study-track=ic3],[data-study-track=logistics]) .chat-control .icon-button{
  width:clamp(48px,4.4vw,66px);height:auto;aspect-ratio:1;padding:0;border:2px solid white;
  background:linear-gradient(#169bff,#0050d9);box-shadow:0 5px 16px #075fc74d;animation:none
 }
-.layout[data-study-track=ic3] .chat-control .icon-button:hover{filter:brightness(1.1)}
-.layout[data-study-track=ic3] .chat-control svg{width:62%;height:62%;stroke:none;fill:#0564d8}
-.layout[data-study-track=ic3] .chat-unread-count{background:#e6323d;min-width:23px;height:23px;font-size:13px;top:-3px;right:-3px}
+.layout:is([data-study-track=ic3],[data-study-track=logistics]) .chat-control .icon-button:hover{filter:brightness(1.1)}
+.layout:is([data-study-track=ic3],[data-study-track=logistics]) .chat-control svg{width:62%;height:62%;stroke:none;fill:#0564d8}
+.layout:is([data-study-track=ic3],[data-study-track=logistics]) .chat-unread-count{background:#e6323d;min-width:23px;height:23px;font-size:13px;top:-3px;right:-3px}
 #dialog.compact-chat:has(.support-art){
  inset:auto 16px max(16px,env(safe-area-inset-bottom)) auto;margin:0;width:min(430px,100vw - 32px);
  height:min(580px,100dvh - 32px);max-height:none;background:white;border:1px solid #bddcff;
@@ -3250,6 +3253,11 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .spark-cover strong{display:block;font-size:clamp(21px,2vw,30px);line-height:1.12;margin-bottom:8px}
 .spark-cover:after,.spark-cat{background:var(--img-spark-chat) left center/200% auto no-repeat}
 .spark-cover:after{content:'';position:absolute;right:0;bottom:-5%;height:110%;aspect-ratio:1;max-width:54%}
+.spark-desk[data-port] .spark-cover{background:linear-gradient(155deg,#b9e6ff,#effcff 65%,#6addf7)}
+.spark-desk[data-port] .spark-cover:after{background:url(/assets/port-icons.webp) left top/300% auto no-repeat;height:auto;width:46%;bottom:auto;top:50%;transform:translateY(-50%)}
+#dialog.spark-chat:has([data-port]) #dialog-title{min-width:0;overflow-wrap:anywhere}
+#dialog.spark-chat:has([data-port]) #dialog-title small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.spark-list .port-note-art{width:22%;flex:none;aspect-ratio:1.26;background:url(/assets/port-icons.webp) no-repeat 50% 10%/300% auto}
 .spark-desk label:not([for]){display:flex;align-items:center;padding:0 12px;gap:8px;background:white;border-radius:14px;border:1px solid #bddafa;flex:none}
 .spark-desk label:focus-within{outline:2px solid #127aff}
 #dialog.spark-chat .spark-desk label input{margin:0;padding:10px 0;outline:none;box-shadow:none;border:none;background:none;min-width:0;flex:1;color:inherit;font-size:16px;font-weight:400}
@@ -3882,10 +3890,10 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .port-cards .wh-item,.port-cards article img{display:block;height:auto;width:85%;max-width:148px;aspect-ratio:1.26}
 .port-cards .wh-item{background-image:url(/assets/port-icons.webp);background-size:300% auto}
 .port-cards [data-art="0"]{background-position:50% 10%}
-.port-cards [data-art="1"]{background-position:100% 10%}
-.port-cards [data-art="2"]{background-position:0 90%}
-.port-cards [data-art="3"]{background-position:50% 90%}
-.port-cards [data-art="4"]{background-position:100% 90%}
+:is(.port-cards,.spark-list) [data-art="1"]{background-position:100% 10%}
+:is(.port-cards,.spark-list) [data-art="2"]{background-position:0 90%}
+:is(.port-cards,.spark-list) [data-art="3"]{background-position:50% 90%}
+:is(.port-cards,.spark-list) [data-art="4"]{background-position:100% 90%}
 .port-cards article{position:relative}
 .port-cards small{display:block;margin:.25em 0;font-size:.89em}
 .port-number{position:absolute;top:.35em;left:.35em;border-radius:50%;background:#dcf3ff;color:#0058cd;display:grid;place-items:center;font-weight:800;width:1.7em;height:1.7em}

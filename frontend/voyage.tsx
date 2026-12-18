@@ -8,7 +8,7 @@ type Mode='training'|'testing';
 type Tab=Mode|'history';
 type Props={home:HomeData;modes:Mode[];tab:Tab;search:string;setSearch:(s:string)=>void;levels:boolean};
 const labels={training:'Bài tập',testing:'Bài kiểm tra',history:'Lịch sử'};
-const topics=['Tổng quan về kho','Nhập và xuất kho','Kiểm kê hàng hóa'];
+export const topics=['Tổng quan về kho','Nhập và xuất kho','Kiểm kê hàng hóa'];
 const pageSize=5;
 const art=(n:number)=>'voy-art voy-art-'+((n-1)%pageSize);
 

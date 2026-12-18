@@ -205,6 +205,99 @@ try {
     await ready("!document.querySelector('.settings-dialog[open]')");
     if(hidden)await click('[data-action=sidebar]');
   };
+  async function checkPortChat(){
+    const course=adminData.courses[0].id;
+    await resize(1366,768);
+    await cmd('Page.navigate',{url:origin+'/study'});
+    await ready("!!document.querySelector('[data-study-track=logistics] .chat-control button')?.offsetWidth");
+    assert.ok(await js("!document.querySelector('.wh-sidebar [data-action=chat]')"));
+    await click('.course-theme');
+    await ready("!!document.querySelector('.port-scene')");
+    for(const lesson of [2,1]){
+      await postAttempt('attempts',{mode:'training',course,lesson});
+      const [note]=await postAttempt('training-notes/'+course+'/'+lesson,{body:lesson===1?'Câu 3: Kho trung chuyển có vai trò gì?':'Câu 5: Quy trình nhập hàng'});
+      if(lesson===1)await create('training-notes/'+note.id,{reply:'Kho trung chuyển giúp gom và phân phối hàng đến các điểm nhận.'});
+    }
+    await create('chats/'+learner.id,{body:'Chào em! Em cần hỗ trợ phần nào về quản trị kho?'});
+    await js("window.dispatchEvent(new Event('chat-unread-refresh'))");
+    await ready("document.querySelector('.chat-unread-count')?.textContent==='1'");
+    await capture('port-chat-button');
+    await click('.chat-control button');
+    await ready("document.querySelectorAll('.spark-desk[data-port] .spark-list button').length===2 && !document.querySelector('.chat-unread-count')");
+    await click('.spark-list button');
+    await js("document.querySelector('.spark-list').previousElementSibling.querySelector('input').focus()");
+    await cmd('Input.insertText',{text:'trung chuyen'});
+    await ready("document.querySelectorAll('.spark-list button').length===1");
+    await click('.spark-pin button');
+    await ready("document.querySelector('.spark-pin dialog[open]')?.innerText.includes('Tổng quan về kho')");
+    await click('.spark-pin dialog button');
+    await js("document.querySelector('#chat-message').focus()");
+    await cmd('Input.insertText',{text:'Em cảm ơn thầy ạ! '});
+    await click('#dialog [aria-label="Thu nhỏ"]');
+    await delay(150);
+    await click('.chat-control button');
+    await ready("!!document.querySelector('.spark-pin') && document.querySelector('#chat-message').value.includes('cảm ơn')");
+    await click('[data-action=chat-emoji]');
+    await click('button.spark-cat');
+    await click('#dialog [type=submit]');
+    await ready("!!document.querySelector('.support-line .spark-cat') && document.querySelector('.spark-ref').innerText.includes('Bài 1')");
+    await capture('port-chat');
+    await resize(390,844);
+    await capture('port-chat-mobile');
+    await click('.spark-person [aria-label="Tìm tin nhắn"]');
+    await js("document.querySelector('.spark-desk>section input').focus()");
+    await cmd('Input.insertText',{text:'cam on'});
+    await ready("document.querySelectorAll('.support-entry:not([hidden])').length===1");
+    await click('.spark-person [aria-label="Tìm tin nhắn"]');
+    await click('.spark-mobile');
+    await capture('port-chat-notes');
+    await click('.spark-back');
+    await click('#dialog [aria-label="Đóng"]');
+    await resize(1366,768);
+    await click('.wh-hero [data-action=start]');
+    await page('attempt');
+    assert.ok(await js("!document.querySelector('.chat-control')"));
+  }
+  async function checkMobileAdminChat(){
+    await cmd('Network.setCookie',{name:cookie[0],value:cookie[1],url:origin});
+    await resize(390,844);
+    await cmd('Page.navigate',{url:origin+'/admin'});
+    await ready("!!document.querySelector('.dashboard')");
+    for(const [tab,section] of [['home','dashboard'],['submissions','submission-manager'],['users','user-directory'],['online','online-students']]){
+      if(tab!=='home')await click('.sidebar [data-tab='+tab+']');
+      await ready("!!document.querySelector('."+section+"')");
+      for(const [w,h] of [[390,844],[320,568],[844,390]]){
+        await resize(w,h);
+        await delay(120);
+        const fixed=await js(`(async()=>{
+          const button=document.querySelector('.chat-control button');
+          const limit=document.scrollingElement.scrollHeight-innerHeight;
+          const positions=[];
+          for(const y of [0,limit/2,limit,0]){
+            scrollTo({top:y,behavior:'instant'});
+            await new Promise(requestAnimationFrame);
+            const r=button.getBoundingClientRect();
+            positions.push([scrollY,Math.round(innerWidth-r.right),Math.round(innerHeight-r.bottom),button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))]);
+          }
+          return positions;
+        })()`);
+        assert.ok(fixed.every(([,x,y,hit])=>hit&&x>0&&x<35&&y>0&&y<35&&x===fixed[0][1]&&y===fixed[0][2]),tab+' '+w+' '+JSON.stringify(fixed));
+        if(tab==='home')assert.ok(fixed[2][0]>0);
+        if(w===390){
+          await js("scrollTo(0,(document.scrollingElement.scrollHeight-innerHeight)/2)");
+          await capture('admin-chat-scroll-'+tab);
+          await click('.chat-control button');
+          await ready("!!document.querySelector('#dialog[open] [data-mail-root]')");
+          await js("document.querySelector('#dialog').close()");
+        }
+      }
+    }
+  }
+  if(process.env.ADMIN_CHAT_ONLY==='1'){
+    await checkMobileAdminChat();
+  }else if(process.env.PORT_CHAT_ONLY==='1'){
+    await checkPortChat();
+  }else{
   for(const [width,height] of [[1917,865],[1920,857],[1586,992],[1366,670],[1100,820],[390,1540],[320,810]]){
     await resize(width,height);
     await cmd('Page.navigate',{url:origin+'/study'});
@@ -724,6 +817,7 @@ try {
       await click('.tp-tools .tp-end');
       await checkPreview(false);
     }
+  }
   }
 } finally {
   ws?.close();

@@ -422,7 +422,7 @@ function Sidebar() {
         {ic3&&flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
         {(!ic3||festival(state.home?.ui?.theme?.scene))&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
-        {(!ic3||festival(state.home?.ui?.theme?.scene))&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
+        {ic3&&festival(state.home?.ui?.theme?.scene)&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
       </nav>
       <div className="wh-plant" aria-hidden="true">{ic3&&<Ic3Art name="laptop"/>}</div>
       <CourseSettings showCalendar={flags.calendar!==false}/>
@@ -671,7 +671,7 @@ function UserNoticeBell(){
  return <NoticeCenter api={api}
    canNavigate={!state.attempt&&state.page!=='attempt'}/>;
 }
-function ChatLauncher({ admin, ic3 }: { admin: boolean; ic3: boolean }) {
+function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }) {
   const [unread, setUnread] = useState(0);
   const lastUnread=useRef<number|undefined>(undefined);
   useEffect(()=>{
@@ -747,7 +747,7 @@ function ChatLauncher({ admin, ic3 }: { admin: boolean; ic3: boolean }) {
   const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
     (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
   return <div className={'chat-control' + (total ? ' has-unread' : '')}>
-    {ic3 ? <button type="button" className="icon-button" data-action="chat" aria-label={description} title={description} aria-haspopup="dialog">
+    {floating ? <button type="button" className="icon-button" data-action="chat" aria-label={description} title={description} aria-haspopup="dialog">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path fill="white" d="M16 3C8 3 2 8 2 15c0 4 2 7 5 9l-2 6 8-3C23 28 30 23 30 15S23 3 16 3Z"/>
         {[10,16,22].map(x=><circle key={x} cx={x} cy="15" r="1.8"/>)}
@@ -848,7 +848,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {children}
         </main>
       </div>
-      {!focus&&<ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} ic3={ic3&&!state.admin} />}
+      {(state.admin||!dashboard||state.page!=='attempt')&&<ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} floating={dashboard&&!state.admin} />}
     </div>
   );
 }
@@ -906,7 +906,7 @@ function openModal(
   { wide = false, close = 'close-modal', type = '', compactChat = false, sparkChat=false } = {},
 ) {
   dialog.className = sparkChat ? 'spark-chat' : compactChat ? 'compact-chat' : wide ? 'wide-dialog' : '';
-  setChatFestival(sparkChat && state.home?.course.id===state.course?.id ? festival(state.home?.ui?.theme?.scene) : undefined);
+  setChatFestival(sparkChat && isIc3Course(state.courses.find(c=>c.id===state.course?.id)) && state.home?.course.id===state.course?.id ? festival(state.home?.ui?.theme?.scene) : undefined);
   dialog.dataset.type = type;
   const body = (
     <>
@@ -948,7 +948,8 @@ const chatEmoji = [
   ['😢', 'Buồn'],
   ['🤨', 'Khó hiểu'],
 ];
-let chatDraft: {user:number; course?:number; body:string; note?:number} | undefined;
+const chatDrafts=new Map<string,{body:string;note?:number}>();
+const chatKey=()=>state.user?.id+':'+state.course?.id;
 function openChat(owner?: { id: number; name: string }) {
   if (state.admin && !owner) {
     openModal(<>{softIcon('mail')}<span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
@@ -956,12 +957,15 @@ function openChat(owner?: { id: number; name: string }) {
   } else if (owner) {
     openModal('Chat với ' + owner.name, chatPanel(owner), {type:'chat'});
   } else {
-    const compactChat=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
-    const saved=compactChat && chatDraft && chatDraft.user===state.user?.id && chatDraft.course===state.course?.id ? chatDraft : undefined;
+    const course=state.courses.find(c=>c.id===state.course?.id);
+    const ic3=isIc3Course(course);
+    const port=!ic3&&logistics(course);
+    const compactChat=ic3||port;
+    const saved=compactChat?chatDrafts.get(chatKey()):undefined;
     const draft=saved?.body??'';
-    if(compactChat && state.course && /IC3 Spark Level 3/i.test(state.course.name)){
+    if(compactChat && state.course && (port||/IC3 Spark Level 3/i.test(state.course.name))){
       openModal(<><Ic3Art name="paw"/>Hỗ trợ học tập<small>{state.course.name}</small></>,
-        <SparkChat api={api} course={state.course} initial={saved?.note}>
+        <SparkChat api={api} course={state.course} initial={saved?.note} port={port}>
           {clip=>chatPanel(undefined,draft,clip)}
         </SparkChat>,{type:'chat',compactChat,sparkChat:true});
       return refreshChat();
@@ -1146,7 +1150,7 @@ async function refreshChat(reset = false, threadOnly = false) {
         <div className={'support-line'+(mine?' outgoing':'')}>
           {mine ? <span className="support-initial" aria-label="Bạn">{titleName().slice(0,1).toUpperCase() || 'U'}</span>
             : <img src="/assets/admin-profile-avatar.png" alt="Quản trị viên"/>}
-          <div>{dialog.classList.contains('spark-chat')?<SparkMessage body={m.body}/>:<p>{m.body}</p>}
+          <div>{dialog.classList.contains('spark-chat')?<SparkMessage body={m.body} courseName={state.course?.name}/>:<p>{m.body}</p>}
             <time dateTime={date.toISOString()}>{date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}{mine && <span title="Đã gửi"> ✓</span>}</time></div>
         </div>
       </div>;
@@ -2198,7 +2202,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'sound':
       return toggleSound();
     case 'logout':
-      chatDraft=undefined;
+      chatDrafts.clear();
       await api('/logout', 'POST', {});
       syncChatBadge(0);
       location.replace('/');
@@ -2795,7 +2799,8 @@ dialog.addEventListener('close',()=>{
   if(!dialog.open && dialog.matches('.compact-chat,.spark-chat') && state.user){
     const body=dialog.querySelector<HTMLTextAreaElement>('#chat-message')?.value;
     const note=Number(dialog.querySelector<HTMLElement>('.spark-desk')?.dataset.note)||undefined;
-    chatDraft=body||note ? {user:state.user.id,course:state.course?.id,body:body??'',note} : undefined;
+    if(body||note)chatDrafts.set(chatKey(),{body:body??'',note});
+    else chatDrafts.delete(chatKey());
   }
   if(!dialog.open && (dialog.classList.contains('spark-chat')||dialog.dataset.type==='training-notes'||dialog.dataset.type==='question-preview'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
 });
@@ -2939,8 +2944,9 @@ function handleSubmit(event: FormEvent) {
         const context=form.closest<HTMLElement>('.spark-desk')?.dataset.context;
         const body=context?context+'\n'+draft:draft;
         if(body.length>2000)throw Error('Tin nhắn kèm ghi chú quá dài. Em hãy rút gọn trước khi gửi.');
+        const key=chatKey();
         await api(log.dataset.path!, 'POST', { body });
-        if(!state.admin && chatDraft?.body===draft)chatDraft=undefined;
+        if(!state.admin && chatDrafts.get(key)?.body===draft)chatDrafts.delete(key);
         const input = form.querySelector<HTMLTextAreaElement>('[name=body]')!;
         if (input.value === draft) {
           input.defaultValue = '';
