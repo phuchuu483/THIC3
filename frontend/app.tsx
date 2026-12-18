@@ -100,8 +100,24 @@ function errorMessage(error: unknown) {
 function errorStatus(error: unknown) {
   return error instanceof Error && 'status' in error ? error.status : undefined;
 }
-async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  if (method !== 'GET') preparedRead = null;
+// Share only in-flight reads. A mutation or incoming event invalidates older work.
+const inFlight=new Map<string,Promise<unknown>>();
+async function api<T = unknown>(path:string,method='GET',body?:unknown):Promise<T>{
+  if(method!=='GET'){
+    if(path!=='/session/activity')inFlight.clear();
+    return sendRequest<T>(path,method,body);
+  }
+  if(!/^\/(?:admin\/(?:chat-unread|chats|training-notes|online-students)|chat|notices|session)(?:[/?]|$)/.test(path))
+    return sendRequest<T>(path);
+  const key=state.user?.id+':'+path;
+  const pending=inFlight.get(key);
+  if(pending)return structuredClone(await pending) as T;
+  const request=sendRequest<T>(path);
+  inFlight.set(key,request);
+  try{return await request}finally{if(inFlight.get(key)===request)inFlight.delete(key)}
+}
+async function sendRequest<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  if (method !== 'GET' && path!=='/session/activity') preparedRead = null;
   const opts: RequestInit = { method, credentials: 'same-origin' };
   if (body !== undefined) {
     opts.headers = { 'Content-Type': 'application/json' };
@@ -387,7 +403,64 @@ function Ic3LessonMenu() {
   </>;
 }
 
+function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
+  const first=courses[0];
+  const open=!state.foldedMajors.has(first.major);
+  const [reports,setReports]=useState<HomeData[]>([]);
+  const home=state.home;
+  const needsReports=courses.some(c=>c.id!==home?.course.id);
+  useEffect(()=>{
+    if(!open||!needsReports||!visible||reports.length)return;
+    let live=true;
+    api<{details:HomeData[]}>('/student-catalog?course='+first.id)
+      .then(r=>{if(live)setReports(r.details)})
+      .catch(()=>{/* Keep course links available when progress is unavailable. */});
+    return ()=>{live=false};
+  },[open,needsReports,visible,first.id,reports.length]);
+  const name=(first.majorName??'').replace(/^logictics$/i,'Logistics');
+  const id='learning-major-'+first.major;
+  return <section className="learn-group nav-major">
+    <button className="learn-toggle major-toggle" data-action="toggle-major" data-id={first.major} aria-expanded={open} aria-controls={id}>
+      {logistics(first)&&!isIc3Course(first)?<i className="learn-container" aria-hidden="true"/>:
+        <img alt="" src={'/assets/picker-'+(isIc3Course(first)?'tin-hoc':'khac')+'.png'}/>}
+      <span>{name}</span>{icon('chevron')}
+    </button>
+    <div className="learn-list" id={id} hidden={!open}>
+      {courses.map(c=>{
+        const current=c.id===home?.course.id;
+        const info=current?home:reports.find(r=>r.course.id===c.id);
+        const lessons=info?.lessons??[];
+        const percent=lessons.length?Math.floor(100*lessons.filter(l=>l.completed).length/lessons.length):0;
+        const started=lessons.some(l=>l.completed||l.tested||l.practiceAnswered||l.pending.length);
+        const level=levelOf(c);
+        return <button key={c.id} className={current?"learn-course nav-entry active":"learn-course"} aria-current={current?'true':undefined}
+          data-action={current||(!isIc3Course(c)&&logistics(c))?'course':'student-home'} data-id={c.id} data-mode={current?"overview":undefined}>
+          {level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={c}/>}
+          <span className="learn-label">{c.name}
+            {current&&<small>{percent===100?'Đã hoàn thành':'Đang học'}</small>}
+          </span>
+          {current&&lessons.length>0?<span className="learn-meter"><progress aria-label="Tiến độ hoàn thành" max={100} value={percent}/>{percent}%</span>:
+            percent===100?<span className="learn-done" aria-label="Đã hoàn thành">{icon('check')}</span>:
+            started?<span className="learn-progress" aria-label={'Đang học · '+percent+'%'} title={'Đã hoàn thành '+percent+'%'} style={{'--done':percent+'%'} as React.CSSProperties}/>:
+            <span className="learn-arrow">{icon('chevron')}</span>}
+        </button>;
+      })}
+    </div>
+  </section>;
+}
+
+function LearningMenu({visible}:{visible:boolean}){
+  const groups=new Map<number,Course[]>();
+  for(const c of state.courses){
+    if(!groups.has(c.major))groups.set(c.major,[]);
+    groups.get(c.major)!.push(c);
+  }
+  return <div className="learn-groups">{Array.from(groups,([major,courses])=>
+    <LearningGroup key={major} visible={visible} courses={courses.sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))}/>)}</div>;
+}
+
 function Sidebar() {
+  const [learning,setLearning]=useState(true);
   const course=state.courses.find(c=>c.id===state.course?.id);
   const dashboard=!state.admin && course && (logistics(course)||isIc3Course(course));
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
@@ -396,21 +469,24 @@ function Sidebar() {
     const port=!ic3&&(state.page==='home'||state.page==='lessons');
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
       state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
-    const nav=(name:string)=>({className:'nav-entry'+cssActive(active,name),'aria-current':active===name?'page' as const:undefined});
+    const nav=(name:string)=>({className:'nav-entry'+(learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
     const jump=(id:string)=>perform(async()=>{
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       if(state.page!=='home')await loadHome(course.id,'home');
       else render();
       requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
     });
-    return <aside className="sidebar wh-sidebar" aria-label="Điều hướng" hidden={state.collapsed}>
+    return <aside className="sidebar wh-sidebar learn-sidebar" aria-label="Điều hướng" hidden={state.collapsed}>
       {ic3||port?<CourseProfileCard ic3={ic3} showWallet={ic3&&flags.wallet!==false}/>:<StudentBrand/>}
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
-        {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
-        <details key={state.page}><summary className={'nav-entry'+(state.page==='lessons'?' active':'')}>{icon('book')} {port?'Học tập':'Bài học'}</summary>
-          <div className="nav-sub">{courseNavigation('lessons')}</div>
+        <details className="learning" open={learning} onToggle={event=>setLearning(event.currentTarget.open)}>
+          <summary className={'nav-entry learn-trigger'+(learning?' active':'')}>
+            {icon('book')} Học tập <span>{icon('chevron')}</span>
+          </summary>
+          <LearningMenu visible={learning&&!state.collapsed}/>
         </details>
+        {!ic3&&<>
         {!port&&<>
         {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
         {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
@@ -709,37 +785,48 @@ function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }
     };
     const updateCount = () => { void update().catch(() => {}); };
     const sync = (reset: boolean) => {
-      if (reset && !admin) window.dispatchEvent(new Event('user-notices-refresh'));
       updateCount();
       void refreshChat(reset).catch((error) => flash(errorMessage(error), true));
     };
-    const visible = () => { if (!document.hidden) sync(true); };
-    const events = new EventSource('/api/chat/events');
-    function refreshSubmissions() {
-      if(!admin) return;
-      window.dispatchEvent(new Event('submissions-refresh'));
-    }
-    events.onopen = () => {sync(true);refreshSubmissions();if(admin)window.dispatchEvent(new Event('training-notes-refresh'));};
-    events.onmessage = (event) => {
-      if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
-      if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
-      if(event.data==='submission'){refreshSubmissions();return;}
-      if (event.data === 'notice') {
-        if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
-        return;
+    let events:EventSource|undefined,opened=document.hidden;
+    function connect(){
+     if(document.hidden){events?.close();events=undefined;return}
+     if(events)return;
+     events = new EventSource('/api/chat/events');
+      function refreshSubmissions() {
+        if(!admin) return;
+        window.dispatchEvent(new Event('submissions-refresh'));
       }
-      if (admin) window.dispatchEvent(new Event('dashboard-chat-refresh'));
-      if (event.data === 'read' && !dialog.querySelector('[data-inbox]')) updateCount();
-      else sync(event.data === 'reset');
-    };
+      events.onopen = () => {
+        if(!opened){opened=true;return}
+        inFlight.clear();
+        sync(true);
+        refreshSubmissions();
+        window.dispatchEvent(new Event(admin?'training-notes-refresh':'user-notices-refresh'));
+      };
+      events.onmessage = (event) => {
+        inFlight.clear();
+        if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
+        if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
+        if(event.data==='submission'){refreshSubmissions();return;}
+        if (event.data === 'notice') {
+          if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
+          return;
+        }
+        if (admin) window.dispatchEvent(new Event('dashboard-chat-refresh'));
+        if (event.data === 'read' && !dialog.querySelector('[data-inbox]')) updateCount();
+        else sync(event.data === 'reset');
+      };
+    }
+    connect();
     updateCount();
     window.addEventListener('chat-unread-refresh', updateCount);
-    document.addEventListener('visibilitychange', visible);
+    document.addEventListener('visibilitychange', connect);
     return () => {
       request++;
-      events.close();
+      events?.close();
       window.removeEventListener('chat-unread-refresh', updateCount);
-      document.removeEventListener('visibilitychange', visible);
+      document.removeEventListener('visibilitychange', connect);
     };
   }, [admin]);
   const title = admin ? 'Hộp thư người dùng' : 'Chat với admin';
@@ -1880,10 +1967,12 @@ function newActivityTab(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 let activityTab=newActivityTab();
-let activityQueue=Promise.resolve();
+let activityQueue=Promise.resolve(),activityVersion=0;
 function reportAttempt(attempt:number|null,changed=false){
- const tab=activityTab;
- activityQueue=activityQueue.then(async()=>{await api('/session/activity','POST',{tab,attempt,changed});}).catch(()=>{});
+ const tab=activityTab, version=++activityVersion;
+ activityQueue=activityQueue.then(async()=>{
+   if(version!==activityVersion || tab!==activityTab)return;
+   await api('/session/activity','POST',{tab,attempt,changed});}).catch(()=>{});
 }
 function StudentCatalog() {
   return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
@@ -1895,7 +1984,12 @@ function Learning() {
  useEffect(()=>{
   if(!student)return;
   let away=false;
-  const report=()=>{if(!away)reportAttempt(viewing);};
+  let last=Date.now();
+  const report=()=>{
+   const now=Date.now();
+   if(away||now-last<(document.hidden?39000:19000))return;
+   last=now;reportAttempt(viewing);
+  };
   const restore=()=>{
    if(!away)return;
    away=false;
@@ -1903,14 +1997,14 @@ function Learning() {
    reportAttempt(viewing,true);
   };
   const leave=()=>{
-   away=true;
+   away=true;activityVersion++;
    const body=new Blob([JSON.stringify({tab:activityTab,attempt:null,closed:true})],{type:'application/json'});
    if(!navigator.sendBeacon?.('/api/session/activity',body)){
     void fetch('/api/session/activity',{method:'POST',body,keepalive:true}).catch(()=>{});
    }
   };
   reportAttempt(viewing,true);
-  const timer=setInterval(report,15000);
+  const timer=setInterval(report,20000);
   document.addEventListener('visibilitychange',report);
   window.addEventListener('pagehide',leave);
   window.addEventListener('pageshow',restore);
@@ -3033,12 +3127,14 @@ async function checkActiveSession() {
     checkingSession = false;
   }
 }
-setInterval(checkActiveSession, 5000);
+setInterval(checkActiveSession, 15000);
 document.addEventListener('visibilitychange', checkActiveSession);
 window.addEventListener('pageshow', checkActiveSession);
 setInterval(tick, 1000);
+let refreshingSession=false;
 setInterval(async () => {
-  if (!state.user || document.hidden) return;
+  if (!state.user || document.hidden || refreshingSession) return;
+  refreshingSession=true;
   try {
     const fresh = await api<Session>('/session');
     if (!fresh.user) return location.replace('/');
@@ -3050,7 +3146,7 @@ setInterval(async () => {
     if (state.admin) await refreshActivity();
   } catch {
     /* The next heartbeat retries. */
-  }
+  } finally {refreshingSession=false}
 }, 30000);
 boot().then(()=>startUpdates(
   ()=>!state.busy && !state.attempt && !positionSave && !pendingChoices.size && !pendingMarks.size &&

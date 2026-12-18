@@ -348,7 +348,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
   });
   return {endsAt:start+dayMs,minutes:Math.floor(total/60000),items};
  }
- function summary(user,course){
+ function summary(user,course,includeRankings=true){
   const missions=dailyMissions(user.id,Date.now());
   const id=user.id;
   const streak=studyDays(timeline(id));
@@ -357,7 +357,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
   const products=query(productSelect+" WHERE (active=1 AND archived=0) OR EXISTS(SELECT 1 FROM student_rewards WHERE owner=? AND entry='shop:'||shop_products.id) ORDER BY rowid",id);
   const purchases=query("SELECT entry,equipped FROM student_rewards WHERE owner=? AND entry LIKE 'shop:%'",id);
   const week=Math.floor((Date.now()+7*3600000+3*86400000)/(7*86400000))*7*86400000-3*86400000-7*3600000;
-  const board=course?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,SUM(r.amount) AS coins,
+  const board=includeRankings&&course?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,SUM(r.amount) AS coins,
     (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
     FROM student_rewards r JOIN users u ON u.id=r.owner JOIN grants g ON g.user=u.id AND g.course=r.course
     WHERE r.course=? AND r.created>=? AND r.amount>0 AND u.active=1 AND u.role='user'
@@ -367,10 +367,10 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
   const opening=user.opening_coins??legacyWelcomeCoins;
   if(log.length<30&&opening>0)log.push({title:user.opening_coins==null?'Xu chào mừng':'Xu ban đầu',amount:opening,created:user.created});
   const points=get('SELECT amount FROM point_balance WHERE owner=?',id).amount;
-  const rankings=query(`SELECT u.id,trim(u.last||' '||u.first) AS name,c.amount AS coins,p.amount AS points,
+  const rankings=includeRankings?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,c.amount AS coins,p.amount AS points,
    (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
    FROM users u JOIN rank_coins c ON c.owner=u.id JOIN rank_points p ON p.owner=u.id
-   WHERE u.active=1 AND u.role='user' AND (p.amount>0 OR c.amount>0) ORDER BY u.id`);
+   WHERE u.active=1 AND u.role='user' AND (p.amount>0 OR c.amount>0) ORDER BY u.id`):[];
   const subject=course&&get('SELECT c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=?',course);
   const showProgress=subject&&/logistics?|logictics|kho vận|kho hàng|\bic3\b|tin học quốc tế|\bthqt\b/i.test(subject.majorName+' '+subject.name);
   const recent=showProgress?query(`SELECT a.mode,a.lesson,a.ended AS created,r.amount FROM attempts a

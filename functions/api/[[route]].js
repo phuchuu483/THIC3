@@ -1,3 +1,5 @@
+import {chatEvents} from '../../cloud/events.mjs';
+import {directRead} from '../../cloud/reads.mjs';
 import {mediaRoute} from '../../cloud/media.mjs';
 import {pushChat,deliverMail,cloudDelivery,mailReady} from '../../admin-delivery.mjs';
 import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
@@ -22,38 +24,6 @@ async function bodyOf(request) {
   if (!data || typeof data!=='object' || Array.isArray(data)) throw Error();
   return data;
  } catch { fail(400,'Dữ liệu không hợp lệ.'); }
-}
-
-function chatEvents(remote,key,request) {
- let previous, submissions, notes, checks=0, closed=false;
- const encoder=new TextEncoder();
- return new Response(new ReadableStream({
-  async pull(controller) {
-   if (checks++) await new Promise(resolve=>setTimeout(resolve,1500));
-   if (closed) return;
-   if (request.signal.aborted || checks>20) { controller.close(); return; }
-   const row=await remote.prepare(`SELECT u.id,u.chat_allowed,(SELECT COUNT(*) FROM chat_unread WHERE viewer=u.id) AS unread, COUNT(m.id) AS total,MAX(m.id) AS last,MAX(m.sent) AS sent
-    ,CASE WHEN u.role='admin' THEN (SELECT COUNT(*) || '/' || COUNT(ended) FROM attempts) END AS attemptState
-    ,CASE WHEN u.role='admin' THEN (SELECT COUNT(*) FROM training_notes WHERE reply IS NULL)
-      ELSE (SELECT MAX(replied) FROM training_notes WHERE owner=u.id) END AS noteState
-    ,(SELECT COUNT(*) FROM user_notices WHERE recipient=u.id AND seen=0) AS newNotices
-    ,(SELECT SUM(revision) FROM user_notices WHERE recipient=u.id) AS noticeRevision
-    FROM sessions s JOIN users u ON u.id=s.user LEFT JOIN chat_messages m ON u.role='admin' OR m.owner=u.id
-    WHERE s.key=? AND s.expires>? AND u.active=1 GROUP BY u.id`).bind(key,Date.now()).first();
-   if (closed) return;
-   if (!row) { controller.close(); return; }
-   const {attemptState,noteState,...chat}=row;
-   const current=JSON.stringify(chat);
-   const event=current!==previous ? 'retry: 1000\ndata: reset\n\n' : ': connected\n\n';
-   previous=current;
-   const changed=submissions!==undefined && submissions!==attemptState;
-   submissions=attemptState;
-   const noteChanged=notes!==undefined && notes!==noteState;
-   notes=noteState;
-   controller.enqueue(encoder.encode(event+(noteChanged?'data: training-notes\n\n':'')+(changed?'data: submission\n\n':'')));
-  },
-  cancel(){ closed=true; }
- }),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store'}});
 }
 
 export async function onRequest(context) {
@@ -97,6 +67,14 @@ export async function onRequest(context) {
   if (url.pathname==='/api/chat/events' && method==='GET') {
    const key=createHash('sha256').update(token).digest('hex');
    return chatEvents(env.DB,key,request);
+  }
+  if(method==='GET' && token){
+   const value=await directRead(env.DB,createHash('sha256').update(token).digest('hex'),url,fail);
+   if(value!==undefined){
+    if(url.pathname==='/api/session' && value.user && mailReady(env))
+     context.waitUntil(deliverMail(cloudDelivery(env.DB),env));
+    return Response.json(value,{headers});
+   }
   }
   const data=write ? await bodyOf(request) : {};
   const progress=method==='PATCH' && /^\/api\/attempts\/(\d+)$/.exec(url.pathname);

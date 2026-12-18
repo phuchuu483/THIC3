@@ -1,0 +1,145 @@
+export const eventPrefix='HV-event:';
+export const onlineSql = 'active=1 AND seen>? AND EXISTS (SELECT 1 FROM sessions WHERE user=users.id AND expires>?)';
+
+// Plans share the same SQL and response formatting on SQLite and D1.
+// Only explicitly matched read-only routes bypass the transactional adapter.
+function matchesRead(url){
+ const path=url.pathname, params=url.searchParams;
+ const thread=/^\/api\/admin\/chats\/(\d+)$/.exec(path);
+ const pending=path==='/api/admin/training-notes' && params.has('count');
+ if(!pending&&!thread&&!['/api/notices','/api/admin/chats','/api/chat/unread','/api/admin/chat-unread','/api/chat','/api/ranking'].includes(path))return null;
+ return {thread,pending};
+}
+export function readPlan(url,user,fail){
+ const match=matchesRead(url);
+ if(!match)return;
+ const {thread,pending}=match;
+ if(url.pathname.startsWith('/api/admin/') && user.role!=='admin')fail(403,'Trang này dành cho Admin.');
+ return read(url,user,fail,thread,pending);
+}
+
+export function localRead(plan,query){
+ let step=plan.next();
+ while(!step.done)step=plan.next(query(...step.value));
+ return step.value;
+}
+function* get(...args){return (yield args)[0]}
+function* query(...args){return yield args}
+
+function* read(url,user,fail,chatRoute,pending){
+ const path=url.pathname, now=Date.now;
+ if(pending)return yield* get('SELECT COUNT(*) AS pending FROM training_notes WHERE reply IS NULL');
+ if(path==='/api/ranking'){
+  const course=Number(url.searchParams.get('course'));
+  if(!Number.isSafeInteger(course)||course<1||!(yield* get(`SELECT 1 FROM courses c WHERE c.id=? AND c.active=1
+    AND (?='admin' OR EXISTS(SELECT 1 FROM grants WHERE user=? AND course=c.id))`,course,user.role,user.id)))
+    fail(404,'Không tìm thấy môn học được cấp quyền.');
+  return yield* query(...rankingQuery(course,url.searchParams.get('period'),user.id,url.searchParams.has('all')));
+ }
+ if (path==='/api/notices') {
+  const {unread,through}=yield* get('SELECT COUNT(*) AS unread,MAX(id) AS through FROM user_notices WHERE recipient=? AND seen=0',user.id);
+  const limit=url.searchParams.get('limit')==='100'?100:50;
+  const before=Number(url.searchParams.get('before'));
+  const filter=url.searchParams.get('filter');
+  const center=url.searchParams.has('center');
+  const items=url.searchParams.has('list') ? (yield* query(`SELECT n.id,n.body,n.sent,n.seen,n.training_note AS trainingNote,n.history_id,
+   t.code AS ticketCode,t.reward,coalesce(o.end,t.expires) AS expires,
+   CASE WHEN t.history IS NULL THEN NULL
+    WHEN (SELECT count(*) FROM gift_claims WHERE gift=t.gift AND owner=n.recipient)>=coalesce(o.perUser,1) THEN 'used'
+    WHEN coalesce(o.end,t.expires,'')<>'' AND coalesce(o.end,t.expires)<date('now','+7 hours') THEN 'expired'
+    WHEN g.id IS NULL OR g.active<>1 OR coalesce(o.archived,0)=1 THEN 'locked'
+    WHEN o.start>date('now','+7 hours') THEN 'pending'
+    WHEN g.quantity<=(SELECT count(*) FROM gift_claims WHERE gift=g.id) THEN 'empty'
+    ELSE 'active' END AS status
+   FROM user_notices n LEFT JOIN gift_tickets t ON t.history=n.history_id
+   LEFT JOIN gift_codes g ON g.id=t.gift AND g.code=t.code
+   LEFT JOIN gift_options o ON o.gift=g.id
+   WHERE n.recipient=? AND (?=0 OR n.id<?)
+   ${filter==='gift'?'AND t.history IS NOT NULL':filter==='unread'?'AND n.seen=0':''}
+   ORDER BY ${center?'':'n.seen,'}n.id DESC LIMIT ?`,user.id,before?1:0,Number.isSafeInteger(before)?before:0,limit+1))
+   .map(({ticketCode,reward,expires,status,history_id,...item})=>{
+    if(ticketCode)return {...item,ticket:{code:ticketCode,reward,expires,status,available:status==='active',name:[user.last,user.first].filter(Boolean).join(' ').trim()||user.username}};
+    if(!history_id&&!item.trainingNote&&item.body.startsWith(eventPrefix)){
+     try{
+      const event=JSON.parse(item.body.slice(eventPrefix.length));
+      if(['award','coins','lesson'].includes(event.kind)&&typeof event.body==='string')
+       return {...item,kind:event.kind,body:event.body,course:event.kind==='lesson'?event.course:undefined};
+     }catch{/* Keep legacy plain text. */}
+    }
+    return item;
+   }) : [];
+  return {unread,through,items:items.slice(0,limit),more:items.length>limit};
+ }
+ if (path==='/api/admin/chats') {
+  return yield* query(`WITH unread AS (
+    SELECT msg.owner,COUNT(*) AS total FROM chat_unread r
+    JOIN chat_messages msg ON msg.id=r.message WHERE r.viewer=? AND msg.reply=0 GROUP BY msg.owner
+   ) SELECT u.id,u.username,u.first,u.last,m.body,m.reply,m.sent,m.id AS latest,COALESCE(unread.total,0) AS unread
+    FROM users u LEFT JOIN chat_messages m ON m.id=(SELECT MAX(id) FROM chat_messages WHERE owner=u.id)
+    LEFT JOIN unread ON unread.owner=u.id
+    WHERE u.role='user' OR m.id IS NOT NULL ORDER BY m.id DESC,u.last,u.first,u.id`,user.id);
+ }
+ if (path==='/api/chat/unread' || path==='/api/admin/chat-unread') {
+  const admin=path==='/api/admin/chat-unread';
+  return yield* get('SELECT COUNT(*) AS unread FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=? AND m.reply=?',user.id,Number(!admin));
+ }
+
+ const owner=chatRoute?Number(chatRoute[1]):user.id;
+ if(!Number.isSafeInteger(owner)) fail(404,'Không tìm thấy tài khoản.');
+ const account=yield* get('SELECT role,chat_allowed FROM users WHERE id=?',owner);
+ if (!account) fail(404,'Không tìm thấy tài khoản.');
+ const chatAllowed=account.role!=='user' || Boolean(account.chat_allowed);
+ const after=Number(url.searchParams.get('after')||0);
+ if(!Number.isSafeInteger(after)||after<0)fail(400,'Mốc tin nhắn không hợp lệ.');
+ const messages=yield* query('SELECT id,reply,body,sent FROM chat_messages WHERE owner=? AND id>? ORDER BY id',owner,after);
+ if (!url.searchParams.has('thread')) return messages;
+ const admin=chatRoute?null:yield* get(`SELECT users.first,users.last,(${onlineSql}) AS online FROM users WHERE users.role='admin' AND users.active=1
+  ORDER BY (SELECT MAX(m.id) FROM chat_messages m WHERE m.owner=? AND m.sender=users.id AND m.reply=1) DESC,users.id LIMIT 1`,now()-90_000,now(),owner);
+ return {messages,chatAllowed,adminOnline:Boolean(admin?.online),canManageChat:Boolean(chatRoute && account.role==='user'),adminName:admin?[admin.last,admin.first].join(' '):null};
+}
+
+export function rankingQuery(course,period,viewer,all,time=Date.now()){
+ const day=86400000, offset=7*3600000+3*day;
+ const week=Math.floor((time+offset)/(7*day))*7*day-offset;
+ const weekly=period==='week';
+ const totals=weekly?`SELECT r.owner,SUM(r.amount) AS coins FROM student_rewards r
+   JOIN grants g ON g.user=r.owner AND g.course=r.course
+   WHERE r.course=? AND r.created>=? AND r.amount>0 GROUP BY r.owner`:
+   `SELECT owner,amount AS coins FROM ${period==='points'?'rank_points':'rank_coins'} WHERE amount>0`;
+ return [`WITH totals AS (${totals}), ranked AS (
+   SELECT u.id,trim(u.last||' '||u.first) AS name,t.coins,
+   ROW_NUMBER() OVER (ORDER BY t.coins DESC,u.id) AS position
+   FROM totals t JOIN users u ON t.owner=u.id WHERE u.active=1 AND u.role='user'
+ ) SELECT ranked.*, CASE WHEN position<=3 THEN
+   (SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6)
+    WHERE sr.owner=ranked.id AND sr.equipped=1 LIMIT 1) END AS avatar
+   FROM ranked ${all?'':'WHERE position<=3 OR id=?'} ORDER BY position`,
+   ...(weekly?[course,week]:[]),...(all?[]:[viewer])];
+}
+
+export async function directRead(db,key,url,fail){
+ const session=url.pathname==='/api/session'&&!url.searchParams.has('notesMonth')&&url.searchParams.get('study')!=='1';
+ if(!session&&!matchesRead(url))return;
+ const time=Date.now();
+ const user=await db.prepare(`SELECT u.id,u.role,u.first,u.last,u.username,u.email,u.seen
+   FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1`).bind(key,time).first();
+ if(!user){
+  if(session)return {user:null};
+  fail(401,'Phiên đăng nhập đã kết thúc.');
+ }
+ if(session){
+  const {seen,...profile}=user;
+  if(seen<time-20000)await db.prepare('UPDATE users SET seen=? WHERE id=? AND seen<?').bind(time,user.id,time-20000).run();
+  const row=await db.prepare(`SELECT COUNT(*) AS total,COUNT(CASE WHEN ${onlineSql} THEN 1 END) AS online FROM users WHERE active=1`).bind(time-90000,time).first();
+  return {user:profile,presence:{online:row.online,offline:row.total-row.online}};
+ }
+ const plan=readPlan(url,user,fail);
+ let step=plan.next();
+ while(!step.done){
+  const [sql,...args]=step.value;
+  const stmt=db.prepare(sql);
+  const {results}=await (args.length?stmt.bind(...args):stmt).all();
+  step=plan.next(results);
+ }
+ return step.value;
+}

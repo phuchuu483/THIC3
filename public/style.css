@@ -5432,3 +5432,81 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
 .lumi-media article strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:9px 0 4px}
 .lumi-media article .button{font-size:13px;padding:7px 10px}
 .lumi-media [role=alert]{color:#a12533}
+
+/* Student course switcher, confined to the Logistics and IC3 sidebar. */
+.study-theme .layout[data-study-track] .sidebar.learn-sidebar{
+ --learn-color:var(--study-accent,#0666e7);
+ --learn-row:clamp(34px,5.15dvh,55px);
+ container-type:inline-size;scrollbar-width:none;padding-bottom:6px
+}
+.study-theme .layout[data-study-track]:not([data-festival]) .sidebar.learn-sidebar{
+ background:linear-gradient(150deg,#c8f1ffeb,#f5fdffed 43%,#a3f2fcdf 83%,#43cee9dc);
+ border:1px solid #fff9;border-radius:20px;backdrop-filter:blur(14px)
+}
+.learn-sidebar .ic3-identity p,.learn-sidebar .ic3-progress{display:none}
+.study-theme .layout .learn-sidebar .ic3-identity{padding:1.15dvh 0}
+.study-theme .layout .learn-sidebar .ic3-account{margin-top:.95dvh;gap:4cqw;padding:0 2cqw}
+.study-theme .layout .learn-sidebar .ic3-account .student-avatar{width:min(24cqw,7dvh)}
+.study-theme .layout .learn-sidebar .ic3-account>span>b{font-size:clamp(13px,7.3cqw,19px)}
+.study-theme .layout .learn-sidebar .ic3-identity .ic3-balance{margin-top:6px;padding-block:3px}
+.study-theme .layout[data-study-track] .sidebar.learn-sidebar>nav{
+ display:flex;flex-direction:column;flex:0 0 auto;gap:2px;width:100%;border-block:1px solid #6185aa36;padding-block:4px
+}
+.study-theme .layout[data-study-track][data-study-page] .sidebar.learn-sidebar :is(nav>.nav-entry,.learning>.learn-trigger,.wh-settings>.nav-entry){
+ height:var(--learn-row);min-height:var(--learn-row);max-height:none;font-size:clamp(15px,8.5cqw,22px);
+ padding:0 6cqw;gap:6cqw;border-radius:11px;white-space:nowrap;line-height:1.2
+}
+.study-theme .layout[data-study-track]:not([data-festival]) .sidebar.learn-sidebar nav :is(.learning>.learn-trigger,button.nav-entry:not(.learn-course)).active{
+ background:linear-gradient(#1196ff,var(--learn-color));color:var(--study-on-accent,white);box-shadow:0 3px 8px #0056cb38
+}
+.study-theme .layout[data-study-track] .sidebar.learn-sidebar .wh-settings{order:2;height:auto;margin:0;border:none;padding:0}
+.study-theme .layout .learn-sidebar .wh-plant{order:3}
+.learn-sidebar .learn-trigger>span{margin-left:auto;display:flex}
+.learn-sidebar nav .learn-trigger>span svg,.learn-sidebar .learn-toggle svg,.learn-sidebar .learn-arrow svg{width:1em;height:1em}
+.learn-sidebar .learn-toggle[aria-expanded=true] svg,
+.learn-sidebar .learning[open] .learn-trigger>span{transform:rotate(180deg)}
+.learn-sidebar .learn-groups{padding:0 1cqw 5px}
+.learn-sidebar :is(.learn-toggle,.learn-course){
+ width:100%;display:flex;align-items:center;gap:3cqw;background:none;border:none;text-align:left;font:inherit;
+ color:#08244b;padding:0 3cqw;cursor:pointer;overflow-wrap:anywhere;line-height:1.25
+}
+.learn-sidebar .learn-toggle{min-height:var(--learn-row);font-size:clamp(14px,7.4cqw,20px);font-weight:750}
+.learn-sidebar .learn-toggle :is(img,.learn-container){width:13cqw;height:min(13cqw,4.5dvh);object-fit:contain}
+.learn-sidebar .learn-toggle svg{margin-left:auto;flex:none}
+.learn-sidebar .learn-list{background:#ffffffdf;border-radius:13px;box-shadow:0 3px 9px #0465991c}
+.learn-sidebar .learn-course{position:relative;display:grid;grid-template-columns:auto 1fr auto;
+ row-gap:4px;min-height:clamp(33px,4.85dvh,51px);padding-block:5px;font-size:clamp(12px,6.45cqw,17px);font-weight:650}
+.learn-sidebar .learn-course+.learn-course{border-top:1px solid #b0d8ef88}
+.study-theme .layout[data-study-track] .sidebar.learn-sidebar .learn-list .learn-course[aria-current]{gap:5px 3cqw;color:#08244b;border:0;white-space:normal;font-size:clamp(12px,6.45cqw,17px);border-radius:13px;box-shadow:inset 4px 0 var(--learn-color),inset 0 0 0 1px var(--learn-color);
+ background:linear-gradient(115deg,#fff,#edf9ff);padding:1dvh 4cqw}
+.learn-sidebar .learn-course[aria-current] .learn-label{grid-column:2/-1;font-size:1.05em;font-weight:750}
+.learn-sidebar .learn-course .course-logo{width:22cqw;height:22cqw;max-height:7dvh;background:none;grid-row:1/3}
+.learn-sidebar .learn-label small{display:block;color:#0856aa;margin-top:3px;font-weight:600}
+.learn-sidebar .learn-label small:before{content:'';display:inline-block;background:#11c468;border-radius:50%;width:.65em;height:.65em;margin-right:4px}
+.learn-sidebar .learn-meter{display:flex;align-items:center;gap:5px;grid-column:2/-1;font-size:.86em}
+.learn-sidebar .learn-meter progress{width:0;flex:1;height:7px;accent-color:var(--learn-color)}
+.learn-sidebar .learn-meter progress::-webkit-progress-value{background:var(--learn-color)}
+.learn-sidebar .learn-level{display:grid;place-items:center;border-radius:7px;background:linear-gradient(135deg,#ad98ff,#6353ee);
+ color:white;font-weight:800;width:1.65em;height:1.65em;box-shadow:0 2px 4px #1c255227}
+.learn-sidebar .learn-course:nth-child(3n+2) .learn-level{background:linear-gradient(135deg,#53eabc,#058477)}
+.learn-sidebar .learn-course:nth-child(3n) .learn-level{background:linear-gradient(135deg,#ffcb45,#f45b0a)}
+.learn-sidebar .learn-arrow{transform:rotate(-90deg);display:flex}
+.learn-sidebar .learn-done{color:#009b52;border:2px solid;border-radius:50%;display:flex}
+.learn-sidebar .learn-done svg{width:1em;height:1em}
+.learn-sidebar .learn-progress{width:1.24em;height:1.24em;background:conic-gradient(#126eef var(--done),#c3daf3 0);border-radius:50%;mask:radial-gradient(transparent 45%,black 50%)}
+.learn-sidebar .learn-course:hover{background-color:#dcefff;border-radius:11px}
+.learn-sidebar :is(.learn-toggle,.learn-course):focus-visible{outline:2px solid #1683ff;outline-offset:-2px}
+[data-festival] .learn-sidebar .learn-toggle{color:white}
+@media(max-height:740px){
+ .study-theme .layout[data-study-track] .sidebar.learn-sidebar{--learn-row:34px}
+ .study-theme .layout .sidebar.learn-sidebar .ic3-identity{padding:4px 0}
+ .study-theme .layout .sidebar.learn-sidebar .ic3-identity>strong{font-size:22px}
+ .learn-sidebar .learn-course{min-height:32px;padding-block:3px}
+}
+.learn-sidebar .learning{width:100%;min-width:0}
+.learn-sidebar .learn-container{background:url(/assets/port-icons.webp) 50% 98%/300% auto no-repeat}
+.learn-sidebar .learn-course .course-logo[data-art="studio-bieu-tuong-kho-van"]{background:url(/assets/port-icons.webp) 50% 0/300% auto no-repeat}
+.learn-sidebar .learn-course .course-logo[data-art="studio-bieu-tuong-kho-van"] img{visibility:hidden}
+.learn-sidebar .learn-trigger{--slot:25% 0%;--cell:33.333% 0%}
+.learn-sidebar .learn-list .learn-course:before{display:none}
+.learn-sidebar .learning:not([open])>.learn-trigger{color:inherit}

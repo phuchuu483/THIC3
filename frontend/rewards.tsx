@@ -21,11 +21,13 @@ export const art=(name:string)=>'/assets/hv-'+name;
 export const format=(n:number)=>n.toLocaleString('vi-VN');
 export function RewardProvider({children,course,page}:{children:ReactNode;course?:number;page:string}) {
   const [data,setData]=useState<Wallet|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
-  const url='/api/student-rewards'+(course?'?course='+course:'');
+  const url='/api/student-rewards?rankings=skip'+(course?'&course='+course:'');
+  const generation=useRef(0);
   useEffect(()=>{
+    const version=++generation.current;
     const abort=new AbortController();
     fetch(url,{signal:abort.signal}).then(async r=>{if(!r.ok)throw Error('Không tải được ví xu.');return await r.json() as Wallet;})
-    .then(d=>{if(!abort.signal.aborted){setData(d);setError('');}}).catch(e=>{if(!abort.signal.aborted){setData(null);setError(e.message);}});
+    .then(d=>{if(version===generation.current&&!abort.signal.aborted){setData(d);setError('');}}).catch(e=>{if(version===generation.current&&!abort.signal.aborted){setData(null);setError(e.message);}});
     return ()=>abort.abort();
   },[url,page,revision]);
   const resetAt=data?.missions?.endsAt;
@@ -38,9 +40,11 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',visible);};
   },[resetAt,page]);
   async function updateWallet(body:object) {
+    const version=generation.current;
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const result=await r.json();if(!r.ok)throw Error(result.error||'Chưa đổi được vật phẩm.');
-    setData(result);setRevision(v=>v+1);
+    if(version!==generation.current){setRevision(v=>v+1);return}
+    generation.current++;setData(result);setError('');
   }
   const claim=(g:Offer,item?:Product)=>updateWallet({action:'gift',gift:g.id,version:g.version,kind:g.kind,code:g.code,request:g.request,id:item?.id,price:item?.price});
   const redeem=(id:string,wear:boolean,price:number)=>updateWallet({id,wear,price});
@@ -61,14 +65,27 @@ export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'sho
 }
 export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={thumbnail(art('coins.png'))} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
 export function Ranking({weekly=false,ic3=false}={}){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
- if(!w)return null;
  const [period,setPeriod]=usePageState('rewards.period','week');
- const d=w.data;
- const metric=period==='points'?'points':'coins';
- const unit=metric==='coins'?'xu':'điểm';
- const board=period==='week'?d?.board??[]:(d?.rankings??[])
-   .filter(m=>m[metric]>0).sort((a,b)=>b[metric]-a[metric])
-   .map(m=>({...m,coins:m[metric]}));
+ const unit=period==='points'?'điểm':'xu';
+ const course=state.course?.id;
+ const url='/api/ranking?course='+course+'&period='+encodeURIComponent(period)+(all?'&all=1':'');
+ type Row=Member & {position:number};
+ const [result,show]=useState<{url:string;rows:Row[];error?:boolean}>();
+ const [retry,again]=useState(0);
+ const wallet=w?.data;
+ useEffect(()=>{
+   if(!course||!wallet)return;
+   const controller=new AbortController();
+   fetch(url,{signal:controller.signal}).then(async res=>{
+     if(!res.ok)throw Error();
+     const rows=await res.json() as Row[];
+     if(!controller.signal.aborted)show({url,rows});
+   }).catch(()=>{if(!controller.signal.aborted)show({url,rows:[],error:true})});
+   return ()=>controller.abort();
+ },[url,course,wallet,retry]);
+ if(!w)return null;
+ const d=result?.url===url?result:null;
+ const board=d?.rows??[];
  const me=board.findIndex(m=>m.id===state.user?.id);
  return <div className="hv-board">
    <header><h2>🏆 Bảng xếp hạng{weekly&&period==='week'?' tuần':''}</h2>
@@ -79,7 +96,7 @@ export function Ranking({weekly=false,ic3=false}={}){const w=useContext(Context)
     <option value="points">Điểm tích lũy · Tất cả các môn</option>
     <option value="coins">Xu tích lũy · Tất cả các môn</option>
    </select>}
-   {!d?<Load/>:!board.length&&!weekly?<p>Chưa có học viên được xếp hạng.</p>:<>
+   {d?.error?<p role="alert">Không tải được xếp hạng. <button onClick={()=>again(n=>n+1)}>Thử lại</button></p>:!d?<Load/>:!board.length&&!weekly?<p>Chưa có học viên được xếp hạng.</p>:<>
     <ol className="hv-podium">{(weekly?[board[0],board[1],board[2]]:board.slice(0,3)).map((m,i)=><li key={m?.id??'slot-'+i} data-rank={i+1}>
      <span>{weekly?i+1:(i===0?'♛ ':'')+'#'+(i+1)}</span>
      {ic3&&!m?.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(m?.avatar??art('rank-'+(i+1)+'.png'))}/>}
@@ -87,7 +104,7 @@ export function Ranking({weekly=false,ic3=false}={}){const w=useContext(Context)
     </li>)}</ol>
     {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}>{m.name} <b>{format(m.coins)} {unit}</b></li>)}</ol>}
    </>}
-   {d&&<div className="hv-my-rank">{weekly?<><b>{me>=0?'Hạng '+(me+1):'Chưa xếp hạng'}</b><StudentAvatar/><b>{titleName()}</b></>:<>Hạng của bạn <b>{me>=0?'#'+(me+1):'Chưa xếp hạng'}</b></>}
+   {d&&!d.error&&<div className="hv-my-rank">{weekly?<><b>{me>=0?'Hạng '+board[me].position:'Chưa xếp hạng'}</b><StudentAvatar/><b>{titleName()}</b></>:<>Hạng của bạn <b>{me>=0?'#'+board[me].position:'Chưa xếp hạng'}</b></>}
     {me>=0&&<strong>{format(board[me].coins)} {unit}</strong>}</div>}
  </div>;
 }

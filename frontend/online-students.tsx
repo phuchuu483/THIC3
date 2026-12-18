@@ -86,10 +86,15 @@ export function OnlineStudents({api,courses,onSync}:{onSync:(text:string)=>void;
    finally{busy=false;if(again){again=false;void sync();}}
   }
   onSync('Đang cập nhật…');
-  void sync();const timer=setInterval(sync,2000);
+  let queued:number|undefined;
+  function schedule(){
+   if(queued!==undefined||document.hidden)return;
+   queued=window.setTimeout(()=>{queued=undefined;void sync()},300);
+  }
+  void sync();const timer=setInterval(sync,5000);
   document.addEventListener('visibilitychange',sync);
-  window.addEventListener('presence-refresh',sync);
-  return ()=>{live=false;clearInterval(timer);window.removeEventListener('presence-refresh',sync);document.removeEventListener('visibilitychange',sync);};
+  window.addEventListener('presence-refresh',schedule);
+  return ()=>{live=false;clearInterval(timer);clearTimeout(queued);window.removeEventListener('presence-refresh',schedule);document.removeEventListener('visibilitychange',sync);};
  },[api,refresh,onSync]);
 
  function filter(key:keyof typeof defaults,value:string){
