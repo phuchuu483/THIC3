@@ -1,3 +1,4 @@
+import {requestJSON} from './api-response';
 import {Profile} from './profile';
 import {MemberAvatar,useMemberTitle} from './frames';
 import {startUpdates} from './updates';
@@ -125,14 +126,13 @@ async function sendRequest<T = unknown>(path: string, method = 'GET', body?: unk
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(body);
   }
-  const response = await fetch('/api' + path, opts);
+  const {response,data} = await requestJSON('/api' + path, opts);
   if (response.status === 401 && state.user && path !== '/login') {
     state.user = null;
     if (dialog.open) dialog.close();
     render();
     location.replace('/');
   }
-  const data: unknown = await response.json();
   if (!response.ok) {
     const message =
       data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
@@ -3173,4 +3173,9 @@ boot().then(()=>startUpdates(
       ['home','lessons','catalog','history','readback'].includes(state.page)),
   ()=>!state.admin && state.page==='home' && !!state.user && !document.querySelector('input:focus,textarea:focus'),
   flash
-)).catch((error) => appRoot.render(<main className="loading">{errorMessage(error)}</main>));
+)).catch((error) => appRoot.render(
+  <main className="loading">
+    <p role="alert">{errorMessage(error)}</p>
+    <button type="button" className="button primary" onClick={()=>location.reload()}>Thử lại</button>
+  </main>
+));
