@@ -1,3 +1,4 @@
+import {MemberAvatar} from './frames';
 import {softIcon} from './admin-icons';
 import {useEffect,useRef,useState} from 'react';
 import {usePageState} from './reload-position';
@@ -21,7 +22,7 @@ function AccountDetails({user:u,courses,close}:{user:AdminUser;courses:AdminData
    <button className="icon-button" aria-label="Đóng" onClick={()=>ref.current?.close()}>{icon('cross')}</button>
   </div>
   <div className="live-body">
-   <div className="live-person"><img src={avatar(u)} alt=""/><div><strong>{fullName(u)}</strong><small>{u.username}</small></div></div>
+   <div className="live-person"><MemberAvatar owner={u.id} src={avatar(u)}/><div><strong>{fullName(u)}</strong><small>{u.username}</small></div></div>
    <dl>
     <dt>Vai trò</dt><dd>{roleName(u)}</dd>
     <dt>Trạng thái</dt><dd>{u.active?'Mở':'Khóa'}</dd>
@@ -102,7 +103,7 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
       const hint=own?'Tài khoản đang đăng nhập':u.active?'Khóa tài khoản':'Mở khóa tài khoản';
       return <tr key={u.id}>
        <td><button className="live-person" title="Xem chi tiết tài khoản" onClick={()=>setSelected(u.id)}>
-        <img src={avatar(u)} alt="" width="40" height="40"/><span><strong>{fullName(u)||u.username}</strong><small>{u.username}</small></span>
+        <MemberAvatar owner={u.id} src={avatar(u)}/><span><strong>{fullName(u)||u.username}</strong><small>{u.username}</small></span>
        </button></td>
        <td><span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span></td>
        <td><button className={'pill status-toggle '+(u.active?'green':'amber')} disabled={own} data-action="toggle-status" data-id={u.id} title={hint} aria-label={hint+' '+u.username}>

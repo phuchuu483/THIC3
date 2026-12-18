@@ -1,3 +1,4 @@
+import {MemberAvatar} from './frames';
 import {thumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
@@ -30,6 +31,11 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
     .then(d=>{if(version===generation.current&&!abort.signal.aborted){setData(d);setError('');}}).catch(e=>{if(version===generation.current&&!abort.signal.aborted){setData(null);setError(e.message);}});
     return ()=>abort.abort();
   },[url,page,revision]);
+  useEffect(()=>{
+    const refresh=()=>setRevision(v=>v+1);
+    window.addEventListener('lumi-profile',refresh);
+    return ()=>window.removeEventListener('lumi-profile',refresh);
+  },[]);
   const resetAt=data?.missions?.endsAt;
   useEffect(()=>{
     if(!resetAt)return;
@@ -52,7 +58,7 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
   return <Context.Provider value={{data,error,refresh:()=>setRevision(v=>v+1),redeem,exchange,claim}}>{children}</Context.Provider>;
 }
 export function Load(){const w=useContext(Context);return <p role="status">{w?.error||'Đang tải…'} {w?.error&&<button className="button" onClick={w.refresh}>Thử lại</button>}</p>;}
-export function StudentAvatar(){const w=useContext(Context);const p=w?.data?.products.find(p=>p.equipped);return <img className="student-avatar" src={thumbnail(p?.image??art('avatar.png'))} width="42" height="42" alt=""/>;}
+export function StudentAvatar(){const w=useContext(Context);const p=w?.data?.products.find(p=>p.equipped);return <MemberAvatar owner={state.user?.id} className="student-avatar" src={thumbnail(p?.image??art('avatar.png'))}/>;}
 export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'shop'}){
  const wallet=useContext(Context)?.data;
  if(part==='balance')return <button className="tile stat stat--coins" data-action="rewards-shop"><img src={thumbnail(art('coins.png'))} alt=""/><div><small>Số xu hiện có</small><strong>{wallet?format(wallet.balance):'…'} xu</strong></div></button>;
@@ -99,10 +105,10 @@ export function Ranking({weekly=false,ic3=false}={}){const w=useContext(Context)
    {d?.error?<p role="alert">Không tải được xếp hạng. <button onClick={()=>again(n=>n+1)}>Thử lại</button></p>:!d?<Load/>:!board.length&&!weekly?<p>Chưa có học viên được xếp hạng.</p>:<>
     <ol className="hv-podium">{(weekly?[board[0],board[1],board[2]]:board.slice(0,3)).map((m,i)=><li key={m?.id??'slot-'+i} data-rank={i+1}>
      <span>{weekly?i+1:(i===0?'♛ ':'')+'#'+(i+1)}</span>
-     {ic3&&!m?.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(m?.avatar??art('rank-'+(i+1)+'.png'))}/>}
+     {m?<MemberAvatar owner={m.id} src={m.avatar||undefined}>{ic3&&!m.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:null}</MemberAvatar>:ic3?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(art('rank-'+(i+1)+'.png'))}/>}
      <b>{m?.name??'Trống'}</b><strong>{m?format(m.coins)+' '+unit:'—'}</strong>
     </li>)}</ol>
-    {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}>{m.name} <b>{format(m.coins)} {unit}</b></li>)}</ol>}
+    {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}><MemberAvatar owner={m.id} src={m.avatar||undefined}/>{m.name} <b>{format(m.coins)} {unit}</b></li>)}</ol>}
    </>}
    {d&&!d.error&&<div className="hv-my-rank">{weekly?<><b>{me>=0?'Hạng '+board[me].position:'Chưa xếp hạng'}</b><StudentAvatar/><b>{titleName()}</b></>:<>Hạng của bạn <b>{me>=0?'#'+board[me].position:'Chưa xếp hạng'}</b></>}
     {me>=0&&<strong>{format(board[me].coins)} {unit}</strong>}</div>}

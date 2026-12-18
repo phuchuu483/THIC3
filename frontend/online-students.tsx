@@ -1,3 +1,4 @@
+import {MemberAvatar} from './frames';
 import {softIcon} from './admin-icons';
 import {fullName,icon} from './shared';
 import {usePageState} from './reload-position';
@@ -34,7 +35,7 @@ function description(s:Student){
  return s.mode?modes[s.mode]+(s.lesson?' · Bài '+String(s.lesson).padStart(2,'0'):''):'';
 }
 function Person({s}:{s:Student}){
- return <div className="live-person"><img src={s.avatar||'/assets/hv-avatar.png'} alt="" width="40" height="40"/>
+ return <div className="live-person"><MemberAvatar owner={s.id} src={s.avatar||undefined}/>
   <div><strong>{fullName(s)||s.username}</strong><small>{s.username}</small></div></div>;
 }
 function Progress({s}:{s:Student}){

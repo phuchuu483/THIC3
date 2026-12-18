@@ -1,3 +1,4 @@
+import {profileSchema} from './profiles.mjs';
 import {existsSync} from 'node:fs';
 import {deliverMail,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
@@ -54,6 +55,7 @@ function transact(action) {
  catch (error) { db.exec('ROLLBACK'); throw error; }
 }
 
+for(const sql of profileSchema)db.exec(sql);
 if (!get('SELECT id FROM users LIMIT 1')) {
  const custom = process.env.STUDY_ADMIN_PASSWORD;
  if (!localOnly && (!custom || custom.length < 12)) {

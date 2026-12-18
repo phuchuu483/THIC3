@@ -405,5 +405,5 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
    }
   }
  }
- return {awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
+ return {badgeProgress,bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
 }

@@ -1,13 +1,24 @@
+import {profileTables,profileSchema} from '../profiles.mjs';
 import initSQLite from 'sql.js/dist/sql-wasm-browser.js';
 import wasm from 'sql.js/dist/sql-wasm-browser.wasm';
 
-const tables = ['users','admin_devices','admin_exam_alerts','exam_mail','point_balance','coin_balance','rank_points','rank_coins','Streak','streak_adjustments','shop_products','achievements','achievement_bonuses','student_rewards','reward_actions','user_notices','notice_history','majors','major_banners','courses','course_logos','course_timing','questions','sessions','grants','attempts','training_bookmarks','training_notes','mistakes','calendar_notes',
+const tables = ['users',...Object.keys(profileTables),'admin_devices','admin_exam_alerts','exam_mail','point_balance','coin_balance','rank_points','rank_coins','Streak','streak_adjustments','shop_products','achievements','achievement_bonuses','student_rewards','reward_actions','user_notices','notice_history','majors','major_banners','courses','course_logos','course_timing','questions','sessions','grants','attempts','training_bookmarks','training_notes','mistakes','calendar_notes',
  'ui_templates','ui_theme_packs','ui_assets','theme_art','theme_choices','theme_revision','major_ui_configs','major_ui_config_versions','subject_ui_configs','subject_ui_config_versions','chat_messages','chat_unread','gift_codes','gift_options','gift_claims','gift_tickets','course_id_watermark','question_id_watermark','user_id_watermark'];
 const revisionSQL = 'SELECT revision FROM app_revision WHERE id=1';
 let sqlite;
 let idle;
 
+let schemaReady=false;
 async function loadDatabase(remote) {
+ if(!schemaReady){
+  const setup=[...profileSchema];
+  for(const table of Object.keys(profileTables))for(const op of ['INSERT','UPDATE','DELETE']){
+   setup.push('CREATE TRIGGER IF NOT EXISTS revision_'+table+'_'+op+' AFTER '+op+' ON '+table+
+    ' BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END');
+  }
+  await remote.batch(setup.map(sql=>remote.prepare(sql)));
+  schemaReady=true;
+ }
  // Emscripten reads self.location.href to resolve assets in a browser worker.
  // Pages supplies the compiled WASM directly and has no WorkerLocation.
  globalThis.location ??= new URL('https://localhost/');

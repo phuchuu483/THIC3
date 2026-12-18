@@ -190,7 +190,7 @@ export interface Thread {
   body: string | null;
 }
 export interface Conversation {
-  messages: { id: number; body: string; reply: number; sent: number }[];
+  messages: { id: number; body: string; reply: number; sent: number; sender:number }[];
   adminName: string | null;
   adminOnline: boolean;
   chatAllowed: boolean;

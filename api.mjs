@@ -1,3 +1,4 @@
+import {profiles} from './profiles.mjs';
 import {readPlan,localRead,eventPrefix,onlineSql} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
@@ -38,6 +39,7 @@ function rewardNotice(owner,kind,body){
  notifyChat(owner,'notice');
 }
 const wallet=rewards({query,get,run,transact,fail,rewardNotice});
+const personal=profiles({get,query,run,transact,fail,rewardNotice,wallet,digest});
 const studio = subjectStudio({query,get,run,transact,fail,kv:!!env.MEDIA});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';
@@ -660,6 +662,7 @@ async function api(req,res,url,user,data) {
   const token=randomBytes(32).toString('hex');
   const lifetime=data.remember ? 30*86400 : 12*3600;
   run('INSERT INTO sessions VALUES (?,?,?)',digest(token),account.id,now()+1000*lifetime);
+  personal.login(account.id,digest(token),req.headers['user-agent']);
   run('UPDATE users SET seen=? WHERE id=?',now(),account.id);
   res.setHeader('Set-Cookie',publicCookie(token,data.remember?lifetime:null));
   return cleanUser(account);
@@ -671,6 +674,12 @@ async function api(req,res,url,user,data) {
  if(method==='GET'){
   const plan=readPlan(url,user,fail);
   if(plan)return localRead(plan,query);
+ }
+ if(path==='/api/frame-map'&&method==='GET')return personal.directory();
+ if(path==='/api/profile'&&method==='GET'){
+  const course=Number(url.searchParams.get('course'))||0;
+  const lessons=course?skillHome(user,access(user,course)).lessons:[];
+  return personal.read(user,course,lessons.length>0&&lessons.every(l=>l.best===100));
  }
  if(path==='/api/gift-preview'&&method==='POST')return gifts.preview(user.id,data.code);
  if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){
@@ -858,6 +867,10 @@ async function api(req,res,url,user,data) {
    const encoded=data.change ? await hash(password(data.password)) : null;
    transact(()=>{
     if (get('SELECT id FROM users WHERE username=? AND id<>?',username,user.id)) fail(409,'Tên tài khoản đã tồn tại.');
+    if(data.custom){
+     if(data.custom.course)access(user,data.custom.course);
+     personal.save(user.id,data.custom);
+    }
     run('UPDATE users SET email=?,first=?,last=?,username=?,password=COALESCE(?,password) WHERE id=?',email,first,last,username,encoded,user.id);
     if (encoded) run('DELETE FROM sessions WHERE user=? AND key<>?',user.id,user.sessionKey);
    });
@@ -871,6 +884,7 @@ async function api(req,res,url,user,data) {
  }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(path==='/api/admin/frames'&&['GET','POST'].includes(method))return personal.manage(method==='GET'?null:data);
   if(path==='/api/admin/alerts'&&method==='GET'){
    expireAll();
    const items=query(`SELECT a.id,a.ended,a.mode,a.lesson,a.correct,json_array_length(a.questions) AS total,

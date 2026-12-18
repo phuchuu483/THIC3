@@ -1,3 +1,4 @@
+import {FrameManager} from './frame-manager';
 import {MediaPicker} from './media-picker';
 import {ProductPrice} from './product-price';
 import {softIcon} from './admin-icons';
@@ -167,8 +168,8 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes,items}:{
 
 type Course={id:number;name:string;majorName:string};
 type Catalog={products:CatalogRow[];badges:CatalogRow[]};
-type Tab='overview'|keyof Catalog;
-const tabs=[['overview','Tổng quan'],['products','Vật phẩm'],['badges','Thành tích']] as const;
+type Tab='overview'|'frames'|keyof Catalog;
+const tabs=[['overview','Tổng quan'],['products','Vật phẩm'],['badges','Thành tích'],['frames','Khung avatar']] as const;
 const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 const condition=(p:CatalogRow)=>p.metric?rewardRule(p.metric,p.goal??1):'';
 const gift=(p:CatalogRow,items:CatalogRow[])=>p.bonusCoins?coins(p.bonusCoins):items.find(i=>i.id===p.bonusProduct)?.title;
@@ -261,7 +262,7 @@ export function ShopManager({api,awards=false,courses=[]}:{api:Api;awards?:boole
   return <div className="prizes">
     <div className="tile prize-bar">
       <div>{tabs.map(([key,title])=><button key={key} className="button" aria-pressed={tab===key} onClick={()=>{select(key);pick('');choose('')}}>{title}</button>)}</div>
-      <label>{icon('search')}<input aria-label="Tìm phần thưởng" type="search" placeholder="Tìm phần thưởng..." value={search} onChange={e=>find(e.target.value)}/></label>
+      {tab!=='frames'&&<><label>{icon('search')}<input aria-label="Tìm phần thưởng" type="search" placeholder="Tìm phần thưởng..." value={search} onChange={e=>find(e.target.value)}/></label>
       <select aria-label="Trạng thái" value={status} onChange={e=>filter(e.target.value)}><option value="">Trạng thái</option><option value="1">Mở</option><option value="0">Khóa</option></select>
       {tab==='badges'&&<>
         <select aria-label="Ngành học" value={major} onChange={e=>{pick(e.target.value);choose('')}}><option value="">Tất cả ngành</option>
@@ -269,8 +270,9 @@ export function ShopManager({api,awards=false,courses=[]}:{api:Api;awards?:boole
         <select aria-label="Môn học" value={course} onChange={e=>choose(e.target.value)}><option value="">Tất cả môn</option>
           {choices.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
       </>}
-      {(status||search||major||course)&&<button className="button" onClick={()=>{filter('');find('');pick('');choose('')}}>Xóa bộ lọc</button>}
+      {(status||search||major||course)&&<button className="button" onClick={()=>{filter('');find('');pick('');choose('')}}>Xóa bộ lọc</button>}</>}
     </div>
+    {tab==='frames'&&<FrameManager api={api}/>}
     {error&&<p role="alert">{error} <button className="button" onClick={()=>reload(v=>v+1)}>Tải lại</button></p>}
     {!data&&!error&&<p>Đang tải phần thưởng…</p>}
     <div className="prize-panels" data-overview={tab==='overview'}>{panel('products')}{panel('badges')}</div>

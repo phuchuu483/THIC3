@@ -1,3 +1,5 @@
+import {Profile} from './profile';
+import {MemberAvatar} from './frames';
 import {startUpdates} from './updates';
 import {festival} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
@@ -1237,8 +1239,8 @@ async function refreshChat(reset = false, threadOnly = false) {
       return <div className="support-entry" key={m.id}>
         {divider && <div className="support-date"><span>{day.split('-').reverse().join('/')}</span></div>}
         <div className={'support-line'+(mine?' outgoing':'')}>
-          {mine ? <span className="support-initial" aria-label="Bạn">{titleName().slice(0,1).toUpperCase() || 'U'}</span>
-            : <img src="/assets/admin-profile-avatar.png" alt="Quản trị viên"/>}
+          {mine ? <MemberAvatar className="support-initial" owner={state.user?.id}/>
+            : <MemberAvatar owner={m.sender}><img src="/assets/admin-profile-avatar.png" alt="Quản trị viên"/></MemberAvatar>}
           <div>{dialog.classList.contains('spark-chat')?<SparkMessage body={m.body} courseName={state.course?.name}/>:<p>{m.body}</p>}
             <time dateTime={date.toISOString()}>{date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}{mine && <span title="Đã gửi"> ✓</span>}</time></div>
         </div>
@@ -2306,6 +2308,15 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'personal-profile': {
       const u = state.user;
       if (!u) return;
+      if(!state.admin){
+        openModal(null,<Profile api={api} user={u} onSave={updated=>{
+          state.user=updated;
+          dialog.close();
+          render();
+          flash('Đã lưu hồ sơ.');
+        }}/>,{type:'personal'});
+        return;
+      }
       const fields = (
         <>
           {fullNameInput(u)}
@@ -2898,7 +2909,7 @@ dialog.addEventListener('close',()=>{
     if(body||note)chatDrafts.set(chatKey(),{body:body??'',note});
     else chatDrafts.delete(chatKey());
   }
-  if(!dialog.open && (dialog.classList.contains('spark-chat')||dialog.dataset.type==='training-notes'||dialog.dataset.type==='question-preview'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
+  if(!dialog.open && (dialog.dataset.type==='personal'||dialog.classList.contains('spark-chat')||dialog.dataset.type==='training-notes'||dialog.dataset.type==='question-preview'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
 });
 document.addEventListener('keydown',event=>{
   if(!dialog.open||dialog.dataset.type!=='question-preview'||event.defaultPrevented||event.isComposing||
@@ -2912,7 +2923,7 @@ document.addEventListener('keydown',event=>{
 });
 dialog.addEventListener('click',event=>{
   if(outsideDialog(event,dialog)){
-    if(dialog.dataset.type==='question-preview'||dialog.classList.contains('compact-chat'))dialog.close();
+    if(dialog.dataset.type==='personal'||dialog.dataset.type==='question-preview'||dialog.classList.contains('compact-chat'))dialog.close();
     else pauseAdminEditor();
   }
 });

@@ -91,7 +91,7 @@ function* read(url,user,fail,chatRoute,pending){
  const chatAllowed=account.role!=='user' || Boolean(account.chat_allowed);
  const after=Number(url.searchParams.get('after')||0);
  if(!Number.isSafeInteger(after)||after<0)fail(400,'Mốc tin nhắn không hợp lệ.');
- const messages=yield* query('SELECT id,reply,body,sent FROM chat_messages WHERE owner=? AND id>? ORDER BY id',owner,after);
+ const messages=yield* query('SELECT id,reply,body,sent,sender FROM chat_messages WHERE owner=? AND id>? ORDER BY id',owner,after);
  if (!url.searchParams.has('thread')) return messages;
  const admin=chatRoute?null:yield* get(`SELECT users.first,users.last,(${onlineSql}) AS online FROM users WHERE users.role='admin' AND users.active=1
   ORDER BY (SELECT MAX(m.id) FROM chat_messages m WHERE m.owner=? AND m.sender=users.id AND m.reply=1) DESC,users.id LIMIT 1`,now()-90_000,now(),owner);

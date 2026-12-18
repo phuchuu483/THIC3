@@ -1,3 +1,4 @@
+import {MemberAvatar} from './frames';
 import {softIcon} from './admin-icons';
 import {TrainingInbox,usePendingNotes} from './training-notes';
 import type {Api} from './studio-model';
@@ -13,9 +14,9 @@ const labels = ['Hỗ trợ người dùng','Công việc','Khác'];
 type Notes = Record<number,{star?:boolean; label?:string; draft?:string}>;
 const fullName = (u:Thread) => (u.last+' '+u.first).trim() || u.username;
 function avatar(u:Thread) {
-  return <span className="mail-avatar" style={{background:['#dcefd5','#ffead5','#e1eafa','#f4e1ee'][u.id%4]}}>
+  return <MemberAvatar owner={u.id}><span className="mail-avatar" style={{background:['#dcefd5','#ffead5','#e1eafa','#f4e1ee'][u.id%4]}}>
     {fullName(u).split(/\s+/).slice(-2).map(x=>x[0]).join('').toUpperCase()}
-  </span>;
+  </span></MemberAvatar>;
 }
 
 export function AdminInbox({threads, panel, refresh, api}:{

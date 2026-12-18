@@ -1,0 +1,126 @@
+import {randomUUID} from 'node:crypto';
+export const profileTables={
+ lumi_profiles:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,frame TEXT,cover TEXT,title TEXT,pins TEXT',
+ lumi_frames:'id TEXT PRIMARY KEY,definition TEXT NOT NULL',
+ lumi_awards:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,frame TEXT,expires INTEGER,source TEXT,PRIMARY KEY(owner,frame)',
+ lumi_logins:'id INTEGER PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,device TEXT,stamp INTEGER,fingerprint TEXT'
+};
+export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')');
+const day=86400000;
+const seeds=['Tân binh','Khám phá','Học giả','Tinh anh','Kim cương','Cao thủ','Thách đấu','Huyền thoại','Thần thoại','Đặc sứ Lumi','Quán quân','Á quân','Ngôi sao','Đêm bí ngô','Giáng sinh','Phú quý','Bất diệt','Hoàn mỹ'];
+const levels=[1,5,10,15,20,30,40,50,100];
+const defaults=seeds.map((name,i)=>({id:'f'+i,name,art:i,level:levels[i]||0,rank:i>=10&&i<=12?i-9:0,start:i===13?'2026-10-24':i===14?'2026-12-20':'',end:i===13?'2026-10-31':i===14?'2026-12-25':'',image:''}));
+const titles=['','Nhà thám hiểm','Cao thủ IC3','Chuyên gia Logistics','Người truyền cảm hứng'];
+export function profiles({get,query,run,transact,fail,rewardNotice,wallet,digest}){
+ const invalid=()=>fail(400,'Tùy chọn hồ sơ không hợp lệ.');
+ function catalog(){
+  const byId=new Map(defaults.map(f=>[f.id,f]));
+  for(const r of query('SELECT * FROM lumi_frames'))byId.set(r.id,JSON.parse(r.definition));
+  return [...byId.values()];
+ }
+ function login(owner,key,agent=''){
+  const browser=/Edg/.test(agent)?'Edge':/Firefox/.test(agent)?'Firefox':/Chrome|CriOS/.test(agent)?'Chrome':/Safari/.test(agent)?'Safari':'Trình duyệt';
+  const platform=agent.match(/Android|iPhone|iPad|Windows|Mac OS|Linux/i)?.[0]||'Khác';
+  run('INSERT INTO lumi_logins(owner,device,stamp,fingerprint) VALUES(?,?,?,?)',owner,browser+' · '+platform,Date.now(),digest(key));
+  run('DELETE FROM lumi_logins WHERE owner=? AND id NOT IN (SELECT id FROM lumi_logins WHERE owner=? ORDER BY id DESC LIMIT 30)',owner,owner);
+ }
+ function manage(data){
+  if(data)transact(()=>{
+   const {action,id}=data;
+   const old=catalog().find(f=>f.id===id);
+   if(action==='edit'){
+    const {name,image,level,rank,start,end}=data;
+    if((id&&!old)||typeof name!=='string'||!name.trim()||name.length>50||typeof image!=='string'||(!old&&!image))invalid();
+    if(image&&(!/^\/api\/ui-image\/\d+$/.test(image)||!get('SELECT id FROM ui_assets WHERE id=?',Number(image.split('/').pop()))))invalid();
+    if(!Number.isInteger(level)||level<0||level>100||![0,1,2,3].includes(rank))invalid();
+    if(typeof start!=='string'||typeof end!=='string')invalid();
+    if(start||end){
+      for(const d of [start,end])if(!/^\d{4}-\d\d-\d\d$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d)invalid();
+      if(start>end)invalid();
+    }
+    if(Number(!!level)+Number(!!rank)+Number(!!start)>1)invalid();
+    const frame={id:old?.id||randomUUID(),name:name.trim(),art:old?.art??0,image,level,rank,start,end};
+    run('INSERT INTO lumi_frames VALUES(?,?) ON CONFLICT(id) DO UPDATE SET definition=excluded.definition',frame.id,JSON.stringify(frame));
+    return;
+   }
+   if(!old||!['grant','revoke'].includes(action)||!Number.isInteger(data.days)||data.days<0||data.days>3650)invalid();
+   const all=data.owner==='all';
+   if(!all&&(!Number.isSafeInteger(data.owner)||!get("SELECT id FROM users WHERE role='user' AND id=?",data.owner)))invalid();
+   const expires=action==='revoke'?-1:data.days?Date.now()+data.days*day:0;
+   const where="role='user'"+(all?'':' AND id=?');
+   const args=all?[]:[data.owner];
+   run('INSERT INTO lumi_awards(owner,frame,expires,source) SELECT id,?,?,? FROM users WHERE '+where+
+    ' ON CONFLICT(owner,frame) DO UPDATE SET expires=CASE WHEN excluded.expires=-1 OR lumi_awards.expires=-1 THEN excluded.expires      WHEN excluded.expires=0 OR lumi_awards.expires=0 THEN 0 ELSE MAX(excluded.expires,lumi_awards.expires) END,source=excluded.source',id,expires,'admin',...args);
+   if(action==='revoke')run('UPDATE lumi_profiles SET frame=NULL WHERE frame=? AND owner IN (SELECT id FROM users WHERE '+where+')',id,...args);
+   else if(all)run("INSERT INTO user_notices(recipient,body,sent) SELECT id,?,? FROM users WHERE role='user'",'Bạn được tặng khung '+old.name+' · Mở Hồ sơ → Tùy chỉnh để trang bị.',Date.now());
+   else rewardNotice(data.owner,'award','Khung avatar · '+old.name);
+  });
+  return {frames:catalog(),users:query("SELECT id,username,first,last FROM users WHERE role='user' ORDER BY first"),awards:query('SELECT owner,frame,expires FROM lumi_awards')};
+ }
+ function unlock(user,course,perfect){
+  const id=user.id,time=Date.now();
+  const xp=get('SELECT amount FROM rank_points WHERE owner=?',id)?.amount||0;
+  const level=Math.min(100,1+Math.floor(xp/100));
+  const existing=new Map(query('SELECT * FROM lumi_awards WHERE owner=?',id).map(r=>[r.frame,r]));
+  const today=new Date(time+7*3600000).toISOString().slice(0,10);
+  const offset=7*3600000+3*day,week=Math.floor((time+offset)/(7*day))*7*day-offset;
+  const ranks=user.role==='user'?query(`WITH scores AS (
+    SELECT r.course,r.owner,SUM(r.amount) coins FROM student_rewards r JOIN grants g ON g.user=r.owner AND g.course=r.course
+    JOIN users u ON u.id=r.owner WHERE u.active=1 AND u.role='user' AND r.created>=? AND r.created<? AND r.amount>0 GROUP BY r.course,r.owner
+   ), ranked AS (SELECT owner,ROW_NUMBER() OVER(PARTITION BY course ORDER BY coins DESC,owner) pos FROM scores)
+   SELECT DISTINCT pos FROM ranked WHERE owner=? AND pos<=3`,week-7*day,week,id).map(x=>x.pos):[];
+  const streak=wallet.balances(id).streak;
+  const frames=catalog().map(f=>{
+   let row=existing.get(f.id);
+   const rule=f.level?'Cấp '+f.level:f.rank?'Top '+f.rank+' tuần':f.start?f.start+' – '+f.end:
+     f.id==='f16'?'Chuỗi 100 ngày':f.id==='f17'?'100% mọi bài kiểm tra trong môn':'Admin trao tặng';
+   const earned=f.level?level>=f.level:f.rank?ranks.includes(f.rank):f.start?today>=f.start&&today<=f.end:
+     f.id==='f16'?wallet.bestStreak(id)>=100:f.id==='f17'?perfect:false;
+   const source=f.rank?'week:'+week:f.start?'event:'+f.start:'earned';
+   if(earned&&(!row||row.expires>0)){
+    run('INSERT INTO lumi_awards VALUES(?,?,0,?) ON CONFLICT(owner,frame) DO UPDATE SET expires=0,source=excluded.source',id,f.id,source);
+    row={expires:0};
+    if(!f.level)rewardNotice(id,'award','Đã mở khung '+f.name);
+   }
+   return {...f,rule,owned:!!row&&(row.expires===0||row.expires>time),expires:row?.expires??null};
+  });
+  return {frames,xp,level,streak};
+ }
+ function read(user,course,perfect){
+  const id=user.id;
+  const profile=get('SELECT * FROM lumi_profiles WHERE owner=?',id);
+  const items=transact(()=>unlock(user,course,perfect));
+  const keys=new Set(query('SELECT key FROM sessions WHERE user=? AND expires>?',id,Date.now()).map(r=>digest(r.key)));
+  const events=query('SELECT * FROM lumi_logins WHERE owner=? ORDER BY id DESC LIMIT 15',id)
+    .map(r=>({device:r.device,stamp:r.stamp,active:keys.has(r.fingerprint),current:r.fingerprint===digest(user.sessionKey)}));
+  const summary=wallet.summary(user,course,false);
+  const badges=summary.badges?.items.filter(b=>b.earned)||[];
+  const pins=(JSON.parse(profile?.pins||'{}')[course]||[]).filter(id=>badges.some(b=>b.image===id));
+  return {...items,events,titles,frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
+   cover:profile?.cover||'',title:profile?.title||'',pins,
+   balance:summary.balance,avatars:summary.products.filter(p=>p.owned&&p.kind==='avatar'),
+   badges};
+ }
+ function save(id,p){
+  if(!Number.isSafeInteger(p.course)||typeof p.frame!=='string'||!titles.includes(p.title)||!['','lab','sea','sky','space'].includes(p.cover))invalid();
+  if(p.frame&&!get('SELECT 1 FROM lumi_awards WHERE owner=? AND frame=? AND (expires=0 OR expires>?)',id,p.frame,Date.now()))fail(403,'Khung chưa mở khóa hoặc đã hết hạn.');
+  if(p.avatar!==undefined){
+   if(p.avatar!==''&&!get("SELECT 1 FROM student_rewards r JOIN shop_products p ON r.entry='shop:'||p.id WHERE r.owner=? AND p.id=? AND p.kind='avatar'",id,p.avatar))fail(403,'Bạn chưa sở hữu avatar này.');
+   run("UPDATE student_rewards SET equipped=CASE WHEN entry=? THEN 1 ELSE 0 END WHERE owner=? AND (equipped=1 OR entry=?)",'shop:'+p.avatar,id,'shop:'+p.avatar);
+  }
+  const pins=JSON.parse(get('SELECT pins FROM lumi_profiles WHERE owner=?',id)?.pins||'{}');
+  const earned=wallet.badgeProgress(id,p.course,wallet.bestStreak(id))?.items.filter(b=>b.earned).map(b=>b.image)||[];
+  if(!Array.isArray(p.pins)||p.pins.length>3||new Set(p.pins).size!==p.pins.length||!p.pins.every(k=>earned.includes(k)))invalid();
+  pins[p.course]=p.pins;
+  run('INSERT INTO lumi_profiles VALUES(?,?,?,?,?) ON CONFLICT(owner) DO UPDATE SET frame=excluded.frame,cover=excluded.cover,title=excluded.title,pins=excluded.pins',id,p.frame,p.cover,p.title,JSON.stringify(pins));
+ }
+ function directory(){
+  const frames=catalog();
+  return query(`SELECT p.owner,p.frame,p.title,a.expires,(SELECT s.image FROM student_rewards r JOIN shop_products s ON r.entry='shop:'||s.id WHERE r.owner=p.owner AND r.equipped=1) avatar
+    FROM lumi_profiles p LEFT JOIN lumi_awards a ON a.owner=p.owner AND a.frame=p.frame`).map(r=>{
+    const f=r.expires===0||r.expires>Date.now()?frames.find(f=>f.id===r.frame):null;
+    return {owner:r.owner,avatar:r.avatar,title:r.title,expires:r.expires,frame:f?{art:f.art,image:f.image,name:f.name}:null};
+  });
+ }
+ return {login,manage,read,save,directory};
+}
