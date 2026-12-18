@@ -45,6 +45,17 @@ type Props = {
 export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const alerts=useExamAlerts(api,panel==='notifications');
+  useEffect(()=>{
+    const show=(event:MessageEvent)=>{if(event.data?.kind==='open-exams')setPanel('notifications');};
+    navigator.serviceWorker?.addEventListener('message',show);
+    const url=new URL(location.href);
+    if(url.searchParams.get('exams')==='1'){
+      url.searchParams.delete('exams');
+      window.history.replaceState(window.history.state,'',url);
+      setPanel('notifications');
+    }
+    return ()=>navigator.serviceWorker?.removeEventListener('message',show);
+  },[]);
   const unread=alerts.feed?.unread??0;
   const [history, setHistory] = useState<SentNotice[] | null>(null);
   const [failed, setFailed] = useState(false);

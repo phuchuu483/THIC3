@@ -49,6 +49,7 @@ export function ExamAlerts({api,alerts}:{api:Api;alerts:ReturnType<typeof useExa
   <strong>Kết quả mới {feed?.unread?'('+feed.unread+')':''}</strong>
   {error&&<small role="alert">{error}</small>}
   {feed&&!feed.mail&&<span className="mail-status">Email chưa cấu hình · {feed.pending} thư chờ gửi</span>}
+  {feed?.mail&&feed.pending===0&&<span className="mail-status">Đã cấu hình email nhận kết quả.</span>}
   {feed?.mail&&feed.pending>0&&<span className="mail-status">{feed.pending} email chờ gửi</span>}
   {feed&&!feed.items.length&&<small>Chưa có bài Testing hoặc Thi thử mới.</small>}
   <div className="exam-alert-list">
@@ -103,14 +104,14 @@ function DeviceButton({api,publicKey}:{api:Api;publicKey?:string|null}){
    }else{
     const sub=old??await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
     await api('/admin/devices','POST',sub.toJSON());
-    setEnabled(true);setMessage('Đã bật thông báo tin nhắn.');
+    setEnabled(true);setMessage('Đã bật thông báo bài nộp và tin nhắn.');
     window.dispatchEvent(new Event('chat-unread-refresh'));
    }
   }catch(err){setMessage(err instanceof Error?err.message:'Không thể bật thông báo.');}
   finally{setBusy(false);}
  }
  return <div className="device-alert">
-  <button type="button" disabled={!supported||!publicKey||busy} onClick={toggle}>{icon('chat')} {enabled?'Tắt':'Bật'} thông báo tin nhắn</button>
+  <button type="button" disabled={!supported||!publicKey||busy} onClick={toggle}>{icon('chat')} {enabled?'Tắt':'Bật'} thông báo bài nộp và tin nhắn</button>
   <span role="status">{!supported?'Cần HTTPS và thiết bị hỗ trợ. Trên iPhone, mở từ màn hình chính.':publicKey===null?'Máy chủ chưa có khóa Web Push.':message}</span>
  </div>;
 }

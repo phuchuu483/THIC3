@@ -35,14 +35,58 @@ export async function pushChat(db,env,message,send=fetch){
  }));
 }
 
+// D1 queues only devices registered at submission time. Recheck the same
+// admin session before sending, and never put student details in a push.
+export async function pushExams(db,env,send=fetch){
+ if(!pushReady(env))return;
+ const now=Date.now();
+ const rows=await db.rows(`SELECT p.id,p.attempt,p.session_key,p.tries,d.subscription
+  FROM exam_push p JOIN admin_devices d ON d.endpoint=p.endpoint AND d.session_key=p.session_key
+  JOIN sessions s ON s.key=p.session_key JOIN users u ON s.user=u.id
+  JOIN admin_exam_alerts r ON r.attempt=p.attempt AND r.viewer=u.id
+  WHERE p.due<=? AND p.created>? AND s.expires>? AND u.active=1 AND u.role='admin'
+  ORDER BY p.due LIMIT 5`,now,now-86400000,now);
+ const vapid={subject:'mailto:'+env.ADMIN_EMAIL,publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY};
+ await Promise.all(rows.map(async job=>{
+  const claimed=await db.write('UPDATE exam_push SET due=?,tries=tries+1 WHERE id=? AND attempt=? AND session_key=? AND due<=? AND tries=?',now+120000,job.id,job.attempt,job.session_key,now,job.tries);
+  if(!claimed)return;
+  try{
+   const sub=JSON.parse(job.subscription);
+   if(!validDevice(sub))throw Error('Invalid subscription');
+   const payload=await buildPushPayload({data:{kind:'exam',attempt:job.attempt},options:{ttl:600}},sub,vapid);
+   const res=await send(sub.endpoint,{...payload,redirect:'error',signal:AbortSignal.timeout(9000)});
+   if([404,410].includes(res.status)){
+    await db.write('DELETE FROM admin_devices WHERE endpoint=? AND session_key=?',sub.endpoint,job.session_key);
+    return;
+   }
+   if(!res.ok)throw Error('Delivery failed');
+  }catch{
+   console.warn('Exam push delivery failed, attempt',job.tries+1);
+   if(job.tries<5){
+    await db.write('UPDATE exam_push SET due=? WHERE id=? AND attempt=?',Date.now()+30000*2**job.tries,job.id,job.attempt);
+    return;
+   }
+  }
+  await db.write('DELETE FROM exam_push WHERE id=? AND attempt=?',job.id,job.attempt);
+ }));
+ if(rows.length===0) {
+  const stale=await db.rows('SELECT 1 FROM exam_push WHERE created<=? LIMIT 1',now-86400000);
+  if(stale.length)await db.write('DELETE FROM exam_push WHERE created<=?',now-86400000);
+ }
+}
+
+export async function deliverExams(db,env){
+ await Promise.all([pushExams(db,env),deliverMail(db,env)]);
+}
+
 export async function deliverMail(db,env,send=fetch){
  if(!mailReady(env))return;
  const now=Date.now();
- const batch=await db.rows('SELECT * FROM exam_mail WHERE sent IS NULL AND due<=? AND tries<10 ORDER BY due LIMIT 5',now);
- for(const job of batch){
+ const batch=await db.rows('SELECT m.* FROM exam_mail m JOIN attempts a ON a.id=m.attempt WHERE m.sent IS NULL AND m.due<=? AND m.tries<10 AND a.ended>=? ORDER BY m.due LIMIT 5',now,Number(env.EXAM_MAIL_FROM_MS||0));
+ await Promise.all(batch.map(async job=>{
   const lease=now+120000;
   const claimed=await db.write('UPDATE exam_mail SET due=?,tries=tries+1 WHERE id=? AND sent IS NULL AND due<=? AND tries=?',lease,job.id,now,job.tries);
-  if(!claimed)continue;
+  if(!claimed)return;
   try{
    const res=await send('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(7000),redirect:'error',
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'exam-'+job.id},
@@ -53,7 +97,7 @@ export async function deliverMail(db,env,send=fetch){
    await db.write('UPDATE exam_mail SET due=? WHERE id=? AND sent IS NULL',Date.now()+Math.min(3600000,30000*2**job.tries),job.id);
    console.warn('Exam mail delivery failed, attempt',job.tries+1);
   }
- }
+ }));
 }
 
 export function cloudDelivery(remote){

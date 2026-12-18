@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {generateKeyPairSync,randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {deliverMail,pushChat,validDevice} from './admin-delivery.mjs';
+import {deliverMail,pushChat,pushExams,validDevice} from './admin-delivery.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -65,6 +65,7 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
   sent.push(options.headers['Idempotency-Key']);
   return {ok:sent.length!==1};
  };
+ await deliverMail(delivery,{...env,EXAM_MAIL_FROM_MS:Date.now()+10000},fake);
  await deliverMail(delivery,{},fake);
  assert.equal(sent.length,0);
  await Promise.all([deliverMail(delivery,env,fake),deliverMail(delivery,env,fake)]);
@@ -78,6 +79,28 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  await req(user,'/admin/devices',sub,403);
  await req(admin,'/admin/devices',{...sub,endpoint:'https://invalid.example/'},400);
  await req(admin,'/admin/devices',sub);
+ assert.equal(db.prepare('SELECT count(*) n FROM exam_push').get().n,0);
+ for(const mode of ['testing','training','mock']){
+  const a=await req(user,'/attempts',{course,mode,lesson:1});
+  await req(user,'/attempts/'+a.id+'/submit',{});
+  await req(user,'/attempts/'+a.id+'/submit',{});
+ }
+ const queued=()=>db.prepare('SELECT count(*) n FROM exam_push').get().n;
+ assert.equal(queued(),2);
+ let examCalls=0;
+ const sendExam=async(url,options)=>{
+  assert.equal(url,sub.endpoint);
+  assert.match(options.headers.authorization,/^vapid /);
+  assert.equal(options.headers['content-encoding'],'aes128gcm');
+  return ++examCalls===1?{status:503,ok:false}:{status:201,ok:true};
+ };
+ await Promise.all([pushExams(delivery,env,sendExam),pushExams(delivery,env,sendExam)]);
+ assert.equal(examCalls,2);
+ assert.equal(queued(),1);
+ db.exec('UPDATE exam_push SET due=0');
+ await pushExams(delivery,env,sendExam);
+ assert.equal(queued(),0);
+ assert.equal(examCalls,3);
  const msg=await req(user,'/chat',{body:'Tin nhắn thử'});
  assert.equal((await req(admin,'/admin/chat-unread')).unread,1);
  let pushes=0;
@@ -92,4 +115,31 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  assert.equal((await req(admin,'/admin/chat-unread')).unread,0);
  await req(admin,'/logout',{});
  assert.equal(db.prepare('SELECT count(*) AS n FROM admin_devices').get().n,0);
+});
+
+test('Exam notification hides results and opens the admin bell',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const {readFileSync}=await import('node:fs');
+ const handlers={};
+ let notice,opened,focused;
+ const self={
+  addEventListener:(name,callback)=>handlers[name]=callback,
+  registration:{showNotification:(title,options)=>{notice={title,...options}}},
+  clients:{matchAll:async()=>[],openWindow:url=>{opened=url}}
+ };
+ runInNewContext(readFileSync(new URL('./public/sw.js',import.meta.url),'utf8'),{self,URL});
+ let done;
+ const waitUntil=promise=>{done=promise};
+ handlers.push({data:{json:()=>({kind:'exam',attempt:11,student:'PRIVATE',score:'PRIVATE'})},waitUntil});
+ await done;
+ assert.equal(notice.tag,'exam-11');
+ assert.ok(!JSON.stringify(notice).includes('PRIVATE'));
+ const notification={...notice,close(){}};
+ handlers.notificationclick({notification,waitUntil});
+ await done;
+ assert.equal(opened,'/admin?exams=1');
+ self.clients.matchAll=async()=>[{url:'https://example.org/admin',focus:async()=>{},postMessage:m=>{focused=m.kind}}];
+ handlers.notificationclick({notification,waitUntil});
+ await done;
+ assert.equal(focused,'open-exams');
 });

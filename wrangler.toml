@@ -20,3 +20,7 @@ id = "9e0214224fd14f85b1a5b315dd4b9c48"
 [[env.preview.kv_namespaces]]
 binding = "MEDIA"
 id = "73c4bc4d81104449a7b59f3de6618cc5"
+
+# Keep historical exam results out of the new production delivery queue.
+[env.production.vars]
+EXAM_MAIL_FROM_MS = "1797595464000"

@@ -1,3 +1,5 @@
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 // Keep sessions, study progress and chat on the server. Only handle page navigation.
 self.addEventListener('fetch', event => {
  if (event.request.mode !== 'navigate' || event.request.method !== 'GET') return;
@@ -12,6 +14,14 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   const payload=event.data?.json();
+  if(payload?.kind==='exam'){
+   await self.registration.showNotification('Lumi · Có bài nộp mới',{
+    body:'Mở Lumi để xem kết quả kiểm tra của học viên.',
+    icon:'/assets/lumi-192.png',badge:'/assets/lumi-192.png',
+    tag:'exam-'+payload.attempt,data:{kind:'exam'}
+   });
+   return;
+  }
   if(payload?.kind!=='chat')return;
   let unread=payload.unread;
   try{
@@ -30,12 +40,13 @@ self.addEventListener('push',event=>{
  })());
 });
 self.addEventListener('notificationclick',event=>{
- if(event.notification.data?.kind!=='chat')return;
+ const exam=event.notification.data?.kind==='exam';
+ if(!exam&&event.notification.data?.kind!=='chat')return;
  event.notification.close();
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const admin=windows.find(w=>new URL(w.url).pathname==='/admin');
-  if(admin){await admin.focus();admin.postMessage({kind:'open-inbox'});}
-  else await self.clients.openWindow('/admin?inbox=1');
+  if(admin){await admin.focus();admin.postMessage({kind:exam?'open-exams':'open-inbox'});}
+  else await self.clients.openWindow(exam?'/admin?exams=1':'/admin?inbox=1');
  })());
 });
