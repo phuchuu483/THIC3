@@ -403,7 +403,64 @@ function Ic3LessonMenu() {
   </>;
 }
 
+function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
+  const first=courses[0];
+  const open=!state.foldedMajors.has(first.major);
+  const [reports,setReports]=useState<HomeData[]>([]);
+  const home=state.home;
+  const needsReports=courses.some(c=>c.id!==home?.course.id);
+  useEffect(()=>{
+    if(!open||!needsReports||!visible||reports.length)return;
+    let live=true;
+    api<{details:HomeData[]}>('/student-catalog?course='+first.id)
+      .then(r=>{if(live)setReports(r.details)})
+      .catch(()=>{/* Keep course links available when progress is unavailable. */});
+    return ()=>{live=false};
+  },[open,needsReports,visible,first.id,reports.length]);
+  const name=(first.majorName??'').replace(/^logictics$/i,'Logistics');
+  const id='learning-major-'+first.major;
+  return <section className="learn-group nav-major">
+    <button className="learn-toggle major-toggle" data-action="toggle-major" data-id={first.major} aria-expanded={open} aria-controls={id}>
+      {logistics(first)&&!isIc3Course(first)?<i className="learn-container" aria-hidden="true"/>:
+        <img alt="" src={'/assets/picker-'+(isIc3Course(first)?'tin-hoc':'khac')+'.png'}/>}
+      <span>{name}</span>{icon('chevron')}
+    </button>
+    <div className="learn-list" id={id} hidden={!open}>
+      {courses.map(c=>{
+        const current=c.id===home?.course.id;
+        const info=current?home:reports.find(r=>r.course.id===c.id);
+        const lessons=info?.lessons??[];
+        const percent=lessons.length?Math.floor(100*lessons.filter(l=>l.completed).length/lessons.length):0;
+        const started=lessons.some(l=>l.completed||l.tested||l.practiceAnswered||l.pending.length);
+        const level=levelOf(c);
+        return <button key={c.id} className={current?"learn-course nav-entry active":"learn-course"} aria-current={current?'true':undefined}
+          data-action={current||(!isIc3Course(c)&&logistics(c))?'course':'student-home'} data-id={c.id} data-mode={current?"overview":undefined}>
+          {level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={c}/>}
+          <span className="learn-label">{c.name}
+            {current&&<small>{percent===100?'Đã hoàn thành':'Đang học'}</small>}
+          </span>
+          {current&&lessons.length>0?<span className="learn-meter"><progress aria-label="Tiến độ hoàn thành" max={100} value={percent}/>{percent}%</span>:
+            percent===100?<span className="learn-done" aria-label="Đã hoàn thành">{icon('check')}</span>:
+            started?<span className="learn-progress" aria-label={'Đang học · '+percent+'%'} title={'Đã hoàn thành '+percent+'%'} style={{'--done':percent+'%'} as React.CSSProperties}/>:
+            <span className="learn-arrow">{icon('chevron')}</span>}
+        </button>;
+      })}
+    </div>
+  </section>;
+}
+
+function LearningMenu({visible}:{visible:boolean}){
+  const groups=new Map<number,Course[]>();
+  for(const c of state.courses){
+    if(!groups.has(c.major))groups.set(c.major,[]);
+    groups.get(c.major)!.push(c);
+  }
+  return <div className="learn-groups">{Array.from(groups,([major,courses])=>
+    <LearningGroup key={major} visible={visible} courses={courses.sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))}/>)}</div>;
+}
+
 function Sidebar() {
+  const [learning,setLearning]=useState(true);
   const course=state.courses.find(c=>c.id===state.course?.id);
   const dashboard=!state.admin && course && (logistics(course)||isIc3Course(course));
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
@@ -412,21 +469,24 @@ function Sidebar() {
     const port=!ic3&&(state.page==='home'||state.page==='lessons');
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
       state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
-    const nav=(name:string)=>({className:'nav-entry'+cssActive(active,name),'aria-current':active===name?'page' as const:undefined});
+    const nav=(name:string)=>({className:'nav-entry'+(learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
     const jump=(id:string)=>perform(async()=>{
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       if(state.page!=='home')await loadHome(course.id,'home');
       else render();
       requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
     });
-    return <aside className="sidebar wh-sidebar" aria-label="Điều hướng" hidden={state.collapsed}>
+    return <aside className="sidebar wh-sidebar learn-sidebar" aria-label="Điều hướng" hidden={state.collapsed}>
       {ic3||port?<CourseProfileCard ic3={ic3} showWallet={ic3&&flags.wallet!==false}/>:<StudentBrand/>}
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
-        {ic3?<button className={'nav-entry'+(['lessons','history','catalog','readback','review'].includes(state.page)?' active':'')} data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:<>
-        <details key={state.page}><summary className={'nav-entry'+(state.page==='lessons'?' active':'')}>{icon('book')} {port?'Học tập':'Bài học'}</summary>
-          <div className="nav-sub">{courseNavigation('lessons')}</div>
+        <details className="learning" open={learning} onToggle={event=>setLearning(event.currentTarget.open)}>
+          <summary className={'nav-entry learn-trigger'+(learning?' active':'')}>
+            {icon('book')} Học tập <span>{icon('chevron')}</span>
+          </summary>
+          <LearningMenu visible={learning&&!state.collapsed}/>
         </details>
+        {!ic3&&<>
         {!port&&<>
         {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
         {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
