@@ -39,7 +39,7 @@ function rewardNotice(owner,kind,body){
  notifyChat(owner,'notice');
 }
 const wallet=rewards({query,get,run,transact,fail,rewardNotice});
-const personal=profiles({get,query,run,transact,fail,rewardNotice,wallet,digest});
+const personal=profiles({get,query,run,transact,fail,rewardNotice,wallet,digest,notifyChat,eventPrefix});
 const studio = subjectStudio({query,get,run,transact,fail,kv:!!env.MEDIA});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';

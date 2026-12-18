@@ -31,8 +31,12 @@ export function Portrait({src,frame,className='',label}:{src?:string;frame?:Art|
  return <span className={'lumi-worn '+className} title={label||frame?.name}>
   <img alt="" src={src||'/assets/hv-avatar.png'}/>
   {frame&&<span aria-hidden="true" className="lumi-ring" style={frame.image?{backgroundImage:'url('+frame.image+')',backgroundSize:'contain'}:{
+   clipPath:art===9?'inset(0 0 5% 0)':undefined,
    backgroundPosition:(art%4)*100/3+'% '+Math.floor(art/4)*100/3+'%',filter:frame.art>=16?'hue-rotate(130deg)':undefined}}/>}
  </span>
+}
+export function useMemberTitle(owner?:number){
+ return useSyncExternalStore(subscribe,snapshot,snapshot).get(owner||0)?.title;
 }
 export function MemberAvatar({owner,src,className='',children}:{owner?:number;src?:string;className?:string;children?:React.ReactNode}){
  const item=useSyncExternalStore(subscribe,snapshot,snapshot).get(owner||0);

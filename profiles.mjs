@@ -11,7 +11,7 @@ const seeds=['Tân binh','Khám phá','Học giả','Tinh anh','Kim cương','Ca
 const levels=[1,5,10,15,20,30,40,50,100];
 const defaults=seeds.map((name,i)=>({id:'f'+i,name,art:i,level:levels[i]||0,rank:i>=10&&i<=12?i-9:0,start:i===13?'2026-10-24':i===14?'2026-12-20':'',end:i===13?'2026-10-31':i===14?'2026-12-25':'',image:''}));
 const titles=['','Nhà thám hiểm','Cao thủ IC3','Chuyên gia Logistics','Người truyền cảm hứng'];
-export function profiles({get,query,run,transact,fail,rewardNotice,wallet,digest}){
+export function profiles({get,query,run,transact,fail,rewardNotice,wallet,digest,notifyChat,eventPrefix}){
  const invalid=()=>fail(400,'Tùy chọn hồ sơ không hợp lệ.');
  function catalog(){
   const byId=new Map(defaults.map(f=>[f.id,f]));
@@ -52,8 +52,11 @@ export function profiles({get,query,run,transact,fail,rewardNotice,wallet,digest
    run('INSERT INTO lumi_awards(owner,frame,expires,source) SELECT id,?,?,? FROM users WHERE '+where+
     ' ON CONFLICT(owner,frame) DO UPDATE SET expires=CASE WHEN excluded.expires=-1 OR lumi_awards.expires=-1 THEN excluded.expires      WHEN excluded.expires=0 OR lumi_awards.expires=0 THEN 0 ELSE MAX(excluded.expires,lumi_awards.expires) END,source=excluded.source',id,expires,'admin',...args);
    if(action==='revoke')run('UPDATE lumi_profiles SET frame=NULL WHERE frame=? AND owner IN (SELECT id FROM users WHERE '+where+')',id,...args);
-   else if(all)run("INSERT INTO user_notices(recipient,body,sent) SELECT id,?,? FROM users WHERE role='user'",'Bạn được tặng khung '+old.name+' · Mở Hồ sơ → Tùy chỉnh để trang bị.',Date.now());
-   else rewardNotice(data.owner,'award','Khung avatar · '+old.name);
+   else {
+    const body=eventPrefix+JSON.stringify({kind:'frame',frame:id,body:'Bạn được tặng khung '+old.name+'. Mở bộ sưu tập để trang bị.'});
+    run('INSERT INTO user_notices(recipient,body,sent) SELECT id,?,? FROM users WHERE '+where,body,Date.now(),...args);
+   }
+   notifyChat(all?new Set(query("SELECT id FROM users WHERE role='user'").map(u=>u.id)):data.owner,'notice');
   });
   return {frames:catalog(),users:query("SELECT id,username,first,last FROM users WHERE role='user' ORDER BY first"),awards:query('SELECT owner,frame,expires FROM lumi_awards')};
  }
@@ -82,7 +85,7 @@ export function profiles({get,query,run,transact,fail,rewardNotice,wallet,digest
     row={expires:0};
     if(!f.level)rewardNotice(id,'award','Đã mở khung '+f.name);
    }
-   return {...f,rule,owned:!!row&&(row.expires===0||row.expires>time),expires:row?.expires??null};
+   return {...f,rule,gift:row?.source==='admin'&&row.expires>=0,owned:!!row&&(row.expires===0||row.expires>time),expires:row?.expires??null};
   });
   return {frames,xp,level,streak};
  }

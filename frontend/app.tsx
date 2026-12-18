@@ -1,5 +1,5 @@
 import {Profile} from './profile';
-import {MemberAvatar} from './frames';
+import {MemberAvatar,useMemberTitle} from './frames';
 import {startUpdates} from './updates';
 import {festival} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
@@ -318,6 +318,7 @@ function StudentBrand() {
 }
 
 function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
+  const memberTitle=useMemberTitle(state.user?.id);
   const wallet=useWallet()?.data;
   const level=state.course?.name.match(/level\s*(\d+)/i)?.[1];
   const lessons=state.home?.course.id===state.course?.id?state.home?.lessons??[]:[];
@@ -333,7 +334,7 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
       <StudentAvatar/>
       <span>
         <b>{titleName()}</b>
-        <small>{state.user?.role==='admin'?'Quản trị viên':'Học sinh'}</small>
+        <small>{memberTitle||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small>
         <span className="ic3-progress" aria-label={description} role="img">
           <b>{level?'Lv. '+level:progress+'%'}</b>
           <span><i style={{width:progress+'%'}}/></span>
@@ -2309,7 +2310,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const u = state.user;
       if (!u) return;
       if(!state.admin){
-        openModal(null,<Profile api={api} user={u} onSave={updated=>{
+        openModal(null,<Profile api={api} user={u} gift={element.dataset.frame} onSave={updated=>{
           state.user=updated;
           dialog.close();
           render();

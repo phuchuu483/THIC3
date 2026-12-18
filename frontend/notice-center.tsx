@@ -8,12 +8,12 @@ import {icon,fmtDate} from './shared';
 
 const states={used:'✓ Đã sử dụng',expired:'Hết hạn',locked:'Đang khóa',pending:'Chưa mở',empty:'Hết lượt',active:'Còn hiệu lực'};
 type Voucher=Ticket & {status?:keyof typeof states};
-type Item={id:number;body:string;sent:number;seen:number;ticket?:Voucher;trainingNote?:number;kind?:'coins'|'award'|'lesson';course?:number};
+type Item={id:number;body:string;sent:number;seen:number;ticket?:Voucher;trainingNote?:number;frame?:string;kind?:'frame'|'coins'|'award'|'lesson';course?:number};
 type Feed={items:Item[];unread:number;through:number|null;more:boolean};
 type Props={api:Api;canNavigate:boolean};
 const tabs={all:'Tất cả',unread:'Chưa đọc',gift:'Quà tặng'};
 const kinds={
- gift:['🎁','Quà tặng từ thầy cô'],admin:['📣','Thông báo từ quản trị viên'],
+ frame:['🎁','Khung avatar được tặng'],gift:['🎁','Quà tặng từ thầy cô'],admin:['📣','Thông báo từ quản trị viên'],
  training:['💬','Phản hồi ghi chú'],coins:['🪙','Hoàn thành nhiệm vụ'],
  award:['🏆','Thành tích mới'],lesson:['📚','Bài học mới']
 };
@@ -170,6 +170,7 @@ export function NoticeCenter({api,canNavigate}:Props){
       {detail&&name?detail.ticket?<VoucherView ticket={detail.ticket} now={now} celebrate={burst}/>:
        <div className="nc-text"><h3>{name.join(' ')}</h3><time>{fmtDate(detail.sent)}</time>
         {detail.trainingNote?<Reply api={api} id={detail.trainingNote}/>:<p>{detail.body}</p>}
+        {detail.frame&&canNavigate&&<button className="nc-action" data-action="personal-profile" data-frame={detail.frame} onClick={close}>Xem khung →</button>}
         {detail.course&&canNavigate&&<button className="nc-action" data-action="course" data-id={detail.course} data-mode="training" onClick={close}>Đến bài học →</button>}
        </div>:<p>{items.length?'Chọn thông báo để xem chi tiết.':'📬'}</p>}
      </div>

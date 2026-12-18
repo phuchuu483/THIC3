@@ -1,3 +1,4 @@
+import {randomBytes,scryptSync} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -23,8 +24,14 @@ test('Hồ sơ Lumi: cấp, quà, xếp hạng, thu hồi và quyền trang bị
   assert.equal(res.status,status,JSON.stringify(value).slice(0,200));
   return path==='login'?res.headers.get('set-cookie').split(';')[0]:value;
  };
- const admin=await call('','login',{username:'admin',password:'1'});
- const student=await call('','login',{username:'user',password:'UserLocal2026!'});
+ const login=username=>{
+  const password=randomBytes(18).toString('hex');
+  const salt=randomBytes(16).toString('hex');
+  db.prepare('UPDATE users SET password=? WHERE username=?').run(salt+':'+scryptSync(password,salt,64).toString('hex'),username);
+  return call('','login',{username,password});
+ };
+ const admin=await login('admin');
+ const student=await login('user');
  await call(student,'admin/frames',undefined,403);
  await call('','frame-map',undefined,401);
  const {users}=await call(admin,'admin/frames');
@@ -43,13 +50,21 @@ test('Hồ sơ Lumi: cấp, quà, xếp hạng, thu hồi và quyền trang bị
  assert.equal((await get()).level,30);
  await save({frame:'f5'});
  const gift=(action,days=0,to=owner)=>call(admin,'admin/frames',{action,id:'f9',days,owner:to});
- await gift('grant',2,'all');await save();
+ await gift('grant',2,'all');
+ const gifts=()=>call(student,'notices?list=1&center=1&filter=gift');
+ assert.equal((await gifts()).items[0].frame,'f9');
+ assert.ok((await get()).frames.find(f=>f.id==='f9').gift);
+ await save({title:'Nhà thám hiểm'});
+ assert.equal((await call(student,'frame-map'))[0].title,'Nhà thám hiểm');
  assert.equal((await get()).frame,'f9');
  assert.equal((await call(student,'frame-map'))[0].frame.art,9);
  db.prepare("UPDATE lumi_awards SET expires=1 WHERE frame='f9'").run();
  assert.equal((await get()).frame,'');
  await save({},403);
- await gift('grant');await save();await gift('revoke');
+ await gift('grant');
+ assert.equal((await gifts()).items.length,2);
+ assert.ok((await get()).frames.find(f=>f.id==='f9').owned);
+ await save();await gift('revoke');
  assert.equal((await get()).frame,'');
  await save({},403);
  const today=new Date(Date.now()+25200000).toISOString().slice(0,10);

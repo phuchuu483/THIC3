@@ -55,13 +55,15 @@ function* read(url,user,fail,chatRoute,pending){
    LEFT JOIN gift_codes g ON g.id=t.gift AND g.code=t.code
    LEFT JOIN gift_options o ON o.gift=g.id
    WHERE n.recipient=? AND (?=0 OR n.id<?)
-   ${filter==='gift'?'AND t.history IS NOT NULL':filter==='unread'?'AND n.seen=0':''}
+   ${filter==='gift'?`AND (t.history IS NOT NULL OR (n.history_id IS NULL AND n.body LIKE 'HV-event:{"kind":"frame",%'))`:filter==='unread'?'AND n.seen=0':''}
    ORDER BY ${center?'':'n.seen,'}n.id DESC LIMIT ?`,user.id,before?1:0,Number.isSafeInteger(before)?before:0,limit+1))
    .map(({ticketCode,reward,expires,status,history_id,...item})=>{
     if(ticketCode)return {...item,ticket:{code:ticketCode,reward,expires,status,available:status==='active',name:[user.last,user.first].filter(Boolean).join(' ').trim()||user.username}};
     if(!history_id&&!item.trainingNote&&item.body.startsWith(eventPrefix)){
      try{
       const event=JSON.parse(item.body.slice(eventPrefix.length));
+      if(event.kind==='frame'&&typeof event.frame==='string'&&typeof event.body==='string')
+       return {...item,kind:'frame',frame:event.frame,body:event.body};
       if(['award','coins','lesson'].includes(event.kind)&&typeof event.body==='string')
        return {...item,kind:event.kind,body:event.body,course:event.kind==='lesson'?event.course:undefined};
      }catch{/* Keep legacy plain text. */}
