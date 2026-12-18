@@ -5553,8 +5553,7 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
 .lp-tags b{border-radius:20px;padding:4px 10px;font-size:13px}
 .lp button.lp-photo{position:relative;padding:0;border-radius:50%}
 .lp-photo .lumi-worn{width:94px;box-shadow:0 0 0 4px #fff}
-.lp-photo i,.lp button.lp-close,.lp-loading button{display:grid;place-items:center;position:absolute;background:white;border-radius:50%;height:38px;width:38px;padding:0;box-shadow:0 3px 12px #0a408a24;z-index:2;right:15px;top:14px;font-size:24px}
-.lp-photo i{inset:auto -12px -10px auto;font-size:17px;font-style:normal}
+.lp button.lp-close,.lp-loading button{display:grid;place-items:center;position:absolute;background:white;border-radius:50%;height:38px;width:38px;padding:0;box-shadow:0 3px 12px #0a408a24;z-index:2;right:15px;top:14px;font-size:24px}
 .lp nav,.lp footer,.lp-parts{display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid #d9e6f8}
 .lp nav button{padding:14px 20px;border-radius:0;border-bottom:3px solid transparent}
 .lp nav button[aria-pressed=true]{border-color:#0564ee;color:#0554d9}
@@ -5601,7 +5600,6 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
  .lp header:before{background:#dbf2ffc9}
  .lp-photo .lumi-worn{width:58px}
  .lp button.lp-close{top:5px;right:5px;width:30px;height:30px}
- .lp-photo i{width:26px;height:26px;font-size:12px}
  .lp-tags,.lp-tags b{font-size:11px;gap:3px}
  .lp nav,.lp footer,.lp-parts{padding:6px;gap:3px;justify-content:center}
  .lp nav button,.lp-parts button{font-size:13px;padding:8px 5px}
@@ -5789,4 +5787,80 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
  .spark-result .result-metrics{padding-inline:.55rem;gap:.3rem}
  .spark-result .metric small{font-size:.77rem}
  .spark-result .result-actions .button{flex:1 0 auto;justify-content:center}
+}
+
+/* IC3 Spark 3 uses the course palette and the same seasonal surfaces as the roadmap. */
+.layout .spark-store {
+ --c-primary:var(--study-link,#064fb8);--c-primary-soft:var(--study-soft,#e6f3ff);
+ --c-text:var(--forest,#092353);--c-card:white;
+ --c-border:color-mix(in srgb,var(--study-accent,#006aff) 22%,white);
+ --store-fill:var(--study-accent,#0061e7);--store-on:var(--study-on-accent,white);
+ --store-panel:var(--c-card);--store-price:#ab4800;--line:var(--c-border);--muted:#486080;
+ display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;
+ color:var(--c-text);min-width:0;align-content:start;
+}
+.layout[data-festival] .spark-store {
+ --c-primary:var(--fest-light,#ffdb84);--c-primary-soft:var(--fest-tile,#542069);
+ --c-text:white;--c-card:var(--fest-panel,#411350);--c-border:var(--orchid);
+ --store-fill:var(--ember);--store-on:var(--fest-deep,#350e36);
+ --store-panel:var(--night);--store-price:var(--c-primary);--muted:var(--fest-text,#f2d7ff);
+}
+.spark-store>*{grid-column:1/-1;min-width:0}
+.spark-store :is(.tile,.shop-tabs,.product,.shop-hero){
+ background:var(--store-panel);border:1px solid var(--c-border);border-radius:18px;color:var(--c-text);box-shadow:var(--shadow)
+}
+.spark-store .spark-intro{position:relative;z-index:1;padding:18px clamp(16px,2vw,32px)}
+.spark-store .spark-intro small{font-weight:750;color:var(--c-primary)}
+.spark-store .spark-intro h1{margin:4px 0 14px;color:var(--c-text);font-size:clamp(1.5rem,3vw,2.4rem)}
+.spark-store .shop-hero-art{width:62%}
+.spark-store .shop-balance{width:fit-content;gap:8px;padding:5px 14px 5px 8px;background:var(--c-primary-soft);border-color:var(--c-border)}
+.spark-store .shop-balance-ic{width:42px}
+.spark-store .shop-balance span{font-size:.8rem}
+.spark-store .shop-balance strong{font-size:1.22rem}
+[data-festival] .spark-store .shop-hero-art img{content:var(--fest-room,url(/assets/boo-lab.webp))}
+[data-festival] .spark-store .shop-hero-art:after{content:"";position:absolute;inset:3% 7% 0 15%;background:var(--fest-mascot,url(/assets/boo-cat.webp)) right bottom/contain no-repeat}
+.spark-store :is(.gc-redeem,.point-exchange){grid-column:auto;padding:16px;gap:10px;align-content:center}
+.spark-store .gc-redeem h2{width:100%;display:flex;align-items:center;gap:8px}
+.spark-store :is(h2,h3,label){color:var(--c-text)}
+.spark-store h2{font-size:1.12rem}
+.spark-store .gc-redeem form{flex:0 1 100%}
+.spark-store .point-exchange>div{flex:1 1 200px}
+.spark-store .point-exchange label{flex:1 1 100px;min-width:0}
+.layout .spark-store input{background:var(--c-primary-soft);color:var(--c-text);border:1px solid var(--c-border);min-width:0}
+.layout .spark-store input::placeholder,.spark-store :is(small,.product p,.product-price del){color:var(--muted)}
+.spark-store .shop-tabs{gap:6px;padding:8px}
+.spark-store .shop-tab{padding:8px 14px;min-height:42px;border-radius:12px}
+.spark-store .shop-tab svg{margin:0}
+.study-theme .layout .spark-store :is(.shop-tab[aria-pressed=true],.button.primary){
+ background:var(--store-fill);color:var(--store-on);border-color:transparent;text-shadow:none;border-radius:12px
+}
+.spark-store .shop-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,202px),1fr))}
+.spark-store .product .reward-thumb{background-color:var(--c-primary-soft);overflow:hidden}
+.spark-store .product :is(strong,b,a){color:var(--store-price)}
+.spark-store .product .button{white-space:normal;padding-inline:6px}
+.spark-store .hv-board{padding:16px}
+@media(max-width:1100px){
+ .spark-store :is(.gc-redeem,.point-exchange){grid-column:1/-1}
+ .spark-store .gc-redeem h2{width:auto}
+ .spark-store .gc-redeem form{flex:1 1 260px}
+}
+@media(max-width:720px){
+ .layout .spark-store{gap:10px}
+ .spark-store .shop-hero-art{width:48%;opacity:1}
+ .spark-store .spark-intro{padding:12px}
+ .spark-store .spark-intro h1{font-size:clamp(1.1rem,5vw,1.45rem);margin-bottom:9px}
+ .spark-store .shop-balance{padding:4px 8px;gap:5px}
+ .spark-store .shop-balance-ic{width:30px}
+ .spark-store .shop-balance strong{font-size:1rem}
+ .spark-store :is(.gc-redeem,.point-exchange){padding:12px;gap:8px}
+ .spark-store .point-exchange>div{flex-basis:100%}
+ .spark-store .point-exchange label{max-width:none}
+ .spark-store .shop-tabs{flex-wrap:wrap;gap:5px;padding:6px}
+ .spark-store .shop-tab{flex:1 1 auto;justify-content:center;padding:6px 8px;font-size:.88rem;max-width:100%}
+ .spark-store .shop-tab svg{display:none}
+ .spark-store .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .spark-store .product{padding:8px}
+}
+@media(max-width:720px){
+ .layout:not([data-festival]) .spark-store .shop-hero-art img{object-position:64% center}
 }

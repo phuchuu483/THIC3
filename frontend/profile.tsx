@@ -116,9 +116,9 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
  </div>;
  return <div className="lp">
   <header><Cover value={d.cover}/>{close}
-   <button className="lp-photo" onClick={()=>configure(0)} aria-label="Đổi avatar"><Portrait src={src} frame={frame}/><i>📷</i></button>
+   <button className="lp-photo" onClick={()=>configure(0)} aria-label="Đổi avatar"><Portrait src={src} frame={frame}/></button>
    <div><h2 id="dialog-title">{name||username}</h2>
-    <div className="lp-tags"><b>⭐ Cấp {d.level}</b><b>{user.role==='admin'?'Quản trị viên':'Học sinh'}</b> @{username}</div>
+    <div className="lp-tags"><b>⭐ Cấp {d.level}</b><b>{user.role==='admin'?'Quản trị viên':'Học sinh'}</b></div>
     {d.title&&<strong>✦ {d.title}</strong>}</div>
   </header>
   <nav>{tabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>go(i)}>{['👤','🛡️','🎨'][i]} {t}</button>)}</nav>

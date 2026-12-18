@@ -875,7 +875,7 @@ function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }
 function CourseHeader({ic3}:{ic3:boolean}){
   const wallet=useWallet()?.data;
   return <div className="wh-header">
-    <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'&&openGames?'　›　Trò chơi':''}</strong>
+    <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'?(openGames?'　›　Trò chơi':'　›　Cửa hàng'):''}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
     {ic3&&state.collapsed&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
@@ -969,7 +969,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   );
 }
 matchMedia('(max-width: 1050px)').addEventListener('change', (event) => {
-  if (!state.admin || !event.matches || state.collapsed) return;
+  if ((!state.admin && state.page!=='shop') || !event.matches || state.collapsed) return;
   if (document.querySelector('.settings-dialog[open]')) return;
   state.collapsed = true;
   if (app.querySelector('.sidebar')) render();
@@ -2104,7 +2104,7 @@ function shopAvailable(){
 let openGames=false;
 function ShopPage(){
  const course=state.courses.find(c=>c.id===state.course?.id);
- return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <gameShop.GameCenter/> : <gameShop.Shop key={String(openGames)} games={openGames}/>;
+ return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <gameShop.GameCenter/> : <gameShop.Shop key={String(openGames)} games={openGames} spark={!!course && isIc3Course(course) && levelOf(course)==='3'}/>;
 }
 let catalogDetails: HomeData[] = [];
 let showSparkLevels = false;
@@ -2187,6 +2187,7 @@ async function openReview(filter: string) {
 }
 async function resumeStudy(saved:ReloadPosition){
   if(saved.page==='shop'){
+    if(shopAvailable()&&matchMedia('(max-width:1050px)').matches)state.collapsed=true;
     state.page=shopAvailable()?'shop':'home';
     rememberStudyLocation();
     render();
@@ -2298,6 +2299,7 @@ async function boot() {
         }else if(saved.page==='catalog'){
           return await openCatalog(state.course.id,!!saved.levels);
         }else if(saved.page==='lessons'||saved.page==='shop'){
+          if(saved.page==='shop'&&shopAvailable()&&matchMedia('(max-width:1050px)').matches)state.collapsed=true;
           state.page=saved.page==='shop'&&!shopAvailable()?'home':saved.page;
         }
       }
@@ -2418,6 +2420,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       await prepareShop();
       openGames=element.dataset.games==='true';
       state.attempt=null;
+      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       state.page='shop';
       rememberStudyLocation();
       render();
