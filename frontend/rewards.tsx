@@ -12,6 +12,7 @@ export type RewardBadge={bonus?:string|null;image:string;src:string;description:
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
 type Mission={id:string;title:string;target:number;unit:string;reward:number;current:number};
 export type Wallet={
+ experience:{xp:number;level:number;progress:number};
  recent?:{mode:string;lesson:number|null;created:number;amount:number|null}[];
  ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
 export type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string;request:string};

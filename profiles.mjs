@@ -62,8 +62,7 @@ export function profiles({get,query,run,transact,fail,rewardNotice,wallet,digest
  }
  function unlock(user,course,perfect){
   const id=user.id,time=Date.now();
-  const xp=get('SELECT amount FROM rank_points WHERE owner=?',id)?.amount||0;
-  const level=Math.min(100,1+Math.floor(xp/100));
+  const {xp,level}=wallet.experience(id);
   const existing=new Map(query('SELECT * FROM lumi_awards WHERE owner=?',id).map(r=>[r.frame,r]));
   const today=new Date(time+7*3600000).toISOString().slice(0,10);
   const offset=7*3600000+3*day,week=Math.floor((time+offset)/(7*day))*7*day-offset;

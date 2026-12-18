@@ -320,11 +320,10 @@ function StudentBrand() {
 function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
   const memberTitle=useMemberTitle(state.user?.id);
   const wallet=useWallet()?.data;
-  const level=state.course?.name.match(/level\s*(\d+)/i)?.[1];
-  const lessons=state.home?.course.id===state.course?.id?state.home?.lessons??[]:[];
-  const completed=lessons.filter(l=>l.completed).length;
-  const progress=lessons.length?Math.round(completed*100/lessons.length):0;
-  const description=completed+'/'+lessons.length+' bài đã hoàn thành';
+  const exp=wallet?.experience;
+  const max=exp?.level===100;
+  const description=!exp?'Đang tải cấp độ':max?'Cấp 100 · Đã đạt cấp tối đa':
+    'Cấp '+exp.level+' · '+exp.progress+'/100 EXP · Còn '+(100-exp.progress)+' EXP để lên cấp '+(exp.level+1);
   return <section className="ic3-identity" aria-label="Tài khoản học tập">
     <strong>
       <img src="/assets/lumi-192.png" alt="" width="40" height="40"/>Lumi
@@ -335,12 +334,13 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
       <span>
         <b>{titleName()}</b>
         <small>{memberTitle||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small>
-        <span className="ic3-progress" aria-label={description} role="img">
-          <b>{level?'Lv. '+level:progress+'%'}</b>
-          <span><i style={{width:progress+'%'}}/></span>
-        </span>
       </span>
     </button>
+    <div className="lumi-xp" data-max={max} role="progressbar" aria-label="Cấp độ người chơi"
+      title={description} aria-valuetext={description} aria-valuenow={exp?.progress} aria-busy={!exp}>
+      <b>{max?'MAX':exp?'Lv. '+exp.level:'…'}</b>
+      <span><i style={{width:(exp?.progress??0)+'%'}}/></span>
+    </div>
     {showWallet&&<button className="ic3-balance" data-action="rewards-shop" title="Mở cửa hàng">
       <i aria-hidden="true"/><b>{wallet?wallet.balance.toLocaleString('vi-VN'):'…'} xu</b><span aria-hidden="true">+</span>
     </button>}

@@ -41,6 +41,12 @@ test('Hồ sơ Lumi: cấp, quà, xếp hạng, thu hồi và quyền trang bị
  const get=()=>call(student,'profile');
  const first=await get();
  assert.equal(first.level,1);
+ for(const [xp,level,progress] of [[0,1,0],[268,3,68],[300,4,0],[9899,99,99],[9900,100,100],[12000,100,100]]){
+  db.prepare('UPDATE rank_points SET amount=? WHERE owner=?').run(xp,owner);
+  const wallet=await call(student,'student-rewards?rankings=skip');
+  assert.deepEqual(wallet.experience,{xp,level,progress});
+ }
+ db.prepare('UPDATE rank_points SET amount=0 WHERE owner=?').run(owner);
  assert.ok(first.events[0].current);
  assert.ok(!JSON.stringify(first).includes('fingerprint'));
  await save({},403);

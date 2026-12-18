@@ -348,6 +348,11 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
   });
   return {endsAt:start+dayMs,minutes:Math.floor(total/60000),items};
  }
+ function experience(owner){
+  const xp=get('SELECT amount FROM rank_points WHERE owner=?',owner)?.amount??0;
+  const level=Math.min(100,1+Math.floor(xp/100));
+  return {xp,level,progress:level===100?100:xp%100};
+ }
  function summary(user,course,includeRankings=true){
   const missions=dailyMissions(user.id,Date.now());
   const id=user.id;
@@ -380,7 +385,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
     (SELECT count(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered
     FROM attempts a WHERE user=? AND course=? AND ended IS NULL AND mode IN ('training','testing')
     ORDER BY started DESC,id DESC`,id,course):undefined;
-  return {recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
+  return {experience:experience(id),recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
  }
  const accounts={points:'point_balance',rankPoints:'rank_points',coins:'coin_balance',rankCoins:'rank_coins'};
  function balances(owner){
@@ -405,5 +410,5 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
    }
   }
  }
- return {badgeProgress,bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
+ return {experience,badgeProgress,bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
 }
