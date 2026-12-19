@@ -185,16 +185,6 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
     <p>🔥 Chuỗi học <b>{d.streak} ngày</b></p>
     <p>⭐ Điểm tích lũy <b>{d.xp.toLocaleString('vi-VN')}</b></p>
     <Level {...d}/>
-<<<<<<< HEAD
-    <h3>Huy hiệu nổi bật · {d.pins.length}/3</h3>
-    {d.badges.length?<><small>Chọn tối đa 3 huy hiệu của môn này để ghim.</small>
-     <div className="lp-badges">{d.badges.map(b=>{
-      const pinned=d.pins.includes(b.image);
-      return <button key={b.image} aria-pressed={pinned} title={b.title} disabled={!pinned&&d.pins.length===3}
-       onClick={()=>update({pins:pinned?d.pins.filter(k=>k!==b.image):[...d.pins,b.image]})}><img alt={b.title} loading="lazy" src={thumbnail(b.src)}/></button>
-     })}</div></>:<small>Hoàn thành thử thách trong môn để nhận huy hiệu đầu tiên.</small>}
-=======
->>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
    </aside></div>}
    {tab===1&&<div className="lp-columns"><section><h3>Đổi mật khẩu</h3>
     <Password label="Mật khẩu mới" value={password} change={pass}/>

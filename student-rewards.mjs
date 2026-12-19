@@ -35,28 +35,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
    UNION ALL SELECT owner,day,value FROM streak_adjustments${filter}
    ORDER BY owner,day,adjustment`,...args);
  }
-<<<<<<< HEAD
  const withStreaks=users=>attachStreaks(users,timeline());
-=======
- function withStreaks(users){
-  const grouped=new Map();
-  for(const row of timeline()){
-   if(!grouped.has(row.owner))grouped.set(row.owner,[]);
-   grouped.get(row.owner).push(row);
-  }
-  return users.map(user=>({...user,streak:studyDays(grouped.get(user.id)??[]).current}));
- }
- function studyDays(days){
-  const today=Math.floor((clock()+25200000)/86400000);
-  let current=0,best=0,previous=-2;
-  for(const {day,adjustment} of days){
-   current=adjustment ?? (day===previous+1?current+1:1);
-   best=Math.max(current,best);
-   previous=day;
-  }
-  return {current:previous<today-1?0:current,best};
- }
->>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
  // Count distinct students across eligible courses, including badges earned before linking a bonus.
  function recipientCounts(rows){
   const owners=new Map(rows.map(b=>[b.id,new Set()]));

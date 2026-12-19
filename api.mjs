@@ -1,9 +1,5 @@
 import {profiles} from './profiles.mjs';
-<<<<<<< HEAD
-import {readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
-=======
-import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql} from './cloud/reads.mjs';
->>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
+import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
@@ -353,11 +349,7 @@ function reviewItems(user,course,url) {
 }
 function adminData() {
  const grants=new Map();
-<<<<<<< HEAD
  for(const row of query('SELECT user,course FROM grants ORDER BY user,course')){
-=======
- for(const row of query('SELECT user,course FROM grants')){
->>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
   if(!grants.has(row.user))grants.set(row.user,[]);
   grants.get(row.user).push(row.course);
  }

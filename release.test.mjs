@@ -41,3 +41,12 @@ test('Immutable images match their fingerprints and the browser loads one shared
     assert.ok(path.endsWith('-'+createHash('sha256').update(bytes).digest('hex').slice(0,12)+'.webp'),path);
   }
 });
+
+test('No unresolved Git conflicts in application or published entry files',()=>{
+  const files=['api.mjs','student-rewards.mjs','functions/api/[[route]].js','frontend/app.tsx',
+    'frontend/profile.tsx','public/index.html','public/app.js','public/style.css','public/version.json'];
+  for(const file of files){
+    const marker=/^(?:<{7} |>{7} |={7}\r?$)/m.exec(read(file).toString());
+    assert.ok(!marker,'Unresolved Git conflict in '+file);
+  }
+});

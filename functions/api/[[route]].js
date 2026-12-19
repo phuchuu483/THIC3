@@ -1,11 +1,7 @@
-<<<<<<< HEAD
 import {chatEvents} from '../../cloud/events.mjs';
 import {directRead} from '../../cloud/reads.mjs';
 import {mediaRoute} from '../../cloud/media.mjs';
-=======
-import {directRead} from '../../cloud/reads.mjs';
 import {fastApi} from '../../cloud/fast-api.mjs';
->>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
 import {pushChat,deliverMail,cloudDelivery,mailReady} from '../../admin-delivery.mjs';
 import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
 import { createHash } from 'node:crypto';
@@ -73,14 +69,9 @@ export async function onRequest(context) {
    const key=createHash('sha256').update(token).digest('hex');
    return chatEvents(env.DB,key,request);
   }
-<<<<<<< HEAD
-  if(method==='GET' && token){
-   const value=await directRead(env.DB,createHash('sha256').update(token).digest('hex'),url,fail);
-=======
   const key=token && createHash('sha256').update(token).digest('hex');
   if(method==='GET' && key){
    const value=await directRead(env.DB,key,url,fail);
->>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
    if(value!==undefined){
     if(url.pathname==='/api/session' && value.user && mailReady(env))
      context.waitUntil(deliverMail(cloudDelivery(env.DB),env));

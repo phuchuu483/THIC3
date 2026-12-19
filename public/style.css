@@ -5724,7 +5724,6 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
  .ic3-identity .lumi-xp{margin-top:5px}
 }
 
-<<<<<<< HEAD
 /* PhoneStudy is enabled only in the IC3 student layout. */
 .study-theme .layout[data-phone][data-study-track=ic3]{
  --ph-blue:#075cff;--ph-line:#dbe6f6;--ph-bar:calc(66px + env(safe-area-inset-bottom));
@@ -6209,7 +6208,7 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
  body.admin-theme .user-directory .directory-table .directory-role{font-size:11px;gap:2px;padding-inline:3px}
  body.admin-theme .user-directory .directory-role svg{width:12px}
  .admin-theme .dash-panel:has(.dash-empty) .dash-head{padding-right:44px}
-=======
+
 /* Learners control the drawer, including on short classroom displays. */
 .study-theme .layout[data-study-track]>.sidebar.learn-sidebar{
  overflow-y:auto;overscroll-behavior:contain
@@ -6511,5 +6510,5 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
  .pf-page footer button{font-size:13px;padding:8px}
  .pf-page .pf-xp{background:#e6f5ffdf;border-radius:10px;padding:4px 6px}
  .pf-page .lp-parts button:last-child{grid-column:1/-1}
->>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
 }
+.layout[data-phone][data-study-page=profile] .pf-page footer{bottom:var(--ph-bar,66px)}
