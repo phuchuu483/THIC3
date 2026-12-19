@@ -50,3 +50,12 @@ test('No unresolved Git conflicts in application or published entry files',()=>{
     assert.ok(!marker,'Unresolved Git conflict in '+file);
   }
 });
+
+test('Login and profile base styles apply outside phone breakpoints',async()=>{
+  const {default:postcss}=await import('postcss');
+  const css=postcss.parse(read('public/style.css'),{from:'public/style.css'});
+  for(const selector of ['.sky-login','.pf-page.lp']){
+    assert.ok(css.nodes.some(node=>node.type==='rule'&&node.selector===selector),
+      'Expected a top-level style for '+selector);
+  }
+});

@@ -1,3 +1,4 @@
+import postcss from 'postcss';
 import {defineConfig} from 'vite';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -6,6 +7,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 // Change both request URLs together whenever either part of the UI changes.
 function versionInterface(_,bundle) {
   const file=name=>new URL('./public/'+name,import.meta.url);
+  postcss.parse(readFileSync(file('style.css'),'utf8'),{from:'public/style.css'});
   const hash=createHash('sha256');
   for(const name of ['app.js','style.css']) hash.update(readFileSync(file(name)));
   const version=hash.digest('hex').slice(0,12);

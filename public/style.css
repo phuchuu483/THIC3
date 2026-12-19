@@ -6208,6 +6208,7 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
  body.admin-theme .user-directory .directory-table .directory-role{font-size:11px;gap:2px;padding-inline:3px}
  body.admin-theme .user-directory .directory-role svg{width:12px}
  .admin-theme .dash-panel:has(.dash-empty) .dash-head{padding-right:44px}
+}
 
 /* Learners control the drawer, including on short classroom displays. */
 .study-theme .layout[data-study-track]>.sidebar.learn-sidebar{
@@ -6392,8 +6393,8 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
 .sky-guide button{border:0;font-size:1em;min-height:46px}
 @keyframes lumi-hello{25%,75%{transform:rotate(15deg)}50%{transform:rotate(-8deg)}}
 @media(prefers-reduced-motion:no-preference){.sky-card h2 span{animation:lumi-hello 1.4s ease .3s 2}}
-@media(min-aspect-ratio:2/1){
- .sky-login{background-size:auto 100%;background-position:35% center;grid-template-columns:1fr 85svh;padding-inline:calc((100vw - 185svh)/2)}
+@media(min-width:821px) and (min-aspect-ratio:2/1){
+ .sky-login{background-image:linear-gradient(90deg,#c4dafc,transparent 6%,transparent 88%,#c4dafc),url(/assets/lumi-login-sky.webp);background-size:177.7svh 100%,177.7svh 100%;background-position:35% center;grid-template-columns:1fr 85svh;padding-inline:calc((100vw - 185svh)/2)}
 }
 @media(max-aspect-ratio:7/5){
  .sky-login{background-size:100% auto;background-position:left bottom;grid-template-columns:51% 49%}
