@@ -15,7 +15,7 @@ export type Wallet={
  experience:{xp:number;level:number;progress:number};
  recent?:{mode:string;lesson:number|null;created:number;amount:number|null}[];
  ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
-export type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string;request:string};
+export type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string|null;product:string|null;request:string};
 export type Store={claim:(offer:Offer,item?:Product)=>Promise<void>;exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
 export const Context=createContext<Store|null>(null);
 export const useWallet=()=>useContext(Context);

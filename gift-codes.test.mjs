@@ -115,6 +115,42 @@ test('Gift code: hạn dùng, phân quyền, đổi quà, kiểm tra giá, giớ
   await request(admin,send,{...everyone,request:randomUUID()},409);
   await request(admin,history,{},200,'DELETE');
   assert.equal((await request(admin,history)).length,2);
+
+  const buyer=await student('targetgift');
+  const scoped={...config,kind:'targeted',code:'ONLYTECH',product:'tech'};
+  for(const product of [undefined,'','unknown','kind:missing','category:Không có'])
+   await request(admin,base,{...scoped,product},400);
+  await request(admin,base,scoped);
+  const offer=await preview(scoped.code,buyer);
+  assert.equal(offer.product,'tech');
+  assert.equal(offer.title,'Mèo công nghệ');
+  const scopedPath=base+'/'+offer.id;
+  await request(admin,scopedPath+'/send',{...everyone,request:randomUUID(),code:offer.code,version:offer.version});
+  assert.equal((await tickets(buyer))[0].ticket.reward,'Giảm 30% cho Mèo công nghệ');
+  const purchase={...await gift(scoped.code,buyer),id:'tech',price:105};
+  await request(buyer,wallet,{...purchase,id:'champion',product:'champion'},409);
+  await request(buyer,wallet,{...purchase,price:0},409);
+  assert.deepEqual(await request(admin,scopedPath),[]);
+  assert.equal((await request(buyer,wallet,purchase)).balance,395);
+  assert.equal((await request(buyer,wallet,purchase)).balance,395);
+
+  const batch=await request(admin,base,{...scoped,product:'kind:avatar',batch:2});
+  for(const code of batch.codes)assert.equal((await preview(code)).product,'kind:avatar');
+  const group=await gift(batch.codes[0]);
+  const game=await stock();
+  await request(admin,stockPath+'/memory',{...game,stock:3},200,'PUT');
+  await request(user,wallet,{...group,id:'memory',price:175},409);
+  await request(admin,base+'/'+group.gift,{...scoped,code:group.code,version:group.version,product:'kind:game'},200,'PUT');
+  await request(user,wallet,{...group,id:'champion',price:105},409);
+  const gameGift=await gift(group.code,buyer);
+  assert.equal((await request(buyer,wallet,{...gameGift,id:'memory',price:175})).balance,220);
+
+  const champion=(await request(admin,stockPath)).find(p=>p.id==='champion');
+  await request(admin,stockPath+'/champion',{...champion,kind:'item',category:'Khung avatar',sale:101},200,'PUT');
+  await request(admin,base,{...scoped,code:'FRAME',product:'category:Khung avatar'});
+  const frame=await gift('FRAME');
+  await request(user,wallet,{...await gift(batch.codes[1]),id:'champion',price:71},409);
+  assert.equal((await request(user,wallet,{...frame,id:'champion',price:71})).balance,464);
  }finally{server.closeAllConnections();server.close()}
 });
 

@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {discountLabel,groupName,matchesTarget} from './gift-target.mjs';
 
 const view=`SELECT g.*,coalesce(o.kind,'discount') kind,coalesce(o.coins,0) coins,o.product,p.title,
  coalesce(o.start,'') start,coalesce(o.end,'') end,coalesce(o.perUser,1) perUser,coalesce(o.version,0) version,
@@ -9,6 +10,11 @@ const day=()=>new Date(Date.now()+25200000).toISOString().slice(0,10);
 const valid=s=>s===''||typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s);
 export function giftService({query,get,run,transact,fail}){
  const list=()=>query(view+' ORDER BY g.id DESC');
+ function targetExists(target,available=false){
+  const where=' FROM shop_products WHERE archived=0'+(available?' AND active=1 AND stock>0':'');
+  if(groupName(target))return query('SELECT id,kind,category'+where).some(p=>matchesTarget(target,p));
+  return !!get('SELECT 1'+where+' AND id=?',target);
+ }
  function manage(method,id,d){
   if(method==='GET'&&id){
    return query(`SELECT c.code,c.created,c.reward,u.username,trim(u.last||' '||u.first) name FROM gift_claims c
@@ -33,12 +39,16 @@ export function giftService({query,get,run,transact,fail}){
     return {active:+d.active};
    }
    if(method!==(old?'PUT':'POST'))fail(405,'Phương thức không hỗ trợ.');
-   const {kind='discount',start='',end='',perUser=1,quantity,batch=1}=d;
+   const {start='',end='',perUser=1,quantity,batch=1}=d;
+   const targeted=d.kind==='targeted';
+   const kind=targeted||d.kind===undefined?'discount':d.kind;
    if(!Number.isInteger(batch)||batch<1||batch>100||old&&batch!==1)fail(400,'Mỗi lần chỉ tạo từ 1 đến 100 mã.');
    if(!valid(start)||!valid(end)||start&&end&&start>end)fail(400,'Khoảng ngày không hợp lệ.');
    if(!Number.isSafeInteger(quantity)||quantity<(old?.used??0)||!Number.isSafeInteger(perUser)||perUser<1)
     fail(400,'Kiểm tra số lượt và giới hạn mỗi tài khoản. Tổng lượt không được thấp hơn số đã dùng.');
-   const percent=kind==='discount'?d.percent:100,coins=kind==='coins'?d.coins:0,product=kind==='product'?d.product:null;
+   const percent=kind==='discount'?d.percent:100,coins=kind==='coins'?d.coins:0,product=kind==='product'||targeted?d.product:null;
+   if(targeted&&(typeof product!=='string'||!product||!targetExists(product)))
+    fail(400,'Vui lòng chọn nhóm hoặc sản phẩm còn trong cửa hàng.');
    if(!['discount','coins','product'].includes(kind)||!Number.isFinite(percent)||percent<=0||percent>100)
     fail(400,'Mức giảm phải lớn hơn 0 và tối đa 100%.');
    if(kind==='coins'&&(!Number.isSafeInteger(coins)||coins<1||coins>2147483647))fail(400,'Số xu không hợp lệ.');
@@ -67,6 +77,7 @@ export function giftService({query,get,run,transact,fail}){
    const g=get(view+' AND g.id=?',id);
    if(!g||g.version!==d.version||g.code!==d.code)fail(409,'Mã đã thay đổi. Vui lòng làm mới danh sách.');
    if(!g.active||g.used>=g.quantity||g.end&&g.end<day()||g.start>day())fail(409,'Chỉ có thể tặng mã đang mở và còn lượt.');
+   if(g.kind==='discount'&&g.product&&!targetExists(g.product,true))fail(409,'Không còn sản phẩm áp dụng mã.');
    if(g.kind==='product'&&!get('SELECT 1 FROM shop_products WHERE id=? AND archived=0 AND active=1 AND stock>0',g.product))
     fail(409,'Vật phẩm đang khóa hoặc hết hàng.');
    const all=d.scope==='all';
@@ -82,7 +93,7 @@ export function giftService({query,get,run,transact,fail}){
     if(students.length!==confirmed.size||students.some(u=>!confirmed.has(u.id)))
      fail(409,'Danh sách học sinh đã thay đổi. Hãy tải lại trước khi gửi.');
    }
-   const reward=g.kind==='discount'?'Giảm '+g.percent+'%':g.kind==='coins'?g.coins.toLocaleString('vi-VN')+' xu':g.title;
+   const reward=g.kind==='discount'?discountLabel(g):g.kind==='coins'?g.coins.toLocaleString('vi-VN')+' xu':g.title;
    const body='Bạn được tặng Gift code '+g.code+' · '+reward;
    const audience=all?'Tất cả học sinh':students.length===1?students[0].username:students.length+' học sinh đã chọn';
    const sent=Date.now();
@@ -108,8 +119,9 @@ export function giftService({query,get,run,transact,fail}){
   return g;
  }
  function preview(owner,code){
-  const {id,kind,percent,coins,title,version,code:normalized}=check(owner,code);
-  return {id,kind,percent,coins,title,version,code:normalized};
+  const {id,kind,percent,coins,title,product,version,code:normalized}=check(owner,code);
+  if(kind==='discount'&&product&&!targetExists(product,true))fail(409,'Không còn sản phẩm áp dụng mã.');
+  return {id,kind,percent,coins,title,product,version,code:normalized};
  }
  function claim(owner,d){
   return transact(()=>{
@@ -128,6 +140,7 @@ export function giftService({query,get,run,transact,fail}){
     const id=discount?d.id:g.product;
     const p=typeof id==='string'&&get('SELECT *,coalesce(sale,original) price FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0',id);
     if(!p)fail(409,'Vật phẩm không còn khả dụng.');
+    if(discount&&!matchesTarget(g.product,p))fail(409,'Mã giảm giá không áp dụng cho sản phẩm này.');
     if(get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,'shop:'+id))fail(409,'Bạn đã sở hữu vật phẩm này.');
     const cost=discount?Math.round(p.price*(100-g.percent)/100):0;
     if(discount&&cost!==d.price)fail(409,'Giá đã thay đổi. Vui lòng chọn lại vật phẩm.');

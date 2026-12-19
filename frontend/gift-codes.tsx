@@ -1,4 +1,6 @@
 import {thumbnail} from './thumbnails';
+import {discountLabel,groupName,productGroup} from '../gift-target.mjs';
+import type {Product} from './shop-manager';
 import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
 import {keepDraft,readDraft,outsideDialog,discardDraft} from './admin-drafts';
@@ -14,7 +16,7 @@ type Editor={mode:'edit'|'delete'|'history';gift?:Gift};
 const path='/admin/giftcodes';
 const today=()=>new Date(Date.now()+25200000).toISOString().slice(0,10);
 const date=(v:string)=>v?v.split('-').reverse().join('/'):'Không giới hạn';
-const reward=(g:Gift)=>g.kind==='discount'?'Giảm '+g.percent+'%':g.kind==='coins'?g.coins.toLocaleString('vi-VN')+' xu':g.title||'Vật phẩm';
+const reward=(g:Gift)=>g.kind==='discount'?discountLabel(g):g.kind==='coins'?g.coins.toLocaleString('vi-VN')+' xu':g.title||'Vật phẩm';
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Vui lòng thử lại.';
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(7)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
 export function statusOf(g:Gift,day:string){
@@ -113,10 +115,11 @@ function GiftDialog({editor,api,close,saved}:{editor:Editor;api:Api;close:()=>vo
  const key='gift:'+(g?.id??'add');
  const draft=mode==='edit'?readDraft(key):undefined;
  const value=(name:string)=>draft?.get(name)?.toString();
- const [kind,choose]=useState(value('kind')??g?.kind??'discount');
+ const [kind,choose]=useState(value('kind')??(g?.kind==='discount'&&g.product?'targeted':g?.kind??'discount'));
  const [batch,multiple]=useState(Number(value('batch')??1)>1);
  const [code,change]=useState(value('code')??g?.code??'');
- const [items,setItems]=useState<{id:string;title:string;active:number;stock:number}[]>([]);
+ const [items,setItems]=useState<Product[]>([]);
+ const groups=Array.from(new Set(items.map(productGroup)));
  const [history,setHistory]=useState<HistoryRow[]>();
  const [busy,lock]=useState(false),[error,report]=useState('');
  const ref=useRef<HTMLDialogElement>(null);
@@ -161,12 +164,26 @@ function GiftDialog({editor,api,close,saved}:{editor:Editor;api:Api;close:()=>vo
       <button type="button" className="button" onClick={()=>change(random())}>Ngẫu nhiên</button></div></label>}
     <div className="goods-pair">
      <label>Loại quà<select name="kind" value={kind} onChange={e=>choose(e.target.value)}>
-      <option value="discount">Giảm giá</option><option value="coins">Tặng xu</option><option value="product">Tặng vật phẩm</option>
+      <option value="discount">Giảm giá</option><option value="targeted">Giảm giá theo sản phẩm</option>
+      <option value="coins">Tặng xu</option><option value="product">Tặng vật phẩm</option>
      </select></label>
      {kind==='product'?<label>Vật phẩm<select key={items.length} name="product" required defaultValue={value('product')??g?.product??''}><option value="">Chọn vật phẩm</option>
       {items.map(p=><option value={p.id} key={p.id}>{p.title} · {p.active?'Còn '+p.stock:'Khóa'}</option>)}</select></label>:
       kind==='coins'?<label key="coins">Số xu<input name="coins" required type="number" min={1} max={2147483647} defaultValue={value('coins')??(g?.coins||50)}/></label>:
       <label key="percent">Mức giảm (%)<input name="percent" required type="number" min="0.01" step="any" max={100} defaultValue={value('percent')??g?.percent??20}/></label>}
+     {kind==='targeted'&&<label style={{gridColumn:'1 / -1'}}>Áp dụng cho
+      <select name="product" required key={items.length} defaultValue={value('product')??g?.product??''}>
+       <option value="">Chọn nhóm hoặc một sản phẩm</option>
+       <optgroup label="Toàn bộ nhóm">{groups.map(key=>
+        <option key={key} value={key}>Tất cả · {groupName(key)}</option>)}</optgroup>
+       {groups.map(key=><optgroup key={key} label={groupName(key)+' · Chọn riêng'}>
+        {items.filter(p=>productGroup(p)===key).map(p=><option key={p.id} value={p.id}>
+         {p.title} · {p.price.toLocaleString('vi-VN')} xu{!p.active?' · Khóa':!p.stock?' · Hết hàng':''}
+        </option>)}
+       </optgroup>)}
+      </select>
+      <small>Mỗi lượt giảm giá cho một sản phẩm phù hợp, tính trên giá đang bán.</small>
+     </label>}
      <label>Tổng lượt mỗi mã<input name="quantity" type="number" required min={g?.used??1} defaultValue={value('quantity')??g?.quantity??50}/></label>
      <label>Lượt mỗi tài khoản<input name="perUser" type="number" required min={1} defaultValue={value('perUser')??g?.perUser??1}/></label>
      <label>Ngày bắt đầu<input type="date" name="start" defaultValue={value('start')??g?.start}/></label>

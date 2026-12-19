@@ -4,6 +4,7 @@ import {useContext,useEffect,useRef,useState} from 'react';
 import {icon} from './shared';
 import {ProductPrice} from './product-price';
 import {Context,Load,art,format,type Product,type Wallet,type Store,type Offer} from './rewards';
+import {discountLabel,matchesTarget} from '../gift-target.mjs';
 import {arcadeCover,arcadeId,gameCatalog,browseGames,type GameOrder,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
 const faces=['📚','🧮','💻','🎧','🎓','📦'];
 function shuffle(){const cards=[...faces,...faces];for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}return cards;}
@@ -215,7 +216,7 @@ export function Shop({games=false,spark=false}:{games?:boolean;spark?:boolean}){
   finally{setBusy(false)}
  }
  const d=w.data;
- const catalog=d?.products.filter(p=>p.active&&!p.archived)??[];
+ const catalog=d?.products.filter(p=>p.active&&!p.archived&&matchesTarget(discount?.product??null,p))??[];
  const categories=Array.from(new Set(catalog.map(p=>p.category).filter(Boolean)));
  const visibleProducts=tab==='owned'?d?.products.filter(p=>p.owned)??[]:
    catalog.filter(p=>tab==='all'||(p.category?'category:'+p.category:p.kind)===tab);
@@ -240,9 +241,9 @@ export function Shop({games=false,spark=false}:{games?:boolean;spark?:boolean}){
    {!discount&&<button className="button primary" disabled={busy||!code.trim()}>{offer?'Nhận quà':'Kiểm tra mã'}</button>}
    {offer&&<button type="button" className="button" disabled={busy} onClick={()=>{reset();notify('')}}>Bỏ mã</button>}
   </form>
-  <p role="status">{notice||(offer?(discount?'Giảm '+discount.percent+'% cho một vật phẩm. Chọn món bên dưới để dùng mã.':'Quà tặng · '+(offer.kind==='coins'?format(offer.coins)+' xu':offer.title)):'')}</p>
+  <p role="status">{notice||(offer?(discount?(discount.product?discountLabel(discount)+'. Chỉ hiển thị sản phẩm áp dụng mã.':'Giảm '+discount.percent+'% cho một vật phẩm. Chọn món bên dưới để dùng mã.'):'Quà tặng · '+(offer.kind==='coins'?format(offer.coins)+' xu':offer.title)):'')}</p>
  </section>
- <Exchange wallet={d} store={w}/><nav className="shop-tabs" aria-label="Danh mục cửa hàng">{[['all','Tất cả'],['game','Trò chơi'],['avatar','Avatar'],['item','Vật phẩm'],...categories.map(name=>['category:'+name,name]),['owned','Đã sở hữu']].map(([k,label])=><button key={k} className="shop-tab" aria-pressed={tab===k} onClick={()=>{setTab(k);setPending('');}}>{icon(k==='all'?'layers':k==='avatar'?'user':k==='owned'?'check':'ticket')}{label}</button>)}</nav>
+ <Exchange wallet={d} store={w}/>{!discount?.product&&<nav className="shop-tabs" aria-label="Danh mục cửa hàng">{[['all','Tất cả'],['game','Trò chơi'],['avatar','Avatar'],['item','Vật phẩm'],...categories.map(name=>['category:'+name,name]),['owned','Đã sở hữu']].map(([k,label])=><button key={k} className="shop-tab" aria-pressed={tab===k} onClick={()=>{setTab(k);setPending('');}}>{icon(k==='all'?'layers':k==='avatar'?'user':k==='owned'?'check':'ticket')}{label}</button>)}</nav>}
  <section aria-label="Vật phẩm">
   <div className="shop-grid hv-goods">
    {visibleProducts.map(payable).map(p=>

@@ -289,7 +289,51 @@ try {
       }
     }
   }
-  if(process.env.ADMIN_CHAT_ONLY==='1'){
+  if(process.env.GIFT_ONLY==='1'){
+    await cmd('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier});
+    await cmd('Network.setCookie',{name:cookie[0],value:cookie[1],url:origin});
+    await resize(1366,768);
+    await cmd('Page.navigate',{url:origin+'/admin'});
+    await ready("!!document.querySelector('.dashboard')");
+    await click('.sidebar [data-tab=giftcodes]');
+    await ready("!!document.querySelector('.gc-list header button')");
+    await click('.gc-list header button');
+    await ready("!!document.querySelector('.gc-dialog[open] [name=code]')");
+    await js("document.querySelector('.gc-dialog [name=code]').focus()");
+    await cmd('Input.insertText',{text:'MEOTECH'});
+    const selectField=(name,value)=>js(`(()=>{const el=document.querySelector('.gc-dialog [name=${name}]');el.value='${value}';el.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    await selectField('kind','targeted');
+    await ready("!!document.querySelector('.gc-dialog [name=product] option[value=tech]')");
+    await selectField('product','tech');
+    await resize(390,844);
+    assert.ok(await js("document.querySelector('.gc-dialog').scrollWidth<=document.querySelector('.gc-dialog').clientWidth"));
+    await click('.gc-dialog footer .primary');
+    await ready("document.querySelector('.gc-list')?.innerText.includes('Giảm 20% cho Mèo công nghệ')");
+    await resize(1366,768);
+    await js("Array.from(document.querySelectorAll('.gc-actions button')).find(b=>b.textContent.includes('Chỉnh sửa')).click()");
+    await ready("document.querySelector('.gc-dialog [name=product]')?.value==='tech'");
+    assert.equal(await js("document.querySelector('.gc-dialog [name=kind]').value"),'targeted');
+    await selectField('product','kind:avatar');
+    await click('.gc-dialog footer .primary');
+    await ready("document.querySelector('.gc-list')?.innerText.includes('Giảm 20% cho Avatar')");
+    await js("Array.from(document.querySelectorAll('.gc-actions button')).find(b=>b.textContent.includes('Chỉnh sửa')).click()");
+    await ready("document.querySelector('.gc-dialog [name=product]')?.value==='kind:avatar'");
+    await selectField('product','tech');
+    await click('.gc-dialog footer .primary');
+    await ready("document.querySelector('.gc-list')?.innerText.includes('Giảm 20% cho Mèo công nghệ')");
+    await cmd('Network.setCookie',{name:cookie[0],value:studentCookie.split('=')[1],url:origin});
+    await js(`history.replaceState({study:{course:${spark.id},user:${learner.id},page:'home'}},'','/study')`);
+    await cmd('Page.reload');
+    await ready("!!document.querySelector('.wh-sidebar [data-action=rewards-shop]')");
+    await click('.wh-sidebar [data-action=rewards-shop]');
+    await ready("!!document.querySelector('.gc-redeem input')");
+    await js("document.querySelector('.gc-redeem input').focus()");
+    await cmd('Input.insertText',{text:'MEOTECH'});
+    await click('.gc-redeem .primary');
+    await ready("document.querySelectorAll('.shop-grid .product').length===1 && document.querySelector('.shop-grid').innerText.includes('120 xu')");
+    await click('.gc-redeem button');
+    await ready("document.querySelectorAll('.shop-grid .product').length>1");
+  }else if(process.env.ADMIN_CHAT_ONLY==='1'){
     await checkMobileAdminChat();
   }else if(process.env.PORT_CHAT_ONLY==='1'){
     await checkPortChat();
