@@ -394,7 +394,7 @@ function historyResults() {
       ''
     );
   const detail = (
-    <section className="history-result" data-passed={selected.percent>=90}>
+    <section className="history-result" data-mode={selected.mode} data-passed={selected.percent>=90}>
       <h2>Kết quả lượt làm</h2>
       <p>{fmtDate(selected.ended)}</p>
       <strong className="score">{fmtPercent(selected.percent)}</strong>

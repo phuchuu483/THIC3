@@ -58,7 +58,7 @@ export function takePosition(){
     state.menuOpen=saved.menuOpen;
     state.lessonMode=saved.lessonMode;
     state.foldedMajors=new Set(saved.folded);
-    if(saved.desktop===matchMedia('(min-width:1051px)').matches)state.collapsed=saved.collapsed;
+    if(state.admin && saved.desktop===matchMedia('(min-width:1051px)').matches)state.collapsed=saved.collapsed;
     history.scrollRestoration='manual';
     return saved;
   }catch{return;}

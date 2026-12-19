@@ -25,13 +25,15 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
   const [data,setData]=useState<Wallet|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
   const url='/api/student-rewards?rankings=skip'+(course?'&course='+course:'');
   const generation=useRef(0);
+  // The dashboard and roadmap use the same wallet. Keep a pending request alive.
+  const walletPage=page==='lessons'?'home':page;
   useEffect(()=>{
     const version=++generation.current;
     const abort=new AbortController();
     fetch(url,{signal:abort.signal}).then(async r=>{if(!r.ok)throw Error('Không tải được ví xu.');return await r.json() as Wallet;})
     .then(d=>{if(version===generation.current&&!abort.signal.aborted){setData(d);setError('');}}).catch(e=>{if(version===generation.current&&!abort.signal.aborted){setData(null);setError(e.message);}});
     return ()=>abort.abort();
-  },[url,page,revision]);
+  },[url,walletPage,revision]);
   useEffect(()=>{
     const refresh=()=>setRevision(v=>v+1);
     window.addEventListener('lumi-profile',refresh);

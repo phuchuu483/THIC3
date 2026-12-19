@@ -9,7 +9,7 @@ let sqlite;
 let idle;
 
 let schemaReady=false;
-async function loadDatabase(remote) {
+export async function ensureProfiles(remote) {
  if(!schemaReady){
   const setup=[...profileSchema];
   for(const table of Object.keys(profileTables))for(const op of ['INSERT','UPDATE','DELETE']){
@@ -19,6 +19,9 @@ async function loadDatabase(remote) {
   await remote.batch(setup.map(sql=>remote.prepare(sql)));
   schemaReady=true;
  }
+}
+async function loadDatabase(remote) {
+ await ensureProfiles(remote);
  // Emscripten reads self.location.href to resolve assets in a browser worker.
  // Pages supplies the compiled WASM directly and has no WorkerLocation.
  globalThis.location ??= new URL('https://localhost/');

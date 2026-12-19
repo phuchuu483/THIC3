@@ -15,7 +15,7 @@ const state: State = {
   presence: { online: 0, offline: 0 },
   page: 'home',
   lesson: null,
-  collapsed: matchMedia('(max-width: 1050px)').matches,
+  collapsed: location.pathname.startsWith('/admin') && matchMedia('(max-width: 1050px)').matches,
   menuOpen: !location.pathname.startsWith('/admin'),
   foldedMajors: new Set(),
   search: '',

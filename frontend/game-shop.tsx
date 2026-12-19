@@ -177,7 +177,7 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
   <small role="status">{notice|| (wallet.points<10?'Cần thêm '+(10-wallet.points)+' điểm để đổi 1 xu.':!valid?'Chọn bội số của 10 trong số điểm khả dụng.':'Đổi điểm và mua hàng vẫn giữ nguyên thành tích xếp hạng.')}</small>
  </section>;
 }
-export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
+export function Shop({games=false,spark=false}:{games?:boolean;spark?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
  const [code,input]=useState(''),[offer,setOffer]=useState<Offer>(),[notice,notify]=useState('');
  const discount=offer?.kind==='discount'?offer:undefined;
  function reset(){input('');setOffer(undefined)}
@@ -219,23 +219,24 @@ export function Shop({games=false}:{games?:boolean}){const w=useContext(Context)
  const categories=Array.from(new Set(catalog.map(p=>p.category).filter(Boolean)));
  const visibleProducts=tab==='owned'?d?.products.filter(p=>p.owned)??[]:
    catalog.filter(p=>tab==='all'||(p.category?'category:'+p.category:p.kind)===tab);
- return <div className="hv-course-page reward-store">
+ const balance=d&&<div className="shop-balance"><img className="shop-balance-ic" alt="" src={thumbnail(art('coins.png'))}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>;
+ return <div className={'hv-course-page reward-store'+(spark?' spark-store':'')}>
  <header className="shop-hero shop-hero--art">
   <div className="shop-hero-art" aria-hidden><img src={thumbnail(art('shop.webp'))} alt=""/></div>
-  <div className="shop-hero-text"><span className="shop-hero-icon" aria-hidden>{icon('ticket')}</span><div>
-  <h1>Cửa hàng đổi xu</h1><p>Dùng xu để mở khóa trò chơi và vật phẩm của bạn.</p></div></div>
+  {spark?<div className="spark-intro"><small>IC3 Spark Level 3</small><h1>Cửa hàng đổi xu</h1>{balance}</div>:<div className="shop-hero-text"><span className="shop-hero-icon" aria-hidden>{icon('ticket')}</span><div>
+  <h1>Cửa hàng đổi xu</h1><p>Dùng xu để mở khóa trò chơi và vật phẩm của bạn.</p></div></div>}
  </header>
  {!d?<Load/>:<>
- <section className="shop-wallet" aria-label="Ví xu của bạn">
-  <div className="shop-balance"><img className="shop-balance-ic" alt="" src={thumbnail(art('coins.png'))}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>
+ {!spark&&<section className="shop-wallet" aria-label="Ví xu của bạn">
+  {balance}
   <div className="shop-wallet-mascot" aria-hidden><img alt="" src={thumbnail(art('shop-cat.png'))}/></div>
   <p className="shop-bubble">Hoàn thành nhiệm vụ ngày để nhận thêm xu.</p>
   <div className="shop-wallet-gifts" aria-hidden><img alt="" src={thumbnail(art('shop-gifts.webp'))}/></div>
- </section>
+ </section>}
  <section className="tile gc-redeem">
-  <h2>{icon('gift')} Gift code</h2>
+  <h2>{icon('gift')} {spark?'Mã quà tặng':'Gift code'}</h2>
   <form onSubmit={e=>{e.preventDefault();if(!offer)void inspect();else if(!discount)void receive()}}>
-   <input aria-label="Gift code" placeholder="Nhập mã quà tặng" maxLength={64} disabled={busy||!!offer} value={code} onChange={e=>{input(e.target.value);notify('')}}/>
+   <input aria-label={spark?"Mã quà tặng":"Gift code"} placeholder={spark?"Nhập mã":"Nhập mã quà tặng"} maxLength={64} disabled={busy||!!offer} value={code} onChange={e=>{input(e.target.value);notify('')}}/>
    {!discount&&<button className="button primary" disabled={busy||!code.trim()}>{offer?'Nhận quà':'Kiểm tra mã'}</button>}
    {offer&&<button type="button" className="button" disabled={busy} onClick={()=>{reset();notify('')}}>Bỏ mã</button>}
   </form>

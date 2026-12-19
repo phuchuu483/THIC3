@@ -1,11 +1,16 @@
+<<<<<<< HEAD
 import {chatEvents} from '../../cloud/events.mjs';
 import {directRead} from '../../cloud/reads.mjs';
 import {mediaRoute} from '../../cloud/media.mjs';
+=======
+import {directRead} from '../../cloud/reads.mjs';
+import {fastApi} from '../../cloud/fast-api.mjs';
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
 import {pushChat,deliverMail,cloudDelivery,mailReady} from '../../admin-delivery.mjs';
 import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
 import { createHash } from 'node:crypto';
 import { createApi, fail } from '../../api.mjs';
-import { withDatabase } from '../../cloud/database.mjs';
+import { withDatabase,ensureProfiles } from '../../cloud/database.mjs';
 import { saveProgress } from '../../cloud/attempt-progress.mjs';
 
 async function bodyOf(request) {
@@ -68,8 +73,14 @@ export async function onRequest(context) {
    const key=createHash('sha256').update(token).digest('hex');
    return chatEvents(env.DB,key,request);
   }
+<<<<<<< HEAD
   if(method==='GET' && token){
    const value=await directRead(env.DB,createHash('sha256').update(token).digest('hex'),url,fail);
+=======
+  const key=token && createHash('sha256').update(token).digest('hex');
+  if(method==='GET' && key){
+   const value=await directRead(env.DB,key,url,fail);
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
    if(value!==undefined){
     if(url.pathname==='/api/session' && value.user && mailReady(env))
      context.waitUntil(deliverMail(cloudDelivery(env.DB),env));
@@ -84,7 +95,9 @@ export async function onRequest(context) {
   }
   const req={method,headers:{cookie,'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
   let message,checkMail=false;
-  const value=await withDatabase(env.DB,adapter=>{
+  if(url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
+  const direct=await fastApi(env,req,url,data,key,headers);
+  const value=direct ? direct.value : await withDatabase(env.DB,adapter=>{
    message=undefined;
    const {api,userOf,expireAll}=createApi({...adapter,env,secureCookie:true,queuePush(id){message=id;},notifyChat(owner,event){if(event==='submission')checkMail=true;}});
    const user=userOf(req);

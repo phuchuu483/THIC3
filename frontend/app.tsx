@@ -1,11 +1,15 @@
+<<<<<<< HEAD
 import {thumbnail} from './thumbnails';
+=======
+import {requestJSON} from './api-response';
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
 import {Profile} from './profile';
 import {MemberAvatar,useMemberTitle} from './frames';
 import {startUpdates} from './updates';
 import {festival} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
 import {softIcon} from './admin-icons';
-import {themeStyle} from './theme-art';
+import {studyPalette,StudyResult,studyNavigation} from './study-ui';
 import {suggestedLogo} from '../course-logos.mjs';
 import {CourseLogo,LogoPicker} from './course-logo';
 import {syncChatBadge} from './admin-alerts';
@@ -104,15 +108,35 @@ function errorMessage(error: unknown) {
 function errorStatus(error: unknown) {
   return error instanceof Error && 'status' in error ? error.status : undefined;
 }
-// Share only in-flight reads. A mutation or incoming event invalidates older work.
+// Reuse only recent, already-authorized course reports for navigation.
+const courseReports=new Map<number,{owner:number;time:number;home:HomeData}>();
+let reportEpoch=0;
+function rememberReport(home:HomeData){
+  if(state.user)courseReports.set(home.course.id,{owner:state.user.id,time:performance.now(),home});
+}
+function recentReport(id:number){
+  const report=courseReports.get(id);
+  if(report && report.owner===state.user?.id && performance.now()-report.time<30000)return report.home;
+}
+function invalidateReports(){
+  reportEpoch++;
+  courseReports.clear();
+}
 const inFlight=new Map<string,Promise<unknown>>();
 let homeFreshUntil=0;
 async function api<T = unknown>(path:string,method='GET',body?:unknown):Promise<T>{
   if(method!=='GET'){
+<<<<<<< HEAD
     if(path!=='/session/activity'){inFlight.clear();homeFreshUntil=0;}
     return sendRequest<T>(path,method,body);
   }
   if(!/^\/(?:admin\/(?:activity|dashboard|alerts|chat-unread|chats|training-notes|online-students)|chat|notices|session)(?:[/?]|$)/.test(path))
+=======
+    if(path!=='/session/activity'){inFlight.clear();invalidateReports();}
+    return sendRequest<T>(path,method,body);
+  }
+  if(!/^\/(?:admin\/(?:chat-unread|chats|training-notes|online-students)|chat|notices|session|student-catalog|courses)(?:[/?]|$)/.test(path))
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
     return sendRequest<T>(path);
   const key=state.user?.id+':'+path;
   const pending=inFlight.get(key);
@@ -128,14 +152,13 @@ async function sendRequest<T = unknown>(path: string, method = 'GET', body?: unk
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(body);
   }
-  const response = await fetch('/api' + path, opts);
+  const {response,data} = await requestJSON('/api' + path, opts);
   if (response.status === 401 && state.user && path !== '/login') {
     state.user = null;
     if (dialog.open) dialog.close();
     render();
     location.replace('/');
   }
-  const data: unknown = await response.json();
   if (!response.ok) {
     const message =
       data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
@@ -289,7 +312,7 @@ function courseNavigation(destination: 'home' | 'lessons' = 'home') {
     Array.from(groups, ([id, courses]) => {
       const open = !state.foldedMajors.has(id);
       const courseButton = (c: Course, label = c.name) => (
-        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action={destination==='lessons'&&logistics(c)&&!isIc3Course(c)?'course':'student-home'} data-id={c.id}><CourseLogo course={c}/>{label}</button>
+        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action={destination==='lessons'?'course':'student-home'} data-id={c.id}><CourseLogo course={c}/>{label}</button>
       );
       const groups=courseFamilies(courses);
       const links=courses.filter(c=>!familyOf(c)).map(c=>courseButton(c));
@@ -422,8 +445,14 @@ function Ic3LessonMenu({compact=false}:{compact?:boolean}={}) {
           <h2 id="ic3-picker-title">{icon('book')} Đổi khóa học</h2>
           <button aria-label="Đóng danh sách khóa học" onClick={()=>panel.current?.close()}>{icon('cross')}</button>
         </header>
+<<<<<<< HEAD
         {phone?<div className="learn-sidebar ph-courses"><LearningMenu visible={visible}/></div>:
           <div className="nav-sub">{courseNavigation()}</div>}
+=======
+        <div className="nav-sub">
+          {courseNavigation('lessons')}
+        </div>
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
       </div>
     </dialog>
   </>;
@@ -438,9 +467,16 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
   const needsReports=courses.some(c=>c.id!==home?.course.id);
   useEffect(()=>{
     if(!open||!needsReports||!visible||reports.length)return;
+    const cached=courses.map(c=>recentReport(c.id));
+    if(cached.every((h):h is HomeData=>!!h)){setReports(cached);return;}
+    const epoch=reportEpoch,owner=state.user?.id;
     let live=true;
     api<{details:HomeData[]}>('/student-catalog?course='+first.id)
-      .then(r=>{if(live)setReports(r.details)})
+      .then(r=>{
+        if(!live||owner!==state.user?.id||epoch!==reportEpoch)return;
+        r.details.forEach(rememberReport);
+        setReports(r.details);
+      })
       .catch(()=>{/* Keep course links available when progress is unavailable. */});
     return ()=>{live=false};
   },[open,needsReports,visible,first.id,reports.length]);
@@ -460,8 +496,14 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
         const percent=lessons.length?Math.floor(100*lessons.filter(l=>l.completed).length/lessons.length):0;
         const started=lessons.some(l=>l.completed||l.tested||l.practiceAnswered||l.pending.length);
         return <button key={c.id} className={current?"learn-course nav-entry active":"learn-course"} aria-current={current?'true':undefined}
+<<<<<<< HEAD
           data-action={current||(phone&&isIc3Course(c))||(!isIc3Course(c)&&logistics(c))?'course':'student-home'} data-id={c.id} data-mode={current?"overview":undefined}>
           <LearningIcon course={c}/>
+=======
+          data-action="course" data-id={c.id} data-mode="overview">
+          {spark?<span className="learn-spark" data-level={level} aria-hidden="true"/>:
+            level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={c}/>}
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
           <span className="learn-label">{c.name}
             {current&&<small>{percent===100?'Đã hoàn thành':'Đang học'}</small>}
           </span>
@@ -488,20 +530,37 @@ function LearningMenu({visible}:{visible:boolean}){
     <LearningGroup key={major} visible={visible} courses={courses.sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))}/>)}</div>;
 }
 
+let profileGift:string|undefined;
+function StudentProfile(){
+  const user=state.user!;
+  return <Profile key={user.id+':'+(profileGift||'')} api={api} user={user} gift={profileGift} onSave={updated=>{
+    if(state.user?.id!==user.id)return;
+    state.user=updated;
+    profileGift=undefined;
+    render();
+    flash('Đã lưu hồ sơ.');
+  }}/>;
+}
 function Sidebar() {
-  const [learning,setLearning]=useState(true);
   const course=state.courses.find(c=>c.id===state.course?.id);
   const dashboard=!state.admin && course && (logistics(course)||isIc3Course(course));
+  const navigation=studyNavigation(state.page,!!dashboard&&isIc3Course(course));
+  const [learning,setLearning]=useState(navigation.expanded);
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
   if(dashboard){
     const ic3=isIc3Course(course);
-    const port=!ic3&&(state.page==='home'||state.page==='lessons');
+    const learningActive=ic3?navigation.active:learning&&state.page!=='profile';
+    const port=!ic3&&(state.page==='home'||state.page==='lessons'||state.page==='profile');
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
       state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
-    const nav=(name:string)=>({className:'nav-entry'+(learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
+    const nav=(name:string)=>({className:'nav-entry'+(!ic3&&learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
     const jump=(id:string)=>perform(async()=>{
+<<<<<<< HEAD
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       if(state.page!=='home')await loadHome(course.id,'home',true);
+=======
+      if(state.page!=='home')await loadHome(course.id,'home');
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
       else render();
       requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
     });
@@ -510,11 +569,14 @@ function Sidebar() {
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
         <details className="learning" open={learning} onToggle={event=>setLearning(event.currentTarget.open)}>
-          <summary className={'nav-entry learn-trigger'+(learning?' active':'')}>
+          <summary className={'nav-entry learn-trigger'+(learningActive?' active':'')}
+            aria-current={navigation.active?'page':undefined}
+            data-action={navigation.enter?'course':undefined} data-id={course.id} data-mode="overview">
             {icon('book')} Học tập <span>{icon('chevron')}</span>
           </summary>
           <LearningMenu visible={learning&&!state.collapsed}/>
         </details>
+        <button {...nav('profile')} data-action="personal-profile">{icon('user')} Hồ sơ cá nhân</button>
         {!ic3&&<>
         {!port&&<>
         {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
@@ -598,6 +660,7 @@ function Sidebar() {
           <div className="nav-sub">{courseNavigation() || <p className="muted">Chưa được cấp môn học.</p>}</div>
         </div>
       </div>
+      <button className={'nav-entry'+(state.page==='profile'?' active':'')} data-action="personal-profile">{icon('user')} Hồ sơ cá nhân</button>
       <button className={'nav-entry'+(state.page==='shop'?' active':'')} data-action="rewards-shop">{icon('ticket')} Cửa hàng</button>
       {mediaButtons()}
       {state.home?.ui?.flags.calendar !== false && calendar()}
@@ -700,34 +763,63 @@ const events = {
 };
 
 function Login() {
-  return (
-    <main className="login-view" {...events}>
-      <div className="login-media">{mediaButtons()}</div>
-      <form className="login-card" data-form="login">
-        <StudentBrand />
-        <img className="student-login-mascot" alt="" fetchPriority="high" srcSet="/assets/opt-hv-login-cat-small-86eb7ecca228.webp 240w, /assets/opt-hv-login-cat-original-f74eda89f7d5.webp 512w" sizes="(max-width: 720px) 100px, 145px" src="/assets/opt-hv-login-cat-original-f74eda89f7d5.webp" />
-        <h1>Xin chào, cùng học nhé!</h1>
-        <label>
-          Tên đăng nhập
-          <input name="username" autoComplete="username" required maxLength={48} />
-        </label>
-        <label>
-          Mật khẩu
-          <span className="password-wrap">
-            <input name="password" type="password" autoComplete="current-password" required maxLength={128} />
-            {actionIcon('Hiện mật khẩu', 'eye', 'eye')}
-          </span>
-        </label>
-        <label className="check">
-          <input type="checkbox" name="remember" /> Ghi nhớ mật khẩu
-        </label>
-        <button className="button primary wide" type="submit">
-          Đăng nhập {icon('right')}
-        </button>
-        <p className="form-error" aria-live="polite"></p>
-      </form>
-    </main>
-  );
+  const help=(topic:'help'|'password'|'teacher')=>{
+    const name=document.querySelector<HTMLInputElement>('[data-form="login"] input[name=username]')?.value.trim();
+    const message='Thầy cô ơi, em cần hỗ trợ đăng nhập Lumi'+(name?' với tài khoản '+name:'')+'.';
+    openModal(topic==='help'?'Trợ giúp đăng nhập':topic==='password'?'Quên mật khẩu?':'Liên hệ giáo viên',
+      <div className="sky-guide">
+        {topic==='help'&&<p>Nhập tên tài khoản và mật khẩu thầy cô đã cấp. Bấm biểu tượng con mắt để kiểm tra mật khẩu. Nếu dùng máy ở trường, hãy bỏ chọn “Ghi nhớ đăng nhập”.</p>}
+        {topic==='password'&&<p>Nhờ thầy cô hoặc quản trị viên đặt lại mật khẩu cho em. Sau đó đăng nhập bằng mật khẩu mới.</p>}
+        <p>Em có thể gửi lời nhắn này cho thầy cô qua nhóm lớp. Đừng gửi mật khẩu nhé!</p>
+        <blockquote>{message}</blockquote>
+        <button type="button" onClick={async e=>{
+          const btn=e.currentTarget;
+          try{await navigator.clipboard.writeText(message);btn.textContent='Đã sao chép'}
+          catch{btn.textContent='Hãy chọn lời nhắn để sao chép'}
+        }}>Sao chép lời nhắn</button>
+      </div>,{type:'sky-guide'});
+  };
+  return <main className="sky-login" {...events}>
+    <header>
+      <StudentBrand/>
+      {actionIcon(state.sound?'Tắt nhạc':'Bật nhạc','audio','sound',{'aria-pressed':state.sound})}
+      <button type="button" onClick={()=>help('help')}><span aria-hidden="true">?</span>Trợ giúp</button>
+    </header>
+    <div className="sky-intro">
+      <h1>Bật sáng tiềm năng</h1>
+      <p>Khám phá tri thức cùng Lumi</p>
+    </div>
+    <form className="sky-card" data-form="login" aria-labelledby="sky-title">
+      <div>
+        <h2 id="sky-title">Đăng nhập <span aria-hidden="true">👋</span></h2>
+        <p>Chào mừng bạn trở lại!</p>
+      </div>
+      <div>
+        <label htmlFor="sky-account">Tên tài khoản</label>
+        <div className="sky-field">{icon('user')}
+          <input id="sky-account" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Nhập tên tài khoản" required maxLength={48}/>
+        </div>
+      </div>
+      <div>
+        <label htmlFor="sky-password">Mật khẩu</label>
+        <div className="sky-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
+          <input id="sky-password" name="password" type="password" autoComplete="current-password" placeholder="Nhập mật khẩu" required maxLength={128}/>
+          {actionIcon('Hiện mật khẩu','eye','eye')}
+        </div>
+      </div>
+      <div className="sky-options">
+        <label><input type="checkbox" name="remember"/> Ghi nhớ đăng nhập</label>
+        <button type="button" onClick={()=>help('password')}>Quên mật khẩu?</button>
+      </div>
+      <p className="form-error" aria-live="polite"/>
+      <button className="sky-submit" type="submit">Đăng nhập {icon('right')}</button>
+      <div className="sky-contact">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v5q0 5-9 5"/><rect x="2" y="12" width="5" height="7" rx="2"/><rect x="17" y="12" width="5" height="7" rx="2"/></svg>
+        Cần hỗ trợ? <button type="button" onClick={()=>help('teacher')}>Liên hệ giáo viên</button>
+      </div>
+    </form>
+  </main>;
 }
 const fetchNoticeHistory = () => api<SentNotice[]>('/admin/notices');
 function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: number }) {
@@ -837,7 +929,7 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
         inFlight.clear();
         if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
         if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
-        if(event.data==='submission'){refreshSubmissions();return;}
+        if(event.data==='submission'){invalidateReports();refreshSubmissions();return;}
         if (event.data === 'notice') {
           if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
           return;
@@ -883,7 +975,7 @@ function PortBalance(){
 function CourseHeader({ic3}:{ic3:boolean}){
   const wallet=useWallet()?.data;
   return <div className="wh-header">
-    <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'&&openGames?'　›　Trò chơi':''}</strong>
+    <strong className="wh-path">Trang chủ　›　{state.page==='profile'?'Hồ sơ cá nhân':ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'?(openGames?'　›　Trò chơi':'　›　Cửa hàng'):''}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
     {ic3&&state.collapsed&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
@@ -896,7 +988,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const dashboard=ic3||logistics(course);
   const home=!state.admin && state.home?.course.id===state.course?.id ? state.home : null;
   const season=ic3?festival(home?.ui?.theme?.scene):undefined;
-  const palette=themeStyle(season==='christmas'?'#00604b':season==='halloween'?'#8723b8':home?.ui?.theme?.color);
+  const palette=studyPalette(season,home?.ui?.theme?.color);
   useEffect(()=>{
     if(dialog.open && dialog.classList.contains('spark-chat'))setChatFestival(season);
   },[season]);
@@ -910,6 +1002,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
       try {
         const {ui}=await api<Pick<HomeData,'ui'>>('/courses/'+home.course.id+'/ui');
         if(live && state.home===home && !state.admin && JSON.stringify(home.ui?.theme)!==JSON.stringify(ui?.theme)){
+          courseReports.delete(home.course.id);
           state.home={...home,ui};
           render();
         }
@@ -944,10 +1037,15 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const mobileScene=phone&&ic3?home?.ui?.theme?.scene:undefined;
   const page=state.page;
   return (
+<<<<<<< HEAD
     <PhoneStudy.Provider value={phone}>
     <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
       style={phone?themeStyle(home?.ui?.theme?.color):palette} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&!phone&&<Sidebar key={state.course?.id} />}
+=======
+    <div {...events} style={palette} data-festival={season} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+      {!focus&&<Sidebar key={ic3?state.course?.id+':'+state.page:state.course?.id} />}
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
       <div className="content" ref={viewRef}>
         {port&&page==='lessons'&&<header className="port-top ph-study">
           <button data-action="student-home" aria-label="Trang chủ">{icon('left')}</button><strong>Học tập</strong>
@@ -1003,7 +1101,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   );
 }
 matchMedia('(max-width: 1050px)').addEventListener('change', (event) => {
-  if (!event.matches || state.collapsed) return;
+  if ((!state.admin && state.page!=='shop') || !event.matches || state.collapsed) return;
   if (document.querySelector('.settings-dialog[open]')) return;
   state.collapsed = true;
   if (app.querySelector('.sidebar')) render();
@@ -1347,6 +1445,13 @@ async function displayResult(a: FinishedAttempt) {
       flash(errorMessage(error), true);
       render();
     }
+  }
+  const course=state.courses.find(c=>c.id===a.course);
+  const ui=state.home?.course.id===a.course?state.home.ui:undefined;
+  if(course && isIc3Course(course) && (a.mode==='training'||a.mode==='testing')){
+    openModal(null,<StudyResult attempt={a} course={course.name} theme={ui?.theme}
+      review={ui?.flags.review!==false}/>,{type:'study-result'});
+    return;
   }
   const spell=state.home?.course.id===a.course && state.home?.ui?.theme?.scene===HALLOWEEN &&
     isIc3Course(state.courses.find(c=>c.id===a.course)) ? <Spell percent={a.percent}/> : null;
@@ -2096,6 +2201,7 @@ function Learning() {
       </Layout>
     );
   const views = {
+    profile: StudentProfile,
     shop: ShopPage,
     home: Home,
     catalog: StudentCatalog,
@@ -2118,6 +2224,7 @@ function render() {
   flushSync(() => appRoot.render(<Learning />));
 }
 function rememberStudyLocation() {
+  if(state.page!=='profile')profileGift=undefined;
   const a = state.attempt;
   history.replaceState(
     { study: { landing:courseLanding, page:state.page, games:state.page==='shop'&&openGames, levels:showSparkLevels, user: state.user?.id, course: state.course?.id, attempt: a?.id, started: a?.started } },
@@ -2131,7 +2238,7 @@ function shopAvailable(){
 let openGames=false;
 function ShopPage(){
  const course=state.courses.find(c=>c.id===state.course?.id);
- return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <gameShop.GameCenter/> : <gameShop.Shop key={String(openGames)} games={openGames}/>;
+ return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <gameShop.GameCenter/> : <gameShop.Shop key={String(openGames)} games={openGames} spark={!!course && isIc3Course(course) && levelOf(course)==='3'}/>;
 }
 let catalogDetails: HomeData[] = [];
 let showSparkLevels = false;
@@ -2140,17 +2247,18 @@ async function openCatalog(id:number, levels:boolean) {
   const result=await api<{courses:Course[];selected:number|null;details:HomeData[]}>('/student-catalog?course='+id);
   state.courses=result.courses;
   catalogDetails=result.details;
+  result.details.forEach(rememberReport);
   const selected=result.details.find(h=>h.course.id===result.selected);
   state.home=selected??null;
   state.course=selected?.course??null;
   showSparkLevels=levels && id===result.selected;
   state.attempt=null;
   state.page='catalog';
-  if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
   rememberStudyLocation();
   render();
   window.scrollTo(0,0);
 }
+<<<<<<< HEAD
 async function loadHome(id: number, landing=courseLanding, navigation=false) {
   try {
     // Reuse this tab's current course only for quick switches between its two views.
@@ -2159,8 +2267,14 @@ async function loadHome(id: number, landing=courseLanding, navigation=false) {
       state.home = await api<HomeData>('/courses/' + id);
       homeFreshUntil=performance.now()+15000;
     }
+=======
+async function loadHome(id: number, landing=courseLanding, navigate=false) {
+  const cached=navigate && recentReport(id);
+  try {
+    state.home = cached || await api<HomeData>('/courses/' + id);
+    if(!cached)rememberReport(state.home);
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
     state.course = state.home.course;
-    if(state.home.ui?.sidebar === false) state.collapsed=true;
   } catch (error) {
     if (errorStatus(error) !== 404) throw error;
     state.courses = await api<Course[]>('/courses');
@@ -2218,6 +2332,7 @@ async function openReview(filter: string) {
 }
 async function resumeStudy(saved:ReloadPosition){
   if(saved.page==='shop'){
+    if(shopAvailable()&&matchMedia('(max-width:1050px)').matches)state.collapsed=true;
     state.page=shopAvailable()?'shop':'home';
     rememberStudyLocation();
     render();
@@ -2260,6 +2375,7 @@ async function resumeStudy(saved:ReloadPosition){
   return true;
 }
 async function boot() {
+  profileGift=undefined;
   const study = location.pathname === '/study' || location.pathname === '/study/';
   const saved = study ? history.state?.study : null;
   const params = new URLSearchParams({ study: '1', notesMonth: monthKey(state.month) });
@@ -2269,9 +2385,8 @@ async function boot() {
   }
   if(location.pathname==='/' || location.pathname==='/index.html'){
     // Start the login background in parallel with the session request.
-    const background=getComputedStyle(document.documentElement).getPropertyValue('--img-hv-warehouse').trim();
-    const src=background.match(/^url\(["']?(\/assets\/[-a-z0-9]+\.webp)["']?\)$/)?.[1];
-    if(src && !document.querySelector('link[data-login-art]')){
+    const src='/assets/lumi-login-sky.webp';
+    if(!document.querySelector('link[data-login-art]')){
       const hint=document.createElement('link');
       hint.dataset.loginArt='true';
       hint.rel='preload';hint.as='image';hint.href=src;
@@ -2297,12 +2412,17 @@ async function boot() {
     return;
   }
   state.admin = false;
+  state.collapsed = false;
   if (data.courses) {
     state.courses = data.courses;
+    invalidateReports();
     state.home = data.home ?? null;
+<<<<<<< HEAD
     homeFreshUntil=performance.now()+15000;
+=======
+    if(state.home)rememberReport(state.home);
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
     state.course = data.home?.course || null;
-    if(data.home?.ui?.sidebar === false) state.collapsed=true;
     openGames=shopAvailable()&&!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
     const position=takePosition();
     if((position?.page==='shop'||saved?.page==='shop') && shopAvailable())await prepareShop();
@@ -2327,7 +2447,8 @@ async function boot() {
           }
         }else if(saved.page==='catalog'){
           return await openCatalog(state.course.id,!!saved.levels);
-        }else if(saved.page==='lessons'||saved.page==='shop'){
+        }else if(saved.page==='lessons'||saved.page==='shop'||saved.page==='profile'){
+          if(saved.page==='shop'&&shopAvailable()&&matchMedia('(max-width:1050px)').matches)state.collapsed=true;
           state.page=saved.page==='shop'&&!shopAvailable()?'home':saved.page;
         }
       }
@@ -2359,7 +2480,8 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const field = element.parentElement?.querySelector('input');
       if (!field) return;
       field.type = field.type === 'password' ? 'text' : 'password';
-      element.setAttribute('aria-label', field.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
+      element.title = field.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu';
+      element.setAttribute('aria-label', element.title);
       break;
     }
     case 'sound':
@@ -2374,12 +2496,17 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const u = state.user;
       if (!u) return;
       if(!state.admin){
-        openModal(null,<Profile api={api} user={u} gift={element.dataset.frame} onSave={updated=>{
-          state.user=updated;
-          dialog.close();
-          render();
-          flash('Đã lưu hồ sơ.');
-        }}/>,{type:'personal'});
+        document.querySelector<HTMLDialogElement>('.settings-dialog[open]')?.close();
+        if(state.attempt||state.page==='attempt'){
+          flash('Hãy kết thúc bài làm trước khi mở hồ sơ.');
+          return;
+        }
+        profileGift=element.dataset.frame;
+        state.page='profile';
+        if(matchMedia('(max-width:720px)').matches)state.collapsed=true;
+        rememberStudyLocation();
+        render();
+        window.scrollTo(0,0);
         return;
       }
       const fields = (
@@ -2447,22 +2574,28 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       if(!shopAvailable())return;
       await prepareShop();
       openGames=element.dataset.games==='true';
-      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       state.attempt=null;
+      if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
       state.page='shop';
       rememberStudyLocation();
       render();
       window.scrollTo(0,0);
       return;
     case 'student-home':
+<<<<<<< HEAD
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
+=======
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
       if(Number.isSafeInteger(id)&&id>0)return loadHome(id,'home',true);
       return state.course ? loadHome(state.course.id,'home',true) : undefined;
     case 'lesson-tab':
     case 'course':
+<<<<<<< HEAD
       if(action==='course'&&element.closest('.port-mobile,.ph-nav')&&state.user&&logistics(state.courses.find(c=>c.id===id)))
         state.roadmapSelection=element.dataset.portLesson?{user:state.user.id,course:id,lesson:Number(element.dataset.portLesson)}:undefined;
       if (matchMedia('(max-width: 1050px)').matches) state.collapsed = true;
+=======
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
         element.dataset.mode==='training'?'training':'overview';
       if(action==='lesson-tab'||(state.page==='lessons'&&id===state.course?.id))return render();
@@ -2858,7 +2991,7 @@ function handleClick(event: ReactMouseEvent) {
     chooseAnswer(Number(el.dataset.index));
     return;
   }
-  if (['start', 'history', 'review-attempt', 'review-lesson', 'read-attempt'].includes(el.dataset.action)) {
+  if (['course','student-home','rewards-shop','start', 'history', 'review-attempt', 'review-lesson', 'read-attempt'].includes(el.dataset.action)) {
     el.setAttribute('aria-busy', 'true');
     perform(() => handleAction(el.dataset.action, el)).finally(() => el.removeAttribute('aria-busy'));
   } else perform(() => handleAction(el.dataset.action, el));
@@ -3236,4 +3369,9 @@ boot().then(()=>startUpdates(
       ['home','lessons','catalog','history','readback'].includes(state.page)),
   ()=>!state.admin && state.page==='home' && !!state.user && !document.querySelector('input:focus,textarea:focus'),
   flash
-)).catch((error) => appRoot.render(<main className="loading">{errorMessage(error)}</main>));
+)).catch((error) => appRoot.render(
+  <main className="loading">
+    <p role="alert">{errorMessage(error)}</p>
+    <button type="button" className="button primary" onClick={()=>location.reload()}>Thử lại</button>
+  </main>
+));

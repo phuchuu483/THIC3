@@ -12,7 +12,7 @@ function youtubeVideo(link){
    /^\/(shorts|embed|live)\/[a-zA-Z0-9_-]{11}\/?$/.test(url.pathname);
  }catch{return false;}
 }
-export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
+export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice=()=>{}}) {
  const balance=id=>get('SELECT amount FROM coin_balance WHERE owner=?',id).amount;
  function exchange(user,points,requestId){
   if(!Number.isSafeInteger(points)||points<10||points%10!==0)fail(400,'Số điểm cần đổi phải là bội số của 10.');
@@ -25,7 +25,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
     return;
    }
    if(get('SELECT amount FROM point_balance WHERE owner=?',user.id).amount<points)fail(400,'Số dư điểm chưa đủ.');
-   run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,entry,'Đổi '+points+' điểm',points/10,Date.now());
+   run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,entry,'Đổi '+points+' điểm',points/10,clock());
   });
  }
  function timeline(owner){
@@ -35,7 +35,28 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
    UNION ALL SELECT owner,day,value FROM streak_adjustments${filter}
    ORDER BY owner,day,adjustment`,...args);
  }
+<<<<<<< HEAD
  const withStreaks=users=>attachStreaks(users,timeline());
+=======
+ function withStreaks(users){
+  const grouped=new Map();
+  for(const row of timeline()){
+   if(!grouped.has(row.owner))grouped.set(row.owner,[]);
+   grouped.get(row.owner).push(row);
+  }
+  return users.map(user=>({...user,streak:studyDays(grouped.get(user.id)??[]).current}));
+ }
+ function studyDays(days){
+  const today=Math.floor((clock()+25200000)/86400000);
+  let current=0,best=0,previous=-2;
+  for(const {day,adjustment} of days){
+   current=adjustment ?? (day===previous+1?current+1:1);
+   best=Math.max(current,best);
+   previous=day;
+  }
+  return {current:previous<today-1?0:current,best};
+ }
+>>>>>>> 4c6be7c2240f0921dc2927ee34a41dcf2ebd6d24
  // Count distinct students across eligible courses, including badges earned before linking a bonus.
  function recipientCounts(rows){
   const owners=new Map(rows.map(b=>[b.id,new Set()]));
@@ -168,7 +189,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
     if(price!==undefined && price!==p.price)fail(409,'Giá đã thay đổi. Hãy kiểm tra lại trước khi mua.');
     if(balance(user.id)<p.price)fail(400,'Số dư xu chưa đủ.');
     run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',id);
-    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,key,p.title,-p.price,Date.now());
+    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,key,p.title,-p.price,clock());
    }
   });
  }
@@ -203,7 +224,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
    const link=get(`SELECT b.* FROM achievement_bonuses b JOIN achievements a ON a.id=b.badge
     WHERE b.badge=? AND a.active=1 AND a.archived=0`,badge.image);
    if(!link)continue;
-   const now=Date.now();
+   const now=clock();
    if(link.product){
     const entry='shop:'+link.product;
     if(!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,entry)){
@@ -239,7 +260,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
   return transact(()=>{
    const {action,target,version}=data;
    if(typeof target!=='string'||!target||!Number.isSafeInteger(version))fail(400,'Thiếu thông tin thay đổi.');
-   const created=Date.now();
+   const created=clock();
    let title,subject=null,refund=0;
    const isBadge=['grant','deny','auto'].includes(action);
    if(isBadge){
@@ -337,14 +358,14 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
   return {xp,level,progress:level===100?100:xp%100};
  }
  function summary(user,course,includeRankings=true){
-  const missions=dailyMissions(user.id,Date.now());
+  const missions=dailyMissions(user.id,clock());
   const id=user.id;
   const streak=studyDays(timeline(id));
   const badges=badgeProgress(id,course,streak.best);
   if(badges?.items.some(b=>b.earned&&b.bonus))transact(()=>deliver(id,badges));
   const products=query(productSelect+" WHERE (active=1 AND archived=0) OR EXISTS(SELECT 1 FROM student_rewards WHERE owner=? AND entry='shop:'||shop_products.id) ORDER BY rowid",id);
   const purchases=query("SELECT entry,equipped FROM student_rewards WHERE owner=? AND entry LIKE 'shop:%'",id);
-  const week=Math.floor((Date.now()+7*3600000+3*86400000)/(7*86400000))*7*86400000-3*86400000-7*3600000;
+  const week=Math.floor((clock()+7*3600000+3*86400000)/(7*86400000))*7*86400000-3*86400000-7*3600000;
   const board=includeRankings&&course?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,SUM(r.amount) AS coins,
     (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
     FROM student_rewards r JOIN users u ON u.id=r.owner JOIN grants g ON g.user=u.id AND g.course=r.course
@@ -386,7 +407,7 @@ export function rewards({get,query,run,transact,fail,rewardNotice=()=>{}}) {
    if(value===before[key])continue;
    if(current[key]!==before[key])fail(409,'Dữ liệu vừa thay đổi. Hãy bỏ chọn rồi xác thực lại để xem giá trị mới.');
    if(key==='streak'){
-    const day=Math.floor((Date.now()+25200000)/86400000);
+    const day=Math.floor((clock()+25200000)/86400000);
     run('INSERT INTO streak_adjustments(owner,day,value) VALUES(?,?,?) ON CONFLICT(owner,day) DO UPDATE SET value=excluded.value',owner,day,value);
    }else{
     run('UPDATE '+accounts[key]+' SET amount=? WHERE owner=?',value,owner);
