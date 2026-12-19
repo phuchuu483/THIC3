@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {Profile} from './profile';
 import {MemberAvatar,useMemberTitle} from './frames';
 import {startUpdates} from './updates';
@@ -74,7 +75,8 @@ import {SparkChat,SparkMessage,catSticker} from './spark-chat';
 import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course, logistics} from './course-pages';
 import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
 import { activityLabel, tables, scopedQuestions } from './admin-model';
-import { createRef, useEffect, useRef, useState } from 'react';
+import { createRef, useContext, useEffect, useRef, useState } from 'react';
+import {PhoneStudy,usePhone} from './phone';
 import {QuestionEditor,questionPayload,questionTypes} from './question-editor';
 import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
@@ -104,12 +106,13 @@ function errorStatus(error: unknown) {
 }
 // Share only in-flight reads. A mutation or incoming event invalidates older work.
 const inFlight=new Map<string,Promise<unknown>>();
+let homeFreshUntil=0;
 async function api<T = unknown>(path:string,method='GET',body?:unknown):Promise<T>{
   if(method!=='GET'){
-    if(path!=='/session/activity')inFlight.clear();
+    if(path!=='/session/activity'){inFlight.clear();homeFreshUntil=0;}
     return sendRequest<T>(path,method,body);
   }
-  if(!/^\/(?:admin\/(?:chat-unread|chats|training-notes|online-students)|chat|notices|session)(?:[/?]|$)/.test(path))
+  if(!/^\/(?:admin\/(?:activity|dashboard|alerts|chat-unread|chats|training-notes|online-students)|chat|notices|session)(?:[/?]|$)/.test(path))
     return sendRequest<T>(path);
   const key=state.user?.id+':'+path;
   const pending=inFlight.get(key);
@@ -347,12 +350,12 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
   </section>;
 }
 
-function CourseSettings({showCalendar}:{showCalendar:boolean}) {
+function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compact?:boolean}) {
   const panel=useRef<HTMLDialogElement>(null);
   const admin=state.user?.role==='admin';
   return <div className="wh-settings">
-    <button className="nav-entry" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
-      {icon('gear')} Cài đặt
+    <button className={compact?'ph-settings':'nav-entry'} aria-label="Cài đặt" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
+      {icon('gear')} {!compact&&'Cài đặt'}
     </button>
     <dialog className="settings-dialog" ref={panel} aria-labelledby="settings-title"
       onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close();}}>
@@ -383,30 +386,51 @@ function CourseSettings({showCalendar}:{showCalendar:boolean}) {
   </div>;
 }
 
-function Ic3LessonMenu() {
+function LearningIcon({course}:{course:Course}){
+  const level=levelOf(course);
+  if(level&&/^[123]$/.test(level)&&/\bIC3\s+Spark\b/i.test(course.name))
+    return <span className="learn-spark" data-level={level} aria-hidden="true"/>;
+  return level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={course}/>;
+}
+
+function Ic3LessonMenu({compact=false}:{compact?:boolean}={}) {
   const panel=useRef<HTMLDialogElement>(null);
+  const dragY=useRef<number|null>(null);
+  const phone=useContext(PhoneStudy);
+  const [visible,setVisible]=useState(false);
+  const course=state.courses.find(c=>c.id===state.course?.id);
   return <>
-    <button className="button" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
-      {icon('book')} Đổi khóa học
+    <button className={phone?'ph-course':'button'} aria-label={phone&&course?'Đổi khóa học, '+course.name:'Đổi khóa học'} aria-haspopup="dialog" onClick={()=>{
+      setVisible(true);
+      panel.current?.showModal();
+      panel.current?.scrollTo(0,0);
+    }}>
+      {compact?<>⇄ Đổi khóa học</>:phone&&course?<><LearningIcon course={course}/><span><small>Đổi khóa học</small><b>{course.name}</b></span>{icon('chevron')}</>:<>{icon('book')} Đổi khóa học</>}
     </button>
     <dialog className="settings-dialog ic3-course-picker" ref={panel} aria-labelledby="ic3-picker-title"
+      onClose={()=>setVisible(false)}
       onClick={event=>{
         if(event.target===event.currentTarget || (event.target instanceof Element &&
           event.target.closest('[data-action="course"],[data-action="student-home"]')))event.currentTarget.close();
       }}>
       <div>
-        <header><h2 id="ic3-picker-title">{icon('book')} Đổi khóa học</h2>
-          <button aria-label="Đóng danh sách bài học" onClick={()=>panel.current?.close()}>{icon('cross')}</button>
+        <header onTouchStart={e=>{dragY.current=phone&&e.touches.length===1?e.touches[0].clientY:null}}
+          onTouchEnd={e=>{
+            if(dragY.current!==null&&e.changedTouches[0].clientY-dragY.current>65)panel.current?.close();
+            dragY.current=null;
+          }}>
+          <h2 id="ic3-picker-title">{icon('book')} Đổi khóa học</h2>
+          <button aria-label="Đóng danh sách khóa học" onClick={()=>panel.current?.close()}>{icon('cross')}</button>
         </header>
-        <div className="nav-sub">
-          {courseNavigation()}
-        </div>
+        {phone?<div className="learn-sidebar ph-courses"><LearningMenu visible={visible}/></div>:
+          <div className="nav-sub">{courseNavigation()}</div>}
       </div>
     </dialog>
   </>;
 }
 
 function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
+  const phone=useContext(PhoneStudy);
   const first=courses[0];
   const open=!state.foldedMajors.has(first.major);
   const [reports,setReports]=useState<HomeData[]>([]);
@@ -435,12 +459,9 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
         const lessons=info?.lessons??[];
         const percent=lessons.length?Math.floor(100*lessons.filter(l=>l.completed).length/lessons.length):0;
         const started=lessons.some(l=>l.completed||l.tested||l.practiceAnswered||l.pending.length);
-        const level=levelOf(c);
-        const spark=level&&/^[123]$/.test(level)&&/\bIC3\s+Spark\b/i.test(c.name);
         return <button key={c.id} className={current?"learn-course nav-entry active":"learn-course"} aria-current={current?'true':undefined}
-          data-action={current||(!isIc3Course(c)&&logistics(c))?'course':'student-home'} data-id={c.id} data-mode={current?"overview":undefined}>
-          {spark?<span className="learn-spark" data-level={level} aria-hidden="true"/>:
-            level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={c}/>}
+          data-action={current||(phone&&isIc3Course(c))||(!isIc3Course(c)&&logistics(c))?'course':'student-home'} data-id={c.id} data-mode={current?"overview":undefined}>
+          <LearningIcon course={c}/>
           <span className="learn-label">{c.name}
             {current&&<small>{percent===100?'Đã hoàn thành':'Đang học'}</small>}
           </span>
@@ -455,12 +476,15 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
 }
 
 function LearningMenu({visible}:{visible:boolean}){
+  const phone=useContext(PhoneStudy);
   const groups=new Map<number,Course[]>();
   for(const c of state.courses){
     if(!groups.has(c.major))groups.set(c.major,[]);
     groups.get(c.major)!.push(c);
   }
-  return <div className="learn-groups">{Array.from(groups,([major,courses])=>
+  const ordered=Array.from(groups);
+  if(phone)ordered.sort(([a],[b])=>Number(b===state.course?.major)-Number(a===state.course?.major));
+  return <div className="learn-groups">{ordered.map(([major,courses])=>
     <LearningGroup key={major} visible={visible} courses={courses.sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))}/>)}</div>;
 }
 
@@ -477,7 +501,7 @@ function Sidebar() {
     const nav=(name:string)=>({className:'nav-entry'+(learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
     const jump=(id:string)=>perform(async()=>{
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
-      if(state.page!=='home')await loadHome(course.id,'home');
+      if(state.page!=='home')await loadHome(course.id,'home',true);
       else render();
       requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'center'}));
     });
@@ -752,7 +776,7 @@ function UserNoticeBell(){
  return <NoticeCenter api={api}
    canNavigate={!state.attempt&&state.page!=='attempt'}/>;
 }
-function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }) {
+function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating: boolean; tab?:boolean }) {
   const [unread, setUnread] = useState(0);
   const lastUnread=useRef<number|undefined>(undefined);
   useEffect(()=>{
@@ -838,6 +862,9 @@ function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }
   const total=unread+(pending??0);
   const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
     (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
+  if(tab)return <button className="port-inbox" data-action="chat" aria-haspopup="dialog" aria-label={description}>
+    {icon('chat')}Tin nhắn{total>0&&<span aria-hidden>{total>99?'99+':total}</span>}
+  </button>;
   return <div className={'chat-control' + (total ? ' has-unread' : '')}>
     {floating ? <button type="button" className="icon-button" data-action="chat" aria-label={description} title={description} aria-haspopup="dialog">
       <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -849,6 +876,10 @@ function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }
   </div>;
 }
 
+function PortBalance(){
+  const wallet=useWallet()?.data;
+  return <span className="port-balance"><img src={thumbnail('/assets/hv-coins.png')} alt="Xu"/>{wallet?wallet.balance.toLocaleString('vi-VN'):'…'}</span>;
+}
 function CourseHeader({ic3}:{ic3:boolean}){
   const wallet=useWallet()?.data;
   return <div className="wh-header">
@@ -905,12 +936,32 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
     scenes.forEach(scene=>observer.observe(scene));
     return ()=>{observer.disconnect();scenes.forEach(scene=>scene.removeAttribute('data-resting'));};
   },[home,state.page,season]);
-  const focus=ic3&&!state.admin&&state.page==='attempt';
+  const mobile=usePhone()&&!state.admin&&!!course;
+  const port=mobile&&dashboard&&!ic3&&(state.page==='home'||state.page==='lessons'||
+    (state.page==='attempt'&&(state.attempt?.mode==='training'||state.attempt?.mode==='testing')));
+  const phone=(mobile&&ic3)||port;
+  const focus=(ic3||port)&&!state.admin&&state.page==='attempt';
+  const mobileScene=phone&&ic3?home?.ui?.theme?.scene:undefined;
+  const page=state.page;
   return (
-    <div {...events} style={palette} data-festival={season} data-course-theme={palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
-      {!focus&&<Sidebar key={state.course?.id} />}
+    <PhoneStudy.Provider value={phone}>
+    <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
+      style={phone?themeStyle(home?.ui?.theme?.color):palette} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+      {!focus&&!phone&&<Sidebar key={state.course?.id} />}
       <div className="content" ref={viewRef}>
-        {!focus&&<header className="topbar">
+        {port&&page==='lessons'&&<header className="port-top ph-study">
+          <button data-action="student-home" aria-label="Trang chủ">{icon('left')}</button><strong>Học tập</strong>
+          <Ic3LessonMenu compact/>
+        </header>}
+        {phone&&!focus&&!(port&&page==='lessons')&&<header className="ph-head">
+          {page==='home'?<strong><img src="/assets/lumi-192.png" alt=""/>Lumi</strong>:<strong>{page==='shop'?openGames?'Trò chơi':'Cửa hàng':'Học tập'}</strong>}
+          {port&&(!home?.ui?.enabled||home.ui.flags.wallet!==false)&&<PortBalance/>}
+          <UserNoticeBell key={state.user?.id}/>
+          {!port&&<ChatLauncher admin={false} floating/>}
+          <CourseSettings compact showCalendar={!home?.ui?.enabled||home.ui.flags.calendar!==false}/>
+          <button className="ph-avatar" data-action="personal-profile" aria-label="Hồ sơ"><StudentAvatar/></button>
+        </header>}
+        {!phone&&!focus&&<header className="topbar">
           {actionIcon(state.collapsed ? 'Hiện sidebar' : 'Ẩn sidebar', 'menu', 'sidebar', {
             'aria-expanded': !state.collapsed,
           })}
@@ -940,8 +991,15 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {children}
         </main>
       </div>
-      {(state.admin||!dashboard||state.page!=='attempt')&&<ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} floating={dashboard&&!state.admin} />}
+      {phone&&!focus&&course&&<nav className="ph-nav" aria-label="Điều hướng chính">
+        <button data-action="student-home" aria-current={page==='home'?'page':undefined}>{icon('house')}Trang chủ</button>
+        <button data-action="course" data-id={course.id} aria-current={page!=='home'&&page!=='shop'?'page':undefined}>{icon('book')}Học tập</button>
+        {port?<ChatLauncher tab admin={false} floating={false}/>:<button data-action="rewards-shop" aria-current={page==='shop'?'page':undefined}>{icon('store')}Cửa hàng</button>}
+        <button data-action="personal-profile">{icon('user')}Cá nhân</button>
+      </nav>}
+      {!phone&&(state.admin||!dashboard||state.page!=='attempt')&&<ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} floating={dashboard&&!state.admin} />}
     </div>
+    </PhoneStudy.Provider>
   );
 }
 matchMedia('(max-width: 1050px)').addEventListener('change', (event) => {
@@ -1062,7 +1120,7 @@ function openChat(owner?: { id: number; name: string }) {
         </SparkChat>,{type:'chat',compactChat,sparkChat:true});
       return refreshChat();
     }
-    openModal(<><img src="/assets/admin-profile-avatar.png" alt=""/>
+    openModal(<><img src={thumbnail('/assets/admin-profile-avatar.png')} alt=""/>
       <span>Quản trị viên (Admin)<small data-presence="">Đang kết nối…</small></span>
       <details className="support-info"><summary aria-label="Thông tin hỗ trợ">ⓘ</summary>
         <span>Hãy ghi rõ tên môn học, bài tập và lỗi bạn gặp. Không gửi mật khẩu qua chat.</span>
@@ -1241,7 +1299,7 @@ async function refreshChat(reset = false, threadOnly = false) {
         {divider && <div className="support-date"><span>{day.split('-').reverse().join('/')}</span></div>}
         <div className={'support-line'+(mine?' outgoing':'')}>
           {mine ? <MemberAvatar className="support-initial" owner={state.user?.id}/>
-            : <MemberAvatar owner={m.sender}><img src="/assets/admin-profile-avatar.png" alt="Quản trị viên"/></MemberAvatar>}
+            : <MemberAvatar owner={m.sender}><img src={thumbnail('/assets/admin-profile-avatar.png')} alt="Quản trị viên"/></MemberAvatar>}
           <div>{dialog.classList.contains('spark-chat')?<SparkMessage body={m.body} courseName={state.course?.name}/>:<p>{m.body}</p>}
             <time dateTime={date.toISOString()}>{date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}{mine && <span title="Đã gửi"> ✓</span>}</time></div>
         </div>
@@ -2093,9 +2151,14 @@ async function openCatalog(id:number, levels:boolean) {
   render();
   window.scrollTo(0,0);
 }
-async function loadHome(id: number, landing=courseLanding) {
+async function loadHome(id: number, landing=courseLanding, navigation=false) {
   try {
-    state.home = await api<HomeData>('/courses/' + id);
+    // Reuse this tab's current course only for quick switches between its two views.
+    if(!navigation || state.home?.course.id!==id || !['home','lessons'].includes(state.page)
+      || state.attempt || performance.now()>=homeFreshUntil){
+      state.home = await api<HomeData>('/courses/' + id);
+      homeFreshUntil=performance.now()+15000;
+    }
     state.course = state.home.course;
     if(state.home.ui?.sidebar === false) state.collapsed=true;
   } catch (error) {
@@ -2237,6 +2300,7 @@ async function boot() {
   if (data.courses) {
     state.courses = data.courses;
     state.home = data.home ?? null;
+    homeFreshUntil=performance.now()+15000;
     state.course = data.home?.course || null;
     if(data.home?.ui?.sidebar === false) state.collapsed=true;
     openGames=shopAvailable()&&!!(saved?.user===data.user.id && saved?.course===state.course?.id && saved?.page==='shop' && saved.games);
@@ -2392,15 +2456,17 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return;
     case 'student-home':
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
-      if(Number.isSafeInteger(id)&&id>0)return loadHome(id,'home');
-      return state.course ? loadHome(state.course.id,'home') : undefined;
+      if(Number.isSafeInteger(id)&&id>0)return loadHome(id,'home',true);
+      return state.course ? loadHome(state.course.id,'home',true) : undefined;
     case 'lesson-tab':
     case 'course':
+      if(action==='course'&&element.closest('.port-mobile,.ph-nav')&&state.user&&logistics(state.courses.find(c=>c.id===id)))
+        state.roadmapSelection=element.dataset.portLesson?{user:state.user.id,course:id,lesson:Number(element.dataset.portLesson)}:undefined;
       if (matchMedia('(max-width: 1050px)').matches) state.collapsed = true;
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
         element.dataset.mode==='training'?'training':'overview';
       if(action==='lesson-tab'||(state.page==='lessons'&&id===state.course?.id))return render();
-      await loadHome(id,'lessons');
+      await loadHome(id,'lessons',true);
       window.scrollTo(0,0);
       return;
     case 'home':
@@ -2418,7 +2484,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       if (matchMedia('(max-width:1050px)').matches) state.collapsed = true;
       render();
       if (element.dataset.action === 'dashboard-add') editItem(0,undefined,Number(element.dataset.major)||undefined);
-      else if (state.adminTab === 'users') await refreshActivity();
+      else if (state.adminTab === 'users') void refreshActivity().catch(error=>flash(errorMessage(error),true));
       break;
     case 'clear-question-filters':
       state.questionMajor=0;
@@ -3141,13 +3207,15 @@ async function checkActiveSession() {
     checkingSession = false;
   }
 }
-setInterval(checkActiveSession, 15000);
 document.addEventListener('visibilitychange', checkActiveSession);
 window.addEventListener('pageshow', checkActiveSession);
 setInterval(tick, 1000);
-let refreshingSession=false;
+// A full presence refresh also checks authentication. Avoid two requests on the same tick.
+let refreshingSession=false, lastPresence=Date.now();
 setInterval(async () => {
-  if (!state.user || document.hidden || refreshingSession) return;
+  if (!state.user || document.hidden || checkingSession) return;
+  if (refreshingSession || Date.now()-lastPresence<29500) return checkActiveSession();
+  lastPresence=Date.now();
   refreshingSession=true;
   try {
     const fresh = await api<Session>('/session');
@@ -3161,10 +3229,10 @@ setInterval(async () => {
   } catch {
     /* The next heartbeat retries. */
   } finally {refreshingSession=false}
-}, 30000);
+}, 15000);
 boot().then(()=>startUpdates(
   ()=>!state.busy && !state.attempt && !positionSave && !pendingChoices.size && !pendingMarks.size &&
-    !state.review?.saving.size && (state.admin ? state.adminTab==='home' :
+    !chatDrafts.size && !state.review?.saving.size && (state.admin ? state.adminTab==='home' :
       ['home','lessons','catalog','history','readback'].includes(state.page)),
   ()=>!state.admin && state.page==='home' && !!state.user && !document.querySelector('input:focus,textarea:focus'),
   flash

@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {useState,useEffect} from 'react';
 import {state,titleName,icon} from './shared';
 import {Ic3Art} from './ic3-art';
@@ -19,7 +20,7 @@ function Cover({value}:{value:string}){
  if(key==='lab')return <Ic3Art name="banner"/>;
  const src=key==='sea'?'/assets/harbor.webp':key==='theme'&&typeof scene==='string'?scene:
   '/assets/theme-wide-'+(key==='theme'?scene:key==='space'?8:0)+'.webp';
- return <img className="lp-cover" src={src} alt=""/>;
+ return <img className="lp-cover" src={thumbnail(src)} alt=""/>;
 }
 const filters=['Tất cả','Đã sở hữu','Chưa sở hữu','Khung giới hạn','Khung sự kiện','Được tặng'];
 function pageSize(){
@@ -137,7 +138,7 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
      <div className="lp-badges">{d.badges.map(b=>{
       const pinned=d.pins.includes(b.image);
       return <button key={b.image} aria-pressed={pinned} title={b.title} disabled={!pinned&&d.pins.length===3}
-       onClick={()=>update({pins:pinned?d.pins.filter(k=>k!==b.image):[...d.pins,b.image]})}><img alt={b.title} src={b.src}/></button>
+       onClick={()=>update({pins:pinned?d.pins.filter(k=>k!==b.image):[...d.pins,b.image]})}><img alt={b.title} loading="lazy" src={thumbnail(b.src)}/></button>
      })}</div></>:<small>Hoàn thành thử thách trong môn để nhận huy hiệu đầu tiên.</small>}
    </aside></div>}
    {tab===1&&<div className="lp-columns"><section><h3>Đổi mật khẩu</h3>

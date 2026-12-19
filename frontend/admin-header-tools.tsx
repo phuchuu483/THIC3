@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {softIcon} from './admin-icons';
 import {useExamAlerts,ExamAlerts} from './admin-alerts';
 import type {Api} from './studio-model';
@@ -112,7 +113,7 @@ export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
     <div className="clock"><Clock icon={icon('clock')} /></div>
     <button className="admin-avatar" ref={account} aria-label={'Tài khoản admin · '+name} aria-expanded={panel === 'account'}
       aria-controls="admin-account-panel" onClick={() => setPanel(panel === 'account' ? null : 'account')}>
-      <img src="/assets/admin-profile-avatar.png" alt=""/><b>Admin</b>{icon('chevron')}
+      <img src={thumbnail('/assets/admin-profile-avatar.png')} alt=""/><b>Admin</b>{icon('chevron')}
     </button>
     {<section hidden={panel!=='account'} inert={panel!=='account'} className="admin-flyout" id="admin-account-panel" aria-label="Tài khoản">
       <strong>{name}</strong>

@@ -67,7 +67,7 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
       assert.ok(markup.includes(label),label);
     for(const [scene,outfit] of ['spring','summer','autumn','winter'].entries()){
       data.choices=[{major:1,settings:{regular:{scene,mascot:4,color:'#156021',auto:false}}}];
-      assert.ok(render().includes('theme-'+outfit+'.webp'));
+      assert.match(render(),new RegExp('opt-theme-'+outfit+'-web-[a-f0-9]{12}[.]webp'));
     }
     props.courses=[{major:1,id:9,name:'IC3'}];
     data.choices=[{course:9,settings:{regular:{scene:0,mascot:4,color:'#304cd4',auto:false}}}];
@@ -179,17 +179,61 @@ for(const scene of [6,7])test('Lumi '+(scene===6?'Giáng sinh':'Halloween')+': l
     const home={course,lessons,bank:159,ui:{enabled:true,flags:{},theme:{scene}}};
     Object.assign(state,{course,home,courses:[course],user:{id:1},lesson:1});
     const path=render(Ic3Roadmap,{home});
+    const {PhoneStudy}=await server.ssrLoadModule('/frontend/phone.ts');
+    const phone=(view,props={})=>renderToStaticMarkup(createElement(PhoneStudy.Provider,{value:true},createElement(view,props)));
+    const phonePath=phone(Ic3Roadmap,{home});
+    assert.match(phonePath,/ph-fest-art/);
+    const {CourseHome}=await load('course-home');
+    const portHome={...home,stats:{count:0},course:{...course,name:'Quản trị kho hàng và tồn kho'},ui:{
+      ...home.ui,widgets:['lessons','stats'],greeting:'Chào em!',flags:{ranking:false,daily:false,badges:false},theme:{scene,mascot:0}
+    }};
+    const portView=phone(CourseHome,{home:portHome,ic3:false});
+    assert.match(portView,/data-track="port"/);
+    assert.match(portView,/class="port-mobile"/);
+    assert.equal(portView.match(/data-port-lesson=/g)?.length,3);
+    assert.doesNotMatch(render(CourseHome,{home:portHome,ic3:false}),/class="port-mobile"/);
+    const {Voyage}=await load('voyage');
+    const mapProps={home:portHome,modes:['training','testing'],tab:'training',search:'',levels:false};
+    const mobileMap=phone(Voyage,mapProps);
+    assert.match(mobileMap,/class="port-meter"/);
+    assert.equal(mobileMap.match(/class="voy-stop"/g)?.length,5);
+    assert.match(render(Voyage,mapProps),/class="voy-summary voy-glass"/);
+    assert.doesNotMatch(portView,/ph-home|ph-hero/);
+    assert.equal(phonePath.match(/class="ph-lesson"/g)?.length,6);
+    assert.equal(phonePath.match(/class="ph-actions"/g)?.length,1);
+    assert.doesNotMatch(path,/ph-actions/);
     assert.equal(path.match(/data-lesson-art=/g)?.length,6);
     assert.match(path,/data-lesson-art="5"/);
     state.attempt={id:2,mode:'training',course:3,lesson:1,size:1,position:0,questions:[{id:1,body:'Câu hỏi',options:['Một','Hai']}],marks:[],answers:[null]};
     const practice=render(Attempt);
+    assert.match(phone(Attempt),/id="practice-notes"/);
     assert.match(practice,/id="practice-notes"/);
     assert.doesNotMatch(practice,/id="countdown"/);
     state.attempt={...state.attempt,mode:'testing',deadline:Date.now()+400000,answers:[1]};
     const exam=render(Attempt);
+    assert.doesNotMatch(phone(Attempt),/id="practice-notes"/);
+    assert.match(phone(Attempt),/id="countdown"/);
     assert.doesNotMatch(exam,/id="practice-notes"/);
     assert.match(exam,/id="countdown"/);
     assert.match(exam,/choice picked/);
+    Object.assign(state,{course:portHome.course,courses:[portHome.course],home:portHome});
+    const portExam=phone(Attempt);
+    assert.match(portExam,/port-quiz-banner/);
+    assert.match(portExam,/id="countdown"/);
+    assert.match(portExam,/Tổng quan về kho/);
+    assert.doesNotMatch(portExam,/id="practice-notes"/);
+    assert.doesNotMatch(render(Attempt),/port-quiz-banner|focus-stage/);
+    const originalExam=state.attempt;
+    state.attempt={...originalExam,mode:'training',deadline:null};
+    const portPractice=phone(Attempt);
+    assert.match(portPractice,/id="practice-notes"/);
+    assert.doesNotMatch(portPractice,/id="countdown"/);
+    assert.doesNotMatch(phonePath,/port-quiz-banner/);
+    Object.assign(state,{course,courses:[course],home,attempt:originalExam});
+    for(const html of [practice,exam]){
+      assert.match(html,/<b class="choice-letter">A<\/b>/);
+      assert.doesNotMatch(html,/class="radio"|class="choice-letter">[A-Z]\./);
+    }
     const timer={toggleAttribute(name,on){assert.equal(name,'data-urgent');this.urgent=on}};
     for(const n of [301,300,299,0,600]){
       updateCountdownWarning(timer,n);

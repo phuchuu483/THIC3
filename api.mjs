@@ -1,5 +1,5 @@
 import {profiles} from './profiles.mjs';
-import {readPlan,localRead,eventPrefix,onlineSql} from './cloud/reads.mjs';
+import {readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
@@ -347,14 +347,18 @@ function reviewItems(user,course,url) {
  const lesson = Number(url.searchParams.get('lesson'));
  return mistakeList(user,course,lesson);
 }
-const equippedAvatar = '(SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6) WHERE sr.owner=users.id AND sr.equipped=1 LIMIT 1) AS avatar';
 function adminData() {
+ const grants=new Map();
+ for(const row of query('SELECT user,course FROM grants ORDER BY user,course')){
+  if(!grants.has(row.user))grants.set(row.user,[]);
+  grants.get(row.user).push(row.course);
+ }
  return {
   giftcodes:gifts.list(),
   majors:query('SELECT m.id,m.name,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
-  users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:query('SELECT course FROM grants WHERE user=?',u.id).map(g=>g.course)}))
+  users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:grants.get(u.id)??[]}))
  };
 }
 function courseWrite(data,id) {
@@ -987,17 +991,6 @@ async function api(req,res,url,user,data) {
   if(giftRoute)return gifts.manage(method,giftRoute[1]===undefined?null:Number(giftRoute[1]),data);
   const resultRoute=/^\/api\/admin\/users\/(\d+)\/results(?:\/(\d+))?$/.exec(path);
   const submission=/^\/api\/admin\/submissions\/(\d+)$/.exec(path);
-  if(path==='/api/admin/dashboard' && method==='GET'){
-   // Bucket submissions by calendar day in Vietnam, irrespective of server timezone.
-   const day=86400000, offset=7*3600000;
-   const today=Math.floor((now()+offset)/day);
-   const daily=query(`SELECT CAST((ended+?)/? AS INTEGER) AS day,COUNT(*) AS total
-    FROM attempts WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
-   const recent=query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent
-    FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
-    WHERE a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
-   return {today,daily,recent};
-  }
   if(path==='/api/admin/online-students' && method==='GET') return query(...onlineStudentsQuery(now()));
   if(method==='DELETE' && (submission || path==='/api/admin/submissions')){
    const result=transact(()=>{
@@ -1126,7 +1119,7 @@ async function api(req,res,url,user,data) {
     return cleared;
    }
   }
-  if (path==='/api/admin/activity'&&method==='GET') return wallet.withStreaks(query('SELECT id,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users',now()-90_000,now()));
+
   if (method==='POST' && path==='/api/admin/questions/batch') {
    const {ids,operation}=data;
    if (!Array.isArray(ids)||!ids.length||ids.length>50||new Set(ids).size!==ids.length||

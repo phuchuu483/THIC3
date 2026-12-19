@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {festival} from './festival';
 import {HalloweenLab} from './halloween';
 import type {ThemeChoice} from './types';
@@ -18,14 +19,14 @@ export function Scene({scene,className}:{scene:ThemeChoice['scene'];className:st
   const rows=[0,251,509,763,1024];
   const row=Math.floor(scene/3);
   const viewBox=[scene%3*512+3,rows[row]+3,506,rows[row+1]-rows[row]-6].join(' ');
-  return <SheetArt className={className} src="/assets/theme-scenes.webp" viewBox={viewBox}/>;
+  return <SheetArt className={className} src={thumbnail('/assets/theme-scenes.webp')} viewBox={viewBox}/>;
 }
 
 export function Mascot({mascot,scene}:Pick<ThemeChoice,'mascot'|'scene'>) {
   if(typeof mascot==='string') return <img className="tp-face" alt="" src={mascot}/>;
   const wardrobe=typeof scene==='number' && ['spring','summer','autumn','winter','spring','autumn','winter','autumn','spring','summer','spring','summer'][scene] || 'spring';
   return <span aria-hidden className="tp-face" style={{
-    backgroundImage:'url(/assets/theme-'+wardrobe+'.webp)',
+    backgroundImage:'url('+thumbnail('/assets/theme-'+wardrobe+'.webp')+')',
     backgroundPosition:(mascot%3*50)+'% '+[0,49,100][Math.floor(mascot/3)]+'%'
   }}/>;
 }
@@ -73,7 +74,7 @@ export function ThemeModules({subject,color,course,flags={},widgets}:{
   return <div className="tp-modes">{['training','testing','mock','review'].map((mode,i)=>{
     if(flags[mode]===false || widgets&&!widgets.includes(i<2?'lessons':'extras'))return null;
     const style={background:'linear-gradient(white,'+color+'22)'};
-    const content=<><img alt="" src={'/assets/hv-'+art[i]+'.png'}/>{labels[i]}</>;
+    const content=<><img alt="" src={thumbnail('/assets/hv-'+art[i]+'.png')}/>{labels[i]}</>;
     if(!course)return <div key={mode} style={style}>{content}</div>;
     if(mode==='mock')return <button key={mode} style={style} onClick={()=>{
       const start=document.querySelector<HTMLButtonElement>('[data-action="start"][data-mode="mock"]');

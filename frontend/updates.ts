@@ -53,7 +53,9 @@ export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notif
 
   let pending:Release|undefined, ready='', checking=false, loading=false;
   let lastInput=Date.now(), lastCheck=0, deferUntil=0, shownAt=0;
+  let refreshTimer:number|undefined;
   const active=()=>{lastInput=Date.now();};
+  window.addEventListener('focus',active);
   for(const event of ['pointerdown','pointermove','keydown','input','wheel','touchstart','focusin','scroll'])
     window.addEventListener(event,active,{capture:true,passive:true});
   const edited=new WeakSet<Element>();
@@ -61,13 +63,18 @@ export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notif
     if(event.target instanceof Element)edited.add(event.target);
   },true);
   function safe(){
+    if(document.hidden || !navigator.onLine || !allowed() || document.fullscreenElement)return false;
+    if(Array.from(document.querySelectorAll<HTMLMediaElement>('audio,video')).some(el=>!el.paused && !el.ended))return false;
     const dirty=Array.from(document.querySelectorAll('input,textarea,select,[contenteditable]')).some(el=>edited.has(el));
-    return !document.hidden && navigator.onLine && allowed() && !dirty &&
-      !document.fullscreenElement && !document.querySelector('dialog[open], [aria-modal="true"], iframe:focus') &&
+    return !dirty && !document.querySelector('dialog[open], [aria-modal="true"], iframe:focus') &&
       !document.activeElement?.matches('textarea, input, select, [contenteditable="true"]');
   }
   function refresh(){
-    if(!pending || !safe() || Date.now()<deferUntil){box.hidden=true;return;}
+    window.clearTimeout(refreshTimer);
+    if(!pending || document.hidden || !navigator.onLine){box.hidden=true;return;}
+    const delay=deferUntil-Date.now();
+    refreshTimer=window.setTimeout(refresh,delay>0?delay:2000);
+    if(delay>0 || !safe()){box.hidden=true;return;}
     if(box.hidden)shownAt=Date.now();
     box.hidden=false;
     const message=(pending.note || 'Cập nhật để sử dụng các cải tiến mới nhất.')+
@@ -121,7 +128,8 @@ export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notif
         pending=release;
         if(manual&&!safe())notify('Có bản mới. Hãy lưu nội dung và đóng trình soạn thảo trước khi cập nhật.');
         const connection=(navigator as Navigator & {connection?:{saveData:boolean}}).connection;
-        if(release.prefetch && ready!==release.version && !connection?.saveData && safe()){
+        if(release.prefetch && ready!==release.version && !connection?.saveData && safe()
+          && document.hasFocus() && (manual || Date.now()-lastInput>=10000)){
           await prepare(release);
           ready=release.version;
         }
@@ -135,13 +143,13 @@ export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notif
   apply.onclick=()=>void activate(false);
   window.addEventListener('lumi-check',()=>void check(true));
   window.addEventListener('online',()=>void check());
+  window.addEventListener('offline',refresh);
   document.addEventListener('visibilitychange',()=>{
     active();
     if(!document.hidden && Date.now()-lastCheck>60_000)void check();
     refresh();
   });
-  setInterval(()=>{
-    if(Date.now()-lastCheck>=interval)void check();
-    if(pending || !box.hidden)refresh();
-  },1000);
+  // Keep initial rendering free of release downloads and wake only when needed.
+  window.setTimeout(()=>{if(!lastCheck)void check();},15000);
+  window.setInterval(()=>void check(),interval);
 }

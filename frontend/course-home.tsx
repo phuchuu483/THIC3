@@ -2,10 +2,11 @@ import {thumbnail} from './thumbnails';
 import {festival} from './festival';
 import {Harbor} from './harbor';
 import {CourseLogo} from './course-logo';
-import {useState,type ReactNode} from 'react';
+import {useContext,useState,type ReactNode} from 'react';
+import {PhoneStudy} from './phone';
 import type {HomeData,Lesson} from './types';
 import {titleName,fmtPercent,icon} from './shared';
-import {Ranking,DailyMissions,AwardsPanel,useWallet} from './rewards';
+import {Ranking,DailyMissions,AwardsPanel,Ic3RewardBlock,useWallet} from './rewards';
 import {ThemeHero} from './theme-art';
 import {Ic3Art,type Ic3Image} from './ic3-art';
 import {sparkTopics} from './ic3-roadmap';
@@ -15,6 +16,7 @@ const number=(n:number)=>n.toLocaleString('vi-VN');
 const warehouseTopics=['Tổng quan về kho','Nhập và xuất kho','Kiểm kê hàng hóa'];
 export function CourseHome({home:h,extras,ranking,ic3}:Props){
   const store=useWallet();
+  const phone=useContext(PhoneStudy);
   const [showTheme,setShowTheme]=useState(true);
   const theme=h.ui?.theme;
   const subject=ic3?'Tin học quốc tế':'Logistics';
@@ -45,6 +47,85 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     return <button className="button wh-start" data-resume={resume?true:undefined} data-action="start" data-mode={resume??modes[0]} data-lesson={l.number}>
       {hero&&(ic3?'▶ ':'▶︎ ')}{resume?(hero?'Tiếp tục học':'Tiếp tục'):l.tested?'Luyện lại':hero?'Bắt đầu học':'Làm bài'}
     </button>;
+  }
+  if(phone&&!ic3){
+    const done=h.lessons.filter(l=>l.completed).length;
+    const total=h.lessons.length;
+    const visible=h.lessons.slice(0,3);
+    if(next&&!visible.includes(next))visible[2]=next;
+    return <div className="port-mobile">
+      <section className="port-hero">
+        {theme&&showTheme&&<ThemeHero theme={theme} title={h.course.name} subject={subject}>{false}</ThemeHero>}
+        <div><strong>{ui?.greeting||'Chào '+titleName()+'!'}</strong>
+          <h1>{h.course.name}</h1>
+          {showLessons&&next?<><p>Bài {next.number} · {topic(next)}</p>{action(next,true)}</>:
+            <button data-action="course" data-id={h.course.id}>Học tập ›</button>}
+        </div>
+        {theme&&<button className="port-theme" onClick={()=>setShowTheme(v=>!v)}>{showTheme?'Cảng biển':'Xem chủ đề'}</button>}
+      </section>
+      {has('stats')&&flags.stats!==false&&<section className="port-metrics" aria-label="Thống kê">
+        {flags.points!==false&&<div><img src={thumbnail('/assets/hv-badge-effort.png')} alt=""/><b>{wallet?number(wallet.points):'…'} điểm</b></div>}
+        <div><img src="/assets/streak-flame.png" alt=""/><b>{wallet?.streak.current??'…'} ngày</b></div>
+        <div><img src={thumbnail('/assets/hv-clock.png')} alt=""/><b>{wallet?.missions.minutes??'…'} phút</b></div>
+      </section>}
+      {showLessons&&<section className="port-path">
+        <header><h2>{icon('book')} Hành trình học tập</h2><button data-action="course" data-id={h.course.id}>Xem tất cả ›</button></header>
+        {total?<><span>Đã hoàn thành <b>{done}/{total} bài</b></span>
+          <div className="port-meter"><progress aria-label="Tiến độ khóa học" value={done} max={total}/>{fmtPercent(100*done/total)}</div></>:<p>Chưa có bài học đang mở.</p>}
+        {visible.map(l=>{
+          const session=active.find(a=>a.lesson===l.number);
+          const count=session?.total||l.count;
+          const answered=session?.answered??(flags.training!==false?l.practiceAnswered:undefined);
+          return <button key={l.number} data-action="course" data-id={h.course.id} data-port-lesson={l.number}
+            data-mode={pending(l)} aria-current={next===l&&!l.completed?'step':undefined}>
+            {ui?.illustration?<img alt="" src={ui.illustration}/>:<span className="port-icon" style={{backgroundPosition:['50% 10%','100% 10%','0 90%','50% 90%','100% 90%'][(l.number-1)%5]}}/>}
+            <span><b>Bài {l.number} · {topic(l)}</b>
+            {l.completed?<small>✓ Hoàn thành</small>:answered==null&&l.tested?<span>Điểm cao nhất {fmtPercent(l.best)}</span>:
+              <span className="port-meter"><progress aria-label={'Tiến độ bài '+l.number} max={count||1} value={answered??0}/>{answered??0}/{count} câu</span>}
+            </span>{icon('right')}
+          </button>;
+        })}
+      </section>}
+      {flags.ranking!==false&&<Ranking weekly compact/>}
+      <details className="ph-more"><summary>Tiện ích học tập</summary>
+        {flags.daily!==false&&<DailyMissions compact/>}
+        {flags.badges!==false&&<AwardsPanel badgesOnly ic3={false}/>}
+        {has('extras')&&extras}
+      </details>
+    </div>;
+  }
+  if(phone&&ic3){
+    const tasks=wallet?.missions.items;
+    return <div className="ph-home">
+      <h1>{ui?.greeting||'Chào '+titleName()+'!'} 👋</h1>
+      <section className="ph-hero">
+        {theme?<ThemeHero theme={theme} title={h.course.name} subject={subject}>{false}</ThemeHero>:<Ic3Art name="banner"/>}
+        <div><h2>{h.course.name}</h2>
+          {showLessons&&next&&<><p>Bài {next.number} · {topic(next)}</p>{action(next,true)}</>}
+          {(!next||!showLessons)&&<button data-action="course" data-id={h.course.id}>Xem lộ trình</button>}
+        </div>
+      </section>
+      {has('stats')&&flags.stats!==false&&<section className="ph-metrics" aria-label="Thống kê" id="warehouse-stats">
+        {flags.wallet!==false&&<div><img src={thumbnail('/assets/hv-coins.png')} alt=""/>{wallet?number(wallet.balance):'…'} xu</div>}
+        <div><img src="/assets/streak-flame.png" alt=""/>{wallet?.streak.current??'…'} ngày</div>
+        {flags.points!==false&&<div><Ic3Art name="medal"/>{wallet?number(wallet.points):'…'} điểm</div>}
+      </section>}
+      {flags.daily!==false&&<section className="ph-tasks">
+        <h2>Nhiệm vụ hôm nay{tasks&&<small>{tasks.filter(m=>m.current>=m.target).length}/{tasks.length}</small>}</h2>
+        {tasks?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')).map(m=>
+          <div key={m.id} data-done={m.current>=m.target}>
+            <span aria-label={m.current>=m.target?'Đã hoàn thành':'Chưa hoàn thành'}>{m.current>=m.target&&icon('check')}</span>
+            {m.title}<b><img src={thumbnail('/assets/hv-coins.png')} alt="xu"/>+{m.reward}</b>
+          </div>):<p>{store?.error||'Đang tải…'}</p>}
+      </section>}
+      {flags.ranking!==false&&<Ranking weekly ic3 compact/>}
+      <details className="ph-more"><summary>Tiện ích học tập</summary>
+        {flags.games!==false&&<button className="button" data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
+        {flags.wallet!==false&&<div className="ic3-rewards"><Ic3RewardBlock part="exchange"/></div>}
+        {flags.badges!==false&&<AwardsPanel badgesOnly ic3/>}
+        {has('extras')&&extras}
+      </details>
+    </div>;
   }
   const intro=<div className="wh-intro">
     <span>{ui?.greeting||'Chào '+titleName()+'!'}</span>
@@ -111,9 +192,9 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         {flags.wallet!==false&&<section className="wh-panel ic3-shop">
           <header><h2>{icon('store')} {flags.games===false?'Vật phẩm':'Trò chơi và vật phẩm'}</h2>{shopLink}</header>
           <div className="ic3-products">
-            <img loading="lazy" decoding="async" src="/assets/hv-shop-cat.png" alt=""/>
+            <img loading="lazy" decoding="async" src={thumbnail('/assets/hv-shop-cat.png')} alt=""/>
             {products.map(p=><button key={p.id} data-action="rewards-shop" data-games={p.kind==='game'&&!p.category}>
-              <img alt="" src={p.image}/><b>{p.title}</b>
+              <img alt="" loading="lazy" decoding="async" src={thumbnail(p.image)}/><b>{p.title}</b>
               <strong>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':number(p.price)+' xu'}</strong>
             </button>)}
             {!products.length&&<p>{wallet?'Chưa có vật phẩm được mở bán.':'Đang tải cửa hàng…'}</p>}

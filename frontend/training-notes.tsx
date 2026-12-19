@@ -55,7 +55,7 @@ function loadDrafts(key:string):Drafts{
  }catch{return {};}
 }
 
-export function TrainingNotes({api,course,lesson,position,questionCount}:{api:Api;course:number;lesson:number;position?:number;questionCount?:number}){
+export function TrainingNotes({api,course,lesson,position,questionCount,portMobile=false}:{api:Api;course:number;lesson:number;position?:number;questionCount?:number;portMobile?:boolean}){
  const path='/training-notes/'+course+'/'+lesson;
  const key='study:notes:'+state.user!.id+path;
  const {data,error,refresh}=useNotes<Note[]>(api,path);
@@ -84,7 +84,7 @@ export function TrainingNotes({api,course,lesson,position,questionCount}:{api:Ap
  }
  function field(id:string){
   return <textarea key={id} rows={id===current?4:2} maxLength={5000} aria-label={'Ghi chú · '+label(id)}
-   value={drafts[id]??''} disabled={busy} placeholder={id==='general'?'Nhập ghi chú chung…':label(id)+': Em chưa hiểu phần nào?'}
+   value={drafts[id]??''} disabled={busy} placeholder={id==='general'?'Nhập ghi chú chung…':portMobile?'Viết ghi chú cho câu này…':label(id)+': Em chưa hiểu phần nào?'}
    onChange={e=>{
     const next={...drafts};
     if(e.target.value)next[id]=e.target.value;else delete next[id];

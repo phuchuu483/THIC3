@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {icon} from './shared';
 
 type Mode='training'|'testing';
@@ -22,14 +23,14 @@ function DockArt({exam}:{exam:boolean}){
     </g>
    </g>
   </g>
-  <image href="/assets/warehouse-docks.webp" x={x} width="1774" height="887"/>
+  <image href={thumbnail('/assets/warehouse-docks.webp')} x={x} width="1774" height="887"/>
   <g className="dock-blink" transform={exam?'translate(296 387) rotate(-16)':'translate(369 395) rotate(-16)'}>
    {[0,exam?83:75].map((dx,i)=><g key={dx} transform={'translate('+dx+' 0)'}>
     <ellipse rx={i?20:24} ry="21" fill={i?'#fff7e8':'#ffca73'}/>
     <path d="M-17 3 Q0 -13 17 3" stroke="#32180f" strokeWidth="6" strokeLinecap="round" fill="none"/>
    </g>)}
   </g>
-  {exam&&<g className="dock-wave"><image clipPath="url(#dock-paw)" href="/assets/warehouse-docks.webp" x="-887" width="1774" height="887"/></g>}
+  {exam&&<g className="dock-wave"><image clipPath="url(#dock-paw)" href={thumbnail('/assets/warehouse-docks.webp')} x="-887" width="1774" height="887"/></g>}
  </svg>;
 }
 

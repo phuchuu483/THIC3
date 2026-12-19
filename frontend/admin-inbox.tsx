@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {MemberAvatar} from './frames';
 import {softIcon} from './admin-icons';
 import {TrainingInbox,usePendingNotes} from './training-notes';
@@ -127,7 +128,7 @@ export function AdminInbox({threads, panel, refresh, api}:{
           </select>
         </div>
         <div className="mail-body">{panel({id:active.id,name:fullName(active)},notes[active.id]?.draft)}</div>
-      </> : <div className="mail-empty"><img src="/assets/notice-postcat.png" alt=""/>
+      </> : <div className="mail-empty"><img src={thumbnail('/assets/notice-postcat.png')} alt=""/>
         <strong>Chọn cuộc trò chuyện</strong><span>Mở một tin nhắn để đọc và trả lời.</span>
         <button onClick={()=>{setFolder(6);setQuery('');setPage(0)}}>{icon('group')} Mở danh bạ</button></div>}
     </section>

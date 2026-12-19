@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {MemberAvatar} from './frames';
 import {softIcon} from './admin-icons';
 import {useEffect,useRef,useState} from 'react';
@@ -65,6 +66,8 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
  const page=Math.min(filters.page,pages-1);
  const start=page*limit;
  const person=users.find(u=>u.id===selected);
+ const sortButton=([key,label]:typeof metrics[number])=><button title={'Sắp xếp theo '+label}
+   onClick={()=>update({sort:key,ascending:key===sort&&!ascending})}>{label} <span aria-hidden="true">{key!==sort?'↕':ascending?'↑':'↓'}</span></button>;
  return <section className="user-directory" aria-label="Quản lý người dùng">
   <div className="online-summary">
    {stats.map(([label,count,symbol,r,s])=>{
@@ -93,8 +96,8 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
     <table className="directory-table">
      <thead><tr>
       <th scope="col">Người dùng</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th>
-      {metrics.map(([key,label])=><th scope="col" key={key} aria-sort={key===sort?(ascending?'ascending':'descending'):'none'}>
-       <button title={'Sắp xếp theo '+label} onClick={()=>update({sort:key,ascending:key===sort&&!ascending})}>{label} <span aria-hidden="true">{key!==sort?'↕':ascending?'↑':'↓'}</span></button>
+      {metrics.map(metric=><th scope="col" key={metric[0]} aria-sort={metric[0]===sort?(ascending?'ascending':'descending'):'none'}>
+       {sortButton(metric)}
       </th>)}
       <th scope="col">Thao tác</th>
      </tr></thead>
@@ -109,9 +112,9 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
        <td><button className={'pill status-toggle '+(u.active?'green':'amber')} disabled={own} data-action="toggle-status" data-id={u.id} title={hint} aria-label={hint+' '+u.username}>
         {icon(u.active?'unlocked':'locked')}{u.active?'Mở':'Khóa'}
        </button></td>
-       <td><span className="directory-value"><span aria-hidden="true">★</span>{number(u.points)}</span></td>
-       <td><span className="directory-value"><img src="/assets/hv-coins.png" alt="" width="20" height="20"/>{number(u.coins)}</span></td>
-       <td><span className="admin-streak" data-active={u.streak>0} title="Chuỗi ngày học liên tiếp">
+       <td><div className="account-sort">{sortButton(metrics[0])}</div><span className="directory-value"><span aria-hidden="true">★</span>{number(u.points)}</span></td>
+       <td><div className="account-sort">{sortButton(metrics[1])}</div><span className="directory-value"><img src={thumbnail('/assets/hv-coins.png')} alt="" width="20" height="20"/>{number(u.coins)}</span></td>
+       <td><div className="account-sort">{sortButton(metrics[2])}</div><span className="admin-streak" data-active={u.streak>0} title="Chuỗi ngày học liên tiếp">
         <img src="/assets/streak-flame.png" alt="" width="22" height="24"/>{number(u.streak)} ngày
        </span></td>
        <td><div className="live-actions">

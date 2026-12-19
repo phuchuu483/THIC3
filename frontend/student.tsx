@@ -8,7 +8,9 @@ import {isIc3Course,logistics} from './course-pages';
 import {AwardsPanel,DailyMissions,Ic3RewardBlock} from './rewards';
 import {StructuredAnswer,answerText} from './structured-answer';
 import type { HomeData, SubjectUI, Lesson, HistoryItem, Question, Feedback, AttemptDataUnion } from './types';
-import {Fragment,useLayoutEffect,useReducer,useRef,useState} from 'react';
+import {Fragment,useContext,useLayoutEffect,useReducer,useRef,useState} from 'react';
+import {PhoneStudy} from './phone';
+import {topics as warehouseTopics} from './voyage';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   renderList,
@@ -83,6 +85,7 @@ function lessonCard(l: Lesson, ui?: SubjectUI | null) {
   );
 }
 function Home({home = state.home}: {home?: HomeData | null} = {}) {
+  const phone=useContext(PhoneStudy);
   const h = home;
   if (!h)
     return (
@@ -190,7 +193,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
   };
   if(warehouse||ic3)return <>
     <CourseHome home={h} ic3={ic3} extras={widgets.extras} ranking={widgets.ranking}/>
-    {ic3&&ui?.flags.wallet!==false&&<div className="ic3-rewards">
+    {ic3&&!phone&&ui?.flags.wallet!==false&&<div className="ic3-rewards">
       <Ic3RewardBlock part="exchange"/><Ic3RewardBlock part="shop"/>
     </div>}
   </>;
@@ -521,9 +524,8 @@ export function choices(
               aria-pressed={i === selected}
               {...disabled(locked || Boolean(feedback))}
             >
-              <span className="radio"></span>
-              <b>{letter(i)}{action?'.':''}</b>
-              <span>{option ?? ''}</span>
+              <b className="choice-letter">{letter(i)}</b>
+              <span className="choice-text">{option ?? ''}</span>
               {feedback && i === feedback.answer ? icon('check') : ''}
               {feedback?.previous === i ? <small className="pill amber">Lần trước</small> : ''}
             </button>
@@ -651,7 +653,7 @@ function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
     </section>
   );
 }
-function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)=>void,picker?:React.RefObject<HTMLDialogElement|null>) {
+function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)=>void,picker?:React.RefObject<HTMLDialogElement|null>,phone=false,portTitle?:string) {
   const q = a.questions[a.position];
   const isMarked = (i: number) => pendingMarks.get(i) ?? a.marks.includes(i);
   const answers = a.answers.slice();
@@ -660,7 +662,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
   const training = a.mode === 'training';
   const directNotes=!!picker&&training&&a.lesson!=null;
   const notes=training&&a.lesson!=null?<TrainingNotes key={a.id} api={api} course={a.course} lesson={a.lesson}
-    position={a.position} questionCount={directNotes?a.size:undefined}/>:null;
+    position={a.position} questionCount={directNotes?a.size:undefined} portMobile={!!portTitle}/>:null;
   const last = a.position === a.size - 1;
   const feedback =
     training && chosen != null && q.answer !== undefined
@@ -670,11 +672,11 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
   const questions = (
     <section className="exercise">
       <header>
-        <b>
+        {portTitle?<strong className="port-topic">{icon('book')}{portTitle}</strong>:<b>
           Câu {a.position + 1} / {a.size}
-        </b>
+        </b>}
         {!picker&&progress(a.position + 1, a.size)}
-        {button('Đánh dấu', 'bookmark', {
+        {button(portTitle&&isMarked(a.position)?'Đã đánh dấu':'Đánh dấu', 'bookmark', {
           symbol: picker?'flag':'bookmark',
           kind: isMarked(a.position) ? 'bookmark-active' : 'quiet',
           attrs: { 'aria-pressed': isMarked(a.position) },
@@ -684,9 +686,9 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
       {choices(q, chosen, feedback, 'choose', training && chosen !== null,onAnswer,a)}
       {feedback ? feedbackBox(feedback) : ''}
       <div className="exercise-footer">
-        {button('Câu trước', 'position', {
+        {button(phone?null:'Câu trước', 'position', {
           symbol: 'left',
-          attrs: { 'data-index': a.position - 1, ...disabled(!a.position) },
+          attrs: { 'aria-label':'Câu trước','data-index': a.position - 1, ...disabled(!a.position) },
         })}
         {directNotes&&<button className="button note-jump" onClick={()=>{
           const panel=document.getElementById('practice-notes');
@@ -697,7 +699,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
           });
         }}>{icon('edit')} Ghi chú</button>}
         {picker&&<button className="button focus-list" aria-haspopup="dialog" onClick={()=>picker.current?.showModal()}>
-          {icon('squares')} Danh sách câu hỏi
+          {icon('squares')} {phone?'Danh sách':'Danh sách câu hỏi'}
         </button>}
         {picker&&last?button('Nộp bài','submit',{kind:'primary'}):button(picker?'Câu tiếp':'Câu tiếp theo', 'position', {
           kind: 'primary',
@@ -775,8 +777,12 @@ function timerMarkup() {
   );
 }
 function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
+  const phone=useContext(PhoneStudy);
   const picker=useRef<HTMLDialogElement>(null);
-  const focus=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
+  const course=state.courses.find(c=>c.id===state.course?.id);
+  const ic3=isIc3Course(course);
+  const port=phone&&!ic3&&logistics(course);
+  const focus=ic3||port;
   const [full,setFull]=useState(Boolean(document.fullscreenElement));
   const [blocked,setBlocked]=useState(false);
   useLayoutEffect(()=>{
@@ -803,19 +809,26 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
   if(focus){
     const title=a.mode==='mock'?'Thi thử':(a.mode==='training'?'Bài tập':'Kiểm tra')+' · Bài '+a.lesson;
     const answered=a.answers.filter((answer,i)=>(pendingChoices.has(i)?pendingChoices.get(i):answer)!=null).length;
+    const topic=port&&a.lesson&&/quản trị kho hàng/i.test(course?.name??'')?warehouseTopics[a.lesson-1]:undefined;
     return <section className="stage focus-stage" data-mode={a.mode}>
       <header className="focus-head">
         <button className="button" data-action="close-attempt" title="Quay lại và giữ tiến độ" aria-label="Quay lại và giữ tiến độ">{icon('left')}</button>
         <h1><span>{state.course?.name} · </span>{title}</h1>
-        {a.deadline?timerMarkup():null}
-        {button('Nộp bài','submit',{kind:'primary'})}
+        {!port&&a.deadline?timerMarkup():null}
+        {button('Nộp bài','submit',{kind:'primary',symbol:port?'upload':undefined})}
         {document.fullscreenEnabled&&!blocked&&<button className="button" aria-label={full?'Thu nhỏ':'Toàn màn hình'} onClick={async()=>{
           try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
           catch{setBlocked(true);}
         }}>{icon(full?'shrink':'fullscreen')}<span>{full?'Thu nhỏ':'Toàn màn hình'}</span></button>}
       </header>
-      <div className="focus-progress">{progress(answered,a.size)}<b>{answered}/{a.size} câu đã làm</b></div>
-      {attemptContent(a,api,onAnswer,picker)}
+      {port?<div className="port-quiz-banner">
+        <div><strong>Câu {a.position+1} / {a.size}</strong>
+          <span>{answered} câu đã làm</span>
+          <div className="port-meter">{progress(answered,a.size)}{fmtPercent(100*answered/a.size)}</div>
+        </div>
+        {a.deadline?timerMarkup():null}
+      </div>:<div className="focus-progress">{progress(answered,a.size)}<b>{answered}/{a.size}{!phone&&' câu đã làm'}</b></div>}
+      {attemptContent(a,api,onAnswer,picker,phone,port?topic||'Bài '+a.lesson:undefined)}
     </section>;
   }
   const title =

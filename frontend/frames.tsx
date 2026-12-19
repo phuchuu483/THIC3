@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {useSyncExternalStore} from 'react';
 
 export type Art={name:string;art:number;image:string};
@@ -29,7 +30,7 @@ export function Portrait({src,frame,className='',label}:{src?:string;frame?:Art|
  const index=frame?frame.art%16:0;
  const art=frame&&frame.art>=16?frame.art-9:index;
  return <span className={'lumi-worn '+className} title={label||frame?.name}>
-  <img alt="" src={src||'/assets/hv-avatar.png'}/>
+  <img alt="" decoding="async" src={thumbnail(src||'/assets/hv-avatar.png')}/>
   {frame&&<span aria-hidden="true" className="lumi-ring" style={frame.image?{backgroundImage:'url('+frame.image+')',backgroundSize:'contain'}:{
    clipPath:art===9?'inset(0 0 5% 0)':undefined,
    backgroundPosition:(art%4)*100/3+'% '+Math.floor(art/4)*100/3+'%',filter:frame.art>=16?'hue-rotate(130deg)':undefined}}/>}

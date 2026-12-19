@@ -1,3 +1,5 @@
+import {attachStreaks} from '../student-rewards.mjs';
+export const equippedAvatar = '(SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6) WHERE sr.owner=users.id AND sr.equipped=1 LIMIT 1) AS avatar';
 export const eventPrefix='HV-event:';
 export const onlineSql = 'active=1 AND seen>? AND EXISTS (SELECT 1 FROM sessions WHERE user=users.id AND expires>?)';
 
@@ -7,7 +9,7 @@ function matchesRead(url){
  const path=url.pathname, params=url.searchParams;
  const thread=/^\/api\/admin\/chats\/(\d+)$/.exec(path);
  const pending=path==='/api/admin/training-notes' && params.has('count');
- if(!pending&&!thread&&!['/api/notices','/api/admin/chats','/api/chat/unread','/api/admin/chat-unread','/api/chat','/api/ranking'].includes(path))return null;
+ if(!pending&&!thread&&!['/api/admin/activity','/api/admin/dashboard','/api/notices','/api/admin/chats','/api/chat/unread','/api/admin/chat-unread','/api/chat','/api/ranking'].includes(path))return null;
  return {thread,pending};
 }
 export function readPlan(url,user,fail){
@@ -28,6 +30,23 @@ function* query(...args){return yield args}
 
 function* read(url,user,fail,chatRoute,pending){
  const path=url.pathname, now=Date.now;
+ if(path==='/api/admin/activity'){
+  const users=yield* query('SELECT id,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users',now()-90_000,now());
+  const days=yield* query(`SELECT owner,day,NULL AS adjustment FROM Streak
+   UNION ALL SELECT owner,day,value FROM streak_adjustments ORDER BY owner,day,adjustment`);
+  return attachStreaks(users,days);
+ }
+  if(path==='/api/admin/dashboard'){
+   // Bucket submissions by calendar day in Vietnam, irrespective of server timezone.
+   const day=86400000, offset=7*3600000;
+   const today=Math.floor((now()+offset)/day);
+   const daily=yield* query(`SELECT CAST((ended+?)/? AS INTEGER) AS day,COUNT(*) AS total
+    FROM attempts WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
+   const recent=yield* query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent
+    FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
+    WHERE a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
+   return {today,daily,recent};
+  }
  if(pending)return yield* get('SELECT COUNT(*) AS pending FROM training_notes WHERE reply IS NULL');
  if(path==='/api/ranking'){
   const course=Number(url.searchParams.get('course'));
@@ -123,18 +142,39 @@ export async function directRead(db,key,url,fail){
  const session=url.pathname==='/api/session'&&!url.searchParams.has('notesMonth')&&url.searchParams.get('study')!=='1';
  if(!session&&!matchesRead(url))return;
  const time=Date.now();
- const user=await db.prepare(`SELECT u.id,u.role,u.first,u.last,u.username,u.email,u.seen
-   FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1`).bind(key,time).first();
- if(!user){
-  if(session)return {user:null};
-  fail(401,'Phiên đăng nhập đã kết thúc.');
+ // Resolve the session and small sidebar counters in one authenticated D1 query.
+ const path=url.pathname;
+ const admin=path.startsWith('/api/admin/');
+ const counter=path==='/api/chat/unread'||path==='/api/admin/chat-unread';
+ const pending=path==='/api/admin/training-notes';
+ const notices=path==='/api/notices'&&!url.searchParams.has('list');
+ if(counter||pending||notices){
+  const fields=counter
+   ? '(SELECT COUNT(*) FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=u.id AND m.reply=?) AS unread'
+   : pending ? 'CASE WHEN u.role=\'admin\' THEN (SELECT COUNT(*) FROM training_notes WHERE reply IS NULL) END AS pending'
+   : '(SELECT COUNT(*) FROM user_notices WHERE recipient=u.id AND seen=0) AS unread,(SELECT MAX(id) FROM user_notices WHERE recipient=u.id AND seen=0) AS through';
+  const row=await db.prepare(`SELECT u.role,${fields} FROM sessions s JOIN users u ON s.user=u.id
+    WHERE s.key=? AND s.expires>? AND u.active=1`).bind(...(counter?[Number(!admin)]:[]),key,time).first();
+  if(!row)fail(401,'Phiên đăng nhập đã kết thúc.');
+  if(admin&&row.role!=='admin')fail(403,'Trang này dành cho Admin.');
+  if(notices)return {unread:row.unread,through:row.through,items:[],more:false};
+  return pending?{pending:row.pending}:{unread:row.unread};
  }
  if(session){
-  const {seen,...profile}=user;
-  if(seen<time-20000)await db.prepare('UPDATE users SET seen=? WHERE id=? AND seen<?').bind(time,user.id,time-20000).run();
-  const row=await db.prepare(`SELECT COUNT(*) AS total,COUNT(CASE WHEN ${onlineSql} THEN 1 END) AS online FROM users WHERE active=1`).bind(time-90000,time).first();
-  return {user:profile,presence:{online:row.online,offline:row.total-row.online}};
+  // Count the authenticated viewer as present on this heartbeat, even after inactivity.
+  const row=await db.prepare(`SELECT u.id,u.role,u.first,u.last,u.username,u.email,u.seen,
+    (SELECT COUNT(*) FROM users WHERE active=1) AS total,
+    (SELECT COUNT(*) FROM users WHERE id=u.id OR (${onlineSql})) AS online
+    FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1`)
+    .bind(time-90000,time,key,time).first();
+  if(!row)return {user:null};
+  const {seen,total,online,...profile}=row;
+  if(seen<time-20000)await db.prepare('UPDATE users SET seen=? WHERE id=? AND seen<?').bind(time,profile.id,time-20000).run();
+  return {user:profile,presence:{online,offline:total-online}};
  }
+ const user=await db.prepare(`SELECT u.id,u.role,u.first,u.last,u.username,u.email,u.seen
+   FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1`).bind(key,time).first();
+ if(!user)fail(401,'Phiên đăng nhập đã kết thúc.');
  const plan=readPlan(url,user,fail);
  let step=plan.next();
  while(!step.done){

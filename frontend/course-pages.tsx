@@ -1,8 +1,10 @@
+import {thumbnail} from './thumbnails';
 import {WarehouseDocks,warehouseCourse} from './warehouse-docks';
 import {Voyage} from './voyage';
 import {CourseLogo} from './course-logo';
 import {ThemeHero} from './theme-art';
-import type {ReactNode} from 'react';
+import {useContext,type ReactNode} from 'react';
+import {PhoneStudy} from './phone';
 import {Ic3Roadmap} from './ic3-roadmap';
 import {usePageState} from './reload-position';
 
@@ -31,10 +33,10 @@ const majorTitle = (course: Course) => /^logictics$/i.test(course.majorName) ? '
 function Banner({title,course,caption}:{title:string;course:Course;caption:string}) {
   if(state.home?.course.id===course.id && state.home.ui?.theme) return <ThemeHero title={title} caption={caption} subject={course.majorName+" "+course.name} theme={state.home.ui.theme}/>;
   return <header className="hv-course-banner"><div><p>{caption}</p><h1>{title}</h1></div>
-    <img alt="" src={logistics(course)?(title==='Bài tập & Kiểm tra'?'/assets/hv-list-logistics.webp':'/assets/hv-catalog-logistics.webp'):'/assets/hv-ic3.webp'} /></header>;
+    <img alt="" fetchPriority="high" decoding="async" src={thumbnail(logistics(course)?(title==='Bài tập & Kiểm tra'?'/assets/hv-list-logistics.webp':'/assets/hv-catalog-logistics.webp'):'/assets/hv-ic3.webp')} /></header>;
 }
 function CourseStats({items}:{items:[string,number,string][]}) {
-  return <div className="hv-summary">{items.map(([label,value,image])=><div className="tile" key={label}><img src={'/assets/hv-'+image+'.png'} alt=""/><div><strong>{value}</strong><span>{label}</span></div></div>)}</div>;
+  return <div className="hv-summary">{items.map(([label,value,image])=><div className="tile" key={label}><img loading="lazy" decoding="async" src={thumbnail('/assets/hv-'+image+'.png')} alt=""/><div><strong>{value}</strong><span>{label}</span></div></div>)}</div>;
 }
 function Progress({done,total}:{done:number;total:number}) {
   const pct=total?Math.round(done*100/total):0;
@@ -62,14 +64,15 @@ export function Catalog({details,levels}:{details:HomeData[];levels:boolean}) {
       <h2>{icon('book')} {levels && family?family+' · Chọn level':'Các môn học trong khóa học'}</h2>
       {levels && <button className="button" data-action="catalog" data-id={course.id}>← Danh sách môn học</button>}
       <div className="hv-subject-grid">
-        {!levels && [...families].map(([name,group])=><article key={name} className="hv-subject"><img alt="" src={logistics(group[0])?'/assets/hv-warehouse-cover.webp':'/assets/hv-lab.webp'}/><div><h3><CourseLogo course={group[0]}/>{name}</h3><p>{group.map(s=>'Level '+levelOf(s)).join(' · ')}</p><button className="button primary" data-action="levels" data-id={group[0].id}>Chọn level</button></div></article>)}
+        {!levels && [...families].map(([name,group])=><article key={name} className="hv-subject"><img alt="" loading="lazy" decoding="async" src={thumbnail(logistics(group[0])?'/assets/hv-warehouse-cover.webp':'/assets/hv-lab.webp')}/><div><h3><CourseLogo course={group[0]}/>{name}</h3><p>{group.map(s=>'Level '+levelOf(s)).join(' · ')}</p><button className="button primary" data-action="levels" data-id={group[0].id}>Chọn level</button></div></article>)}
         {cards.map(c=>{const h=details.find(item=>item.course.id===c.id);const done=h?.lessons.filter(l=>l.completed).length??0;
-          return <article key={c.id} className="hv-subject"><img alt="" src={logistics(c)?'/assets/hv-warehouse-cover.webp':'/assets/hv-lab.webp'}/><div>
+          return <article key={c.id} className="hv-subject"><img alt="" loading="lazy" decoding="async" src={thumbnail(logistics(c)?'/assets/hv-warehouse-cover.webp':'/assets/hv-lab.webp')}/><div>
             <h3><CourseLogo course={c}/>{c.name}</h3>{isIc3Course(c)&&<span className="ic3-subject-state">{done && done===h?.lessons.length?'Hoàn thành':h?.lessons.some(l=>l.pending.length||l.tested||l.completed)?'Đang học':'Chưa bắt đầu'}</span>}<progress aria-label={'Tiến độ '+c.name} value={done} max={h?.lessons.length||1}/><p>{done}/{h?.lessons.length??0} bài hoàn thành</p>
             <button className="button primary" data-action="course" data-id={c.id}>{h?.lessons.some(l=>l.tested||l.pending.length||l.completed)?'Tiếp tục học':'Vào học'}</button></div></article>;})}
       </div></>}</section></div><Progress done={lessons.filter(l=>l.completed).length} total={lessons.length}/></div></div>;
 }
 export function ExerciseList({coursePicker}:{coursePicker?:ReactNode}) {
+  const phone=useContext(PhoneStudy);
   const h=state.home;
   const c=state.courses.find(item=>item.id===h?.course.id);
   const flags=h?.ui?.enabled?h.ui.flags:{};
@@ -81,7 +84,7 @@ export function ExerciseList({coursePicker}:{coursePicker?:ReactNode}) {
   const matches=(l:Lesson)=>('bài '+l.number).includes(search.trim().toLocaleLowerCase('vi'));
   const rows=h.lessons.filter(matches);
   if(isIc3Course(c))return <Ic3Roadmap home={h} coursePicker={coursePicker}/>;
-  if(logistics(c)&&warehouseCourse(c.name)&&(!state.lessonMode||state.lessonMode==='overview'))
+  if(!phone&&logistics(c)&&warehouseCourse(c.name)&&(!state.lessonMode||state.lessonMode==='overview'))
     return <WarehouseDocks title={c.name} modes={modes}/>;
   if(logistics(c))return <Voyage key={c.id} home={h} modes={modes} tab={tab} search={search} setSearch={setSearch} levels={!!levelOf(c)}/>;
   return <div className="hv-course-page"><Banner title="Bài tập &amp; Kiểm tra" caption={majorTitle(c)+' › '+c.name} course={c}/>
@@ -91,7 +94,7 @@ export function ExerciseList({coursePicker}:{coursePicker?:ReactNode}) {
       <button className="button" aria-pressed={tab==='history'} data-action="lesson-tab" data-mode="history">Lịch sử Testing</button></div>
       <section className="tile hv-panel"><header className="hv-list-head"><h2>{icon('clipboard')} {title}</h2>
       <input type="search" aria-label="Tìm bài" placeholder="Tìm bài theo số" value={search} onChange={e=>setSearch(e.target.value)}/></header>
-      <ul className="hv-rows">{rows.map(l=><li key={l.number}><img alt="" src={h.ui?.enabled&&h.ui.illustration?h.ui.illustration:logistics(c)?'/assets/hv-stock.png':'/assets/hv-computer.png'}/>
+      <ul className="hv-rows">{rows.map(l=><li key={l.number}><img alt="" loading="lazy" decoding="async" src={thumbnail(h.ui?.enabled&&h.ui.illustration?h.ui.illustration:logistics(c)?'/assets/hv-stock.png':'/assets/hv-computer.png')}/>
         <div><h3>{title} · Bài {l.number}</h3><p>{c.name}</p><small>{l.count} câu</small></div>
         <div className="hv-row-end">{tab==='testing'&&l.tested&&<small>Điểm cao nhất {fmtPercent(l.best)}</small>}
         {tab==='training'&&<button className="button quiet" data-action="lesson-notes" data-lesson={l.number}>{icon('edit')} Ghi chú</button>}

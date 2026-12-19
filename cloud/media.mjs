@@ -6,8 +6,12 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const prefix = 'data:image/png;base64,';
 const path = '/api/admin/ui/assets';
 
-async function readImage({DB, MEDIA}, id, request, headers) {
-  const row = await DB.prepare('SELECT url FROM ui_assets WHERE id=?').bind(id).first();
+async function readImage({DB, MEDIA}, id, key, request, headers) {
+  // Fetch the reference and authorize the viewer in one D1 round trip, including 304s.
+  const row = await DB.prepare(`SELECT a.url FROM sessions s JOIN users u ON u.id=s.user
+    LEFT JOIN ui_assets a ON a.id=? WHERE s.key=? AND s.expires>? AND u.active=1`)
+    .bind(id,key,Date.now()).first();
+  if (!row) fail(401,'Phiên đăng nhập đã kết thúc.');
   const ref = /^kv:(\d+):([a-f0-9]{64})$/.exec(row?.url);
   if (!ref && !row?.url.startsWith(prefix)) fail(404,'Không tìm thấy ảnh.');
   const digest = ref ? ref[2] : hash(row.url);
@@ -68,10 +72,10 @@ export async function mediaRoute(env,request,token,bodyOf,headers) {
   const image = request.method==='GET' && /^\/api\/ui-image\/([1-9]\d*)$/.exec(pathname);
   const library = pathname===path && ['GET','POST','PATCH'].includes(request.method);
   if (!image && !library && !(request.method==='POST' && pathname===path+'/migrate')) return;
+  if (image) return readImage(env,Number(image[1]),hash(token),request,headers);
   const user = await env.DB.prepare('SELECT u.role FROM sessions s JOIN users u ON u.id=s.user WHERE s.key=? AND s.expires>? AND u.active=1')
     .bind(hash(token),Date.now()).first();
   if (!user) fail(401,'Phiên đăng nhập đã kết thúc.');
-  if (image) return readImage(env,Number(image[1]),request,headers);
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
   if (request.method==='GET') {
     const {results} = await env.DB.prepare(librarySQL).all();

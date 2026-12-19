@@ -15,15 +15,19 @@ function fixture(t){
   CREATE TABLE chat_unread(viewer,message);
   CREATE TABLE user_notices(id INTEGER PRIMARY KEY,recipient,seen,revision);
   CREATE TABLE training_notes(owner,reply,replied);
-  CREATE TABLE attempts(ended);
-  CREATE TABLE courses(id INTEGER PRIMARY KEY,active);
+  CREATE TABLE attempts(ended,id,user,course,percent);
+  CREATE TABLE courses(id INTEGER PRIMARY KEY,active,name);
   CREATE TABLE grants(user INTEGER,course INTEGER);
   CREATE TABLE rank_points(owner,amount);
   CREATE TABLE rank_coins(owner,amount);
   CREATE TABLE student_rewards(owner,amount,course INTEGER,created,entry,equipped);
   CREATE TABLE shop_products(id,image);
+  CREATE TABLE point_balance(owner,amount);
+  CREATE TABLE coin_balance(owner,amount);
+  CREATE TABLE Streak(owner,day);
+  CREATE TABLE streak_adjustments(owner,day,value);
   INSERT INTO users VALUES(1,'admin','admin','A','B','',1,0,1);
-  INSERT INTO courses VALUES(1,1),(2,1);
+  INSERT INTO courses VALUES(1,1,'IC3'),(2,1,'Logistics');
   INSERT INTO sessions VALUES('admin',1,9999999999999),('me',6,9999999999999),('expired',6,1);
   INSERT INTO chat_messages VALUES(1,2,2,'private',0,100),(2,6,1,'reply',1,101);
   INSERT INTO chat_unread VALUES(6,2),(1,1);
@@ -64,6 +68,28 @@ test('Direct reads authenticate and scope chat and notices without a snapshot',a
  assert.deepEqual(await read('notices'),{unread:1,through:1,items:[],more:false});
  assert.equal((await read('session')).presence.online,1);
  assert.ok(!sql.some(q=>/SELECT \*|sqlite_schema|FROM questions/i.test(q)));
+});
+
+test('Dashboard is private and counters use one authenticated D1 query',async t=>{
+ const {db,sql,read}=fixture(t);
+ await assert.rejects(read('admin/dashboard'),{status:403});
+ await assert.rejects(read('admin/activity'),{status:403});
+ db.prepare('INSERT INTO streak_adjustments VALUES(6,?,8)').run(Math.floor((Date.now()+25200000)/86400000));
+ assert.equal((await read('admin/activity','admin')).find(row=>row.id===6).streak,8);
+ await read('session');
+ const before=sql.length;
+ assert.equal((await read('session')).presence.online,1);
+ assert.equal(sql.length-before,1);
+ await assert.rejects(read('admin/chat-unread'),{status:403});
+ db.prepare('INSERT INTO attempts VALUES(?,1,2,1,95)').run(Date.now());
+ const stats=await read('admin/dashboard','admin');
+ assert.equal(stats.daily[0].total,1);
+ assert.equal(stats.recent[0].course,'IC3');
+ for(const path of ['chat/unread','notices','admin/chat-unread','admin/training-notes?count=1']){
+  const n=sql.length;
+  await read(path,path.startsWith('admin/')?'admin':'me');
+  assert.equal(sql.length-n,1);
+ }
 });
 
 test('Ranking returns the podium and actual personal position, scopes access and preserves ties',async t=>{

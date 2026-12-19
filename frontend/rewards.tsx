@@ -3,7 +3,7 @@ import {thumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
-import {state,titleName} from './shared';
+import {icon,state,titleName} from './shared';
 
 import type {Product as CatalogProduct} from './shop-manager';
 export type Product=CatalogProduct & {owned:boolean;equipped:boolean};
@@ -71,7 +71,7 @@ export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'sho
  <div className="shop-row"><div className="shop-mascot"><img loading="lazy" decoding="async" alt="" src={thumbnail(art('ic3-puzzle.png'))}/></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
 }
 export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={thumbnail(art('coins.png'))} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
-export function Ranking({weekly=false,ic3=false}={}){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
+export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
  const [period,setPeriod]=usePageState('rewards.period','week');
  const unit=period==='points'?'điểm':'xu';
  const course=state.course?.id;
@@ -94,6 +94,9 @@ export function Ranking({weekly=false,ic3=false}={}){const w=useContext(Context)
  const d=result?.url===url?result:null;
  const board=d?.rows??[];
  const me=board.findIndex(m=>m.id===state.user?.id);
+ if(compact&&!all)return <button className="ph-rank" aria-expanded="false" onClick={()=>{setPeriod('week');setAll(true)}}>
+   🏆 {me>=0&&period==='week'?'Hạng '+board[me].position+' tuần này':'Bảng xếp hạng tuần'} {icon('right')}
+ </button>;
  return <div className="hv-board">
    <header><h2>🏆 Bảng xếp hạng{weekly&&period==='week'?' tuần':''}</h2>
     {(weekly||!!board.length)&&<button onClick={()=>setAll(v=>!v)} aria-expanded={all}>{all?'Thu gọn':weekly?'Chi tiết':'Xem chi tiết'}</button>}

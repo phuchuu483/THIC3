@@ -1,0 +1,4 @@
+# Keep release digests stable when checking out on Windows.
+public/app.js text eol=lf
+public/style.css text eol=lf
+public/chunks/*.js text eol=lf

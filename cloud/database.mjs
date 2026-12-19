@@ -34,6 +34,8 @@ async function loadDatabase(remote) {
    ...tables.map(table=>remote.prepare('SELECT * FROM '+table)),
    remote.prepare("SELECT sql FROM sqlite_schema WHERE (type='view' AND name='attempt_points') OR (type='trigger' AND name IN ('wallet_new_user','wallet_exam_points','wallet_streak','wallet_transaction')) ORDER BY type DESC")
   ]);
+  // Import the in-memory copy as one transaction instead of committing each row.
+  local.run('BEGIN');
   for (const row of snapshot[1].results) local.run(row.sql);
   tables.forEach((table,i)=>{
    const rows = snapshot[2+i].results;
@@ -44,6 +46,7 @@ async function loadDatabase(remote) {
    finally { insert.free(); }
   });
   for (const row of snapshot.at(-1).results) local.run(row.sql);
+  local.run('COMMIT');
   local.run('PRAGMA foreign_keys=ON');
   return {local, revision:snapshot[0].results[0].revision};
  } catch (error) { local.close(); throw error; }

@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
 import {keepDraft,readDraft,outsideDialog,discardDraft} from './admin-drafts';
@@ -30,7 +31,7 @@ export type Ticket={code:string;reward:string;name?:string;expires?:string;avail
 export function GiftTicket({ticket}:{ticket:Ticket}){
  return <div className="gc-ticket"><div><strong>{ticket.reward}</strong><b>{ticket.code}</b>
   {ticket.name&&<span className="gc-owner">{ticket.name}</span>}</div>
-  <img src="/assets/hv-shop-cat.png" alt=""/></div>;
+  <img src={thumbnail('/assets/hv-shop-cat.png')} alt=""/></div>;
 }
 const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 function SendGift({gift,users,api,close,flash}:{gift:Gift;users:AdminUser[];api:Api;close:()=>void;flash:Props['flash']}){
@@ -86,7 +87,7 @@ function SendGift({gift,users,api,close,flash}:{gift:Gift;users:AdminUser[];api:
     <div className="gc-recipients">
      {visible.map(u=><label key={u.id}><input type="checkbox" checked={selected.includes(u.id)}
       onChange={e=>choose(e.target.checked?[...selected,u.id]:selected.filter(id=>id!==u.id))}/>
-      <img alt="" src={u.avatar||'/assets/hv-avatar.png'}/>
+      <img alt="" loading="lazy" src={thumbnail(u.avatar||'/assets/hv-avatar.png')}/>
       <span>{[u.last,u.first].filter(Boolean).join(' ')||u.username}<small>@{u.username}</small></span>
       {sent?.has(u.id)&&<em>Đã tặng</em>}</label>)}
      {!visible.length&&<p>Không tìm thấy học sinh.</p>}

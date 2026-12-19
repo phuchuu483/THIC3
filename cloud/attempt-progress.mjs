@@ -37,9 +37,9 @@ export async function saveProgress(db,id,key,data) {
    WHERE s.key=? AND s.expires>? AND u.active=1 AND c.active=1 AND u.id=attempts.user
    AND (u.role='admin' OR EXISTS (SELECT 1 FROM grants g WHERE g.user=u.id AND g.course=c.id)))
   RETURNING answers,marks,position,CASE WHEN mode='training' THEN
-   (SELECT json_group_array(json_object('index',ans.key,'answer',q.value->>'$.answer',
+   (SELECT json_group_array(json_object('index',q.key,'answer',q.value->>'$.answer',
     'explanation',q.value->>'$.explanation','source',q.value->>'$.source'))
-    FROM json_each(attempts.answers) ans JOIN json_each(attempts.questions) q ON q.key=ans.key WHERE ans.value IS NOT NULL)
+    FROM json_each(attempts.questions) q WHERE json_extract(attempts.answers,'$['||q.key||']') IS NOT NULL)
    ELSE '[]' END AS feedback`).bind(...values,id,data.started,data.version,now,...limits,key,now);
  const touch=db.prepare('UPDATE users SET seen=? WHERE active=1 AND seen<? AND id=(SELECT user FROM sessions WHERE key=? AND expires>?)').bind(now,now-20000,key,now);
  const batch=[update];

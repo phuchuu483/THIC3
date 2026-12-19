@@ -1,5 +1,7 @@
 import {CourseLogo} from './course-logo';
-import {useRef, type ReactNode} from 'react';
+import {PhoneStudy} from './phone';
+import {Mascot} from './theme-art';
+import {useContext,useState,useRef, type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
 import {usePageState} from './reload-position';
 import {useWallet} from './rewards';
@@ -32,7 +34,15 @@ function PracticeMeter({lesson}:{lesson:Lesson}){
   </span>;
 }
 
+function LessonArt({number,scene}:{number:number;scene?:number|string}){
+  const index=(number-1)%5;
+  if(scene===6||scene===7)return <span aria-hidden className="ph-fest-art" style={{backgroundPosition:['100% 66.667%','0% 100%','33.333% 100%','66.667% 100%','100% 100%'][index]}}/>;
+  return <Ic3Art name={sparkArt[(number-1)%sparkArt.length]}/>;
+}
+
 export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:ReactNode}){
+  const phone=useContext(PhoneStudy);
+  const [folded,fold]=useState(false);
   const {course,lessons}=home;
   const flags=home.ui?.enabled?home.ui.flags:{};
   const wallet=useWallet()?.data;
@@ -66,6 +76,53 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       detail.current.scrollIntoView({block:'start'});
     }
   }
+  const lessonReader=current&&(<dialog ref={reader} className="settings-dialog road-reader" aria-labelledby="reader-title">
+            <div><header><h2 id="reader-title">{label(current)}</h2><button aria-label="Đóng bài học" onClick={()=>reader.current?.close()}>{icon('cross')}</button></header>
+              <section>
+                {summary?<><h3>Kiến thức cần nhớ</h3><p>{summary[0]}</p><p>{summary[1]}</p><h3>Thử sức</h3><p>{summary[2]}</p></>:
+                  <><h3>{course.name}</h3><p>{current.count} câu hỏi · {current.completed?'Đã hoàn thành':'Chưa hoàn thành'}</p></>}
+                {flags.training!==false&&<button className="button" data-action="lesson-notes" data-lesson={current.number} onClick={()=>reader.current?.close()}>{icon('edit')} Ghi chú bài học</button>}
+              </section>
+            </div>
+          </dialog>);
+  if(phone)return <div className="ph-study study-hub">
+    {coursePicker}
+    <section className="ph-progress">
+      {home.ui?.theme&&<span className="ph-mascot"><Mascot {...home.ui.theme}/></span>}
+      <h1>Lộ trình học <small>{home.bank} câu hỏi</small></h1>
+      <p>Hoàn thành {done}/{total} bài</p>
+      {total>0&&<div><progress max={total} value={done} aria-label="Tiến độ khóa học"/>{fmtPercent(done*100/total)}</div>}
+    </section>
+    {(total>7||query)&&<input type="search" placeholder="Tìm bài học" aria-label="Tìm bài học" value={query} onChange={e=>{search(e.target.value);fold(false)}}/>}
+    {visible.map(l=>{
+      const open=current===l&&!folded;
+      const active=ongoing.find(a=>a.lesson===l.number&&l.pending.includes(a.mode)&&flags[a.mode]!==false);
+      const count=showPractice?l.practiceAnswered:active?.answered;
+      const pct=l.completed?100:count!=null&&l.count?count*100/l.count:l.best;
+      return <article key={l.number} className="ph-lesson" data-open={open} data-complete={l.completed}>
+        <button className="ph-summary" data-lesson={l.number} aria-expanded={open} onClick={()=>{
+          fold(open);
+          if(!open)choose(l);
+        }}>
+          <LessonArt number={l.number} scene={home.ui?.theme?.scene}/>
+          <span><b>Bài {l.number} {l.completed&&icon('check')}</b>
+            {topic(l)&&<span>{topic(l)}</span>}
+            <small>{l.completed?'Đã hoàn thành':count||pending(l)?(count??0)+'/'+l.count+' câu':l.tested?'Đã kiểm tra':l.practiceScore!=null?'Đã luyện tập':'Chưa học'}</small>
+          </span>{icon('chevron')}
+        </button>
+        <div className="ph-meter"><progress aria-label={'Tiến độ bài '+l.number} value={pct} max="100"/>{fmtPercent(pct)}</div>
+        {open&&<div className="ph-actions">
+          <button onClick={()=>reader.current?.showModal()}>{icon('book')}Bài học</button>
+          {modes.map(mode=><button key={mode} data-action="start" data-mode={mode} data-lesson={l.number}>
+            {mode==='training'?<>{icon('task')}Bài tập</>:<>{icon('clipboard')}Kiểm tra</>}
+          </button>)}
+          <button data-action="history" data-lesson={l.number}>{icon('history')}Lịch sử</button>
+        </div>}
+      </article>;
+    })}
+    {!visible.length&&<p>{total?'Không tìm thấy bài phù hợp.':'Khóa học này chưa có bài học đang mở.'}</p>}
+    {lessonReader}
+  </div>;
   return <div className="study-hub">
     <header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1>{coursePicker}</header>
     <div className={'roadmap'+(level3?' spark-road':'')}>
@@ -127,15 +184,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
             <span className="road-symbol">{icon('history')}</span><b>Lịch sử<small>{current.tested?'Cao nhất '+fmtPercent(current.best):'Bài kiểm tra'}</small></b><span>Xem chi tiết {icon('right')}</span>
           </button>
           {level3&&flags.testing!==false&&<div className="road-goal"><Ic3Art name="medal"/>Đạt từ 90% bài kiểm tra để hoàn thành bài học.</div>}
-          <dialog ref={reader} className="settings-dialog road-reader" aria-labelledby="reader-title">
-            <div><header><h2 id="reader-title">{label(current)}</h2><button aria-label="Đóng bài học" onClick={()=>reader.current?.close()}>{icon('cross')}</button></header>
-              <section>
-                {summary?<><h3>Kiến thức cần nhớ</h3><p>{summary[0]}</p><p>{summary[1]}</p><h3>Thử sức</h3><p>{summary[2]}</p></>:
-                  <><h3>{course.name}</h3><p>{current.count} câu hỏi · {current.completed?'Đã hoàn thành':'Chưa hoàn thành'}</p></>}
-                {flags.training!==false&&<button className="button" data-action="lesson-notes" data-lesson={current.number} onClick={()=>reader.current?.close()}>{icon('edit')} Ghi chú bài học</button>}
-              </section>
-            </div>
-          </dialog>
+          {lessonReader}
         </>}
       </section>
     </div>

@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
 import {StructuredAnswer,answerText} from './structured-answer';
@@ -257,7 +258,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
               aria-label={'Chọn bài làm #'+item.id+' của '+item.username} onChange={e=>toggle(item,e.target.checked)}/>
             <button className="exam-row" aria-pressed={row?.id===item.id} onClick={()=>open(item)}>
               <span className="live-person">
-                <img src={person(item)} alt=""/>
+                <img loading="lazy" decoding="async" src={thumbnail(person(item))} alt=""/>
                 <span><strong>{item.last} {item.first}</strong><small>{item.username}</small></span>
               </span>
               <span><strong>{item.course}</strong><small>{modes[item.mode]}{item.lesson?' · Bài '+item.lesson:''}</small></span>
@@ -337,7 +338,7 @@ function SubmissionDetail({row,api,refresh,avatar,expanded,expand,close}:{
   const percent=done?data.percent:(data.size?100*answered/data.size:0);
   const summary=<>
     <div className="live-person">
-      <img src={avatar} alt=""/>
+      <img src={thumbnail(avatar)} alt=""/>
       <div><strong>{row.last} {row.first}</strong><small>{row.username} · {row.role==='admin'?'Quản trị viên':'Học sinh'}</small></div>
       <span className={'pill '+(done?'green':'amber')}>{done?'Đã nộp':'Đang làm'}</span>
     </div>
@@ -380,7 +381,7 @@ function SubmissionDetail({row,api,refresh,avatar,expanded,expand,close}:{
               <button className="icon-button" aria-label="Câu sau" disabled={safeIndex+1>=data.size} onClick={()=>setIndex(safeIndex+1)}>{icon('right')}</button>
             </div>
           </div>
-          <p>{q.body}</p>{q.image&&<img className="question-image" src={q.image} alt="Hình minh họa câu hỏi"/>}
+          <p>{q.body}</p>{q.image&&<img className="question-image" loading="lazy" decoding="async" src={q.image} alt="Hình minh họa câu hỏi"/>}
           {q.interaction?<StructuredAnswer key={q.id} q={q} selected={choice} correct={done?q.answer:undefined} locked/>:
            <ol type="A">{q.options.map((option,i)=><li key={i} className={i===choice?'picked':''}>{option}{i===choice?' ✓ Đã chọn':''}</li>)}</ol>}
           <p><b>Đã chọn</b> {choice==null?'Chưa trả lời':answerText(q,choice)}</p>

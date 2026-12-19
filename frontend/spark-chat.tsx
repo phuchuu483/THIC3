@@ -1,3 +1,4 @@
+import {thumbnail} from './thumbnails';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {icon,fmtDate} from './shared';
 import {Ic3Art} from './ic3-art';
@@ -78,7 +79,7 @@ export function SparkChat({api,course,initial,port=false,children}:{api:Api;cour
   <section ref={pane}>
    <div className="spark-person">
     <button className="spark-mobile" onClick={()=>setList(true)} aria-label="Ghi chú của em">{icon('book')}</button>
-    <img src="/assets/admin-profile-avatar.png" alt=""/>
+    <img src={thumbnail('/assets/admin-profile-avatar.png')} alt=""/>
     <strong>Quản trị viên<small data-presence="">Đang kết nối…</small></strong>
     <button onClick={()=>setFilter(filter===undefined?'':undefined)} aria-label="Tìm tin nhắn">{icon(filter===undefined?'search':'cross')}</button>
    </div>
