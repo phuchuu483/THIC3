@@ -2,8 +2,6 @@ import {thumbnail} from './thumbnails';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {icon,fmtDate} from './shared';
 import {Ic3Art} from './ic3-art';
-import {summaries,sparkTopics} from './ic3-roadmap';
-import {topics as warehouseTopics} from './voyage';
 import {useCourseNotes} from './training-notes';
 import type {Api} from './studio-model';
 import type {CourseDetails} from './types';
@@ -32,11 +30,8 @@ export function SparkChat({api,course,initial,port=false,children}:{api:Api;cour
  const [filter,setFilter]=useState<string>();
  const [matches,count]=useState(0);
  const pane=useRef<HTMLElement>(null);
- const reader=useRef<HTMLDialogElement>(null);
  const note=data?.find(n=>n.id===selected);
  const visible=data?.filter(n=>normalize([label(n),n.body,n.reply].join(' ')).includes(normalize(query)));
- const summary=note&&!port&&course.size===42?summaries[note.lesson-1]:undefined;
- const topic=note&&port&&/quản trị kho hàng/i.test(course.name)?warehouseTopics[note.lesson-1]:note&&summary?sparkTopics[note.lesson-1]:undefined;
  function choose(id?:number){
   select(id);
   setList(false);
@@ -86,17 +81,11 @@ export function SparkChat({api,course,initial,port=false,children}:{api:Api;cour
    {filter!==undefined&&<label><input type="search" autoFocus placeholder="Tìm tin nhắn…" value={filter} onChange={e=>setFilter(e.target.value)}/><span>{matches}</span></label>}
    {note&&<div className="spark-pin">
     <div>{icon('book')}<strong>{label(note)}</strong>
-     <button onClick={()=>reader.current?.showModal()}>Xem bài ↗</button>
+     <button type="button" data-action="start" data-mode="training" data-lesson={note.lesson}>Xem bài ↗</button>
      <button aria-label="Bỏ ghim" onClick={()=>choose()}>{icon('cross')}</button>
     </div>
     <p>{note.body}</p>
     {note.reply&&<p><b>Quản trị viên · </b>{note.reply}</p>}
-    <dialog className="settings-dialog road-reader" ref={reader} aria-label={label(note)}>
-     <div><header><h2>Bài {note.lesson} {topic??course.name}</h2>
-      <button aria-label="Đóng bài học" onClick={()=>reader.current?.close()}>{icon('cross')}</button></header>
-      <section>{summary?.map(line=><p key={line}>{line}</p>)}<h3>{label(note)}</h3><p>{note.body}</p>{note.reply&&<p><b>Quản trị viên · </b>{note.reply}</p>}</section>
-     </div>
-    </dialog>
    </div>}
    {children(<button type="button" className="spark-clip" title="Đính kèm ghi chú" aria-label="Đính kèm ghi chú"
     onClick={()=>{setList(true);search('');pane.current?.previousElementSibling?.querySelector('input')?.focus();}}>{icon('clip')}</button>)}

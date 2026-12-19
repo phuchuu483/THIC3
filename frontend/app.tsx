@@ -1664,6 +1664,7 @@ async function start(mode: string | undefined, lesson: number | null) {
     lesson,
     size: sizeInput ? sizeInput.valueAsNumber : undefined,
   });
+  if (dialog.open && dialog.classList.contains('spark-chat')) dialog.close();
   state.attempt = result;
   rememberStudyLocation();
   clockOffset = result.serverTime - Date.now();

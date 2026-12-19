@@ -79,7 +79,7 @@ try {
     throw Error('Không đạt: ' + check);
   };
   await cmd('Page.navigate',{url:origin+'/'});
-  await ready("!!document.querySelector('.login-view input[name=username]')");
+  await ready("!!document.querySelector('input[name=username]')");
   const login = await fetch(origin + '/api/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -228,9 +228,6 @@ try {
     await js("document.querySelector('.spark-list').previousElementSibling.querySelector('input').focus()");
     await cmd('Input.insertText',{text:'trung chuyen'});
     await ready("document.querySelectorAll('.spark-list button').length===1");
-    await click('.spark-pin button');
-    await ready("document.querySelector('.spark-pin dialog[open]')?.innerText.includes('Tổng quan về kho')");
-    await click('.spark-pin dialog button');
     await js("document.querySelector('#chat-message').focus()");
     await cmd('Input.insertText',{text:'Em cảm ơn thầy ạ! '});
     await click('#dialog [aria-label="Thu nhỏ"]');
@@ -252,9 +249,8 @@ try {
     await click('.spark-mobile');
     await capture('port-chat-notes');
     await click('.spark-back');
-    await click('#dialog [aria-label="Đóng"]');
-    await resize(1366,768);
-    await click('.wh-hero [data-action=start]');
+    await click('.spark-pin button');
+    await ready("!document.querySelector('#dialog[open]') && document.querySelector('#main-content')?.innerText.includes('Bài 1')");
     await page('attempt');
     assert.ok(await js("!document.querySelector('.chat-control')"));
   }
@@ -297,6 +293,24 @@ try {
     await checkMobileAdminChat();
   }else if(process.env.PORT_CHAT_ONLY==='1'){
     await checkPortChat();
+  }else if(process.env.IC3_NOTES_ONLY==='1'){
+    await resize(1586,992);
+    await js(`history.replaceState({study:{course:${spark.id},user:${learner.id},page:'home'}},'','/study')`);
+    await cmd('Page.reload');
+    await ready("!!document.querySelector('.ic3-home')");
+    const training=await postAttempt('attempts',{mode:'training',course:spark.id,lesson:1});
+    assert.ok(training.id);
+    const path='training-notes/'+spark.id+'/1';
+    await postAttempt(path,{body:'Câu 1: USB là gì?'});
+    await postAttempt(path,{body:'Câu 2: Tạo thư mục mới'});
+    await click('.chat-control button');
+    await ready("document.querySelectorAll('.spark-list button').length===2");
+    await click('.spark-list button:last-child');
+    await ready("document.querySelector('.spark-pin')?.innerText.includes('USB')");
+    await click('.spark-pin button');
+    await page('attempt');
+    await ready("!document.querySelector('#dialog[open]') && !!document.querySelector('#practice-notes textarea')");
+    assert.equal(await js('history.state.study.attempt'),training.id);
   }else{
   for(const [width,height] of [[1917,865],[1920,857],[1586,992],[1366,670],[1100,820],[390,1540],[320,810]]){
     await resize(width,height);
@@ -630,9 +644,6 @@ try {
   await ready("document.querySelectorAll('.spark-list button').length===2");
   await click('.spark-list button');
   await ready("document.querySelector('.spark-pin')?.innerText.includes('Có em nhé')");
-  await click('.spark-pin button');
-  await ready("!!document.querySelector('.spark-pin dialog[open]')");
-  await click('.spark-pin dialog button');
   await click('.spark-chat [aria-label="Phóng to"]');
   await click('.spark-chat [aria-label="Khôi phục"]');
   await js("document.querySelector('#chat-message').select()");
