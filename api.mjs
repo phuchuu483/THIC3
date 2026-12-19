@@ -1,5 +1,5 @@
 import {profiles} from './profiles.mjs';
-import {readPlan,localRead,eventPrefix,onlineSql} from './cloud/reads.mjs';
+import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
@@ -681,10 +681,32 @@ async function api(req,res,url,user,data) {
   if(plan)return localRead(plan,query);
  }
  if(path==='/api/frame-map'&&method==='GET')return personal.directory();
+ if(path==='/api/profile/logout-others'&&method==='POST'){
+  run('DELETE FROM sessions WHERE user=? AND key<>?',user.id,user.sessionKey);
+  return {ok:true};
+ }
  if(path==='/api/profile'&&method==='GET'){
   const course=Number(url.searchParams.get('course'))||0;
   const lessons=course?skillHome(user,access(user,course)).lessons:[];
-  return personal.read(user,course,lessons.length>0&&lessons.every(l=>l.best===100));
+  const profile=personal.read(user,course,lessons.length>0&&lessons.every(l=>l.best===100));
+  if(!url.searchParams.has('overview'))return profile;
+  // Match skillHome's current lesson signatures, without loading every course dashboard.
+  const courses=listCourses(user);
+  const groups=new Map(courses.map(c=>[c.id,[]]));
+  const allowed=json(courses.map(c=>c.id));
+  for(const row of query(`SELECT q.course,q.id,(q.slot+c.size-1)/c.size lesson FROM questions q
+   JOIN courses c ON c.id=q.course WHERE q.active=1 AND q.course IN (SELECT value FROM json_each(?))
+   ORDER BY q.course,q.slot`,allowed))groups.get(row.course).push(row);
+  const passed=new Set(query(`SELECT DISTINCT course,signature FROM attempts WHERE user=? AND ended IS NOT NULL
+   AND mode='testing' AND percent>=90 AND course IN (SELECT value FROM json_each(?))`,user.id,allowed)
+   .map(a=>a.course+':'+a.signature));
+  const progress=courses.map(({id,name,logo})=>{
+   const units=groupsFor(groups.get(id));
+   const done=[...units.values()].filter(items=>passed.has(id+':'+signatureFor(items))).length;
+   return {id,name,logo,done,total:units.size};
+  });
+  const rank=course?query(...rankingQuery(course,'week',user.id,false,now())).find(r=>r.id===user.id)?.position:null;
+  return {...profile,progress,rank:rank??null};
  }
  if(path==='/api/gift-preview'&&method==='POST')return gifts.preview(user.id,data.code);
  if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){

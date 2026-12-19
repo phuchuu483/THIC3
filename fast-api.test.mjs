@@ -42,6 +42,10 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  await assert.rejects(call('admin/data'),{status:403});
  assert.ok((await call('session?study=1')).home);
  for(const path of ['profile?course=1','student-rewards?course=1','student-catalog?course=1','courses/1','training-notes?course=1'])await call(path);
+ const profile=await call('profile?course=1&overview=1');
+ const lessons=(await call('courses/1')).lessons;
+ assert.equal(profile.progress.find(c=>c.id===1).total,lessons.length);
+ await call('profile/logout-others',{});
  const data={course:1,mode:'training',lesson:1};
  const attempt=await call('attempts',data);
  assert.ok(attempt.id>0);

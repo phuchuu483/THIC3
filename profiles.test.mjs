@@ -31,6 +31,7 @@ test('Hồ sơ Lumi: cấp, quà, xếp hạng, thu hồi và quyền trang bị
   return call('','login',{username,password});
  };
  const admin=await login('admin');
+ const other=await login('user');
  const student=await login('user');
  await call(student,'admin/frames',undefined,403);
  await call('','frame-map',undefined,401);
@@ -39,6 +40,12 @@ test('Hồ sơ Lumi: cấp, quà, xếp hạng, thu hồi và quyền trang bị
  const custom={frame:'f9',cover:'sea',pins:[],title:'',course:0};
  const save=(fields={},status=200)=>call(student,'profile',{fullName:'Nguyễn Minh An',custom:{...custom,...fields}},status);
  const get=()=>call(student,'profile');
+ const overview=await call(student,'profile?overview=1');
+ assert.deepEqual(overview.progress.map(c=>c.id),(await call(student,'courses')).map(c=>c.id));
+ assert.equal(overview.rank,null);
+ await call(student,'profile/logout-others',{});
+ await call(other,'profile',undefined,401);
+ await call(admin,'admin/frames');
  const first=await get();
  assert.equal(first.level,1);
  for(const [xp,level,progress] of [[0,1,0],[268,3,68],[300,4,0],[9899,99,99],[9900,100,100],[12000,100,100]]){

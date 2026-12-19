@@ -484,6 +484,17 @@ function LearningMenu({visible}:{visible:boolean}){
     <LearningGroup key={major} visible={visible} courses={courses.sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))}/>)}</div>;
 }
 
+let profileGift:string|undefined;
+function StudentProfile(){
+  const user=state.user!;
+  return <Profile key={user.id+':'+(profileGift||'')} api={api} user={user} gift={profileGift} onSave={updated=>{
+    if(state.user?.id!==user.id)return;
+    state.user=updated;
+    profileGift=undefined;
+    render();
+    flash('Đã lưu hồ sơ.');
+  }}/>;
+}
 function Sidebar() {
   const course=state.courses.find(c=>c.id===state.course?.id);
   const dashboard=!state.admin && course && (logistics(course)||isIc3Course(course));
@@ -492,8 +503,8 @@ function Sidebar() {
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
   if(dashboard){
     const ic3=isIc3Course(course);
-    const learningActive=ic3?navigation.active:learning;
-    const port=!ic3&&(state.page==='home'||state.page==='lessons');
+    const learningActive=ic3?navigation.active:learning&&state.page!=='profile';
+    const port=!ic3&&(state.page==='home'||state.page==='lessons'||state.page==='profile');
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
       state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
     const nav=(name:string)=>({className:'nav-entry'+(!ic3&&learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
@@ -514,6 +525,7 @@ function Sidebar() {
           </summary>
           <LearningMenu visible={learning&&!state.collapsed}/>
         </details>
+        <button {...nav('profile')} data-action="personal-profile">{icon('user')} Hồ sơ cá nhân</button>
         {!ic3&&<>
         {!port&&<>
         {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
@@ -597,6 +609,7 @@ function Sidebar() {
           <div className="nav-sub">{courseNavigation() || <p className="muted">Chưa được cấp môn học.</p>}</div>
         </div>
       </div>
+      <button className={'nav-entry'+(state.page==='profile'?' active':'')} data-action="personal-profile">{icon('user')} Hồ sơ cá nhân</button>
       <button className={'nav-entry'+(state.page==='shop'?' active':'')} data-action="rewards-shop">{icon('ticket')} Cửa hàng</button>
       {mediaButtons()}
       {state.home?.ui?.flags.calendar !== false && calendar()}
@@ -904,7 +917,7 @@ function ChatLauncher({ admin, floating }: { admin: boolean; floating: boolean }
 function CourseHeader({ic3}:{ic3:boolean}){
   const wallet=useWallet()?.data;
   return <div className="wh-header">
-    <strong className="wh-path">Trang chủ　›　{ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'?(openGames?'　›　Trò chơi':'　›　Cửa hàng'):''}</strong>
+    <strong className="wh-path">Trang chủ　›　{state.page==='profile'?'Hồ sơ cá nhân':ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'?(openGames?'　›　Trò chơi':'　›　Cửa hàng'):''}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
     {ic3&&state.collapsed&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
@@ -2098,6 +2111,7 @@ function Learning() {
       </Layout>
     );
   const views = {
+    profile: StudentProfile,
     shop: ShopPage,
     home: Home,
     catalog: StudentCatalog,
@@ -2120,6 +2134,7 @@ function render() {
   flushSync(() => appRoot.render(<Learning />));
 }
 function rememberStudyLocation() {
+  if(state.page!=='profile')profileGift=undefined;
   const a = state.attempt;
   history.replaceState(
     { study: { landing:courseLanding, page:state.page, games:state.page==='shop'&&openGames, levels:showSparkLevels, user: state.user?.id, course: state.course?.id, attempt: a?.id, started: a?.started } },
@@ -2259,6 +2274,7 @@ async function resumeStudy(saved:ReloadPosition){
   return true;
 }
 async function boot() {
+  profileGift=undefined;
   const study = location.pathname === '/study' || location.pathname === '/study/';
   const saved = study ? history.state?.study : null;
   const params = new URLSearchParams({ study: '1', notesMonth: monthKey(state.month) });
@@ -2326,7 +2342,7 @@ async function boot() {
           }
         }else if(saved.page==='catalog'){
           return await openCatalog(state.course.id,!!saved.levels);
-        }else if(saved.page==='lessons'||saved.page==='shop'){
+        }else if(saved.page==='lessons'||saved.page==='shop'||saved.page==='profile'){
           if(saved.page==='shop'&&shopAvailable()&&matchMedia('(max-width:1050px)').matches)state.collapsed=true;
           state.page=saved.page==='shop'&&!shopAvailable()?'home':saved.page;
         }
@@ -2375,12 +2391,17 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const u = state.user;
       if (!u) return;
       if(!state.admin){
-        openModal(null,<Profile api={api} user={u} gift={element.dataset.frame} onSave={updated=>{
-          state.user=updated;
-          dialog.close();
-          render();
-          flash('Đã lưu hồ sơ.');
-        }}/>,{type:'personal'});
+        document.querySelector<HTMLDialogElement>('.settings-dialog[open]')?.close();
+        if(state.attempt||state.page==='attempt'){
+          flash('Hãy kết thúc bài làm trước khi mở hồ sơ.');
+          return;
+        }
+        profileGift=element.dataset.frame;
+        state.page='profile';
+        if(matchMedia('(max-width:720px)').matches)state.collapsed=true;
+        rememberStudyLocation();
+        render();
+        window.scrollTo(0,0);
         return;
       }
       const fields = (

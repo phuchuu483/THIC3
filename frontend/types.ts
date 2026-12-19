@@ -1,5 +1,5 @@
 export type Mode = 'training' | 'testing' | 'mock';
-export type Page = 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
+export type Page = 'profile' | 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
 export type AdminTab = Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
 export interface User {

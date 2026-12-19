@@ -6,7 +6,7 @@ const sessionSql='SELECT u.* FROM sessions s JOIN users u ON s.user=u.id WHERE s
 export async function fastApi(env,req,url,data,key,headers,retries=2){
  const db=env.DB, time=Date.now();
  const login=url.pathname==='/api/login';
- const auth=req.method==='POST' && (login||url.pathname==='/api/logout');
+ const auth=req.method==='POST' && (login||url.pathname==='/api/logout'||url.pathname==='/api/profile/logout-others');
  const starting=req.method==='POST' && url.pathname==='/api/attempts';
  if(!auth && !starting && (req.method!=='GET'||!readRoutes.test(url.pathname)))return;
  const profile=url.pathname==='/api/profile';

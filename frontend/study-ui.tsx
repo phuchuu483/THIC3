@@ -6,7 +6,7 @@ import {Spell} from './halloween';
 import {themeStyle} from './theme-art';
 
 export function studyNavigation(page:Page,ic3:boolean){
-  const active=ic3 && page!=='home' && page!=='shop';
+  const active=ic3 && page!=='home' && page!=='shop' && page!=='profile';
   return {active,expanded:!ic3||active,enter:ic3&&!active};
 }
 
