@@ -1,7 +1,7 @@
 // Local HTTP entry point. Reuse the study server's database, session and request handler.
 import {createServer} from 'node:http';
 import {existsSync,readFileSync} from 'node:fs';
-import {deliverMail,pushChat} from './admin-delivery.mjs';
+import {deliverExams,pushChat} from './admin-delivery.mjs';
 import {onLocalApiReady} from './api.mjs';
 
 let runtime;
@@ -48,6 +48,6 @@ server.listen(Number(process.env.PORT||3000),host,()=>console.log('Lumi: http://
 setInterval(()=>{
  try{
   expireAll();
-  void deliverMail(delivery,process.env).catch(()=>console.warn('Mail queue unavailable'));
+  void deliverExams(delivery,process.env).catch(()=>console.warn('Mail queue unavailable'));
  }catch(error){console.error(error)}
 },15000).unref();

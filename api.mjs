@@ -919,7 +919,7 @@ async function api(req,res,url,user,data) {
     JOIN courses c ON c.id=a.course WHERE r.viewer=? ORDER BY r.seen,a.ended DESC,a.id DESC LIMIT 40`,user.id);
    return {items,unread:get('SELECT count(*) AS n FROM admin_exam_alerts WHERE viewer=? AND seen=0',user.id).n,
     publicKey:pushReady(env)?env.VAPID_PUBLIC_KEY:null,mail:mailReady(env),
-    pending:get('SELECT count(*) AS n FROM exam_mail WHERE sent IS NULL').n};
+    pending:get('SELECT count(*) AS n FROM exam_mail m JOIN attempts a ON a.id=m.attempt WHERE m.sent IS NULL AND a.ended>=?',Number(env.EXAM_MAIL_FROM_MS||0)).n};
   }
   if(path==='/api/admin/alerts/read'&&method==='POST'){
    run('UPDATE admin_exam_alerts SET seen=1 WHERE viewer=? AND attempt=?',user.id,count(data.id,1,Number.MAX_SAFE_INTEGER,'Bài làm'));

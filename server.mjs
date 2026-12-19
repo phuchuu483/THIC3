@@ -1,6 +1,6 @@
 import {profileSchema} from './profiles.mjs';
 import {existsSync} from 'node:fs';
-import {deliverMail,pushChat} from './admin-delivery.mjs';
+import {deliverExams,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, scryptSync } from 'node:crypto';
@@ -109,6 +109,7 @@ transact(()=>{
  db.exec(readFileSync(new URL('cloud/reward-actions.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/streak-adjustments.sql',root),'utf8'));
  if(!get("SELECT 1 FROM pragma_table_info('users') WHERE name='email'")) db.exec(readFileSync(new URL('cloud/admin-alerts.sql',root),'utf8'));
+ db.exec(readFileSync(new URL('cloud/exam-push.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/major-ui.sql',root),'utf8'));
 });
 
@@ -116,7 +117,7 @@ const alertsEnv=new URL('./.env.alerts',root);
 if(import.meta.main && existsSync(alertsEnv))process.loadEnvFile(alertsEnv);
 const delivery={rows:query,write:(sql,...args)=>run(sql,...args).changes};
 function flushMail(){
- if(import.meta.main)void deliverMail(delivery,process.env).catch(()=>console.warn('Mail queue unavailable'));
+ if(import.meta.main)void deliverExams(delivery,process.env).catch(()=>console.warn('Mail queue unavailable'));
 }
 function queuePush(id){
  if(import.meta.main)void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));

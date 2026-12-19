@@ -2,7 +2,7 @@ import {chatEvents} from '../../cloud/events.mjs';
 import {directRead} from '../../cloud/reads.mjs';
 import {mediaRoute} from '../../cloud/media.mjs';
 import {fastApi} from '../../cloud/fast-api.mjs';
-import {pushChat,deliverMail,cloudDelivery,mailReady} from '../../admin-delivery.mjs';
+import {pushChat,deliverExams,cloudDelivery,mailReady,pushReady} from '../../admin-delivery.mjs';
 import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
 import { createHash } from 'node:crypto';
 import { createApi, fail } from '../../api.mjs';
@@ -73,8 +73,8 @@ export async function onRequest(context) {
   if(method==='GET' && key){
    const value=await directRead(env.DB,key,url,fail);
    if(value!==undefined){
-    if(url.pathname==='/api/session' && value.user && mailReady(env))
-     context.waitUntil(deliverMail(cloudDelivery(env.DB),env));
+    if(url.pathname==='/api/session' && value.user && (mailReady(env)||pushReady(env)))
+     context.waitUntil(deliverExams(cloudDelivery(env.DB),env));
     return Response.json(value,{headers});
    }
   }
@@ -97,8 +97,8 @@ export async function onRequest(context) {
   },{expectWrite:method==='POST' && url.pathname==='/api/attempts'});
   const delivery=cloudDelivery(env.DB);
   if(message)context.waitUntil(pushChat(delivery,env,message));
-  if(mailReady(env)&&(checkMail||url.pathname==='/api/admin/alerts'||url.pathname==='/api/session'))
-   context.waitUntil(deliverMail(delivery,env));
+  if((mailReady(env)||pushReady(env))&&(checkMail||url.pathname==='/api/admin/alerts'||url.pathname==='/api/session'))
+   context.waitUntil(deliverExams(delivery,env));
   if(url.pathname.startsWith('/api/ui-image/')){ headers.set('Content-Type','image/png');return new Response(Uint8Array.from(atob(value.png),c=>c.charCodeAt(0)),{headers}); }
   return Response.json(value,{headers});
  } catch (error) {
