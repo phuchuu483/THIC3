@@ -5864,3 +5864,82 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
 @media(max-width:720px){
  .layout:not([data-festival]) .spark-store .shop-hero-art img{object-position:64% center}
 }
+
+/* Lumi sign-in */
+@font-face{font-family:LumiNunito;src:url(/assets/nunito-latin.woff2) format('woff2');font-weight:200 1000;font-display:swap}
+@font-face{font-family:LumiNunito;src:url(/assets/nunito-vietnamese.woff2) format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+.study-theme:has(.sky-login)::before{display:none}
+.sky-login,dialog[data-type=sky-guide]{font-family:LumiNunito,system-ui,sans-serif;color:#071643;--ink:#071643;--paper:white;--line:#dae7ff;--green-2:#125bea}
+.sky-login{
+ --unit:min(1vw,1.85svh);
+ min-height:100svh;background:#c4dafc url(/assets/lumi-login-sky.webp) left center/100% 100% no-repeat;
+ display:grid;grid-template-columns:56% 44%;grid-template-rows:auto 1fr auto;align-items:center;
+ font-size:clamp(16px,1.62 * var(--unit),28px);padding-bottom:5svh
+}
+.sky-login :is(h1,h2,p){margin:0;color:inherit}
+.sky-login button{border:none;background:none;color:inherit;font-weight:800;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:40px}
+.sky-login button:focus-visible,.sky-login input:focus-visible{outline:3px solid #235fff;outline-offset:3px}
+.sky-login>header{grid-column:1/-1;display:flex;align-items:center;gap:1em;padding:1.7svh 3vw;font-size:1.12em}
+.sky-login .student-brand{display:flex;align-items:center;gap:.22em;margin-right:auto;font:1000 clamp(28px,3.4 * var(--unit),64px)/1 LumiNunito,sans-serif;color:inherit}
+.sky-login .student-brand strong{font:inherit;color:inherit;letter-spacing:-.04em}
+.sky-login .student-brand img{width:1.34em;height:1.34em}
+.sky-login header button span{border:2px solid;border-radius:50%;width:1.25em;line-height:1.1}
+.sky-login header .icon-button{background:#ffffff63;border-radius:50%;width:1.6em;height:1.6em;min-width:40px}
+.sky-login header [aria-pressed=true]{color:#fff;background:#145ce0}
+.sky-login header [aria-pressed=false]:after,.sky-field:has(input[type=text]) button:after{content:'';position:absolute;width:1.25em;height:2px;transform:rotate(45deg);background:currentColor;box-shadow:0 1px white}
+.sky-intro{align-self:start;text-align:center;margin-top:2.5svh}
+.sky-intro h1{font-size:min(5vw,9svh);font-weight:1000;line-height:1.2;letter-spacing:-.045em}
+.sky-intro p{font-size:min(2.55vw,4.7svh);color:#354587;font-weight:800}
+.sky-card{
+ width:min(95%,78svh,820px);justify-self:start;display:grid;gap:clamp(12px,2.1svh,28px);
+ padding:clamp(24px,3.5 * var(--unit),60px) clamp(20px,3 * var(--unit),52px) clamp(18px,2.5 * var(--unit),42px);
+ border-radius:clamp(26px,4 * var(--unit),70px);background:#fffffffa;box-shadow:0 14px 36px #2457be36,0 3px 9px #3764ce17
+}
+.sky-card h2{font-size:2.18em;letter-spacing:-.035em;font-weight:1000;line-height:1.2}
+.sky-card h2 span{display:inline-block;font-size:.85em;transform-origin:70% 85%}
+.sky-card h2+p{font-size:1.16em;font-weight:650;color:#465582;margin-top:.1em}
+.sky-card label{font-weight:900;color:inherit;display:block;font-size:1.04em}
+.sky-field{display:flex;align-items:center;padding:0 .5em 0 .94em;gap:.72em;margin-top:.26em;background:#e6f0ff;border:2px solid transparent;border-radius:.72em}
+.sky-field:focus-within{border-color:#4284ff;background:white;box-shadow:0 0 0 4px #1060ff15}
+.sky-card .sky-field input:not([type=checkbox]){padding:0;height:clamp(46px,7.2svh,74px);flex:1;border:none;background:none;color:inherit;outline:0;box-shadow:none;font:650 1em LumiNunito,sans-serif}
+.sky-field input::placeholder{color:#61708a}
+.sky-field svg,.sky-contact svg{width:1.4em;height:1.4em}
+.sky-field button{position:relative;min-width:44px}
+.sky-options,.sky-contact{display:flex;align-items:center;flex-wrap:wrap;font-size:.93em;gap:.35em;font-weight:750}
+.sky-options{justify-content:space-between}
+.sky-options label{display:flex;align-items:center;gap:.6em;font-size:1em;font-weight:750;cursor:pointer}
+.sky-options input[type=checkbox]{width:1.22em;height:1.22em}
+.sky-contact{justify-content:center}
+.sky-options button,.sky-contact button{color:#064bd9}
+.sky-login button:not(.sky-submit,.icon-button):hover{text-decoration:underline}
+.sky-card .sky-submit,.sky-guide button{background:linear-gradient(#176fff,#003fd9);box-shadow:inset 0 2px 4px #ffffff50,0 6px 13px #0656ee38;color:white;min-height:clamp(52px,9svh,94px);font-size:1.38em;font-weight:950;border-radius:.68em}
+.sky-card .sky-submit:hover{filter:brightness(1.1)}
+.sky-card .sky-submit:active{transform:translateY(1px)}
+.sky-card .form-error{font-size:.9em;color:#ab2434;background:#fff1f1;padding:.55em;border-radius:.5em}
+.sky-guide{display:grid;gap:1em;padding:1.3em;line-height:1.55}
+.sky-guide blockquote{margin:0;background:#eef5ff;padding:1em;border-radius:12px;user-select:all;overflow-wrap:anywhere}
+.sky-guide button{border:0;font-size:1em;min-height:46px}
+@keyframes lumi-hello{25%,75%{transform:rotate(15deg)}50%{transform:rotate(-8deg)}}
+@media(prefers-reduced-motion:no-preference){.sky-card h2 span{animation:lumi-hello 1.4s ease .3s 2}}
+@media(min-aspect-ratio:2/1){
+ .sky-login{background-size:auto 100%;background-position:35% center;grid-template-columns:1fr 85svh;padding-inline:calc((100vw - 185svh)/2)}
+}
+@media(max-aspect-ratio:7/5){
+ .sky-login{background-size:100% auto;background-position:left bottom;grid-template-columns:51% 49%}
+ .sky-card{width:96%}
+ .sky-intro{align-self:center;margin-top:0;margin-bottom:32vw}
+}
+@media(max-width:820px),(max-aspect-ratio:1/1){
+ .sky-login{display:flex;flex-direction:column;justify-content:flex-start;padding:0 0 24px;background-size:auto clamp(335px,90vw,490px);background-position:20% top;font-size:16px}
+ .sky-login>header{width:100%;padding:9px 4%;font-size:15px;gap:.7em}
+ .sky-login .student-brand{font-size:25px}
+ .sky-intro{width:100%;margin:0 0 clamp(158px,51vw,280px)}
+ .sky-intro h1{font-size:clamp(24px,7.4vw,40px)}
+ .sky-intro p{font-size:clamp(15px,4.25vw,22px)}
+ .sky-card{width:min(94%,480px);align-self:center;gap:12px;padding:22px 5% 12px;padding-inline:min(5%,32px)}
+ .sky-card h2{font-size:1.8em}
+ .sky-card h2+p{font-size:1em}
+ .sky-options,.sky-contact{font-size:clamp(12px,3.65vw,15px)}
+ .sky-field input:not([type=checkbox]){max-height:46px}
+ .sky-card .sky-submit{min-height:50px;font-size:20px}
+}

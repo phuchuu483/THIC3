@@ -153,7 +153,7 @@ async function requestBody(req) {
   return body;
  } catch { fail(400,'Dữ liệu không hợp lệ.'); }
 }
-const mime={ json:'application/json; charset=utf-8',webmanifest:'application/manifest+json',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',gif:'image/gif',svg:'image/svg+xml',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',png:'image/png',mp4:'video/mp4',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav' };
+const mime={ woff2:'font/woff2',json:'application/json; charset=utf-8',webmanifest:'application/manifest+json',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',gif:'image/gif',svg:'image/svg+xml',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',png:'image/png',mp4:'video/mp4',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav' };
 export async function handleRequest(req,res) {
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Referrer-Policy','same-origin');
@@ -182,7 +182,7 @@ export async function handleRequest(req,res) {
    const user=userOf(req);
    if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':'/'}); return res.end(); }
   }
-  const staticPath=/^\/(?:chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav))$/.test(route)?route:null;
+  const staticPath=/^\/(?:chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav|woff2))$/.test(route)?route:null;
   if (!staticPath && !['/','/index.html','/admin','/study'].includes(route) && !route.startsWith('/admin/')) fail(404,'Không tìm thấy trang.');
   const asset=staticPath || '/index.html';
   if(asset==='/ui-preview.html') res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
