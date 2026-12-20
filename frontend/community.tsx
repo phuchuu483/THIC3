@@ -12,6 +12,28 @@ type Send=(act:string,args?:object)=>Promise<boolean>;
 const stamp=(t:number)=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
 const statuses:Record<string,string>={online:'Trực tuyến',study:'Đang học',offline:'Ngoại tuyến'};
 const avatar=(id:number)=><MemberAvatar owner={id} className="lu-face"/>;
+// Spend one of the three preview slots on the parent whenever a reply is selected.
+function previewThreads(ranked:Entry[]){
+ const parents=new Map(ranked.filter(c=>!c.parent).map(c=>[c.id,c]));
+ const groups=new Map<string,Entry[]>();
+ let remaining=3;
+ for(const comment of ranked){
+  const id=comment.parent||comment.id;
+  const parent=parents.get(id);
+  if(!parent)continue;
+  if(!groups.has(id)){
+   if(comment.parent&&remaining<2)continue;
+   groups.set(id,[parent]);
+   remaining--;
+  }
+  if(comment.parent){
+   groups.get(id)!.splice(1,0,comment);
+   remaining--;
+  }
+  if(!remaining)break;
+ }
+ return [...groups.values()];
+}
 function Tabs({list,value,set}:{list:string[],value:number,set:(n:number)=>void}){
  return <div className="lu-row lu-tabs">{list.map((s,i)=><button key={s} aria-pressed={i===value} onClick={()=>set(i)}>{list[0]==='Bảng tin'?icon(['book','group','chat'][i]):list[0]==='Xếp lớp'?icon(['group','shield','gear'][i]):null}{s}</button>)}</div>
 }
@@ -245,28 +267,34 @@ function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api
   return <>{!p.relation?<button className="lu-main" onClick={()=>open(p,'Gửi lời mời kết bạn')}>＋ Kết bạn</button>:p.relation==='friend'?<button className="lu-main" onClick={()=>go(2,p.id)}>Nhắn tin</button>:p.relation==='received'?<><button className="lu-main" onClick={()=>act('accept')}>Đồng ý</button><button onClick={()=>act('reject')}>Từ chối</button></>:p.relation==='sent'?<button onClick={()=>act('cancel')}>Thu hồi</button>:<button onClick={()=>act('unblock')}>Bỏ chặn</button>}</>
  }
  const report=(p:Entry)=>p.author===me?<button onClick={()=>{if(confirm('Xóa nội dung này?'))void send('delete',{id:p.id}).then(ok=>{if(ok&&peer)void messages()})}}>Xóa</button>:<button onClick={()=>{if(confirm('Gửi nội dung này cho giáo viên kiểm tra?'))void send('flag',{id:p.id,reason:'Học sinh đề nghị kiểm tra'})}}>Báo cáo</button>;
- function entry(p:Entry){
+ function entry(p:Entry):ReactNode{
+  const preview=!!p.root&&!root;
+  function openComment(reply:boolean){
+   E('');
+   if(preview)R(p.root);
+   if(reply)B(p);
+   requestAnimationFrame(()=>{
+    document.getElementById('lu-comment-'+p.id)?.scrollIntoView({block:'nearest'});
+    if(reply)document.querySelector<HTMLTextAreaElement>('.lu-popup textarea')?.focus({preventScroll:true});
+   });
+  }
   const replies=!p.root&&!root?posts.filter(c=>c.root===p.id).sort((a,b)=>b.helpful-a.helpful||b.stamp-a.stamp):[];
   const showThread=()=>{E('');R(p.id)};
-  return <article className={'lu-card'+(p.root?' lu-comment':'')+(p.parent?' lu-child':'')+(p.helpful?' lu-good':'')} key={p.id}>
+  return <article id={root&&p.root?'lu-comment-'+p.id:undefined} className={'lu-card'+(p.root?' lu-comment':'')+(p.parent?' lu-child':'')+(p.helpful?' lu-good':'')} key={p.id}>
    <div className="lu-row"><button className="lu-who" onClick={()=>{if(!root)open(person(p.author),'Hồ sơ')}}>{avatar(p.author)}<span>{person(p.author)?.name}<small>{stamp(p.stamp)}</small></span></button>
    {!p.root&&<b className="lu-chip">{p.pinned?'📌 ':''}{p.kind}</b>}{!!p.helpful&&<b>✓ Hữu ích</b>}
    <div className="lu-end">{!p.hidden&&report(p)}</div></div>
-   <Content p={p}/>
+   {preview?<button className="lu-preview-text" onClick={()=>openComment(false)}>
+    {p.hidden===2&&<small>Chờ duyệt</small>}
+    <span>{p.photo&&p.body!=='📷 Ảnh'?'📷 ':''}{p.body}</span>
+   </button>:<Content p={p}/>}
    {!p.hidden&&<div className="lu-row lu-tools"><button aria-pressed={!!p.liked} onClick={()=>send('like',{id:p.id,on:!p.liked})}>{p.liked?'❤️':'♡'} {p.likes}</button>
    {!p.root?<>{!root&&<button onClick={showThread}>{icon('chat')} Bình luận ({replies.length})</button>}<button className="lu-end" aria-pressed={!!p.saved} onClick={()=>send('save',{id:p.id,on:!p.saved})}>{p.saved?'★ Đã lưu':'☆ Lưu'}</button></>:<>
-    <button onClick={()=>{B(p);document.querySelector<HTMLTextAreaElement>('.lu-popup textarea')?.focus()}}>Trả lời</button>
+    <button onClick={()=>openComment(true)}>Trả lời</button>
     {post?.author===me&&p.author!==me&&!p.helpful&&<button onClick={()=>send('helpful',{id:p.id})}>✓ Hữu ích</button>}</>}
    </div>}
    {replies.length>0&&<div className="lu-previews">
-    {replies.slice(0,3).map(c=><button key={c.id} className="lu-preview" data-helpful={!!c.helpful} onClick={showThread}>
-     {avatar(c.author)}
-     <span className="lu-excerpt">
-      <span className="lu-meta"><b>{person(c.author)?.name}</b>{!!c.helpful&&<em>✓ Hữu ích</em>}
-       {c.hidden===2&&<em>Chờ duyệt</em>}<time>{stamp(c.stamp)}</time></span>
-      <span className="lu-text">{c.parent&&<strong>↳ </strong>}{c.photo&&c.body!=='📷 Ảnh'?'📷 ':''}{c.body}</span>
-     </span>
-    </button>)}
+    {previewThreads(replies).map(group=><div className="lu-branch" key={group[0].id}>{group.map(entry)}</div>)}
     {replies.length>3&&<button className="lu-more" onClick={showThread}>Xem tất cả {replies.length} bình luận →</button>}
    </div>}
   </article>
@@ -302,7 +330,14 @@ function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api
  <div className="lu-scroll lu-thread">{entry(post)}<div className="lu-row"><h3>{comments.length} bình luận</h3><select className="lu-end" value={sort} aria-label="Sắp xếp" onChange={e=>O(+e.target.value)}><option value="0">Hữu ích nhất</option><option value="1">Mới nhất</option></select></div>
  {sorted.map(x=><div key={x.id}>{entry(x)}{comments.filter(c=>c.parent===x.id).reverse().map(entry)}</div>)}</div>
  {parent&&<button onClick={()=>B(undefined)}>Trả lời {person(parent.author).name} ✕</button>}
- <Editor bot={data.bot} hint="Viết bình luận…" send={async(body,photo)=>{const ok=await send('comment',{root,parent:parent?.parent||parent?.id,body:parent?.parent?'@'+person(parent.author).name+' '+body:body,photo});if(ok){B(undefined);O(1);requestAnimationFrame(()=>document.querySelector('.lu-scroll .lu-comment')?.scrollIntoView({block:'nearest'}))}return ok}}/>
+ <Editor bot={data.bot} hint="Viết bình luận…" send={async(body,photo)=>{const ok=await send('comment',{root,parent:parent?.parent||parent?.id,body:parent?.parent?'@'+person(parent.author).name+' '+body:body,photo});if(ok){
+  const branch=parent?.parent||parent?.id;
+  B(undefined);O(1);
+  requestAnimationFrame(()=>{
+   const target=branch?document.getElementById('lu-comment-'+branch)?.parentElement?.lastElementChild:document.querySelector('.lu-scroll .lu-comment');
+   target?.scrollIntoView({block:'nearest'});
+  })
+ }return ok}}/>
  </Popup>}
  {selected&&popup&&<Popup close={close} error={error} title={popup}><div className="lu-scroll">
  <div className="lu-row">{avatar(target)}<h3>{selected.name}</h3><small>Lớp {roomName} {selected.level?'· Cấp '+selected.level+' · '+(selected.title||'Học sinh'):''}</small></div>
