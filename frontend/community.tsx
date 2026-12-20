@@ -1,0 +1,208 @@
+import {useState,useEffect,useRef,type ReactNode} from 'react';
+import {state,icon} from './shared';
+import {MemberAvatar} from './frames';
+import type {Api} from './studio-model';
+
+type Person={id:number,name:string,room?:string,muted?:number,hello?:string,relation?:string,status?:string,title?:string,level?:number};
+type Entry={flag?:string,id:string,author:number,peer:number,body:string,kind:string,root:string,parent:string,room:string,photo:string,stamp:number,bot:string,likes:number,liked:number,saved:number,pinned:number,helpful:number,hidden:number,reason:string,course:number};
+type Config={words:string,enabled:boolean,review:boolean,strict:boolean,bot:boolean,gifts:boolean};
+type Data={people:Person[],room:string,lock?:string,posts:Entry[],latest:Entry[],days:number,earned:boolean,points:number,bot:boolean,gifts:boolean,muted:number,greetings:string[],products:{id:string,title:string,price:number}[],results:{id:number,name:string,percent:number,lesson:number,mode:string}[]};
+type Admin={cfg:Config,people:Person[],items:Entry[]};
+type Send=(act:string,args?:object)=>Promise<boolean>;
+const stamp=(t:number)=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+const statuses:Record<string,string>={online:'Trực tuyến',study:'Đang học',offline:'Ngoại tuyến'};
+const avatar=(id:number)=><MemberAvatar owner={id} className="lu-face"/>;
+function Tabs({list,value,set}:{list:string[],value:number,set:(n:number)=>void}){
+ return <div className="lu-row lu-tabs">{list.map((s,i)=><button key={s} aria-pressed={i===value} onClick={()=>set(i)}>{list[0]==='Bảng tin'&&icon(['book','group','chat'][i])}{s}</button>)}</div>
+}
+function Popup({title,close,children,error}:{title:string,close:()=>void,children:ReactNode,error:string}){
+ const ref=useRef<HTMLDialogElement>(null),start=useRef(0);
+ useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[]);
+ return <dialog ref={ref} className="lu-popup" aria-label={title} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+  <div><div className="lu-row lu-heading" onTouchStart={e=>start.current=e.touches[0].clientY} onTouchEnd={e=>{if(e.changedTouches[0].clientY-start.current>80)close()}}><h2>{title}</h2><button aria-label="Đóng" onClick={close}>✕</button></div>
+  {error&&<div className="lu-note" role="status">{error}</div>}{children}</div>
+ </dialog>
+}
+function Content({p}:{p:Entry}){
+ return <>{p.hidden===2&&<small>⏳ Chờ giáo viên duyệt</small>}<p>{p.body}</p>{p.photo&&<img className="lu-img" alt="Ảnh đính kèm" src={p.photo}/>}
+ {p.bot&&<div className="lu-tip"><b>✨ Lumi Bot</b><p>{p.bot}</p></div>}
+ {!!p.course&&state.courses.some(c=>c.id===p.course)&&<button data-action="course" data-id={p.course} data-mode="training">Vào luyện tập →</button>}</>
+}
+function Editor({send,hint,bot,allowEmpty}:{send:(body:string,photo:string)=>Promise<boolean>,hint:string,bot?:boolean,allowEmpty?:boolean}){
+ const [body,set]=useState(''),[photo,pic]=useState(''),[loading,wait]=useState(false),[error,warn]=useState('');
+ const ref=useRef<HTMLTextAreaElement>(null);
+ async function attach(f?:File){
+  if(!f)return;
+  wait(true);warn('');
+  try{
+   if(f.size>10000000)throw Error();
+   const img=await createImageBitmap(f),c=document.createElement('canvas');
+   for(const n of [1100,800,560,360]){
+    const scale=Math.min(1,n/Math.max(img.width,img.height));
+    c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+    c.getContext('2d')!.drawImage(img,0,0,c.width,c.height);
+    const s=c.toDataURL('image/webp',.78);
+    if(s.length<=75000){img.close();pic(s);return}
+   }
+   img.close();throw Error()
+  }catch{warn('Hãy chọn ảnh nhỏ hơn 10 MB và ít chi tiết hơn.')}finally{wait(false)}
+ }
+ async function submit(){
+  if(loading||(!allowEmpty&&!body.trim()&&!photo))return;
+  wait(true);try{if(await send(body,photo)){set('');pic('')}}finally{wait(false);requestAnimationFrame(()=>ref.current?.focus())}
+ }
+ return <div className="lu-editor">
+  {error&&<small>{error}</small>}{photo&&<div className="lu-row"><img width="68" src={photo} alt="Xem trước"/><button onClick={()=>pic('')}>Bỏ ảnh</button></div>}
+  <textarea ref={ref} rows={2} value={body} maxLength={1200} placeholder={hint} aria-label={hint} disabled={loading} onChange={e=>set(e.target.value)} onPaste={e=>{if(e.clipboardData.files.length){e.preventDefault();void attach(e.clipboardData.files[0])}}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void submit()}}}/>
+  <div className="lu-row"><label className="lu-file">▧ Ảnh<input type="file" hidden accept="image/*" onChange={e=>{void attach(e.target.files?.[0]);e.target.value=''}}/></label>
+   {['😊','👏',...(bot?['@Lumi']:[])].map(s=><button key={s} onClick={()=>{set((body+' '+s+' ').trimStart().slice(0,1200));ref.current?.focus()}}>{s}</button>)}
+   <button className="lu-main lu-end" onClick={submit} disabled={loading||(!body.trim()&&!photo&&!allowEmpty)}>Gửi ➤</button></div>
+  {photo&&<small>Giáo viên sẽ duyệt ảnh trước khi gửi.</small>}
+ </div>
+}
+function Controls({data,send}:{data:Admin,send:Send}){
+ const [tab,T]=useState(0),[ids,I]=useState<number[]>([]),[room,R]=useState(''),[cfg,C]=useState(data.cfg),[q,Q]=useState('');
+ const people=data.people.filter(p=>(p.name+' '+(p.room||'')+' '+p.id).toLowerCase().includes(q.toLowerCase()));
+ return <section className="lu-card"><Tabs list={['Xếp lớp','Kiểm duyệt','Cài đặt']} value={tab} set={T}/>
+ {tab===0?<><div className="lu-row"><input placeholder="Tìm tên, mã hoặc lớp" value={q} onChange={e=>Q(e.target.value)}/><input placeholder="Tên lớp" maxLength={40} value={room} onChange={e=>R(e.target.value)}/>
+ <button onClick={()=>I(ids.length?[]:people.map(p=>p.id))}>{ids.length?'Bỏ chọn':'Chọn tất cả'}</button>
+ <button className="lu-main" disabled={!ids.length} onClick={async()=>{if(confirm((room.trim()?'Xếp vào lớp '+room:'Gỡ khỏi lớp')+' · '+ids.length+' tài khoản?')&&await send('assign',{ids,room}))I([])}}>{room.trim()?'Xếp lớp':'Gỡ khỏi lớp'} ({ids.length})</button></div>
+ {people.map(p=><div key={p.id} className="lu-row lu-line"><label><input type="checkbox" checked={ids.includes(p.id)} onChange={()=>I(ids.includes(p.id)?ids.filter(x=>x!==p.id):[...ids,p.id])}/> {p.name} · #{p.id}</label><b>{p.room||'Chưa xếp lớp'}</b>{p.room&&<button className="lu-end" onClick={()=>send('mute',{target:p.id})}>{p.muted?'Cho phép tương tác':'Hạn chế tương tác'}</button>}</div>)}</>:tab===1?<>{!data.items.length&&'Chưa có bài đăng hoặc báo cáo.'}
+ {data.items.map(p=><article key={p.flag||p.id} className="lu-line"><b>{p.room} · {data.people.find(x=>x.id===p.author)?.name} · {p.peer?'Tin nhắn':p.root?'Bình luận':p.kind}</b> <small>{stamp(p.stamp)}</small>
+ {p.reason&&<div className="lu-note">Báo cáo · {p.reason}</div>}<Content p={p}/><div className="lu-row">
+ {p.hidden===3?<small>Đã xóa</small>:p.hidden!==0?<button onClick={()=>send('approve',{id:p.id})}>Duyệt hiển thị</button>:!p.peer&&!p.root&&<button onClick={()=>send('pin',{id:p.id})}>{p.pinned?'Bỏ ghim':'Ghim'}</button>}
+ {!p.hidden||p.hidden===2?<button onClick={()=>send('hide',{id:p.id})}>Ẩn nội dung</button>:<small>Đã ẩn</small>}
+ {p.reason&&<button onClick={()=>send('resolve',{id:p.id})}>Đóng báo cáo</button>}</div></article>)}</>:<>
+ {(['enabled','bot','strict','review','gifts'] as const).map((k,i)=><label className="lu-line" key={k}><input type="checkbox" checked={cfg[k]} onChange={()=>C({...cfg,[k]:!cfg[k]})}/> {['Mở cộng đồng theo lớp','Cho phép gọi @Lumi','Lọc từ ngữ nghiêm ngặt','Duyệt mọi bài và bình luận của học sinh','Cho phép tặng quà giữa bạn bè'][i]}</label>)}
+ <label>Từ cần chặn, cách nhau bằng dấu phẩy<textarea value={cfg.words} maxLength={500} onChange={e=>C({...cfg,words:e.target.value})}/></label><button className="lu-main" onClick={()=>send('config',{cfg})}>Lưu cài đặt</button></>}
+ </section>
+}
+export function Community({api,admin=false,attempt}:{api:Api,admin?:boolean,attempt?:number}){
+ const path='/community'+(admin?'?admin=1':'');
+ const [data,D]=useState<Data|Admin>(),[error,E]=useState(''),busy=useRef(false),seq=useRef(0);
+ async function load(){
+  const n=++seq.current;
+  try{const next=await api<Data|Admin>(path);if(n===seq.current)D(next)}catch(e){E((e as Error).message)}
+ }
+ useEffect(()=>{void load()},[]);
+ const send:Send=async(action,args={})=>{
+  if(busy.current)return false;
+  busy.current=true;E('');
+  try{
+   const res=await api<{notice?:string}>(path,'POST',{...args,action});
+   E(res.notice||(admin?'Đã cập nhật.':action==='flag'?'Đã gửi báo cáo đến giáo viên.':''));
+   if(action!=='chat')await load();
+   return true;
+  }catch(e){E((e as Error).message);return false}finally{busy.current=false}
+ };
+ return <div className="lu" onClick={e=>{if((e.target as HTMLElement).closest('button:not([data-action])'))e.stopPropagation()}}>
+ <div className="lu-hero"><h1>Cộng đồng Lumi</h1><p>{admin?'Quản lý lớp học và an toàn cộng đồng':'Cùng hỏi, cùng học, cùng tiến bộ!'}</p>
+ <button onClick={()=>{E('');void load()}}>↻ Làm mới</button></div>
+ {error&&<div className="lu-note" role="status">{error} <button onClick={()=>E('')}>✕</button></div>}
+ {!data?!error&&'Đang tải…':'cfg' in data?<Controls data={data} send={send}/>:data.lock?<section className="lu-card">{data.lock}</section>:<Classroom key={data.room} {...{data,send,api,attempt,error,E,load}}/>}
+ </div>
+}
+function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api:Api,attempt?:number,error:string,E:(s:string)=>void,load:()=>Promise<void>}){
+ const me=state.user!.id;
+ const {people,posts,greetings,results}=data;
+ const [compose,W]=useState(!!attempt&&data.results.some(r=>r.id===attempt));
+ const [tab,T]=useState(0),[filter,F]=useState(0),[q,Q]=useState(''),[kind,K]=useState('Hỏi đáp'),[score,S]=useState(compose?attempt||0:0);
+ const [target,P]=useState(0),[popup,M]=useState(''),[agree,A]=useState(false),[hello,H]=useState(greetings[0]),[product,G]=useState('');
+ const [root,R]=useState(''),[parent,B]=useState<Entry>(),[sort,O]=useState(0),[peer,J]=useState(0);
+ const [chat,Z]=useState<Entry[]>([]),log=useRef<HTMLDivElement>(null),serial=useRef(0),chatVersion=useRef('');
+ const person=(id:number)=>people.find(x=>x.id===id)!;
+ const self=person(me),selected=person(target),buddy=person(peer);
+ const friends=people.filter(x=>x.relation==='friend'),received=people.filter(x=>x.relation==='received');
+ const matches=(s:string)=>s.toLowerCase().includes(q.trim().toLowerCase());
+ const group=people.filter(p=>p.id!==me&&(filter===5?p.relation==='friend'&&p.status!=='offline':p.relation===['friend','received','sent',undefined,'block'][filter])&&matches(p.name));
+ const post=posts.find(p=>p.id===root),comments=posts.filter(p=>p.root===root);
+ const sorted=comments.filter(x=>!x.parent).sort((a,b)=>sort?b.stamp-a.stamp:b.helpful-a.helpful||b.likes-a.likes||b.stamp-a.stamp);
+ const close=()=>{W(false);M('');R('');B(undefined);A(false);G('');E('')};
+ function go(n:number,id=0){close();T(n);F(0);Q('');J(id);Z([]);void load()}
+ function open(p:Person,mode:string){P(p.id);M(mode);A(false);E('')}
+ async function messages(force=false){
+  const n=++serial.current;
+  try{
+   const rows=await api<Entry[]>('/community?peer='+peer+(!force&&chatVersion.current?'&version='+encodeURIComponent(chatVersion.current):''));
+   if(n!==serial.current||!rows)return;
+   const el=log.current;
+   const bottom=force||!el||el.scrollHeight-el.clientHeight-el.scrollTop<70;
+   chatVersion.current=rows.map(x=>x.id+':'+x.hidden).join(',');Z(rows);if(bottom)requestAnimationFrame(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight});
+  }catch(e){if(n===serial.current){Z([]);E((e as Error).message);J(0);void load()}}
+ }
+ useEffect(()=>{
+  if(!peer||buddy?.relation!=='friend')return;
+  void messages(true);
+  const timer=setInterval(()=>{if(!document.hidden)void messages()},7000);
+  return ()=>{serial.current++;clearInterval(timer)}
+ },[peer,buddy?.relation]);
+ const search=<input type="search" placeholder="Tìm bạn trong lớp…" value={q} onChange={e=>Q(e.target.value)}/>;
+ const who=(p:Person)=><button className="lu-who" onClick={()=>open(p,'Hồ sơ')}>{avatar(p.id)}<span>{p.name}<small>{p.status?statuses[p.status]:p.hello||'Lớp '+data.room}</small></span></button>;
+ function actions(p:Person){
+  const act=async(a:string)=>{if(await send(a,{target:p.id}))close()};
+  return <>{!p.relation?<button className="lu-main" onClick={()=>open(p,'Gửi lời mời kết bạn')}>＋ Kết bạn</button>:p.relation==='friend'?<button className="lu-main" onClick={()=>go(2,p.id)}>Nhắn tin</button>:p.relation==='received'?<><button className="lu-main" onClick={()=>act('accept')}>Đồng ý</button><button onClick={()=>act('reject')}>Từ chối</button></>:p.relation==='sent'?<button onClick={()=>act('cancel')}>Thu hồi</button>:<button onClick={()=>act('unblock')}>Bỏ chặn</button>}</>
+ }
+ const report=(p:Entry)=>p.author===me?<button onClick={()=>{if(confirm('Xóa nội dung này?'))void send('delete',{id:p.id}).then(ok=>{if(ok&&peer)void messages()})}}>Xóa</button>:<button onClick={()=>{if(confirm('Gửi nội dung này cho giáo viên kiểm tra?'))void send('flag',{id:p.id,reason:'Học sinh đề nghị kiểm tra'})}}>Báo cáo</button>;
+ function entry(p:Entry){
+  const best=!p.root&&!root?posts.find(c=>c.root===p.id&&c.helpful):null;
+  return <article className={'lu-card'+(p.root?' lu-comment':'')+(p.parent?' lu-child':'')+(p.helpful?' lu-good':'')} key={p.id}>
+   <div className="lu-row"><button className="lu-who" onClick={()=>{if(!root)open(person(p.author),'Hồ sơ')}}>{avatar(p.author)}<span>{person(p.author)?.name}<small>{stamp(p.stamp)}</small></span></button>
+   {!p.root&&<b className="lu-chip">{p.pinned?'📌 ':''}{p.kind}</b>}{!!p.helpful&&<b>✓ Hữu ích</b>}
+   <div className="lu-end">{!p.hidden&&report(p)}</div></div>
+   <Content p={p}/>
+   {best&&<div className="lu-best"><b>✓ Câu trả lời hữu ích · {person(best.author).name}</b><p>{best.body}</p></div>}
+   {!p.hidden&&<div className="lu-row lu-tools"><button aria-pressed={!!p.liked} onClick={()=>send('like',{id:p.id,on:!p.liked})}>{p.liked?'❤️':'♡'} {p.likes}</button>
+   {!p.root?<>{!root&&<button onClick={()=>{E('');R(p.id)}}>{icon('chat')} Bình luận ({posts.filter(c=>c.root===p.id).length})</button>}<button className="lu-end" aria-pressed={!!p.saved} onClick={()=>send('save',{id:p.id,on:!p.saved})}>{p.saved?'★ Đã lưu':'☆ Lưu'}</button></>:<>
+    <button onClick={()=>{B(p);document.querySelector<HTMLTextAreaElement>('.lu-popup textarea')?.focus()}}>Trả lời</button>
+    {post?.author===me&&p.author!==me&&!p.helpful&&<button onClick={()=>send('helpful',{id:p.id})}>✓ Hữu ích</button>}</>}
+   </div>}
+  </article>
+ }
+ const feed=posts.filter(p=>!p.root&&(!filter||(filter===4?p.saved:p.kind===['','Hỏi đáp','Mẹo học tập','Thành tích'][filter])));
+ const list=(arr:Person[])=>arr.length?arr.map(p=><div className="lu-row lu-line" key={p.id}>{who(p)}<div className="lu-row lu-end">{actions(p)}</div></div>):<p>Chưa có bạn trong mục này.</p>;
+ return <>
+ <section className="lu-card lu-row lu-bar"><Tabs list={['Bảng tin','Bạn bè'+(received.length?' ('+received.length+')':''),'Trò chuyện']} value={tab} set={n=>go(n)}/><b className="lu-end">🔒 Chỉ lớp {data.room}</b></section>
+ {!!data.muted&&<div className="lu-note">Giáo viên đang hạn chế tương tác của bạn.</div>}
+ {tab===0?<div className="lu-grid"><div className="lu-stack">
+ <section className="lu-card lu-row lu-compose">{avatar(me)}<button onClick={()=>{E('');W(true)}}>Bạn muốn chia sẻ điều gì?</button><button className="lu-main" onClick={()=>{E('');W(true)}}>✎ Tạo bài viết</button></section>
+ {compose&&<Popup title="Tạo bài viết" close={close} error={error}><div className="lu-scroll"><div className="lu-row">{avatar(me)}<select aria-label="Loại bài" value={kind} onChange={e=>K(e.target.value)}>{['Hỏi đáp','Mẹo học tập','Chia sẻ'].map(k=><option key={k}>{k}</option>)}</select>
+ {!!results.length&&<select aria-label="Kèm kết quả" value={score} onChange={e=>S(+e.target.value)}><option value="0">🏆 Kèm kết quả</option>{results.map(r=><option key={r.id} value={r.id}>{r.name} · {r.mode} {r.lesson} · {Math.round(r.percent)}%</option>)}</select>}</div>
+ <Editor hint="Bạn muốn hỏi hoặc chia sẻ điều gì với lớp?" bot={data.bot} allowEmpty={!!score} send={async(body,photo)=>{const ok=await send('post',{body,photo,kind,attempt:score});if(ok){S(0);F(0);W(false)}return ok}}/></div></Popup>}
+ <Tabs list={['Tất cả','Hỏi đáp','Mẹo học tập','Thành tích','Đã lưu']} value={filter} set={F}/>
+ {feed.length?feed.map(entry):<section className="lu-card">Chưa có bài viết ở đây. Bạn có thể mở đầu bằng một câu hỏi nhé!</section>}</div>
+ <div className="lu-stack">{!!received.length&&<section className="lu-card"><h3>Lời mời kết bạn</h3>{list(received)}</section>}
+ <section className="lu-card"><h3>Gợi ý kết bạn</h3>{list(people.filter(p=>p.id!==me&&!p.relation).slice(0,4))}<button onClick={()=>{go(1);F(3)}}>Xem bạn cùng lớp →</button></section>
+ <section className="lu-card"><h3>🏆 Thử thách tuần</h3><p>Học đủ 7 ngày để nhận 50 xu</p><progress value={data.days} max={7}/> {data.days}/7
+ <button disabled={data.earned||data.days<7} onClick={()=>send('claim')}>{data.earned?'Đã nhận':'Nhận xu'}</button>
+ <p>🌟 {data.points}/3 câu trả lời hữu ích để mở khung Đặc sứ Lumi và danh hiệu Bạn tốt Lumi.</p></section>
+ <section className="lu-card"><h3>Góc an toàn</h3><p>Tôn trọng bạn bè, giữ kín thông tin cá nhân. Hãy báo giáo viên khi gặp điều khiến bạn lo lắng.</p></section></div></div>:tab===1?
+ <section className="lu-card"><h2>Bạn bè của mình</h2><div className="lu-row">{who(self)}<select aria-label="Trạng thái" value={self.status} onChange={e=>send('status',{status:e.target.value})}>{Object.entries(statuses).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>{search}</div>
+ <Tabs list={['Bạn bè ('+friends.length+')','Lời mời ('+received.length+')','Đã gửi','Cùng lớp','Đã chặn','Trực tuyến']} value={filter} set={F}/>{list(group)}</section>:
+ <section className={'lu-card lu-chat'+(buddy?' lu-open':'')}><div><h3>Trò chuyện</h3>{search}
+ {friends.filter(p=>matches(p.name)).map(p=>{const last=data.latest.find(x=>x.author===p.id||x.peer===p.id);return <button className="lu-who lu-line" key={p.id} aria-pressed={peer===p.id} onClick={()=>{if(peer!==p.id){Z([]);J(p.id);E('')}}}>{avatar(p.id)}<span>{p.name}<small>{last?.body.slice(0,26)||statuses[p.status!]}</small></span></button>})}
+ {!friends.length&&<button onClick={()=>{go(1);F(3)}}>Tìm bạn cùng lớp →</button>}</div>
+ {buddy?.relation==='friend'?<div className="lu-room"><div className="lu-row"><button aria-label="Quay lại" onClick={()=>J(0)}>‹</button>{who(buddy)}<button className="lu-end" onClick={()=>send('chat',{target:peer,challenge:true}).then(ok=>{if(ok)void messages(true)})}>🏁 Rủ luyện tập</button>{data.gifts&&<button onClick={()=>open(buddy,'Tặng quà')}>🎁 Tặng quà</button>}</div>
+ <div className="lu-log" ref={log}>{chat.map(m=><div key={m.id} className={m.author===me?'lu-mine':''}><Content p={m}/><small>{stamp(m.stamp)} {!m.hidden&&report(m)}</small></div>)}</div>
+ <div>{error&&<div className="lu-note">{error}</div>}<small>Tin nhắn được lọc tự động. Ảnh và tin bị báo cáo được chuyển cho giáo viên.</small></div>
+ <Editor key={peer} bot={data.bot} hint={data.bot?'Nhắn tin hoặc hỏi @Lumi…':'Viết tin nhắn…'} send={async(body,photo)=>{const ok=await send('chat',{body,photo,target:peer});if(ok)void messages(true);return ok}}/></div>:<p>Chọn một người bạn để trò chuyện.</p>}</section>}
+ {post&&<Popup close={close} title={'Bài viết của '+person(post.author).name} error={error}>
+ <div className="lu-scroll">{entry(post)}<div className="lu-row"><h3>{comments.length} bình luận</h3><select className="lu-end" value={sort} aria-label="Sắp xếp" onChange={e=>O(+e.target.value)}><option value="0">Hữu ích nhất</option><option value="1">Mới nhất</option></select></div>
+ {sorted.map(x=><div key={x.id}>{entry(x)}{comments.filter(c=>c.parent===x.id).reverse().map(entry)}</div>)}</div>
+ {parent&&<button onClick={()=>B(undefined)}>Trả lời {person(parent.author).name} ✕</button>}
+ <Editor bot={data.bot} hint="Viết bình luận…" send={async(body,photo)=>{const ok=await send('comment',{root,parent:parent?.parent||parent?.id,body:parent?.parent?'@'+person(parent.author).name+' '+body:body,photo});if(ok){B(undefined);O(1);requestAnimationFrame(()=>document.querySelector('.lu-scroll .lu-comment')?.scrollIntoView({block:'nearest'}))}return ok}}/>
+ </Popup>}
+ {selected&&popup&&<Popup close={close} error={error} title={popup}><div className="lu-scroll">
+ <div className="lu-row">{avatar(target)}<h3>{selected.name}</h3><small>Lớp {data.room} {selected.level?'· Cấp '+selected.level+' · '+(selected.title||'Học sinh'):''}</small></div>
+ {popup==='Hồ sơ'?<div className="lu-row">{target!==me&&<>{actions(selected)}
+ {selected.relation==='friend'&&<button onClick={()=>{if(confirm('Hủy kết bạn?'))void send('remove',{target}).then(ok=>ok&&close())}}>Hủy kết bạn</button>}
+ {selected.relation!=='block'&&<button onClick={()=>{if(confirm('Chặn người dùng này?'))void send('block',{target}).then(ok=>ok&&close())}}>Chặn</button>}</>}</div>:popup==='Tặng quà'?<>
+ <p>Chọn một món quà. Bạn có thể tặng một lần mỗi 24 giờ.</p>
+ <select aria-label="Quà" value={product} onChange={e=>G(e.target.value)}><option value="">50 xu</option>{data.products.map(x=><option key={x.id} value={x.id}>{x.title} · {x.price} xu</option>)}</select>
+ <button className="lu-main" onClick={()=>send('gift',{target,...(product?{product}:{coins:50})}).then(ok=>{if(ok){close();void messages(true)}})}>Xác nhận tặng</button></>:<>
+ <p>Chọn lời chào</p>{greetings.map(s=><button key={s} className="lu-line" aria-pressed={hello===s} onClick={()=>H(s)}>{s}</button>)}
+ <div className="lu-tip"><h3>Cam kết ứng xử</h3><p>Mình sẽ nói lời tử tế, giúp bạn học và giữ kín thông tin riêng tư của cả hai.</p>
+ <label><input type="checkbox" checked={agree} onChange={e=>A(e.target.checked)}/> Mình đồng ý thực hiện cam kết</label></div>
+ <div className="lu-row"><button onClick={close}>Hủy</button><button className="lu-main lu-end" disabled={!agree} onClick={()=>send('invite',{target,agree,hello}).then(ok=>ok&&close())}>Gửi lời mời ➤</button></div></>}
+ </div></Popup>}
+ </>
+}

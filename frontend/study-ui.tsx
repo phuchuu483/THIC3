@@ -6,7 +6,7 @@ import {Spell} from './halloween';
 import {themeStyle} from './theme-art';
 
 export function studyNavigation(page:Page,ic3:boolean){
-  const active=ic3 && page!=='home' && page!=='shop' && page!=='profile';
+  const active=ic3 && page!=='home' && page!=='shop' && page!=='profile' && page!=='community';
   return {active,expanded:!ic3||active,enter:ic3&&!active};
 }
 
@@ -45,7 +45,7 @@ export function StudyResult({attempt:a,course,theme,review}:{
       {resultMetric('Câu sai',a.wrong,'wrong')}
       {resultMetric('Thời gian',fmtTime(a.duration))}
     </div>
-    <footer className="result-actions">
+    <footer className="result-actions"><button className="quiet" data-action="community" data-id={a.id}>Chia sẻ với lớp</button>
       {button('Đóng','close-modal',{kind:canReview?'quiet':'primary'})}
       {canReview&&button('Ôn lại '+a.wrong+' câu sai','review-attempt',{kind:'primary',attrs:{'data-id':a.id}})}
     </footer>

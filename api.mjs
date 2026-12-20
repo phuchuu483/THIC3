@@ -1,3 +1,4 @@
+import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
@@ -678,6 +679,11 @@ async function api(req,res,url,user,data) {
  if(method==='GET'){
   const plan=readPlan(url,user,fail);
   if(plan)return localRead(plan,query);
+ }
+ if(path==='/api/community'){
+  if(method==='GET')return community({get,query,run,fail,now},user,url,null);
+  if(method==='POST')return transact(()=>community({get,query,run,fail,now},user,url,data));
+  fail(405,'Phương thức không hỗ trợ.');
  }
  if(path==='/api/frame-map'&&method==='GET')return personal.directory();
  if(path==='/api/profile/logout-others'&&method==='POST'){

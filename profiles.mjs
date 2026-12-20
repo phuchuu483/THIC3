@@ -1,11 +1,19 @@
 import {randomUUID} from 'node:crypto';
+import {communityTables} from './community.mjs';
 export const profileTables={
+ ...communityTables,
  lumi_profiles:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,frame TEXT,cover TEXT,title TEXT,pins TEXT',
  lumi_frames:'id TEXT PRIMARY KEY,definition TEXT NOT NULL',
  lumi_awards:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,frame TEXT,expires INTEGER,source TEXT,PRIMARY KEY(owner,frame)',
  lumi_logins:'id INTEGER PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,device TEXT,stamp INTEGER,fingerprint TEXT'
 };
-export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')');
+export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')').concat([
+ 'CREATE INDEX IF NOT EXISTS club_feed ON club_posts(room,peer,pinned DESC,stamp DESC)',
+ 'CREATE INDEX IF NOT EXISTS club_chat ON club_posts(room,author,peer,stamp DESC)',
+ 'CREATE INDEX IF NOT EXISTS club_rate ON club_posts(author,stamp)',
+ 'CREATE INDEX IF NOT EXISTS club_reactions ON club_marks(post,kind)',
+ 'CREATE INDEX IF NOT EXISTS club_roster ON club_people(room)'
+]);
 const day=86400000;
 const seeds=['Tân binh','Khám phá','Học giả','Tinh anh','Kim cương','Cao thủ','Thách đấu','Huyền thoại','Thần thoại','Đặc sứ Lumi','Quán quân','Á quân','Ngôi sao','Đêm bí ngô','Giáng sinh','Phú quý','Bất diệt','Hoàn mỹ'];
 const levels=[1,5,10,15,20,30,40,50,100];
@@ -98,13 +106,14 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const summary=wallet.summary(user,course,false);
   const badges=summary.badges?.items.filter(b=>b.earned)||[];
   const pins=(JSON.parse(profile?.pins||'{}')[course]||[]).filter(id=>badges.some(b=>b.image===id));
-  return {...items,events,titles,frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
+  const friendly=get("SELECT 1 FROM lumi_awards WHERE owner=? AND source='community' AND expires=0",id);
+  return {...items,events,titles:friendly?[...titles,'Bạn tốt Lumi']:titles,frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
    cover:profile?.cover??'orbit',title:profile?.title||'',pins,
    balance:summary.balance,avatars:summary.products.filter(p=>p.owned&&p.kind==='avatar'),
    badges};
  }
  function save(id,p){
-  if(!Number.isSafeInteger(p.course)||typeof p.frame!=='string'||!titles.includes(p.title)||!['','lab','sea','sky','space','orbit'].includes(p.cover))invalid();
+  if(!Number.isSafeInteger(p.course)||typeof p.frame!=='string'||(!titles.includes(p.title)&&!(p.title==='Bạn tốt Lumi'&&get("SELECT 1 FROM lumi_awards WHERE owner=? AND source='community' AND expires=0",id)))||!['','lab','sea','sky','space','orbit'].includes(p.cover))invalid();
   if(p.frame&&!get('SELECT 1 FROM lumi_awards WHERE owner=? AND frame=? AND (expires=0 OR expires>?)',id,p.frame,clock()))fail(403,'Khung chưa mở khóa hoặc đã hết hạn.');
   if(p.avatar!==undefined){
    if(p.avatar!==''&&!get("SELECT 1 FROM student_rewards r JOIN shop_products p ON r.entry='shop:'||p.id WHERE r.owner=? AND p.id=? AND p.kind='avatar'",id,p.avatar))fail(403,'Bạn chưa sở hữu avatar này.');

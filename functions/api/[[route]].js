@@ -86,8 +86,10 @@ export async function onRequest(context) {
   }
   const req={method,headers:{cookie,'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
   let message,checkMail=false;
-  if(url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
+  if(url.pathname==='/api/community'||url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
   const direct=await fastApi(env,req,url,data,key,headers);
+  // Never load all class messages and photos into a study/exam snapshot.
+  if(!direct && url.pathname==='/api/community')fail(503,'Lớp đang bận. Hãy thử lại sau vài giây.');
   const value=direct ? direct.value : await withDatabase(env.DB,adapter=>{
    message=undefined;
    const {api,userOf,expireAll}=createApi({...adapter,env,secureCookie:true,queuePush(id){message=id;},notifyChat(owner,event){if(event==='submission')checkMail=true;}});
