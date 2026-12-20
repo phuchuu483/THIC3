@@ -81,6 +81,8 @@ function* read(url,user,fail,chatRoute,pending){
     if(!history_id&&!item.trainingNote&&item.body.startsWith(eventPrefix)){
      try{
       const event=JSON.parse(item.body.slice(eventPrefix.length));
+      if(event.kind==='friend'&&Number.isSafeInteger(event.sender)&&typeof event.body==='string')
+       return {...item,kind:'friend',sender:event.sender,body:event.body};
       if(event.kind==='frame'&&typeof event.frame==='string'&&typeof event.body==='string')
        return {...item,kind:'frame',frame:event.frame,body:event.body};
       if(['award','coins','lesson'].includes(event.kind)&&typeof event.body==='string')

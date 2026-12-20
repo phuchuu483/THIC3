@@ -207,13 +207,20 @@ export function Community({api,admin=false,attempt}:{api:Api,admin?:boolean,atte
   const n=++seq.current;
   try{const next=await api<Data|Admin>(path);if(n===seq.current)D(next)}catch(e){E((e as Error).message)}
  }
- useEffect(()=>{void load()},[]);
+ useEffect(()=>{
+  void load();
+  if(admin)return;
+  const refresh=()=>void load();
+  window.addEventListener('lumi-friends-refresh',refresh);
+  return ()=>window.removeEventListener('lumi-friends-refresh',refresh);
+ },[admin,api]);
  const send:Send=async(action,args={})=>{
   if(busy.current)return false;
   busy.current=true;E('');
   try{
    const res=await api<{notice?:string}>(path,'POST',{...args,action});
    E(res.notice||(admin?'Đã cập nhật.':action==='flag'?'Đã gửi báo cáo đến giáo viên.':''));
+   if(['accept','reject','block'].includes(action))window.dispatchEvent(new Event('user-notices-refresh'));
    if(action!=='chat')await load();
    return true;
   }catch(e){E((e as Error).message);return false}finally{busy.current=false}

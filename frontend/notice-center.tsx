@@ -8,11 +8,12 @@ import {icon,fmtDate} from './shared';
 
 const states={used:'✓ Đã sử dụng',expired:'Hết hạn',locked:'Đang khóa',pending:'Chưa mở',empty:'Hết lượt',active:'Còn hiệu lực'};
 type Voucher=Ticket & {status?:keyof typeof states};
-type Item={id:number;body:string;sent:number;seen:number;ticket?:Voucher;trainingNote?:number;frame?:string;kind?:'frame'|'coins'|'award'|'lesson';course?:number};
+type Item={id:number;body:string;sent:number;seen:number;ticket?:Voucher;trainingNote?:number;frame?:string;sender?:number;kind?:'friend'|'frame'|'coins'|'award'|'lesson';course?:number};
 type Feed={items:Item[];unread:number;through:number|null;more:boolean};
 type Props={api:Api;canNavigate:boolean};
 const tabs={all:'Tất cả',unread:'Chưa đọc',gift:'Quà tặng'};
 const kinds={
+ friend:['👥','Lời mời kết bạn'],
  frame:['🎁','Khung avatar được tặng'],gift:['🎁','Quà tặng từ thầy cô'],admin:['📣','Thông báo từ quản trị viên'],
  training:['💬','Phản hồi ghi chú'],coins:['🪙','Hoàn thành nhiệm vụ'],
  award:['🏆','Thành tích mới'],lesson:['📚','Bài học mới']
@@ -133,6 +134,18 @@ export function NoticeCenter({api,canNavigate}:Props){
   const timer=open?setInterval(()=>{tick(Date.now());refresh()},60000):undefined;
   return ()=>{serial.current++;clearInterval(timer);window.removeEventListener('user-notices-refresh',refresh)};
  },[open,tab]);
+ const [responding,setResponding]=useState(false);
+ async function respond(item:Item,action:'accept'|'reject'){
+  if(responding||!canNavigate||!item.sender)return;
+  setResponding(true);
+  try{
+   await api('/community','POST',{action,target:item.sender,invitedAt:item.sent});
+   select(null);
+   window.dispatchEvent(new Event('user-notices-refresh'));
+   window.dispatchEvent(new Event('lumi-friends-refresh'));
+  }catch(e){report((e as Error).message)}
+  finally{setResponding(false)}
+ }
  const name=detail?kinds[kind(detail)]:null;
  return <div className="admin-header-tools user-notices">
   <button type="button" className={'admin-bell'+(count?' has-notices':'')} aria-label={'Thông báo · '+count+' chưa đọc'} aria-haspopup="dialog"
@@ -170,6 +183,10 @@ export function NoticeCenter({api,canNavigate}:Props){
       {detail&&name?detail.ticket?<VoucherView ticket={detail.ticket} now={now} celebrate={burst}/>:
        <div className="nc-text"><h3>{name.join(' ')}</h3><time>{fmtDate(detail.sent)}</time>
         {detail.trainingNote?<Reply api={api} id={detail.trainingNote}/>:<p>{detail.body}</p>}
+        {detail.kind==='friend'&&(canNavigate?<div className="nc-friend-actions">
+         <button className="nc-action" disabled={responding} onClick={()=>respond(detail,'accept')}>Đồng ý</button>
+         <button className="nc-action" disabled={responding} onClick={()=>respond(detail,'reject')}>Từ chối</button>
+        </div>:<small>Hãy hoàn thành bài làm trước khi trả lời lời mời.</small>)}
         {detail.frame&&canNavigate&&<button className="nc-action" data-action="personal-profile" data-frame={detail.frame} onClick={close}>Xem khung →</button>}
         {detail.course&&canNavigate&&<button className="nc-action" data-action="course" data-id={detail.course} data-mode="training" onClick={close}>Đến bài học →</button>}
        </div>:<p>{items.length?'Chọn thông báo để xem chi tiết.':'📬'}</p>}

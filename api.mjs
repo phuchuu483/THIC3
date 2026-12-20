@@ -682,7 +682,7 @@ async function api(req,res,url,user,data) {
  }
  if(path==='/api/community'){
   if(method==='GET')return community({get,query,run,fail,now},user,url,null);
-  if(method==='POST')return transact(()=>community({get,query,run,fail,now},user,url,data));
+  if(method==='POST')return transact(()=>community({get,query,run,fail,now,notifyChat},user,url,data));
   fail(405,'Phương thức không hỗ trợ.');
  }
  if(path==='/api/frame-map'&&method==='GET')return personal.directory();

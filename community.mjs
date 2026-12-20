@@ -1,3 +1,4 @@
+import {eventPrefix} from './cloud/reads.mjs';
 import {onlineCommunity} from './cloud/live-presence.mjs';
 import {randomUUID} from 'node:crypto';
 const owner='INTEGER REFERENCES users(id) ON DELETE CASCADE';
@@ -24,7 +25,7 @@ function coach(body){
  if(/luu/.test(q))return 'Thử nhấn Ctrl + S để lưu tệp. Nhớ chọn đúng thư mục nhé!';
  return 'Mình có thể gợi ý về chụp màn hình, sao chép, lưu tệp, mật khẩu và FIFO. Gõ @Lumi đố vui để thử sức nhé!';
 }
-export function community({get,query,run,fail,now},user,url,d){
+export function community({get,query,run,fail,now,notifyChat},user,url,d){
  const me=user.id,admin=user.role==='admin',t=now(),act=d?.action;
  const check=(ok,msg='Thao tác không hợp lệ.',code=400)=>{if(!ok)fail(code,msg)};
  const text=(s,n)=>{check(typeof s==='string'&&s.trim()&&s.length<=n);return s.trim()};
@@ -32,6 +33,7 @@ export function community({get,query,run,fail,now},user,url,d){
  const write=(sql,...args)=>run(sql,...args);
  const one=(id)=>get('SELECT * FROM club_posts WHERE id=?',id);
  const online=()=>new Set(query(...onlineCommunity(t)).map(p=>p.id));
+ const invitePrefix=eventPrefix+'{"kind":"friend","sender":';
  const peopleSql="SELECT u.id,trim(u.last||' '||u.first) name,p.room,p.muted FROM users u LEFT JOIN club_people p ON p.id=u.id WHERE u.active=1";
  if(url.searchParams.has('admin')){
   check(admin,'Chỉ dành cho quản trị viên.',403);
@@ -60,6 +62,13 @@ export function community({get,query,run,fail,now},user,url,d){
    const requested=typeof d.room==='string'&&!d.room.trim()?'':text(d.room,40);
    const name=requested&&(rooms().find(r=>roomKey(r)===roomKey(requested))||requested);
    check(get('SELECT count(*) n FROM users WHERE active=1 AND id IN (SELECT value FROM json_each(?))',JSON.stringify(d.ids))?.n===d.ids.length,'Danh sách đã thay đổi. Hãy tải lại trước khi xếp lớp.');
+   // A pending invitation belongs to one class only.
+   const moving="SELECT id FROM club_people WHERE room<>? AND id IN (SELECT value FROM json_each(?))";
+   const selection=JSON.stringify(d.ids);
+   write(`WITH moving AS (${moving}) DELETE FROM user_notices WHERE history_id IS NULL AND training_note IS NULL
+    AND instr(body,?)=1 AND (recipient IN moving OR CASE WHEN json_valid(substr(body,?)) THEN json_extract(substr(body,?), '$.sender') END IN moving)`,
+    name,selection,invitePrefix,eventPrefix.length+1,eventPrefix.length+1);
+   write(`WITH moving AS (${moving}) DELETE FROM club_links WHERE state='pending' AND (a IN moving OR b IN moving)`,name,selection);
    // Preserve an existing class even after its last member is moved.
    write("INSERT OR IGNORE INTO club_rooms(name) SELECT DISTINCT room FROM club_people WHERE room<>'' AND id IN (SELECT value FROM json_each(?))",JSON.stringify(d.ids));
    if(name)write('INSERT OR IGNORE INTO club_rooms(name) VALUES(?)',name);
@@ -150,14 +159,27 @@ export function community({get,query,run,fail,now},user,url,d){
    write('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?),(?,?,?,?,?)',me,'club-send:'+randomUUID(),'Tặng bạn',-n,t,peer,key,item?.title||'Quà từ bạn',item?0:n,t);
    write("INSERT INTO club_posts(id,room,author,peer,kind,body,stamp) VALUES(?,?,?,?,'gift',?,?)",randomUUID(),room,me,peer,'🎁 Đã tặng '+(item?.title||n+' xu'),t);return {};
   }
+  if(d.invitedAt!==undefined)check(l?.state==='pending'&&l.sender===peer&&l.stamp===d.invitedAt,'Lời mời không còn hiệu lực.');
   if(act==='invite'||act==='block'){
-   if(act==='invite')check(!l&&d.agree===true&&greetings.includes(d.hello),'Hãy xác nhận cam kết ứng xử.');
+   if(act==='invite'){
+    check(!l&&d.agree===true&&greetings.includes(d.hello),'Hãy xác nhận cam kết ứng xử.');
+    const name=[user.last,user.first].filter(Boolean).join(' ').trim()||user.username;
+    const body=name+' đã gửi cho bạn lời mời kết bạn.\n'+d.hello;
+    write('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',peer,eventPrefix+JSON.stringify({kind:'friend',sender:me,body}),t);
+   }
    write('INSERT OR REPLACE INTO club_links VALUES(?,?,?,?,?,?,?)',room,a,b,me,act==='block'?'block':'pending',act==='block'?'':d.hello,t);
   }else if(act==='accept'){
    check(l?.state==='pending'&&l.sender===peer);write("UPDATE club_links SET state='friend' WHERE room=? AND a=? AND b=?",room,a,b);
   }else{
    check(act==='unblock'||(act==='remove'&&friend(peer))||(l?.state==='pending'&&((l.sender===me&&act==='cancel')||(l.sender===peer&&act==='reject'))));
    write('DELETE FROM club_links WHERE room=? AND a=? AND b=?',room,a,b);
+  }
+  if(act==='invite')notifyChat(peer,'notice');
+  if(l?.state==='pending'){
+   const recipient=l.sender===me?peer:me;
+   write('DELETE FROM user_notices WHERE recipient=? AND sent=? AND history_id IS NULL AND training_note IS NULL AND instr(body,?)=1',
+    recipient,l.stamp,invitePrefix+l.sender+',');
+   notifyChat(recipient,'notice');
   }
   return {};
  }

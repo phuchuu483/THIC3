@@ -6731,3 +6731,24 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
  .lu .lu-previews .lu-who{font-size:14px;gap:8px}
  .lu .lu-previews .lu-child{margin-left:18px}
 }
+
+/* Class chat: align the conversation, safety hint and composer. */
+.lu .lu-room .lu-editor{width:100%;margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.lu .lu-room .lu-editor textarea{width:100%;margin:0;min-height:72px;max-height:18dvh;line-height:1.5;resize:vertical;padding:12px 14px;background:#f6faff;border:1px solid #cfdef3;outline:none}
+.lu .lu-room .lu-editor textarea:focus{border-color:#1675ee;box-shadow:0 0 0 3px #1675ee1c}
+.lu .lu-room .lu-editor .lu-row{gap:8px}
+.lu .lu-room .lu-editor :is(button,.lu-file){min-height:40px;padding:9px 12px}
+.lu .lu-room .lu-editor .lu-main{min-width:94px}
+.lu .lu-room>div:first-child{min-height:56px}
+.lu .lu-room>.lu-log{margin-block:12px}
+.lu .lu-chat>div:first-child .lu-who span{flex:1;overflow:hidden}
+.lu .lu-chat>div:first-child .lu-who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-art.nc-friend{background:none;display:grid;place-items:center;font-size:34px}
+.nc .nc-friend-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nc .nc-friend-actions .nc-action{font-size:17px;padding:12px 8px;margin:0}
+.nc .nc-friend-actions .nc-action:last-child{background:#e2ebff;color:#25487e}
+@media(max-width:520px){
+ .lu .lu-room .lu-editor .lu-row{gap:4px}
+ .lu .lu-room .lu-editor :is(button,.lu-file){padding:7px;min-width:0}
+ .lu .lu-room .lu-editor textarea{font-size:16px}
+}
