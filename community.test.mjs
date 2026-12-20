@@ -42,7 +42,18 @@ test('Lumi community D1 access and moderation', async t=>{
  await login('admin','1');
  const {people,cfg}=await call('community?admin=1');
  const [a,b]=people.map(p=>p.id).sort((a,b)=>a-b);
- await manage('assign',{room:'5A',ids:[a,b]});
+ db.prepare('INSERT INTO club_people(id,room) VALUES(?,?)').run(a,'Lớp 5.5');
+ await manage('createRooms',{names:['5A','5B','Lớp  5.3','Lớp 5.10']});
+ await assert.rejects(manage('createRooms',{names:['5C','5a']}));
+ await assert.rejects(manage('createRooms',{names:['5D','5D']}));
+ await assert.rejects(manage('assign',{room:'5A',ids:[a,999999]}));
+ await manage('assign',{room:'5a',ids:[a,b]});
+ const roster=await call('community?admin=1');
+ assert.deepEqual(roster.rooms,['5A','5B','Lớp 5.3','Lớp 5.5','Lớp 5.10']);
+ assert.ok(roster.people.every(p=>p.room==='5A'));
+ await manage('assign',{room:'',ids:[b]});
+ assert.equal((await call('community?admin=1')).people.find(p=>p.id===b).room,'');
+ await manage('assign',{room:'5A',ids:[b]});
  await manage('config',{cfg:{...cfg,gifts:true}});
  const info=await call('community');
  const me=db.prepare("select id from users where username='admin'").get().id;
@@ -54,6 +65,7 @@ test('Lumi community D1 access and moderation', async t=>{
  const post=await act('post',{kind:'Hỏi đáp',body:'Chụp màn hình thế nào?'});
  await login('user','UserLocal2026!');
  await assert.rejects(call('community?admin=1'));
+ await assert.rejects(manage('createRooms',{names:['5C']}));
  await act('accept',{target:me});
  const msg={target:me,body:'@Lumi chụp màn hình'};
  await act('chat',msg);

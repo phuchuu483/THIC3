@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 const owner='INTEGER REFERENCES users(id) ON DELETE CASCADE';
 export const communityTables={
+ club_rooms:'name TEXT PRIMARY KEY',
  club_people:'id '+owner+" PRIMARY KEY,room TEXT NOT NULL,status TEXT DEFAULT 'online',muted INTEGER DEFAULT 0",
  club_links:'room TEXT,a '+owner+',b '+owner+',sender INTEGER,state TEXT,hello TEXT,stamp INTEGER,PRIMARY KEY(room,a,b)',
  club_posts:'id TEXT PRIMARY KEY,room TEXT,author '+owner+',peer '+owner+',course INTEGER,root TEXT,parent TEXT,kind TEXT,body TEXT,photo TEXT,bot TEXT,stamp INTEGER,hidden INTEGER DEFAULT 0,pinned INTEGER DEFAULT 0,helpful INTEGER DEFAULT 0',
@@ -32,12 +33,30 @@ export function community({get,query,run,fail,now},user,url,d){
  const peopleSql="SELECT u.id,trim(u.last||' '||u.first) name,p.room,p.muted FROM users u LEFT JOIN club_people p ON p.id=u.id WHERE u.active=1";
  if(url.searchParams.has('admin')){
   check(admin,'Chỉ dành cho quản trị viên.',403);
-  if(!d)return {cfg,people:query(peopleSql+' ORDER BY name'),items:query(`SELECT p.*,f.reason,f.id flag FROM club_posts p LEFT JOIN club_flags f ON f.post=p.id AND f.closed=0
+  // Legacy rooms already identify feeds, friendships and chat. Keep those exact keys.
+  const rooms=()=>query("SELECT name FROM club_rooms UNION SELECT room FROM club_people WHERE room<>'' UNION SELECT room FROM club_posts UNION SELECT room FROM club_links").map(r=>r.name);
+  const roomKey=name=>name.normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('vi');
+  if(!d)return {cfg,rooms:rooms().sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),people:query(peopleSql+' ORDER BY name'),items:query(`SELECT p.*,f.reason,f.id flag FROM club_posts p LEFT JOIN club_flags f ON f.post=p.id AND f.closed=0
    WHERE f.id IS NOT NULL OR p.hidden=2 OR (p.peer IS NULL AND p.root IS NULL AND p.hidden<>3)
    ORDER BY (f.id IS NOT NULL) DESC,p.hidden=2 DESC,p.stamp DESC LIMIT 80`)};
-  if(act==='assign'){
+  if(act==='createRooms'){
+   check(Array.isArray(d.names)&&d.names.length>0&&d.names.length<=100,'Mỗi lần tạo từ 1 đến 100 lớp.');
+   const known=new Set(rooms().map(roomKey));
+   const names=d.names.map(value=>{
+    const name=text(value,40).normalize('NFC').replace(/\s+/g,' ');
+    check(!known.has(roomKey(name)),'Tên lớp bị trùng: '+name);
+    known.add(roomKey(name));
+    return name;
+   });
+   write('INSERT INTO club_rooms(name) SELECT value FROM json_each(?)',JSON.stringify(names));
+  }else if(act==='assign'){
    check(Array.isArray(d.ids)&&d.ids.length>0&&d.ids.length<=1000&&d.ids.every(Number.isSafeInteger));
-   const name=typeof d.room==='string'&&!d.room.trim()?'':text(d.room,40);
+   const requested=typeof d.room==='string'&&!d.room.trim()?'':text(d.room,40);
+   const name=requested&&(rooms().find(r=>roomKey(r)===roomKey(requested))||requested);
+   check(get('SELECT count(*) n FROM users WHERE active=1 AND id IN (SELECT value FROM json_each(?))',JSON.stringify(d.ids))?.n===d.ids.length,'Danh sách đã thay đổi. Hãy tải lại trước khi xếp lớp.');
+   // Preserve an existing class even after its last member is moved.
+   write("INSERT OR IGNORE INTO club_rooms(name) SELECT DISTINCT room FROM club_people WHERE room<>'' AND id IN (SELECT value FROM json_each(?))",JSON.stringify(d.ids));
+   if(name)write('INSERT OR IGNORE INTO club_rooms(name) VALUES(?)',name);
    write("INSERT INTO club_people(id,room) SELECT id,? FROM users WHERE id IN (SELECT value FROM json_each(?)) ON CONFLICT(id) DO UPDATE SET room=excluded.room",name,JSON.stringify(d.ids));
   }else if(act==='config'){
    const {enabled,bot,strict,review,gifts,words}=d.cfg||{};

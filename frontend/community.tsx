@@ -7,13 +7,13 @@ type Person={id:number,name:string,room?:string,muted?:number,hello?:string,rela
 type Entry={flag?:string,id:string,author:number,peer:number,body:string,kind:string,root:string,parent:string,room:string,photo:string,stamp:number,bot:string,likes:number,liked:number,saved:number,pinned:number,helpful:number,hidden:number,reason:string,course:number};
 type Config={words:string,enabled:boolean,review:boolean,strict:boolean,bot:boolean,gifts:boolean};
 type Data={people:Person[],room:string,lock?:string,posts:Entry[],latest:Entry[],days:number,earned:boolean,points:number,bot:boolean,gifts:boolean,muted:number,greetings:string[],products:{id:string,title:string,price:number}[],results:{id:number,name:string,percent:number,lesson:number,mode:string}[]};
-type Admin={cfg:Config,people:Person[],items:Entry[]};
+type Admin={rooms:string[],cfg:Config,people:Person[],items:Entry[]};
 type Send=(act:string,args?:object)=>Promise<boolean>;
 const stamp=(t:number)=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
 const statuses:Record<string,string>={online:'Trực tuyến',study:'Đang học',offline:'Ngoại tuyến'};
 const avatar=(id:number)=><MemberAvatar owner={id} className="lu-face"/>;
 function Tabs({list,value,set}:{list:string[],value:number,set:(n:number)=>void}){
- return <div className="lu-row lu-tabs">{list.map((s,i)=><button key={s} aria-pressed={i===value} onClick={()=>set(i)}>{list[0]==='Bảng tin'&&icon(['book','group','chat'][i])}{s}</button>)}</div>
+ return <div className="lu-row lu-tabs">{list.map((s,i)=><button key={s} aria-pressed={i===value} onClick={()=>set(i)}>{list[0]==='Bảng tin'?icon(['book','group','chat'][i]):list[0]==='Xếp lớp'?icon(['group','shield','gear'][i]):null}{s}</button>)}</div>
 }
 function Popup({title,close,children,error}:{title:string,close:()=>void,children:ReactNode,error:string}){
  const ref=useRef<HTMLDialogElement>(null),start=useRef(0);
@@ -60,14 +60,98 @@ function Editor({send,hint,bot,allowEmpty}:{send:(body:string,photo:string)=>Pro
   {photo&&<small>Giáo viên sẽ duyệt ảnh trước khi gửi.</small>}
  </div>
 }
-function Controls({data,send}:{data:Admin,send:Send}){
- const [tab,T]=useState(0),[ids,I]=useState<number[]>([]),[room,R]=useState(''),[cfg,C]=useState(data.cfg),[q,Q]=useState('');
- const people=data.people.filter(p=>(p.name+' '+(p.room||'')+' '+p.id).toLowerCase().includes(q.toLowerCase()));
- return <section className="lu-card"><Tabs list={['Xếp lớp','Kiểm duyệt','Cài đặt']} value={tab} set={T}/>
- {tab===0?<><div className="lu-row"><input placeholder="Tìm tên, mã hoặc lớp" value={q} onChange={e=>Q(e.target.value)}/><input placeholder="Tên lớp" maxLength={40} value={room} onChange={e=>R(e.target.value)}/>
- <button onClick={()=>I(ids.length?[]:people.map(p=>p.id))}>{ids.length?'Bỏ chọn':'Chọn tất cả'}</button>
- <button className="lu-main" disabled={!ids.length} onClick={async()=>{if(confirm((room.trim()?'Xếp vào lớp '+room:'Gỡ khỏi lớp')+' · '+ids.length+' tài khoản?')&&await send('assign',{ids,room}))I([])}}>{room.trim()?'Xếp lớp':'Gỡ khỏi lớp'} ({ids.length})</button></div>
- {people.map(p=><div key={p.id} className="lu-row lu-line"><label><input type="checkbox" checked={ids.includes(p.id)} onChange={()=>I(ids.includes(p.id)?ids.filter(x=>x!==p.id):[...ids,p.id])}/> {p.name} · #{p.id}</label><b>{p.room||'Chưa xếp lớp'}</b>{p.room&&<button className="lu-end" onClick={()=>send('mute',{target:p.id})}>{p.muted?'Cho phép tương tác':'Hạn chế tương tác'}</button>}</div>)}</>:tab===1?<>{!data.items.length&&'Chưa có bài đăng hoặc báo cáo.'}
+type RosterProps={data:Admin,send:Send,refresh:()=>Promise<void>};
+const plain=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
+function Roster({data,send,refresh}:RosterProps){
+ const [ids,select]=useState<number[]>([]),[query,search]=useState(''),[source,filter]=useState('');
+ const [dest,target]=useState(''),[adding,add]=useState(false),[draft,edit]=useState('');
+ const [page,jump]=useState(1),[pending,wait]=useState(false);
+ const rooms=data.rooms,counts=new Map<string,number>();
+ for(const p of data.people)counts.set(p.room||'',(counts.get(p.room||'')||0)+1);
+ const key=plain(query);
+ const people=data.people.filter(p=>(!source||(source==='none'?!p.room:p.room===source.slice(1)))&&plain(p.name+' #'+p.id+' '+(p.room||'')).includes(key));
+ const size=20,pages=Math.max(1,Math.ceil(people.length/size)),current=Math.min(page,pages);
+ const rows=people.slice((current-1)*size,current*size);
+ const chosen=new Set(ids),all=people.length>0&&people.every(p=>chosen.has(p.id));
+ const reset=()=>{jump(1);select([])};
+ const toggleAll=()=>select(all?[]:people.map(p=>p.id));
+ const names=draft.split(/[,;\n]/).map(s=>s.trim().normalize('NFC').replace(/\s+/g,' ')).filter(Boolean);
+ const invalid=names.length>100||names.some(s=>s.length>40);
+ async function create(){
+  wait(true);
+  try{
+   if(await send('createRooms',{names})){
+    if(names.length===1)target(':'+names[0]);
+    edit('');add(false);
+   }
+  }finally{wait(false)}
+ }
+ async function assign(){
+  const room=dest.slice(1);
+  if(!confirm(room?'Xếp '+ids.length+' học sinh vào '+room+'?':'Gỡ '+ids.length+' học sinh khỏi lớp hiện tại?'))return;
+  wait(true);
+  try{if(await send('assign',{ids,room}))select([])}finally{wait(false)}
+ }
+ return <div className="roster">
+  <div className="ro-head"><h2>Danh sách học sinh <span>{people.length}</span></h2>
+   <small>Đã chọn {ids.length} học sinh</small>
+   <button aria-expanded={adding} onClick={()=>add(!adding)}>＋ Tạo lớp</button>
+  </div>
+  {adding&&<div className="ro-create">
+   <label>Nhập mỗi lớp một dòng hoặc phân cách bằng dấu phẩy
+    <textarea autoFocus rows={2} value={draft} placeholder="Lớp 5.1, Lớp 5.2, Lớp 5.3" onChange={e=>edit(e.target.value)}/>
+   </label>
+   <div className="lu-row"><small>{invalid?'Tối đa 100 lớp mỗi lần, 40 ký tự mỗi tên.':'Các lớp mới có thể để trống và xếp học sinh sau.'}</small>
+    <button className="lu-end" onClick={()=>add(false)}>Hủy</button>
+    <button className="lu-main" disabled={pending||invalid||!names.length} onClick={create}>Tạo {names.length} lớp</button>
+   </div>
+  </div>}
+  <div className="ro-tools">
+   <label className="ro-search">{icon('search')}<input type="search" placeholder="Tìm tên, mã hoặc lớp" aria-label="Tìm tên, mã hoặc lớp" value={query} onChange={e=>{search(e.target.value);reset()}}/></label>
+   <select aria-label="Lọc lớp hiện tại" value={source} onChange={e=>{filter(e.target.value);reset()}}>
+    <option value="">Tất cả lớp ({rooms.length})</option>
+    <option value="none">Chưa xếp lớp ({counts.get('')||0})</option>
+    {rooms.map(r=><option key={r} value={':'+r}>{r} ({counts.get(r)||0})</option>)}
+   </select>
+   <select aria-label="Chọn lớp đích" value={dest} onChange={e=>target(e.target.value)}>
+    <option value="">Chọn lớp đích</option>
+    {rooms.map(r=><option key={r} value={':'+r}>{r}</option>)}
+    <option value=":">Gỡ khỏi lớp</option>
+   </select>
+   <button disabled={!people.length||people.length>1000} onClick={toggleAll}>{all?'Bỏ chọn':'Chọn tất cả'}</button>
+   <div className="ro-pair">
+    <button className="lu-main" disabled={pending||!ids.length||!dest||ids.length>1000} onClick={assign}>{icon('group')}{dest===':'?'Gỡ khỏi lớp':'Xếp lớp'} ({ids.length})</button>
+    <button className="ro-reload" aria-label="Làm mới" title="Làm mới" disabled={pending} onClick={async()=>{
+     wait(true);try{await refresh();select([])}finally{wait(false)}
+    }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/></svg></button>
+   </div>
+  </div>
+  {people.length>size&&<small>{people.length>1000?'Hãy lọc để chọn tối đa 1.000 học sinh mỗi lần.':'Chọn tất cả áp dụng cho toàn bộ kết quả lọc, kể cả các trang khác.'}</small>}
+  <table aria-label="Danh sách học sinh">
+   <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả kết quả" checked={all} ref={el=>{if(el)el.indeterminate=!!ids.length&&!all}} onChange={toggleAll} disabled={!people.length||people.length>1000}/></th>
+    <th>Học sinh</th><th>Mã</th><th>Lớp hiện tại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+   <tbody>{rows.map(p=>{
+    const muted=!!p.muted;
+    const tone=Array.from(p.room||'').reduce((n,c)=>(n*31+c.charCodeAt(0))%6,0);
+    return <tr key={p.id} aria-selected={chosen.has(p.id)}>
+     <td><input id={'ro-'+p.id} type="checkbox" checked={chosen.has(p.id)} disabled={!chosen.has(p.id)&&ids.length>=1000}
+       onChange={()=>select(chosen.has(p.id)?ids.filter(x=>x!==p.id):[...ids,p.id])}/></td>
+     <td><label htmlFor={'ro-'+p.id}>{avatar(p.id)}{p.name}</label></td><td>#{p.id}</td>
+     <td><span className="ro-room" data-tone={p.room?tone:'none'}>{p.room||'Chưa xếp lớp'}</span></td>
+     <td><span className="ro-status" data-muted={muted}>{muted?'Hạn chế':'Hoạt động'}</span></td>
+     <td>{p.room||muted?<button onClick={()=>send('mute',{target:p.id})}>{icon('shield')}{muted?'Cho phép tương tác':'Hạn chế tương tác'}</button>:'—'}</td>
+    </tr>
+   })}</tbody>
+  </table>
+  {!rows.length&&<p>Không có học sinh phù hợp với bộ lọc.</p>}
+  {pages>1&&<div className="lu-row ro-pages"><button disabled={current===1} onClick={()=>jump(current-1)} aria-label="Trang trước">‹</button>Trang {current} / {pages}<button disabled={current===pages} onClick={()=>jump(current+1)} aria-label="Trang sau">›</button></div>}
+ </div>
+}
+function Controls({data,send,refresh}:RosterProps){
+ const [tab,T]=useState(0),[cfg,C]=useState(data.cfg);
+ return <section className="lu-card ro-panel"><Tabs list={['Xếp lớp','Kiểm duyệt','Cài đặt']} value={tab} set={T}/>
+ {tab===0?<Roster {...{data,send,refresh}}/>:
+tab===1?<>{!data.items.length&&'Chưa có bài đăng hoặc báo cáo.'}
  {data.items.map(p=><article key={p.flag||p.id} className="lu-line"><b>{p.room} · {data.people.find(x=>x.id===p.author)?.name} · {p.peer?'Tin nhắn':p.root?'Bình luận':p.kind}</b> <small>{stamp(p.stamp)}</small>
  {p.reason&&<div className="lu-note">Báo cáo · {p.reason}</div>}<Content p={p}/><div className="lu-row">
  {p.hidden===3?<small>Đã xóa</small>:p.hidden!==0?<button onClick={()=>send('approve',{id:p.id})}>Duyệt hiển thị</button>:!p.peer&&!p.root&&<button onClick={()=>send('pin',{id:p.id})}>{p.pinned?'Bỏ ghim':'Ghim'}</button>}
@@ -95,11 +179,11 @@ export function Community({api,admin=false,attempt}:{api:Api,admin?:boolean,atte
    return true;
   }catch(e){E((e as Error).message);return false}finally{busy.current=false}
  };
- return <div className="lu" onClick={e=>{if((e.target as HTMLElement).closest('button:not([data-action])'))e.stopPropagation()}}>
+ return <div className={admin?"lu ro-admin":"lu"} onClick={e=>{if((e.target as HTMLElement).closest('button:not([data-action])'))e.stopPropagation()}}>
  <div className="lu-hero"><h1>Cộng đồng Lumi</h1><p>{admin?'Quản lý lớp học và an toàn cộng đồng':'Cùng hỏi, cùng học, cùng tiến bộ!'}</p>
- <button onClick={()=>{E('');void load()}}>↻ Làm mới</button></div>
+ {!admin&&<button onClick={()=>{E('');void load()}}>↻ Làm mới</button>}</div>
  {error&&<div className="lu-note" role="status">{error} <button onClick={()=>E('')}>✕</button></div>}
- {!data?!error&&'Đang tải…':'cfg' in data?<Controls data={data} send={send}/>:data.lock?<section className="lu-card">{data.lock}</section>:<Classroom key={data.room} {...{data,send,api,attempt,error,E,load}}/>}
+ {!data?!error&&'Đang tải…':'cfg' in data?<Controls data={data} send={send} refresh={()=>{E('');return load()}}/>:data.lock?<section className="lu-card">{data.lock}</section>:<Classroom key={data.room} {...{data,send,api,attempt,error,E,load}}/>}
  </div>
 }
 function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api:Api,attempt?:number,error:string,E:(s:string)=>void,load:()=>Promise<void>}){
