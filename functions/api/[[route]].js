@@ -3,7 +3,7 @@ import {directRead} from '../../cloud/reads.mjs';
 import {mediaRoute} from '../../cloud/media.mjs';
 import {fastApi} from '../../cloud/fast-api.mjs';
 import {pushChat,deliverExams,cloudDelivery,mailReady,pushReady} from '../../admin-delivery.mjs';
-import {liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
+import {interactionReport,liveReport,onlineStudentsQuery} from '../../cloud/live-presence.mjs';
 import { createHash } from 'node:crypto';
 import { createApi, fail } from '../../api.mjs';
 import { withDatabase,ensureProfiles } from '../../cloud/database.mjs';
@@ -54,9 +54,17 @@ export async function onRequest(context) {
     const [sql,...args]=onlineStudentsQuery(time);
     return Response.json((await env.DB.prepare(sql).bind(...args).all()).results,{headers});
    }
-   const statement=liveReport(key,await bodyOf(request),time);
+   const report=await bodyOf(request);
+   const statement=liveReport(key,report,time);
    if(!statement) fail(400,'Trạng thái không hợp lệ.');
-   const [sql,...args]=statement;await env.DB.prepare(sql).bind(...args).run();
+   const [sql,...args]=statement;
+   const pulse=env.DB.prepare(sql).bind(...args);
+   const activity=interactionReport(key,report,time);
+   if(activity){
+    await ensureProfiles(env.DB);
+    const [update,...params]=activity;
+    await env.DB.batch([pulse,env.DB.prepare(update).bind(...params)]);
+   }else await pulse.run();
    return Response.json({},{headers});
   }
   if (url.pathname==='/api/session/active' && method==='GET') {

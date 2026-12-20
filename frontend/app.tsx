@@ -2109,24 +2109,34 @@ function refreshMedia() {
 function newActivityTab(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 }
-let activityTab=newActivityTab();
+let activityTab=newActivityTab(),lastInteraction=Date.now();
 let activityQueue=Promise.resolve(),activityVersion=0;
 function reportAttempt(attempt:number|null,changed=false){
  const tab=activityTab, version=++activityVersion;
  activityQueue=activityQueue.then(async()=>{
    if(version!==activityVersion || tab!==activityTab)return;
-   await api('/session/activity','POST',{tab,attempt,changed});}).catch(()=>{});
+   await api('/session/activity','POST',{tab,attempt,changed,idleMs:Math.max(0,Date.now()-lastInteraction)});}).catch(()=>{});
 }
 function StudentCatalog() {
   return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
 }
 function Learning() {
  const [activityStatus,setActivityStatus]=useState('');
- const student=state.user?.role==='user'?state.user.id:null;
+ const accountId=state.user?.id;
  const viewing=state.page==='attempt'?state.attempt?.id??null:null;
  useEffect(()=>{
-  if(!student)return;
+  if(!accountId)return;
   let away=false;
+  if(!document.hidden)lastInteraction=Date.now();
+  const interact=()=>{
+   if(document.hidden||away)return;
+   const now=Date.now(),resume=now-lastInteraction>=70000;
+   lastInteraction=now;
+   if(resume){last=now;reportAttempt(viewing)}
+  };
+  const inputs=['pointerdown','pointermove','keydown','wheel','touchstart','focus'];
+  for(const event of inputs)window.addEventListener(event,interact,{passive:true});
+  document.addEventListener('visibilitychange',interact);
   let last=Date.now();
   const report=()=>{
    const now=Date.now();
@@ -2136,6 +2146,7 @@ function Learning() {
   const restore=()=>{
    if(!away)return;
    away=false;
+   lastInteraction=Date.now();
    activityTab=newActivityTab();
    reportAttempt(viewing,true);
   };
@@ -2153,11 +2164,13 @@ function Learning() {
   window.addEventListener('pageshow',restore);
   return ()=>{
    clearInterval(timer);
+   for(const event of inputs)window.removeEventListener(event,interact);
+   document.removeEventListener('visibilitychange',interact);
    document.removeEventListener('visibilitychange',report);
    window.removeEventListener('pagehide',leave);
    window.removeEventListener('pageshow',restore);
   };
- },[student,viewing]);
+ },[accountId,viewing]);
   if (!state.user) return <Login />;
   if (state.admin)
     return (

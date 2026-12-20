@@ -6633,7 +6633,8 @@ body:has(.lu-popup[open]){overflow:hidden}
 .roster .ro-tools{margin:18px 0;flex-wrap:wrap}
 .roster .ro-tools :is(select,button,.ro-search){background:white;border:1px solid #c9d8ee;border-radius:12px;min-height:46px;padding:9px 14px;box-shadow:0 3px 9px #0b47a20b;font-size:15px}
 .roster .ro-search{flex:1 1 220px;color:#647797}
-.roster .ro-search input[type=search]{flex:1;width:0;background:none;padding:0;border:none;border-radius:0}
+body.admin-theme #main-content .roster .ro-search input[type=search]{flex:1;width:0;min-width:0;margin:0;background:transparent;box-shadow:none;padding:0;border:none;border-radius:0;outline:none;appearance:none}
+.roster .ro-tools .ro-search:focus-within{border-color:#2878ed;box-shadow:0 0 0 3px #1674ff22}
 .roster .ro-tools select{flex:1 1 150px;max-width:235px}
 .roster .ro-tools button{border-color:#3384f8}
 .roster .ro-tools button:hover{background:#e9f4ff}
@@ -6659,7 +6660,7 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
 .roster .ro-room[data-tone="5"]{background:#eee9ff;color:#5831cf}
 .roster .ro-room[data-tone="none"]{background:#f0f3f8;color:#506079}
 .roster .ro-status:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#23ce88;margin-right:8px}
-.roster .ro-status[data-muted=true]:before{background:#ef8929}
+.roster .ro-status[data-online=false]:before{background:#92a1b6}
 .roster td button{padding:8px 11px;border:1px solid #c8defd;background:#f9fcff}
 .roster .ro-pages{justify-content:center;margin-top:16px}
 @container(max-width:950px){
@@ -6688,4 +6689,42 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
  .roster td .lu-face{width:32px;height:32px}
  .roster .ro-status{font-size:12px}
  .roster .ro-status:before{margin-right:4px;width:7px;height:7px}
+}
+
+/* Match the composer, post and reply gutters inside the same dialog. */
+.lu .lu-popup{--lu-gutter:clamp(14px,3vw,22px)}
+.lu .lu-popup :is(.lu-heading,.lu-scroll,.lu-editor){padding-inline:var(--lu-gutter)}
+.lu .lu-popup .lu-editor{flex:none;width:100%;border-bottom:none}
+.lu .lu-popup .lu-editor textarea{width:100%;min-width:100%;margin:0 0 12px;min-height:82px;max-height:26dvh;line-height:1.5;resize:vertical;outline-color:#2980f6}
+.lu .lu-popup .lu-writing .lu-editor{padding:0;margin-top:18px;border:none}
+.lu .lu-popup .lu-writing textarea{min-height:136px}
+.lu .lu-popup .lu-editor .lu-row{gap:8px}
+.lu .lu-popup .lu-editor .lu-row:has(img){margin-bottom:10px}
+.lu .lu-popup .lu-editor :is(button,.lu-file){min-height:38px;padding:8px 12px}
+.lu .lu-popup .lu-editor .lu-main{min-width:90px}
+.lu .lu-thread .lu-comment{margin-block:12px}
+.lu .lu-thread .lu-comment p{margin:6px 0 10px}
+.lu .lu-thread .lu-comment .lu-tools{padding-top:5px}
+.lu .lu-thread .lu-child{margin-left:clamp(15px,5vw,44px)}
+.lu .lu-popup .lu-thread>article{padding-bottom:6px}
+.lu .lu-previews{display:grid;gap:9px;margin-top:12px}
+.lu button.lu-preview{display:flex;align-items:flex-start;justify-content:flex-start;gap:12px;width:100%;text-align:left;background:transparent;color:#193250;padding:0}
+.lu .lu-preview .lu-face{width:34px;height:34px;margin:7px 4px}
+.lu .lu-excerpt{flex:1;padding:9px 14px;background:#f2f7ff;border-radius:4px 16px 16px;overflow-wrap:anywhere}
+.lu .lu-meta{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap}
+.lu .lu-meta b{font-size:15px;font-weight:850}
+.lu .lu-meta time{margin-left:auto;color:#5d708e;font-size:12px;font-weight:600}
+.lu .lu-meta em{font-size:12px;font-style:normal;color:#107254}
+.lu .lu-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-line;font-weight:600;font-size:15px;line-height:1.45;margin-top:3px}
+.lu .lu-preview[data-helpful=true] .lu-excerpt{background:#e0f9ef}
+.lu .lu-preview:hover .lu-excerpt{box-shadow:inset 0 0 0 1px #85bcff}
+.lu button.lu-more{justify-self:start;background:none;padding:5px 0}
+@media(max-width:520px){
+ .lu .lu-popup .lu-editor .lu-row{gap:4px}
+ .lu .lu-popup .lu-editor :is(button,.lu-file){padding:7px}
+ .lu .lu-popup .lu-editor .lu-main{min-width:0}
+ .lu .lu-popup .lu-editor textarea{min-height:68px;font-size:16px}
+ .lu .lu-popup .lu-writing textarea{min-height:112px}
+ .lu .lu-preview .lu-face{width:29px;height:29px}
+ .lu .lu-excerpt{padding:9px 10px}
 }

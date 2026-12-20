@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes,scryptSync} from 'node:crypto';
+import {interactionReport,liveReport,onlineCommunity} from './cloud/live-presence.mjs';
 import {fastApi} from './cloud/fast-api.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -33,13 +34,20 @@ test('Lumi community D1 access and moderation', async t=>{
   assert.ok(r,path);
   return r.value;
  }
- async function login(username,password){
+ const credentials=new Map();
+ for(const username of ['admin','user']){
+  const password=randomBytes(20).toString('hex'),salt=randomBytes(16).toString('hex');
+  credentials.set(username,password);
+  db.prepare('UPDATE users SET password=? WHERE username=?').run(salt+':'+scryptSync(password,salt,64).toString('hex'),username);
+ }
+ async function login(username){
+  const password=credentials.get(username);
   await call('login',{username,password});
   key=createHash('sha256').update(headers.get('Set-Cookie').split(';')[0].split('=')[1]).digest('hex');
  }
  const act=(action,p={})=>call('community',{action,...p});
  const manage=(action,p)=>call('community?admin=1',{action,...p});
- await login('admin','1');
+ await login('admin');
  const {people,cfg}=await call('community?admin=1');
  const [a,b]=people.map(p=>p.id).sort((a,b)=>a-b);
  db.prepare('INSERT INTO club_people(id,room) VALUES(?,?)').run(a,'Lớp 5.5');
@@ -63,9 +71,30 @@ test('Lumi community D1 access and moderation', async t=>{
  await act('invite',{target:other,agree:true,hello:info.greetings[0]});
  await assert.rejects(act('accept',{target:other}));
  const post=await act('post',{kind:'Hỏi đáp',body:'Chụp màn hình thế nào?'});
- await login('user','UserLocal2026!');
+ await login('user');
  await assert.rejects(call('community?admin=1'));
  await assert.rejects(manage('createRooms',{names:['5C']}));
+ await assert.rejects(call('community?admin=1&presence=1'),{status:403});
+ const session=key,now=Date.now();
+ function pulse(tab,time,idleMs,closed=false){
+  const d={tab,attempt:null,closed,idleMs};
+  for(const stmt of [liveReport(session,d,time),interactionReport(session,d,time)]){
+   if(stmt)db.prepare(stmt[0]).run(...stmt.slice(1));
+  }
+ }
+ function active(time){
+  const [sql,...args]=onlineCommunity(time);
+  return db.prepare(sql).all(...args).map(row=>row.id);
+ }
+ assert.deepEqual(active(now),[]);
+ pulse('classroom-tab-1',now,0);
+ assert.deepEqual(active(now),[other]);
+ assert.deepEqual(active(now+76000),[]);
+ pulse('classroom-tab-1',now+95000,95000);
+ assert.deepEqual(active(now+95000),[]);
+ pulse('classroom-tab-2',now,0);
+ pulse('classroom-tab-1',now,0,true);
+ assert.deepEqual(active(now),[other]);
  await act('accept',{target:me});
  const msg={target:me,body:'@Lumi chụp màn hình'};
  await act('chat',msg);
@@ -74,7 +103,15 @@ test('Lumi community D1 access and moderation', async t=>{
  const answer=await act('comment',{root:post.id,body:'Thử Windows + Shift + S nhé!'});
  await act('like',{id:post.id,on:true});
  await act('flag',{id:post.id,reason:'Kiểm tra'});
- await login('admin','1');
+ key=undefined; // Admin uses a separate browser session.
+ await login('admin');
+ await manage('mute',{target:other});
+ assert.deepEqual(await call('community?admin=1&presence=1'),[other]);
+ assert.equal((await call('community?admin=1')).people.find(p=>p.id===other).online,true);
+ await manage('mute',{target:other});
+ pulse('classroom-tab-2',Date.now(),0,true);
+ assert.deepEqual(await call('community?admin=1&presence=1'),[]);
+ assert.equal((await call('community?admin=1')).people.find(p=>p.id===other).online,false);
  await act('helpful',{id:answer.id});
  assert.equal((await call('community')).posts.find(p=>p.id===answer.id).helpful,1);
  await manage('assign',{room:'5B',ids:[other]});
@@ -93,15 +130,15 @@ test('Lumi community D1 access and moderation', async t=>{
  const version=history.map(x=>x.id+':'+x.hidden).join(',');
  assert.equal(await call('community?peer='+other+'&version='+encodeURIComponent(version)),null);
  await manage('config',{cfg:{...cfg,review:true}});
- await login('user','UserLocal2026!');
+ await login('user');
  const pending=await act('post',{body:'Cần giúp đỡ'});
  assert.ok(pending.notice);
- await login('admin','1');
+ await login('admin');
  assert.ok(!(await call('community')).posts.some(p=>p.id===pending.id));
  await manage('approve',{id:pending.id});
  assert.ok((await call('community')).posts.some(p=>p.id===pending.id));
  await act('block',{target:other});
- await login('user','UserLocal2026!');
+ await login('user');
  await assert.rejects(act('chat',msg));
  assert.ok((await call('community')).posts.every(p=>p.author===other));
  const attempt=await call('attempts',{mode:'testing',course:1,lesson:1});

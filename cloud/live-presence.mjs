@@ -37,6 +37,22 @@ export function onlineStudentsQuery(time) {
  const cutoff=time-75000;
  return [onlineStudentsSQL,time-600000,time,cutoff,time,time,cutoff];
 }
+// Keep the exam heartbeat separate from user interaction. Old clients only send heartbeats.
+export const communityOnlineSQL=`SELECT DISTINCT s.user AS id FROM live_study_tabs t
+ JOIN sessions s ON s.key=t.session_key
+ JOIN users u ON u.id=s.user AND u.active=1
+ LEFT JOIN club_activity a ON a.session_key=t.session_key AND a.tab=t.tab
+ WHERE t.closed=0 AND t.reported>? AND s.expires>? AND COALESCE(a.interacted,t.reported)>?`;
+export function onlineCommunity(time){
+ return [communityOnlineSQL,time-75000,time,time-90000];
+}
+export function interactionReport(key,data,time){
+ if(data.closed||!Number.isSafeInteger(data.idleMs)||data.idleMs<0)return null;
+ return [`INSERT INTO club_activity(session_key,tab,interacted)
+ SELECT session_key,tab,? FROM live_study_tabs WHERE session_key=? AND tab=? AND closed=0
+ ON CONFLICT(session_key,tab) DO UPDATE SET interacted=excluded.interacted
+ WHERE excluded.interacted>club_activity.interacted+1000`,time-Math.min(data.idleMs,120000),key,data.tab];
+}
 export function liveReport(key,data,time) {
  if(typeof data.tab!=='string'||!/^[a-zA-Z0-9-]{12,80}$/.test(data.tab)) return null;
  const attempt=data.attempt;

@@ -1,3 +1,4 @@
+import {onlineCommunity} from './cloud/live-presence.mjs';
 import {randomUUID} from 'node:crypto';
 const owner='INTEGER REFERENCES users(id) ON DELETE CASCADE';
 export const communityTables={
@@ -30,15 +31,20 @@ export function community({get,query,run,fail,now},user,url,d){
  const cfg=JSON.parse(get('SELECT data FROM club_config WHERE id=1')?.data||'{"enabled":true,"bot":true,"strict":false,"review":false,"gifts":false,"words":""}');
  const write=(sql,...args)=>run(sql,...args);
  const one=(id)=>get('SELECT * FROM club_posts WHERE id=?',id);
+ const online=()=>new Set(query(...onlineCommunity(t)).map(p=>p.id));
  const peopleSql="SELECT u.id,trim(u.last||' '||u.first) name,p.room,p.muted FROM users u LEFT JOIN club_people p ON p.id=u.id WHERE u.active=1";
  if(url.searchParams.has('admin')){
   check(admin,'Chỉ dành cho quản trị viên.',403);
+  if(!d&&url.searchParams.has('presence'))return [...online()];
   // Legacy rooms already identify feeds, friendships and chat. Keep those exact keys.
   const rooms=()=>query("SELECT name FROM club_rooms UNION SELECT room FROM club_people WHERE room<>'' UNION SELECT room FROM club_posts UNION SELECT room FROM club_links").map(r=>r.name);
   const roomKey=name=>name.normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('vi');
-  if(!d)return {cfg,rooms:rooms().sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),people:query(peopleSql+' ORDER BY name'),items:query(`SELECT p.*,f.reason,f.id flag FROM club_posts p LEFT JOIN club_flags f ON f.post=p.id AND f.closed=0
+  if(!d){
+   const active=online();
+   return {cfg,rooms:rooms().sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),people:query(peopleSql+' ORDER BY name').map(p=>({...p,online:active.has(p.id)})),items:query(`SELECT p.*,f.reason,f.id flag FROM club_posts p LEFT JOIN club_flags f ON f.post=p.id AND f.closed=0
    WHERE f.id IS NOT NULL OR p.hidden=2 OR (p.peer IS NULL AND p.root IS NULL AND p.hidden<>3)
    ORDER BY (f.id IS NOT NULL) DESC,p.hidden=2 DESC,p.stamp DESC LIMIT 80`)};
+  }
   if(act==='createRooms'){
    check(Array.isArray(d.names)&&d.names.length>0&&d.names.length<=100,'Mỗi lần tạo từ 1 đến 100 lớp.');
    const known=new Set(rooms().map(roomKey));
@@ -97,12 +103,13 @@ export function community({get,query,run,fail,now},user,url,d){
    }
    return query('SELECT * FROM club_posts WHERE room=? AND ((author=? AND peer=?) OR (author=? AND peer=?)) AND (hidden=0 OR (author=? AND hidden=2)) ORDER BY stamp DESC,id DESC LIMIT 40',room,me,peer,peer,me,me).reverse();
   }
-  const people=query(`SELECT u.id,trim(u.last||' '||u.first) name,p.status,u.seen,lp.title,r.amount xp FROM club_people p JOIN users u ON u.id=p.id
+  const active=online();
+  const people=query(`SELECT u.id,trim(u.last||' '||u.first) name,p.status,lp.title,r.amount xp FROM club_people p JOIN users u ON u.id=p.id
    LEFT JOIN lumi_profiles lp ON lp.owner=u.id LEFT JOIN rank_points r ON r.owner=u.id WHERE p.room=? AND u.active=1 ORDER BY name`,room)
    .filter(p=>!blocked(p.id)||link(p.id).sender===me).map(p=>{
     const l=link(p.id),show=friend(p.id)||p.id===me;
     return {id:p.id,name:p.name,relation:l?.state==='pending'?(l.sender===me?'sent':'received'):l?.state,hello:l?.hello,
-     ...(show?{title:p.title,level:Math.min(100,1+Math.floor((p.xp||0)/100)),status:p.id!==me&&p.seen<t-90000?'offline':p.status}:{})};
+     ...(show?{title:p.title,level:Math.min(100,1+Math.floor((p.xp||0)/100)),status:p.id!==me&&!active.has(p.id)?'offline':p.status}:{})};
    });
   const visible=new Set(people.filter(p=>!blocked(p.id)).map(p=>p.id));
   const posts=query(`SELECT p.*,(SELECT count(*) FROM club_marks m WHERE m.post=p.id AND m.kind='like') likes,

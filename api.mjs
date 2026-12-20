@@ -6,7 +6,7 @@ import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
 import {choiceCount,decodeChoice,encodeChoice,fixedColumns} from './answer-code.mjs';
 import {rewards} from './student-rewards.mjs';
-import {liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
+import {interactionReport,liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
 import { createHmac, createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 class HttpError extends Error { constructor(status,message) { super(message); this.status = status; } }
@@ -726,6 +726,8 @@ async function api(req,res,url,user,data) {
   const statement=liveReport(user.sessionKey,data,now());
   if(!statement) fail(400,'Trạng thái không hợp lệ.');
   const changed=run(...statement).changes;
+  const activity=interactionReport(user.sessionKey,data,now());
+  if(changed&&activity)run(...activity);
   if(changed&&(data.closed||data.changed))notifyChat(null,'presence');
   return {};
  }

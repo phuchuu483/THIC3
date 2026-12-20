@@ -8,6 +8,8 @@ export const profileTables={
  lumi_logins:'id INTEGER PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,device TEXT,stamp INTEGER,fingerprint TEXT'
 };
 export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')').concat([
+ // Ephemeral activity is independent of profile revisions and study snapshots.
+ 'CREATE TABLE IF NOT EXISTS club_activity(session_key TEXT,tab TEXT,interacted INTEGER NOT NULL,PRIMARY KEY(session_key,tab),FOREIGN KEY(session_key,tab) REFERENCES live_study_tabs(session_key,tab) ON DELETE CASCADE)',
  'CREATE INDEX IF NOT EXISTS club_feed ON club_posts(room,peer,pinned DESC,stamp DESC)',
  'CREATE INDEX IF NOT EXISTS club_chat ON club_posts(room,author,peer,stamp DESC)',
  'CREATE INDEX IF NOT EXISTS club_rate ON club_posts(author,stamp)',
