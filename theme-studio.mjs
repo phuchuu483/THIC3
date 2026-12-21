@@ -77,7 +77,7 @@ export function themeStudio({query,get,run,transact,fail}) {
           const valid=(v,n,kinds)=>Number.isInteger(v) && v>=0 && v<n ||
             typeof v==='string' && /^\/api\/ui-image\/\d+$/.test(v) &&
             query('SELECT kind FROM theme_art WHERE asset=?',Number(v.split('/').pop())).some(a=>kinds.includes(a.kind));
-          if (!valid(scene,12,['season','event','special']) || !valid(mascot,9,['animal','character']) ||
+          if (!valid(scene,12,['season','event','special']) || !valid(mascot,14,['animal','character']) ||
             typeof color!=='string'|| !/^#[0-9a-f]{6}$/i.test(color) || typeof auto!=='boolean' ||
             !(start==='' && end==='' || !auto && validDate(start) && validDate(end) && start<=end))
             fail(400,'Kiểm tra lại chủ đề, linh vật, màu và thời gian.');

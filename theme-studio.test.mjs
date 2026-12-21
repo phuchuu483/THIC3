@@ -112,3 +112,15 @@ test('Khôi phục giao diện gốc từng môn, từng ngành và đồng th�
     assert.equal(view(3).scene,11);
   } finally {db.close()}
 });
+
+test('Lưu và áp dụng 5 nhân vật đặc biệt mới, từ chối mã ngoài danh sách',()=>{
+  const {db,post,view}=setup();
+  try{
+    assert.throws(()=>post({mascot:14}),{status:400});
+    for(let mascot=9;mascot<=13;mascot++){
+      post({mascot,revision:mascot-9,scene:7});
+      assert.equal(view().mascot,mascot);
+      assert.equal(view().scene,7);
+    }
+  }finally{db.close()}
+});

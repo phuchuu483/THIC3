@@ -81,7 +81,7 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     assert.match(render(),/Cả IC3 và Logistics/);
     assert.match(renderToStaticMarkup(createElement(ThemeEditor,{...props,major:2})),/Toàn ngành Logistics/);
     assert.match(markup,/data-expanded="false"/);
-    for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'])
+    for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân','Songoku','Naruto','Inuyasha','Sesshomaru','Sasuke'])
       assert.ok(markup.includes(label),label);
     for(let scene=0;scene<12;scene++){
       const sheet='/assets/lumi-friends-'+scene+'-v1.webp';
@@ -94,6 +94,18 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
         assert.ok(html.includes('x="'+(-320*(i%4))+'" y="'+(i<4?0:-320)+'"'));
       }
       assert.doesNotMatch(lab(scene,'/custom.webp'),/lumi-friends/);
+    }
+    assert.ok(statSync('public/assets/lumi-pins-v1.webp').size>0);
+    for(let mascot=9;mascot<=13;mascot++){
+      const src='/assets/lumi-special-'+mascot+'-v1.webp';
+      assert.ok(statSync('public'+src).size>0&&markup.includes(src));
+      for(let scene=0;scene<12;scene++){
+        const html=lab(scene,mascot);
+        assert.ok(html.includes(src)&&html.includes('lumi-pins-v1.webp'));
+        assert.ok(html.includes('viewBox="'+(scene%4*128)+' '+Math.floor(scene/4)*128+' 128 128"'));
+      }
+      assert.ok(lab('/custom.webp',mascot).includes(src));
+      assert.doesNotMatch(lab('/custom.webp',mascot),/lumi-pins/);
     }
     assert.doesNotMatch(lab('/custom.webp',1),/data-motion|lumi-friends/);
     props.courses=[{major:1,id:9,name:'IC3'}];

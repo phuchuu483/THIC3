@@ -2413,7 +2413,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .tp .tp-majors button[aria-pressed=true]{background:#e8f6d4;color:#164232;border-color:#67a24a}
 .tp-majors img{height:1.7em;width:2em;object-fit:contain}
 .tp-grid,.tp-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,.65vw,12px)}
-.tp-g3{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tp-g3,.tp-g4{grid-template-columns:repeat(5,minmax(0,1fr))}
 .tp .tp-grid button{position:relative;overflow:hidden;border:1px solid #e7e2d6;display:block;padding:0;background:linear-gradient(#eee2ff,#fff8e9);min-width:0}
 .tp-grid button:nth-child(even){background:linear-gradient(#ffe4e2,#fff8e9)}
 .tp-grid button b{display:block;padding:5px 1px;font-size:.96em;overflow-wrap:anywhere}
@@ -2459,7 +2459,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 @media(max-width:1250px){fieldset.tp{grid-template-columns:minmax(0,1fr)}.tp-grid .tp-face{width:min(100%,125px)}}
 @media(max-width:650px){
  .tp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .tp-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tp-g3,.tp-g4{grid-template-columns:repeat(3,minmax(0,1fr))}
  .tp .tp-row button{padding:.45em .6em;font-size:13px}
  .tp .tp-end{margin-left:0}
  .tp h2{font-size:17px}
@@ -6886,7 +6886,7 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
 #dialog.spark-chat[data-festival]:not([data-festival=halloween],[data-festival=christmas]) [data-action=chat-emoji]:before{content:var(--kit-mark)}
 #dialog.spark-chat[data-festival]:not([data-festival=halloween],[data-festival=christmas]) .spark-cover:after,#dialog.spark-chat[data-festival]:not([data-festival=halloween],[data-festival=christmas]) .spark-cat{background:var(--fest-mascot) center/contain no-repeat}
 @media(prefers-reduced-motion:no-preference){
- .tp-hero[data-kit] .tp-face{animation:lumi-breathe 5s ease-in-out infinite;transform-origin:bottom center}
+ .tp-hero[data-kit] .tp-face:not(.tp-special){animation:lumi-breathe 5s ease-in-out infinite;transform-origin:bottom center}
  .kit-sample i{transition:transform .2s}
  .kit-sample span:hover i{transform:translateY(-2px) rotate(-6deg)}
 }
@@ -6937,3 +6937,13 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
 /* Override the generic icon dimensions on the portrait and its clipping viewport. */
 .tp-grid svg.tp-face{height:auto}
 svg.tp-face>svg{width:320px;height:320px}
+
+svg.tp-special>svg{width:108px;height:108px}
+.tp .tp-g4 button b{font-size:clamp(11px,1vw,15px)}
+.tp .tp-g4 button:has(.tp-special){background:linear-gradient(155deg,#edf6ff,#e9e6ff 70%,#fff)}
+.tp .tp-g4 button:has(.tp-special) b{background:#ffffffcf}
+@media(min-width:651px){
+ .tp-g4{grid-template-columns:repeat(20,minmax(0,1fr))}
+ .tp-g4>button{grid-column:span 4}
+ .tp-g4>button:nth-child(-n+4){grid-column:span 5}
+}
