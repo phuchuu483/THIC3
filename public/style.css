@@ -4718,12 +4718,9 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 .boo-paw:nth-child(4){left:52%;top:78%;width:14%;background-size:714.286% 833.33%;background-position:60.465% 88.636%}
 .boo-glow{left:14%;top:62%;width:22%;height:28%;background:radial-gradient(#ffcd5585,transparent 70%);mix-blend-mode:screen}
 .boo-ghost{position:absolute;top:26%;left:45%;width:7%;height:auto;stroke:none;filter:drop-shadow(0 0 10px #ffadff);rotate:15deg}
-.boo-bat{position:absolute;top:12%;left:87%;width:4%;height:11%;background:#240937;
- clip-path:polygon(0 80%,8% 8%,43% 49%,44% 25%,50% 38%,56% 25%,57% 49%,92% 8%,100% 80%,80% 61%,69% 81%,60% 70%,50% 100%,40% 70%,31% 81%,20% 61%)}
-.boo-bat:nth-child(2){top:24%;left:92%;width:3%;animation-delay:-3s}
 .boo-leaf{position:absolute;top:-14%;left:40%;font-size:clamp(12px,1.5cqw,24px)}
-.boo-leaf:nth-child(4){left:78%;animation-delay:-3s}
-.boo-leaf:nth-child(5){left:93%;animation-delay:-6s}
+.boo-leaf:nth-child(2){left:78%;animation-delay:-3s}
+.boo-leaf:nth-child(3){left:93%;animation-delay:-6s}
 @container(max-width:820px){
  .boo-cat{height:auto;width:52%;right:-2%}
  .boo-ghost{top:8%;left:53%}
@@ -4743,7 +4740,6 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 @keyframes boo-blink{0%,90%,97%,100%{opacity:0;transform:scaleY(0)}93%,94%{opacity:1;transform:scaleY(1)}}
 @keyframes boo-type{0%,32%,55%,100%{transform:none}43%{transform:translateY(-9%)}}
 @keyframes boo-pulse{from{opacity:.08}to{opacity:1}}
-@keyframes boo-fly{50%{translate:-22cqw 3cqw}100%{translate:-54cqw -11cqw}}
 @keyframes boo-wing{to{transform:scaleY(.4) rotate(-8deg)}}
 @keyframes boo-fall{40%{transform:translate(-3cqw,15cqw) rotate(130deg)}to{transform:translate(3cqw,58cqw) rotate(420deg)}}
 @keyframes boo-magic{from{padding-top:0;opacity:1}to{padding-top:100px;opacity:0}}
@@ -4753,7 +4749,6 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
  .boo-paw{animation:boo-type .84s ease-in-out infinite}
  .boo-paw:nth-child(4){animation-delay:-.36s}
  .boo-glow{animation:boo-pulse 1.25s infinite alternate}
- .boo-bat{animation:boo-fly 11s linear infinite,boo-wing .28s ease-in-out infinite alternate}
  .boo-leaf{animation:boo-fall 12s linear infinite}
  .boo-spell i{transform-origin:top center;animation:boo-magic 1.6s ease-out both}
  .boo-spell i:nth-child(even){animation-duration:2.1s}
@@ -5249,8 +5244,8 @@ body:has(.layout[data-festival]) .nc-lesson{--slot:25% 0%}
  .noel-cat{right:0;width:43%}
 }
 @media(prefers-reduced-motion:no-preference){
- .ic3-home .noel-scene:before{
-  content:'';position:absolute;inset:0 0 0 44%;opacity:.8;
+ .cover-motion[data-motion=christmas]:before{
+  content:'';position:absolute;inset:0 0 0 30%;opacity:.8;
   background:radial-gradient(circle,#fff 1px,transparent 2px) 0 0/87px 90px,
    radial-gradient(circle,#fffe 1.5px,transparent 2.5px) 0 0/141px 135px;
   animation:noel-snow 12s linear infinite
@@ -6910,3 +6905,35 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
 .layout[data-kit][data-festival] .ic3-home .hv-podium [data-rank="1"] .computer-art{background-position:0% 66.667%}
 .layout[data-kit][data-festival] .road-banner{background-size:auto 94%,cover}
 .layout[data-kit][data-festival] :is(.ic3-products button,.ic3-game,.reward-thumb):has(>img[src="/assets/opt-hv-champion-web-5bab45359512.webp"]){--slot:50% 50%}
+
+/* Decorative layer behind the copy and portraits, shared by preview and Home. */
+.cover-motion{display:none;position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;mask-image:linear-gradient(90deg,transparent 24%,black 46%)}
+@media(prefers-reduced-motion:no-preference){
+ .cover-motion{display:block}
+ .cover-motion i{position:absolute;width:clamp(10px,1.35cqw,24px);aspect-ratio:1;animation:cover-fall linear infinite}
+ .cover-motion:is([data-motion=summer],[data-motion=halloween],[data-motion=dino]) i{
+  width:clamp(28px,4cqw,74px);animation-name:cover-flight;top:12%!important
+ }
+ .cover-motion i:nth-child(even){margin-top:3cqw}
+ .cover-motion b{display:block;height:60%;background:#fff;clip-path:polygon(0 5%,35% 20%,50% 55%,65% 20%,100% 5%,66% 36%,50% 80%,34% 36%);animation:boo-wing .75s ease-in-out infinite alternate}
+ .cover-motion[data-motion=halloween] b{background:#210837;animation-duration:.22s;clip-path:polygon(0 80%,8% 8%,43% 49%,44% 25%,50% 38%,56% 25%,57% 49%,92% 8%,100% 80%,80% 61%,69% 81%,60% 70%,50% 100%,40% 70%,31% 81%,20% 61%)}
+ .cover-motion[data-motion=dino] b{background:#783e25;animation-duration:1.1s;clip-path:polygon(0 55%,19% 35%,10% 0,46% 36%,80% 3%,100% 0,70% 22%,54% 60%,82% 76%,48% 66%,31% 100%,34% 57%,22% 45%)}
+ .cover-motion[data-motion=spring] i{border-radius:80% 0 80% 20%;background:linear-gradient(45deg,#ff8dad,#fff4fb)}
+ .cover-motion[data-motion=autumn] i{background:linear-gradient(45deg,#ae3500,#ffcb31);clip-path:polygon(50% 0,62% 35%,90% 18%,78% 52%,100% 52%,68% 80%,51% 77%,50% 100%,43% 78%,0 56%,21% 51%,10% 24%,40% 36%)}
+ .cover-motion:is([data-motion=winter],[data-motion=christmas]) i{background:#fff;border-radius:50%;width:clamp(4px,.5cqw,9px);box-shadow:0 0 6px white}
+ .cover-motion[data-motion=winter] i:nth-child(odd):before{content:'❄';position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);color:white;font:normal 22px/1 sans-serif}
+ .cover-motion[data-motion=tet] i:before{content:'✿';font:normal 23px/1 sans-serif;color:#ffe363;text-shadow:0 1px 3px #e74706}
+ .cover-motion:is([data-motion=moon],[data-motion=reef]) i{animation-name:cover-rise;border-radius:50%;box-shadow:inset 2px 2px 4px #fff9;border:1px solid #ddffffbb}
+ .cover-motion[data-motion=moon] i{border-radius:40%;background:radial-gradient(#ffeb6d,#ff5329 70%);border:2px solid #ffba39;box-shadow:0 0 12px #ffb036}
+ .cover-motion[data-motion=moon] i:after{content:'';position:absolute;top:100%;left:45%;background:#ffce4d;width:12%;height:50%}
+ .cover-motion[data-motion=castle] i{background:#fff9aa;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation-name:cover-spark}
+ .cover-motion[data-motion=orbit] i{width:9%;height:2px;background:linear-gradient(90deg,white,transparent);rotate:-27deg;animation-name:cover-shoot}
+}
+@keyframes cover-fall{0%{top:-18%;transform:rotate(0)}50%{transform:translateX(3cqw) rotate(135deg)}100%{top:110%;transform:translateX(-2cqw) rotate(310deg)}}
+@keyframes cover-rise{from{top:110%}50%{transform:translateX(2cqw)}to{top:-20%}}
+@keyframes cover-flight{from{transform:translateX(8cqw)}50%{transform:translate(-39cqw,2cqw)}to{transform:translate(-86cqw,-3cqw)}}
+@keyframes cover-spark{0%,50%,100%{opacity:0;transform:scale(.1)}25%,75%{opacity:1;transform:scale(1.3) rotate(90deg)}}
+@keyframes cover-shoot{0%{opacity:0;transform:translateX(25cqw)}5%{opacity:1}25%,100%{opacity:0;transform:translateX(-32cqw)}}
+/* Override the generic icon dimensions on the portrait and its clipping viewport. */
+.tp-grid svg.tp-face{height:auto}
+svg.tp-face>svg{width:320px;height:320px}

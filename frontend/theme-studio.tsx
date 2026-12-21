@@ -186,7 +186,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   function grid(g:number){
     return <div className={'tp-grid tp-g'+g}>{items.filter(item=>item.group===g).map(({name,value})=>
       <button key={name} aria-pressed={(g<3?theme.scene:theme.mascot)===value}
-        onClick={()=>change(g<3?{scene:value,auto:false,...((value===6||value===7)&&/tin học|IC3|THQT/i.test(subject+" "+title)?{mascot:0}:{})}:{mascot:value})}>
+        onClick={()=>change(g<3?{scene:value,auto:false}:{mascot:value})}>
         {g<3?<Scene className="tp-thumb" scene={value}/>:<Mascot scene={theme.scene} mascot={value}/>}
         <b>{name}</b>
       </button>)}</div>;

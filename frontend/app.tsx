@@ -1034,7 +1034,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
     const observer=new IntersectionObserver(entries=>{
       for(const entry of entries)entry.target.toggleAttribute('data-resting', !entry.isIntersecting);
     },{rootMargin:'80px'});
-    const scenes=document.querySelectorAll('.port-scene,.ocean-shore,.voy-map,.dock-art,.boo-scene');
+    const scenes=document.querySelectorAll('.port-scene,.ocean-shore,.voy-map,.dock-art,.boo-scene,.tp-hero');
     scenes.forEach(scene=>observer.observe(scene));
     return ()=>{observer.disconnect();scenes.forEach(scene=>scene.removeAttribute('data-resting'));};
   },[home,state.page,season]);

@@ -3,7 +3,6 @@ import type {ThemeChoice} from './types';
 export const HALLOWEEN=7;
 export function HalloweenLab({mascot}:{mascot:ThemeChoice['mascot']}){
   return <div className="boo-scene" aria-hidden="true">
-    <i className="boo-bat"/><i className="boo-bat"/>
     <i className="boo-leaf">🍁</i><i className="boo-leaf">🍂</i><i className="boo-leaf">🍁</i>
     <svg className="boo-ghost" viewBox="0 0 100 100">
       <path d="M8 79Q18 68 16 42C14 0 80 -6 83 41Q84 55 96 65Q104 81 82 76Q85 98 63 85Q49 109 37 85Q5 101 8 79" fill="#fff5ff"/>

@@ -25,7 +25,18 @@ export function Scene({scene,className}:{scene:ThemeChoice['scene'];className:st
 export function Mascot({mascot,scene}:Pick<ThemeChoice,'mascot'|'scene'>) {
   if(typeof mascot==='string') return <img className="tp-face" alt="" src={mascot}/>;
   if(mascot===0&&kit(scene))return <img className="tp-face" alt="" src={`/assets/lumi-cat-${scene}-v1.webp`}/>;
-  const wardrobe=typeof scene==='number' && ['spring','summer','autumn','winter','spring','autumn','winter','autumn','spring','summer','spring','summer'][scene] || 'spring';
+  if(skin(scene)){
+    if(mascot===0)return <img className="tp-face" alt="" src={thumbnail(scene===6?'/assets/noel-lumi.webp':'/assets/boo-cat.webp')}/>;
+    // Clip before scaling so narrow cards never reveal adjacent portraits.
+    const cell=mascot-1;
+    return <svg className="tp-face" aria-hidden="true" viewBox="0 0 320 320" preserveAspectRatio="xMidYMax meet">
+      <svg width="320" height="320" overflow="hidden">
+        <image href={`/assets/lumi-friends-${scene}-v1.webp`} width="1280" height="640"
+          x={-320*(cell%4)} y={-320*Math.floor(cell/4)}/>
+      </svg>
+    </svg>;
+  }
+  const wardrobe='spring';
   return <span aria-hidden className="tp-face" style={{
     backgroundImage:'url('+thumbnail('/assets/theme-'+wardrobe+'.webp')+')',
     backgroundPosition:(mascot%3*50)+'% '+[0,49,100][Math.floor(mascot/3)]+'%'
@@ -47,6 +58,20 @@ export function themeStyle(color?:string){
   return {'--study-accent':color,'--study-on-accent':foreground(color)} as React.CSSProperties;
 }
 
+function CoverMotion({scene}:Pick<ThemeChoice,'scene'>){
+  const name=skin(scene);
+  if(!name)return null;
+  const flying=name==='summer'||name==='halloween'||name==='dino';
+  const count=flying||name==='orbit'?4:name==='moon'?5:10;
+  return <div className="cover-motion" data-motion={name} aria-hidden="true">
+    {Array.from({length:count},(_,i)=><i key={i} style={{
+      left:flying?'100%':(35+i*63/count)+'%',top:(6+i*17%61)+'%',
+      animationDelay:-(i*1.731+.6)+'s',animationDuration:(6+i%5)+'s',
+      scale:String(.65+(i*7%6)*.12)
+    }}>{flying&&<b/>}</i>)}
+  </div>;
+}
+
 export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
   theme:ThemeChoice;title:string;subject:string;course?:number;caption?:string;children?:React.ReactNode;emblem?:React.ReactNode
 }){
@@ -56,6 +81,7 @@ export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
     {season==='christmas'?<div className="noel-scene" aria-hidden="true">
       {theme.mascot===0&&<i className="noel-cat"/>}
     </div>:season==='halloween'?<HalloweenLab mascot={theme.mascot}/>:<Scene className="tp-view" scene={theme.scene}/>}
+    <CoverMotion scene={theme.scene}/>
     {(!season||kit(theme.scene)||theme.mascot!==0)&&<Mascot {...theme}/>}
     {children??<div className="tp-copy">
       {caption && <small>{caption}</small>}

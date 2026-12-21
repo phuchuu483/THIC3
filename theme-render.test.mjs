@@ -83,10 +83,19 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
     assert.match(markup,/data-expanded="false"/);
     for(const label of ['4 mùa','Sự kiện','Chủ đề đặc biệt','Mèo','Cún','Thỏ','Gấu trúc','Capybara','Robot','Phù thủy','Phi hành gia','Siêu nhân'])
       assert.ok(markup.includes(label),label);
-    for(const [scene,outfit] of ['spring','summer','autumn','winter'].entries()){
+    for(let scene=0;scene<12;scene++){
+      const sheet='/assets/lumi-friends-'+scene+'-v1.webp';
+      assert.ok(statSync('public'+sheet).size>0);
       data.choices=[{major:1,settings:{regular:{scene,mascot:4,color:'#156021',auto:false}}}];
-      assert.match(render(),new RegExp('opt-theme-'+outfit+'-web-[a-f0-9]{12}[.]webp'));
+      assert.ok(render().includes(sheet));
+      for(let i=0;i<8;i++){
+        const html=lab(scene,i+1);
+        assert.ok(html.includes(sheet)&&html.includes('data-motion="'+skin(scene)+'"'));
+        assert.ok(html.includes('x="'+(-320*(i%4))+'" y="'+(i<4?0:-320)+'"'));
+      }
+      assert.doesNotMatch(lab(scene,'/custom.webp'),/lumi-friends/);
     }
+    assert.doesNotMatch(lab('/custom.webp',1),/data-motion|lumi-friends/);
     props.courses=[{major:1,id:9,name:'IC3'}];
     data.choices=[{course:9,settings:{regular:{scene:0,mascot:4,color:'#304cd4',auto:false}}}];
     assert.match(render(),/1 môn đang dùng chủ đề riêng/);
