@@ -4,7 +4,7 @@ import {requestJSON} from './api-response';
 import {Profile} from './profile';
 import {MemberAvatar,useMemberTitle} from './frames';
 import {startUpdates} from './updates';
-import {festival} from './festival';
+import {festival,kit,skin} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
 import {softIcon} from './admin-icons';
 import {studyPalette,StudyResult,studyNavigation} from './study-ui';
@@ -996,10 +996,10 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const ic3=isIc3Course(course);
   const dashboard=ic3||logistics(course);
   const home=!state.admin && state.home?.course.id===state.course?.id ? state.home : null;
-  const season=ic3?festival(home?.ui?.theme?.scene):undefined;
+  const season=ic3?skin(home?.ui?.theme?.scene):undefined;
   const palette=studyPalette(season,home?.ui?.theme?.color);
   useEffect(()=>{
-    if(dialog.open && dialog.classList.contains('spark-chat'))setChatFestival(season);
+    if(dialog.open && dialog.querySelector('.spark-desk'))setChatFestival(season);
   },[season]);
   // Refresh only presentation data. loadHome would discard the current attempt.
   useEffect(()=>{
@@ -1048,7 +1048,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   return (
     <PhoneStudy.Provider value={phone}>
     <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
-      style={phone?studyPalette(undefined,home?.ui?.theme?.color):palette} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+      style={phone?studyPalette(undefined,home?.ui?.theme?.color):palette} data-kit={!state.admin?kit(home?.ui?.theme?.scene):undefined} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&!phone&&<Sidebar key={ic3?state.course?.id+':'+state.page:state.course?.id} />}
       <div className="content" ref={viewRef}>
         {port&&page==='lessons'&&<header className="port-top ph-study">
@@ -1149,7 +1149,7 @@ async function chooseReviewAnswer(choice: number | null) {
     refreshReview(r);
   }
 }
-function setChatFestival(season:ReturnType<typeof festival>){
+function setChatFestival(season:ReturnType<typeof skin>){
   if(season)dialog.dataset.festival=season;
   else delete dialog.dataset.festival;
 }
@@ -1160,7 +1160,7 @@ function openModal(
   { wide = false, close = 'close-modal', type = '', compactChat = false, sparkChat=false } = {},
 ) {
   dialog.className = sparkChat ? 'spark-chat' : compactChat ? 'compact-chat' : wide ? 'wide-dialog' : '';
-  setChatFestival(sparkChat && isIc3Course(state.courses.find(c=>c.id===state.course?.id)) && state.home?.course.id===state.course?.id ? festival(state.home?.ui?.theme?.scene) : undefined);
+  setChatFestival(sparkChat && isIc3Course(state.courses.find(c=>c.id===state.course?.id)) && state.home?.course.id===state.course?.id ? skin(state.home?.ui?.theme?.scene) : undefined);
   dialog.dataset.type = type;
   const body = (
     <>
@@ -1235,6 +1235,7 @@ function openChat(owner?: { id: number; name: string }, notes=false, peer=lastPe
       openModal(<>{icon('chat')} Tin nhắn</>,
         <Community api={api} messenger={{peer,unread:supportUnread,drafts:friendDrafts,teacher:<TeacherThread/>,remember:id=>{lastPeer=id}}}/>,
         {type:'chat',compactChat:true,sparkChat:true});
+      setChatFestival(undefined);
       return Promise.resolve();
     }
   }

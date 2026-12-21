@@ -1,7 +1,7 @@
 import type {CSSProperties} from 'react';
 import type {FinishedAttempt,Page,ThemeChoice} from './types';
 import {actionIcon,button,fmtPercent,fmtTime,resultMetric} from './shared';
-import {festival} from './festival';
+import {skin} from './festival';
 import {Spell} from './halloween';
 import {themeStyle} from './theme-art';
 
@@ -10,7 +10,7 @@ export function studyNavigation(page:Page,ic3:boolean){
   return {active,expanded:!ic3||active,enter:ic3&&!active};
 }
 
-export function studyPalette(season:ReturnType<typeof festival>,color?:string){
+export function studyPalette(season:ReturnType<typeof skin>,color?:string){
   return themeStyle(season==='christmas'?'#00604b':season==='halloween'?'#8723b8':color);
 }
 
@@ -21,7 +21,7 @@ export function StudyResult({attempt:a,course,theme,review}:{
   const pass=a.percent>=90;
   const retry=testing&&!pass;
   const canReview=testing&&review&&a.wrong>0;
-  const season=festival(theme?.scene);
+  const season=skin(theme?.scene);
   const style={...studyPalette(season,theme?.color),'--score':fmtPercent(a.percent)} as CSSProperties;
   return <section className="spark-result" style={style} data-festival={season}>
     <header className="dialog-head">

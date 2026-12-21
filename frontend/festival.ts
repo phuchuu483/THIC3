@@ -1,9 +1,14 @@
-import {HALLOWEEN} from './halloween';
 import type {ThemeChoice} from './types';
 
-// Scene numbers are persisted by Theme Studio. Uploaded scenes are URL strings.
+// Persisted scene IDs in Theme Studio. Custom uploads do not inherit a built-in skin.
+const packs=['spring','summer','autumn','winter','tet','moon','christmas','halloween','orbit','reef','castle','dino'] as const;
+export function skin(scene?:ThemeChoice['scene']){
+  return typeof scene==='number'?packs[scene]:undefined;
+}
+export function kit(scene?:ThemeChoice['scene']){
+  return scene===6||scene===7?undefined:skin(scene);
+}
+// Only the two original holidays change navigation and lesson counts.
 export function festival(scene?:ThemeChoice['scene']){
-  if(scene===6)return 'christmas';
-  if(scene===HALLOWEEN)return 'halloween';
-  return undefined;
+  return scene===6||scene===7?skin(scene):undefined;
 }

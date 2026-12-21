@@ -53,7 +53,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     const total=h.lessons.length;
     const visible=h.lessons.slice(0,3);
     if(next&&!visible.includes(next))visible[2]=next;
-    return <div className="port-mobile">
+    return <div className="port-mobile" data-show-theme={showTheme}>
       <section className="port-hero">
         {theme&&showTheme&&<ThemeHero theme={theme} title={h.course.name} subject={subject}>{false}</ThemeHero>}
         <div><strong>{ui?.greeting||'Chào '+titleName()+'!'}</strong>
@@ -137,14 +137,14 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     </>}
   </div>;
   function metric(image:string,label:string,value:string,art?:Ic3Image){
-    return <div>{ic3&&art?<Ic3Art name={art}/>:<img src={thumbnail('/assets/hv-'+image+'.png')} alt=""/>}
+    return <div data-metric={image}>{ic3&&art?<Ic3Art name={art}/>:<img src={thumbnail('/assets/hv-'+image+'.png')} alt=""/>}
       <div>{label}<strong data-long={value.length>14}>{value}</strong></div></div>;
   }
   const products=(wallet?.products??[]).filter(p=>p.active&&!p.archived&&(p.kind!=='game'||flags.games!==false))
     .sort((a,b)=>Number(b.kind==='game')-Number(a.kind==='game')).slice(0,4);
   const attempts=number(h.stats.attempts??h.stats.count)+' lần';
   const shopLink=<button data-action="rewards-shop">Vào cửa hàng →</button>;
-  return <div className={ic3?'course-home ic3-home':'course-home wh-home'}>
+  return <div data-show-theme={showTheme} className={ic3?'course-home ic3-home':'course-home wh-home'}>
     <div className="course-cover">
       {theme&&showTheme?<ThemeHero title={h.course.name} subject={subject} theme={theme}>{intro}</ThemeHero>:
         <section className={ic3?'ic3-hero':'wh-hero'}>{ic3?<Ic3Art name="banner"/>:<Harbor/>}{intro}</section>}

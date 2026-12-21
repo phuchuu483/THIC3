@@ -1,5 +1,5 @@
 import {thumbnail} from './thumbnails';
-import {festival} from './festival';
+import {skin,kit} from './festival';
 import {HalloweenLab} from './halloween';
 import type {ThemeChoice} from './types';
 
@@ -24,6 +24,7 @@ export function Scene({scene,className}:{scene:ThemeChoice['scene'];className:st
 
 export function Mascot({mascot,scene}:Pick<ThemeChoice,'mascot'|'scene'>) {
   if(typeof mascot==='string') return <img className="tp-face" alt="" src={mascot}/>;
+  if(mascot===0&&kit(scene))return <img className="tp-face" alt="" src={`/assets/lumi-cat-${scene}-v1.webp`}/>;
   const wardrobe=typeof scene==='number' && ['spring','summer','autumn','winter','spring','autumn','winter','autumn','spring','summer','spring','summer'][scene] || 'spring';
   return <span aria-hidden className="tp-face" style={{
     backgroundImage:'url('+thumbnail('/assets/theme-'+wardrobe+'.webp')+')',
@@ -50,12 +51,12 @@ export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
   theme:ThemeChoice;title:string;subject:string;course?:number;caption?:string;children?:React.ReactNode;emblem?:React.ReactNode
 }){
   const track=freight(subject)?'port':/tin học|IC3|THQT/i.test(subject)?'lab':'other';
-  const season=track==='lab'||(track==='other'&&/\bic3\b/i.test(title))?festival(theme.scene):undefined;
-  return <section className="tp-hero" data-track={track} data-lab-night={season}>
+  const season=track==='lab'||(track==='other'&&/\bic3\b/i.test(title))?skin(theme.scene):undefined;
+  return <section className="tp-hero" data-track={track} data-kit={kit(theme.scene)} data-lab-night={season}>
     {season==='christmas'?<div className="noel-scene" aria-hidden="true">
       {theme.mascot===0&&<i className="noel-cat"/>}
     </div>:season==='halloween'?<HalloweenLab mascot={theme.mascot}/>:<Scene className="tp-view" scene={theme.scene}/>}
-    {(!season||theme.mascot!==0)&&<Mascot {...theme}/>}
+    {(!season||kit(theme.scene)||theme.mascot!==0)&&<Mascot {...theme}/>}
     {children??<div className="tp-copy">
       {caption && <small>{caption}</small>}
       <strong>{emblem}{title}</strong>

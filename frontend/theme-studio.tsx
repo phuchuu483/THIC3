@@ -1,5 +1,5 @@
 import {MediaPicker} from './media-picker';
-import {festival} from './festival';
+import {kit} from './festival';
 import {softIcon} from './admin-icons';
 import {useState,useRef,useEffect} from 'react';
 import {icon} from './shared';
@@ -60,7 +60,7 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
   const own=course===null?base:data.choices.find(c=>c.course===course)?.settings;
   const settings=own??base;
   const port=freight(subject);
-  const defaults={scene:0,mascot:port?3:4,color:port?'#26713e':'#304cd4',auto:false};
+  const defaults={scene:0,mascot:0,color:port?'#26713e':'#304cd4',auto:false};
   const regular=settings?.original?defaults:settings?.regular??base?.regular??defaults;
   const event=settings?.event;
   const activeEvent=event && event.start<=data.day && data.day<=event.end;
@@ -176,14 +176,17 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       modal.current!.querySelectorAll('input').forEach(el=>el.value='');
     }catch(e){report((e as Error).message)}finally{lock(false)}
   }
-  const preview=<div key={expanded?'expanded':'compact'} className="tp-demo" style={{maxWidth:expanded?width:undefined}}>
+  const preview=<div key={expanded?'expanded':'compact'} className="tp-demo" data-kit={kit(theme.scene)} style={{maxWidth:expanded?width:undefined}}>
     <ThemeHero title={title} subject={subject} theme={theme}/>
+    {kit(theme.scene)&&<div className="kit-sample" aria-label="Biểu tượng chủ đề">
+      {['Xu','Tiến độ','Điểm','Thời gian'].map((label,i)=><span key={label}><i aria-hidden style={{backgroundPosition:['100% 33.333%','33.333% 0%','0% 66.667%','66.667% 66.667%'][i]}}/>{label}</span>)}
+    </div>}
     <ThemeModules subject={subject} color={draft.color}/>
   </div>;
   function grid(g:number){
     return <div className={'tp-grid tp-g'+g}>{items.filter(item=>item.group===g).map(({name,value})=>
       <button key={name} aria-pressed={(g<3?theme.scene:theme.mascot)===value}
-        onClick={()=>change(g<3?{scene:value,auto:false,...(festival(value)&&/tin học|IC3|THQT/i.test(subject+" "+title)?{mascot:0}:{})}:{mascot:value})}>
+        onClick={()=>change(g<3?{scene:value,auto:false,...((value===6||value===7)&&/tin học|IC3|THQT/i.test(subject+" "+title)?{mascot:0}:{})}:{mascot:value})}>
         {g<3?<Scene className="tp-thumb" scene={value}/>:<Mascot scene={theme.scene} mascot={value}/>}
         <b>{name}</b>
       </button>)}</div>;

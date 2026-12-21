@@ -40,6 +40,24 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
       assert.ok(y>edges[row] && y+h<edges[row+1]);
     }
     const lab=(scene,mascot=0)=>renderToStaticMarkup(createElement(ThemeHero,{subject:"Tin học quốc tế",title:"IC3 Spark Level 3",theme:{scene,mascot,color:"#8723b8"}}));
+    const {skin,kit}=await server.ssrLoadModule('/frontend/festival.ts');
+    assert.equal(kit(6),undefined);
+    assert.equal(kit(7),undefined);
+    assert.equal(skin('/api/ui-image/3'),undefined);
+    const names=new Set();
+    for(const scene of [0,1,2,3,4,5,8,9,10,11]){
+      const name=kit(scene);
+      names.add(name);
+      assert.ok(name&&lab(scene).includes('data-kit="'+name+'"'));
+      assert.ok(lab(scene).includes('/assets/lumi-cat-'+scene+'-v1.webp'));
+      assert.doesNotMatch(lab(scene,2),/lumi-cat-/);
+      assert.ok(lab(scene,'/custom.webp').includes('/custom.webp'));
+      for(const kind of ['kit','cat'])assert.ok(statSync('public/assets/lumi-'+kind+'-'+scene+'-v1.webp').size>0);
+      data.choices=[{major:1,settings:{regular:{scene,mascot:0,color:'#156021',auto:false}}}];
+      assert.match(render(),/class="kit-sample"/);
+    }
+    assert.equal(names.size,10);
+    data.choices=[];
     assert.match(lab(6),/noel-cat/);
     assert.doesNotMatch(lab(6,3),/noel-cat/);
     assert.match(lab(6,3),/tp-face/);

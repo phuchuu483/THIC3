@@ -1,3 +1,4 @@
+import {skin} from './festival';
 import {CourseLogo} from './course-logo';
 import {PhoneStudy} from './phone';
 import {Mascot} from './theme-art';
@@ -36,7 +37,7 @@ function PracticeMeter({lesson}:{lesson:Lesson}){
 
 function LessonArt({number,scene}:{number:number;scene?:number|string}){
   const index=(number-1)%5;
-  if(scene===6||scene===7)return <span aria-hidden className="ph-fest-art" style={{backgroundPosition:['100% 66.667%','0% 100%','33.333% 100%','66.667% 100%','100% 100%'][index]}}/>;
+  if(skin(scene))return <span aria-hidden className="ph-fest-art" style={{backgroundPosition:['100% 66.667%','0% 100%','33.333% 100%','66.667% 100%','100% 100%'][index]}}/>;
   return <Ic3Art name={sparkArt[(number-1)%sparkArt.length]}/>;
 }
 
