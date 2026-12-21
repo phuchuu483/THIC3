@@ -363,6 +363,33 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
   </section>;
 }
 
+function AccountMenu({phone=false}:{phone?:boolean}){
+  const title=useMemberTitle(state.user?.id);
+  const menu=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const close=()=>menu.current?.hidePopover();
+    window.addEventListener('resize',close);
+    return ()=>window.removeEventListener('resize',close);
+  },[]);
+  return <>
+    <button popoverTarget="lumi-account" className={phone?'ph-avatar':'wh-profile'} aria-label="Menu tài khoản"
+      onClick={e=>{
+        const rect=e.currentTarget.getBoundingClientRect();
+        menu.current!.style.top=rect.bottom+9+'px';
+        menu.current!.style.right=Math.max(10,innerWidth-rect.right)+'px';
+      }}>
+      <StudentAvatar/>{!phone&&<><b>{titleName()}</b>{icon('chevron')}</>}
+    </button>
+    <div id="lumi-account" popover="auto" ref={menu} onClick={e=>{if((e.target as Element).closest('button'))menu.current?.hidePopover()}}>
+      <div><StudentAvatar/><strong>{titleName()}<small>{title||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small></strong></div>
+      <button data-action="personal-profile">{icon('user')} Hồ sơ</button>
+      <button disabled={!state.course} onClick={()=>void openChat(undefined,true).catch(e=>flash(errorMessage(e),true))}>{icon('book')} Ghi chú của em</button>
+      <button onClick={()=>document.querySelector<HTMLDialogElement>('.wh-settings .settings-dialog')?.showModal()}>{icon('gear')} Cài đặt</button>
+      <button data-action="logout">{icon('logout')} Đăng xuất</button>
+    </div>
+  </>;
+}
+
 function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compact?:boolean}) {
   const panel=useRef<HTMLDialogElement>(null);
   const admin=state.user?.role==='admin';
@@ -508,7 +535,7 @@ function LearningMenu({visible}:{visible:boolean}){
 }
 
 let shareAttempt:number|undefined;
-function StudentCommunity(){return <Community api={api} attempt={shareAttempt}/>}
+function StudentCommunity(){return <Community onMessage={id=>void openChat(undefined,false,id)} api={api} attempt={shareAttempt}/>}
 let profileGift:string|undefined;
 function StudentProfile(){
   const user=state.user!;
@@ -880,6 +907,10 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
           flash('Hộp thư có '+result.unread+' tin nhắn chưa đọc từ học sinh.');
         lastUnread.current=result.unread;
       }
+      if(!admin){
+        supportUnread=result.unread;
+        window.dispatchEvent(new CustomEvent('lumi-support-count',{detail:supportUnread}));
+      }
       setUnread(result.unread);
     };
     const updateCount = () => { void update().catch(() => {}); };
@@ -928,7 +959,7 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
       document.removeEventListener('visibilitychange', connect);
     };
   }, [admin]);
-  const title = admin ? 'Hộp thư người dùng' : 'Chat với admin';
+  const title = admin ? 'Hộp thư người dùng' : 'Tin nhắn';
   const total=unread+(pending??0);
   const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
     (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
@@ -1030,7 +1061,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           <UserNoticeBell key={state.user?.id}/>
           {!port&&<ChatLauncher admin={false} floating/>}
           <CourseSettings compact showCalendar={!home?.ui?.enabled||home.ui.flags.calendar!==false}/>
-          <button className="ph-avatar" data-action="personal-profile" aria-label="Hồ sơ"><StudentAvatar/></button>
+          <AccountMenu phone/>
         </header>}
         {!phone&&!focus&&<header className="topbar">
           {actionIcon(state.collapsed ? 'Hiện sidebar' : 'Ẩn sidebar', 'menu', 'sidebar', {
@@ -1051,7 +1082,8 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
                 {<Clock icon={icon('clock')} />}
               </div>
               <UserNoticeBell key={state.user?.id} />
-              {dashboard&&(!ic3||state.collapsed)&&<button className="wh-profile" data-action="personal-profile" aria-label="Thông tin cá nhân"><StudentAvatar/><b>{titleName()}</b>{icon('chevron')}</button>}
+              {!dashboard&&<CourseSettings compact showCalendar={home?.ui?.flags.calendar!==false}/>}
+              <AccountMenu/>
             </div>
           )}
         </header>}
@@ -1170,9 +1202,20 @@ const chatEmoji = [
   ['😢', 'Buồn'],
   ['🤨', 'Khó hiểu'],
 ];
+const friendDrafts=new Map<number,string>();
 const chatDrafts=new Map<string,{body:string;note?:number}>();
 const chatKey=()=>state.user?.id+':'+state.course?.id;
-function openChat(owner?: { id: number; name: string }) {
+let lastPeer=0,supportUnread=0;
+function TeacherThread(){
+  useEffect(()=>{void refreshChat(true).catch(e=>flash(errorMessage(e),true))},[]);
+  return <section className="lumi-teacher">
+    <div className="spark-person"><img src={thumbnail('/assets/admin-profile-avatar.png')} alt=""/>
+      <strong>Giáo viên · Quản trị viên<small data-presence="">Đang kết nối…</small></strong>
+    </div>
+    {chatPanel(undefined,chatDrafts.get('support')?.body,<span/>)}
+  </section>;
+}
+function openChat(owner?: { id: number; name: string }, notes=false, peer=lastPeer) {
   if (state.admin && !owner) {
     openModal(<>{softIcon('mail')}<span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
       <div data-mail-root=""><LiveContent ref={inboxContent} /></div>, {type:'chat'});
@@ -1182,27 +1225,18 @@ function openChat(owner?: { id: number; name: string }) {
     const course=state.courses.find(c=>c.id===state.course?.id);
     const ic3=isIc3Course(course);
     const port=!ic3&&logistics(course);
-    const compactChat=ic3||port;
-    const saved=compactChat?chatDrafts.get(chatKey()):undefined;
-    const draft=saved?.body??'';
-    if(compactChat && state.course && (port||/IC3 Spark Level 3/i.test(state.course.name))){
-      openModal(<><Ic3Art name="paw"/>Hỗ trợ học tập<small>{state.course.name}</small></>,
+    if(notes&&state.course){
+      const saved=chatDrafts.get(chatKey());
+      openModal(<><Ic3Art name="paw"/>Ghi chú của em<small>{state.course.name}</small></>,
         <SparkChat api={api} course={state.course} initial={saved?.note} port={port}>
-          {clip=>chatPanel(undefined,draft,clip)}
-        </SparkChat>,{type:'chat',compactChat,sparkChat:true});
-      return refreshChat();
+          {clip=>chatPanel(undefined,saved?.body,clip)}
+        </SparkChat>,{type:'chat',compactChat:true,sparkChat:true});
+    }else{
+      openModal(<>{icon('chat')} Tin nhắn</>,
+        <Community api={api} messenger={{peer,unread:supportUnread,drafts:friendDrafts,teacher:<TeacherThread/>,remember:id=>{lastPeer=id}}}/>,
+        {type:'chat',compactChat:true,sparkChat:true});
+      return Promise.resolve();
     }
-    openModal(<><img src={thumbnail('/assets/admin-profile-avatar.png')} alt=""/>
-      <span>Quản trị viên (Admin)<small data-presence="">Đang kết nối…</small></span>
-      <details className="support-info"><summary aria-label="Thông tin hỗ trợ">ⓘ</summary>
-        <span>Hãy ghi rõ tên môn học, bài tập và lỗi bạn gặp. Không gửi mật khẩu qua chat.</span>
-      </details></>,
-      <><aside className="support-art">
-        <div>{icon('chat')}</div>
-        <h3>Liên hệ với<br/>Quản trị viên</h3>
-        <p>Gửi tin nhắn, câu hỏi hoặc báo lỗi để được hỗ trợ nhanh chóng.</p>
-        <ul><li>{icon('chat')}Hỗ trợ kỹ thuật</li><li>{icon('book')}Giải đáp thắc mắc</li><li>{icon('alert')}Tiếp nhận báo lỗi</li></ul>
-      </aside>{chatPanel(undefined,draft)}</>, {type:'chat',compactChat});
   }
   return refreshChat();
 }
@@ -1249,6 +1283,7 @@ function chatPanel(owner?: {id:number;name:string}, draft = '', clip?:ReactNode)
         <textarea
           aria-label="Tin nhắn"
           id="chat-message"
+          onInput={e=>{if(e.currentTarget.closest('.lumi-teacher'))chatDrafts.set('support',{body:e.currentTarget.value})}}
           onKeyDown={e => {
             if (e.defaultPrevented || e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey ||
                 e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
@@ -1303,7 +1338,7 @@ function chatPanel(owner?: {id:number;name:string}, draft = '', clip?:ReactNode)
 }
 async function acknowledgeChat(log: HTMLElement) {
   const through = Number(log.dataset.received || 0);
-  if (document.hidden || !dialog.open || !log.isConnected || through <= Number(log.dataset.read || 0)) return;
+  if (document.hidden || !dialog.open || !log.isConnected || !log.getClientRects().length || through <= Number(log.dataset.read || 0)) return;
   await api(log.dataset.path + '?read=1', 'POST', { through });
   log.dataset.read = String(Math.max(through, Number(log.dataset.read || 0)));
   window.dispatchEvent(new Event('chat-unread-refresh'));
@@ -2460,7 +2495,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'sound':
       return toggleSound();
     case 'logout':
-      chatDrafts.clear();
+      chatDrafts.clear();friendDrafts.clear();lastPeer=0;supportUnread=0;
       await api('/logout', 'POST', {});
       syncChatBadge(0);
       location.replace('/');
@@ -2566,6 +2601,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       return state.course ? loadHome(state.course.id,'home',true) : undefined;
     case 'lesson-tab':
     case 'course':
+      if(element.closest('.lumi-messages'))dialog.close();
       if(action==='course'&&element.closest('.port-mobile,.ph-nav')&&state.user&&logistics(state.courses.find(c=>c.id===id)))
         state.roadmapSelection=element.dataset.portLesson?{user:state.user.id,course:id,lesson:Number(element.dataset.portLesson)}:undefined;
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
@@ -3078,8 +3114,9 @@ dialog.addEventListener('close',()=>{
   if(!dialog.open && dialog.matches('.compact-chat,.spark-chat') && state.user){
     const body=dialog.querySelector<HTMLTextAreaElement>('#chat-message')?.value;
     const note=Number(dialog.querySelector<HTMLElement>('.spark-desk')?.dataset.note)||undefined;
-    if(body||note)chatDrafts.set(chatKey(),{body:body??'',note});
-    else chatDrafts.delete(chatKey());
+    const key=dialog.querySelector('.lumi-teacher')?'support':chatKey();
+    if(body||note)chatDrafts.set(key,{body:body??'',note});
+    else if(body!==undefined)chatDrafts.delete(key);
   }
   if(!dialog.open && (dialog.dataset.type==='personal'||dialog.classList.contains('spark-chat')||dialog.dataset.type==='training-notes'||dialog.dataset.type==='question-preview'||dialog.querySelector('[data-mail-root]')))modalRoot.render(null);
 });
@@ -3223,7 +3260,7 @@ function handleSubmit(event: FormEvent) {
         const context=form.closest<HTMLElement>('.spark-desk')?.dataset.context;
         const body=context?context+'\n'+draft:draft;
         if(body.length>2000)throw Error('Tin nhắn kèm ghi chú quá dài. Em hãy rút gọn trước khi gửi.');
-        const key=chatKey();
+        const key=form.closest('.lumi-teacher')?'support':chatKey();
         await api(log.dataset.path!, 'POST', { body });
         if(!state.admin && chatDrafts.get(key)?.body===draft)chatDrafts.delete(key);
         const input = form.querySelector<HTMLTextAreaElement>('[name=body]')!;
@@ -3337,7 +3374,7 @@ setInterval(async () => {
 }, 15000);
 boot().then(()=>startUpdates(
   ()=>!state.busy && !state.attempt && !positionSave && !pendingChoices.size && !pendingMarks.size &&
-    !chatDrafts.size && !state.review?.saving.size && (state.admin ? state.adminTab==='home' :
+    !chatDrafts.size && !friendDrafts.size && !state.review?.saving.size && (state.admin ? state.adminTab==='home' :
       ['home','lessons','catalog','history','readback'].includes(state.page)),
   ()=>!state.admin && state.page==='home' && !!state.user && !document.querySelector('input:focus,textarea:focus'),
   flash

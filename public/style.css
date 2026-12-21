@@ -6570,10 +6570,7 @@ body:has(.lu-popup[open]){overflow:hidden}
 .lu .lu-scroll .lu-comment{padding:12px 16px;background:#f6f9ff;border-radius:16px;margin:11px 0}
 .lu .lu-scroll .lu-child{margin-left:38px;border-left:3px solid #c2dcfc}
 .lu .lu-scroll .lu-good{background:#edfcf4;border:1px solid #9ae6c7;color:#10543e}
-.lu .lu-chat{display:grid;grid-template-columns:minmax(230px,27%) minmax(0,1fr);gap:18px}
-.lu .lu-chat>div:first-child{overflow:auto;max-height:72dvh}
-.lu .lu-chat input[type=search]{width:100%;margin:14px 0}
-.lu .lu-room{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(210px,1fr) auto auto;height:max(590px,73dvh)}
+.lu.lu-room{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(210px,1fr) auto auto;height:max(590px,73dvh)}
 .lu .lu-log{background:#f3f8ff;padding:14px;border-radius:16px;overflow:auto;margin:10px 0}
 .lu .lu-log>div{background:white;border-radius:18px 18px 18px 3px;max-width:85%;width:fit-content;padding:9px 16px;margin:8px 0;box-shadow:0 3px 6px #2048930c}
 .lu .lu-log>.lu-mine{margin-left:auto;background:#d7ebff;border-radius:18px 18px 3px}
@@ -6587,8 +6584,6 @@ body:has(.lu-popup[open]){overflow:hidden}
 .lu .lu-hero p{font-size:13px;margin:4px 0}
 .lu .lu-card,.lu .lu-card.lu-bar{padding:12px}
 .lu button,.lu .lu-file{font-size:13px;padding:9px}
-.lu .lu-chat{display:block}
-.lu .lu-chat.lu-open>div:first-child,.lu .lu-chat:not(.lu-open) .lu-room{display:none}
 .lu .lu-popup[open]{max-width:none;width:100%;height:100dvh;max-height:100dvh;border-radius:0}
 .lu .lu-popup>div{height:100%;max-height:none}
 .lu .lu-scroll{flex:1;padding:12px}
@@ -6733,22 +6728,65 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
 }
 
 /* Class chat: align the conversation, safety hint and composer. */
-.lu .lu-room .lu-editor{width:100%;margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
-.lu .lu-room .lu-editor textarea{width:100%;margin:0;min-height:72px;max-height:18dvh;line-height:1.5;resize:vertical;padding:12px 14px;background:#f6faff;border:1px solid #cfdef3;outline:none}
-.lu .lu-room .lu-editor textarea:focus{border-color:#1675ee;box-shadow:0 0 0 3px #1675ee1c}
-.lu .lu-room .lu-editor .lu-row{gap:8px}
-.lu .lu-room .lu-editor :is(button,.lu-file){min-height:40px;padding:9px 12px}
-.lu .lu-room .lu-editor .lu-main{min-width:94px}
-.lu .lu-room>div:first-child{min-height:56px}
-.lu .lu-room>.lu-log{margin-block:12px}
-.lu .lu-chat>div:first-child .lu-who span{flex:1;overflow:hidden}
-.lu .lu-chat>div:first-child .lu-who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lu.lu-room .lu-editor{width:100%;margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.lu.lu-room .lu-editor textarea{width:100%;margin:0;min-height:72px;max-height:18dvh;line-height:1.5;resize:vertical;padding:12px 14px;background:#f6faff;border:1px solid #cfdef3;outline:none}
+.lu.lu-room .lu-editor textarea:focus{border-color:#1675ee;box-shadow:0 0 0 3px #1675ee1c}
+.lu.lu-room .lu-editor .lu-row{gap:8px}
+.lu.lu-room .lu-editor :is(button,.lu-file){min-height:40px;padding:9px 12px}
+.lu.lu-room .lu-editor .lu-main{min-width:94px}
+.lu.lu-room>div:first-child{min-height:56px}
+.lu.lu-room>.lu-log{margin-block:12px}
 .nc-art.nc-friend{background:none;display:grid;place-items:center;font-size:34px}
 .nc .nc-friend-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .nc .nc-friend-actions .nc-action{font-size:17px;padding:12px 8px;margin:0}
 .nc .nc-friend-actions .nc-action:last-child{background:#e2ebff;color:#25487e}
 @media(max-width:520px){
- .lu .lu-room .lu-editor .lu-row{gap:4px}
- .lu .lu-room .lu-editor :is(button,.lu-file){padding:7px;min-width:0}
- .lu .lu-room .lu-editor textarea{font-size:16px}
+ .lu.lu-room .lu-editor .lu-row{gap:4px}
+ .lu.lu-room .lu-editor :is(button,.lu-file){padding:7px;min-width:0}
+ .lu.lu-room .lu-editor textarea{font-size:16px}
 }
+
+/* Account shortcuts and the shared student inbox */
+#lumi-account{position:fixed;inset:auto;margin:0;width:min(294px,94vw);max-height:75dvh;overflow:auto;padding:9px;border:1px solid #d9e9ff;border-radius:19px;background:#fff;color:#102f59;font:800 16px/1.4 LumiNunito,system-ui,sans-serif;box-shadow:0 16px 46px #174b8e30,0 2px 8px #174b8e14}
+#lumi-account>div,#lumi-account button{display:flex;align-items:center;gap:14px;padding:12px 15px}
+#lumi-account>div{border-bottom:1px solid #e1ecfa;margin-bottom:6px;overflow-wrap:anywhere}
+#lumi-account .student-avatar{width:50px;height:50px;flex:none;border-radius:50%}
+#lumi-account small{display:block;color:#4673ac}
+#lumi-account button{width:100%;background:transparent;border:0;border-radius:12px;color:inherit;font:inherit;cursor:pointer;box-shadow:none}
+#lumi-account button svg{width:21px;height:21px;color:#126bec}
+#lumi-account button:last-child,#lumi-account button:last-child svg{color:#ce324c}
+#lumi-account button:is(:hover,:focus-visible){background:#e9f5ff;color:#065bc7}
+#lumi-account button:last-child:is(:hover,:focus-visible){background:#fff0f1;color:#ba1f3c}
+#dialog.spark-chat:has(.lumi-messages) .dialog-head{background:linear-gradient(110deg,#079cfb,#1154db);color:white;padding:12px 20px}
+#dialog.spark-chat:has(.lumi-messages) .dialog-head :is(h2,button,svg){background:none;color:white}
+.lumi-messages{display:grid;grid-template-columns:33% minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
+.lumi-messages .lu{max-width:none;margin:0;min-height:0;padding:16px}
+.lumi-messages aside.lu{background:linear-gradient(#eff8ff,#f8fbff);border-right:1px solid #d9eaff;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.lumi-messages .lu-tabs{display:flex;flex-wrap:nowrap;background:#dfedfc;padding:4px;border-radius:15px}
+.lumi-messages .lu-tabs button{padding:10px 2px;flex:auto;font-size:clamp(12px,1.2vw,15px);white-space:nowrap}
+.lumi-messages aside input[type=search]{width:100%;padding:12px 14px;margin:0;border:1px solid #d6e6fb;background:#fff;box-shadow:none;border-radius:13px;font-size:16px}
+.lumi-contacts{overflow:auto;overscroll-behavior:contain;padding:3px}
+.lumi-messages .lumi-contacts .lu-who{width:100%;justify-content:flex-start;gap:12px;padding:14px 10px;margin-bottom:7px;border-radius:16px}
+.lumi-contacts .lu-who>img{width:48px;aspect-ratio:1;object-fit:cover;border-radius:50%}
+.lumi-contacts .lu-who>span:not(.lu-face){min-width:0;flex:1}
+.lumi-contacts small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;margin-top:3px}
+.lumi-contacts i{flex:none;width:11px;height:11px;border-radius:50%;background:#9aa9bb;border:2px solid white}
+.lumi-contacts i[data-active=true]{background:#16cd85}
+.lumi-thread,.lumi-teacher{min-width:0;min-height:0;display:flex;flex-direction:column;flex:1}
+.lumi-back{display:none}
+.lumi-messages .lu-room{flex:1;height:auto;grid-template-rows:auto minmax(70px,1fr) auto auto;gap:0;overflow:auto}
+.lumi-messages .lu-room>.lu-row{gap:8px}
+.lumi-messages .lu-room .lu-log{overscroll-behavior:contain;overflow-wrap:anywhere}
+.lumi-messages .lu-room .lu-editor textarea{height:64px;min-height:56px}
+.lumi-messages .lu-editor .lu-file{display:inline-flex}
+.lumi-overlay{display:contents}
+@media(max-width:760px){
+ .lumi-messages{grid-template-columns:100%}
+ .lumi-messages[data-open=true] aside.lu,.lumi-messages[data-open=false] .lumi-thread{display:none}
+ .lumi-back{display:block;text-align:left;padding:10px 14px;border:0;background:#eef6ff;color:#0856ba;font:700 15px LumiNunito,sans-serif}
+ .lumi-messages .lu-room{padding:8px}
+ .lumi-messages .lu-room>.lu-row button{padding:5px;font-size:13px}
+ .lumi-messages .lu-tabs button{font-size:14px}
+ .lumi-messages:not([data-open]) aside.lu{display:none}
+}
+.lumi-unread{background:#e83159;color:white;border-radius:18px;padding:3px 7px;font-size:12px}

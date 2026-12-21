@@ -50,9 +50,13 @@ function Content({p}:{p:Entry}){
  {p.bot&&<div className="lu-tip"><b>✨ Lumi Bot</b><p>{p.bot}</p></div>}
  {!!p.course&&state.courses.some(c=>c.id===p.course)&&<button data-action="course" data-id={p.course} data-mode="training">Vào luyện tập →</button>}</>
 }
-function Editor({send,hint,bot,allowEmpty}:{send:(body:string,photo:string)=>Promise<boolean>,hint:string,bot?:boolean,allowEmpty?:boolean}){
- const [body,set]=useState(''),[photo,pic]=useState(''),[loading,wait]=useState(false),[error,warn]=useState('');
+function Editor({send,hint,bot,allowEmpty,draft}:{draft?:{store:Map<number,string>,id:number},send:(body:string,photo:string)=>Promise<boolean>,hint:string,bot?:boolean,allowEmpty?:boolean}){
+ const [body,write]=useState(()=>draft?.store.get(draft.id)||''),[photo,pic]=useState(''),[loading,wait]=useState(false),[error,warn]=useState('');
  const ref=useRef<HTMLTextAreaElement>(null);
+ function set(text:string){
+  write(text);
+  if(draft){if(text)draft.store.set(draft.id,text);else draft.store.delete(draft.id)}
+ }
  async function attach(f?:File){
   if(!f)return;
   wait(true);warn('');
@@ -200,7 +204,9 @@ tab===1?<>{!data.items.length&&'Chưa có bài đăng hoặc báo cáo.'}
  <label>Từ cần chặn, cách nhau bằng dấu phẩy<textarea value={cfg.words} maxLength={500} onChange={e=>C({...cfg,words:e.target.value})}/></label><button className="lu-main" onClick={()=>send('config',{cfg})}>Lưu cài đặt</button></>}
  </section>
 }
-export function Community({api,admin=false,attempt}:{api:Api,admin?:boolean,attempt?:number}){
+type Messenger={peer:number,unread:number,drafts:Map<number,string>,teacher:ReactNode,remember:(id:number)=>void};
+type ChatOptions={messenger?:Messenger,onMessage?:(id:number)=>void};
+export function Community({api,admin=false,attempt,messenger,onMessage}:{api:Api,admin?:boolean,attempt?:number}&ChatOptions){
  const path='/community'+(admin?'?admin=1':'');
  const [data,D]=useState<Data|Admin>(),[error,E]=useState(''),busy=useRef(false),seq=useRef(0);
  async function load(){
@@ -225,20 +231,56 @@ export function Community({api,admin=false,attempt}:{api:Api,admin?:boolean,atte
    return true;
   }catch(e){E((e as Error).message);return false}finally{busy.current=false}
  };
+ if(messenger){
+  if(!data&&!error)return <p role="status">Đang tải tin nhắn…</p>;
+  if(!data||'cfg' in data||data.lock)return <div className="lumi-messages">
+   <aside className="lu"><strong>Giáo viên</strong><p>{data&&'lock' in data?data.lock:error}</p><button onClick={()=>void load()}>Thử lại</button></aside>
+   {messenger.teacher}
+  </div>;
+  return <Classroom key={data.room} {...{data,send,api,error,E,load,messenger}}/>;
+ }
  return <div className={admin?"lu ro-admin":"lu"} onClick={e=>{if((e.target as HTMLElement).closest('button:not([data-action])'))e.stopPropagation()}}>
  <div className="lu-hero"><h1>Cộng đồng Lumi</h1><p>{admin?'Quản lý lớp học và an toàn cộng đồng':'Cùng hỏi, cùng học, cùng tiến bộ!'}</p>
  {!admin&&<button onClick={()=>{E('');void load()}}>↻ Làm mới</button>}</div>
  {error&&<div className="lu-note" role="status">{error} <button onClick={()=>E('')}>✕</button></div>}
- {!data?!error&&'Đang tải…':'cfg' in data?<Controls api={api} data={data} send={send} refresh={()=>{E('');return load()}}/>:data.lock?<section className="lu-card">{data.lock}</section>:<Classroom key={data.room} {...{data,send,api,attempt,error,E,load}}/>}
+ {!data?!error&&'Đang tải…':'cfg' in data?<Controls api={api} data={data} send={send} refresh={()=>{E('');return load()}}/>:data.lock?<section className="lu-card">{data.lock}</section>:<Classroom key={data.room} {...{data,send,api,attempt,error,E,load,onMessage}}/>}
  </div>
 }
-function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api:Api,attempt?:number,error:string,E:(s:string)=>void,load:()=>Promise<void>}){
+function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{data:Data,send:Send,api:Api,attempt?:number,error:string,E:(s:string)=>void,load:()=>Promise<void>}&ChatOptions){
  const me=state.user!.id;
  const {people,posts,greetings,results}=data;
  const [compose,W]=useState(!!attempt&&data.results.some(r=>r.id===attempt));
  const [tab,T]=useState(0),[filter,F]=useState(0),[q,Q]=useState(''),[kind,K]=useState('Hỏi đáp'),[score,S]=useState(compose?attempt||0:0);
  const [target,P]=useState(0),[popup,M]=useState(''),[agree,A]=useState(false),[hello,H]=useState(greetings[0]),[product,G]=useState('');
- const [root,R]=useState(''),[parent,B]=useState<Entry>(),[sort,O]=useState(0),[peer,J]=useState(0);
+ const [root,R]=useState(''),[parent,B]=useState<Entry>(),[sort,O]=useState(0),[peer,J]=useState(()=>messenger&&people.some(p=>p.id===messenger.peer&&p.relation==='friend')?messenger.peer:0);
+ const [threadOpen,showThreadPane]=useState(!messenger||!!peer||!matchMedia('(max-width:760px)').matches);
+ const current=useRef(peer);
+ const [unread,setUnread]=useState(messenger?.unread??0);
+ useEffect(()=>{
+  if(!messenger)return;
+  const sync=(e:Event)=>setUnread((e as CustomEvent<number>).detail);
+  window.addEventListener('lumi-support-count',sync);
+  return ()=>window.removeEventListener('lumi-support-count',sync);
+ },[messenger]);
+ const readKey=(id:number)=>'lumi:seen:'+me+':'+data.room+':'+id;
+ function isNew(id:number,last?:Entry){
+  if(!last||last.author!==id)return false;
+  try{return last.stamp>Number(localStorage.getItem(readKey(id)))}catch{return false}
+ }
+ const previews=useRef(new Map<number,Entry>());
+ useEffect(()=>{
+  if(!messenger)return;
+  const mq=matchMedia('(max-width:760px)');
+  const update=()=>{if(!mq.matches)showThreadPane(true)};
+  mq.addEventListener('change',update);
+  return ()=>mq.removeEventListener('change',update);
+ },[messenger]);
+ function selectThread(id:number){
+  if(current.current!==id){
+   current.current=id;serial.current++;chatVersion.current='';Z([]);J(id);E('');messenger?.remember(id);
+  }
+  showThreadPane(true);
+ };
  const [chat,Z]=useState<Entry[]>([]),log=useRef<HTMLDivElement>(null),serial=useRef(0),chatVersion=useRef('');
  const person=(id:number)=>people.find(x=>x.id===id)!;
  const self=person(me),selected=person(target),buddy=person(peer);
@@ -248,30 +290,38 @@ function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api
  const post=posts.find(p=>p.id===root),comments=posts.filter(p=>p.root===root);
  const sorted=comments.filter(x=>!x.parent).sort((a,b)=>sort?b.stamp-a.stamp:b.helpful-a.helpful||b.likes-a.likes||b.stamp-a.stamp);
  const close=()=>{W(false);M('');R('');B(undefined);A(false);G('');E('')};
- function go(n:number,id=0){close();T(n);F(0);Q('');J(id);Z([]);void load()}
+ function go(n:number){close();T(n);F(0);Q('');void load()}
  function open(p:Person,mode:string){P(p.id);M(mode);A(false);E('')}
  async function messages(force=false){
+  if(peer!==current.current||!peer)return;
   const n=++serial.current;
   try{
    const rows=await api<Entry[]>('/community?peer='+peer+(!force&&chatVersion.current?'&version='+encodeURIComponent(chatVersion.current):''));
    if(n!==serial.current||!rows)return;
+   const recent=rows.filter(m=>!m.hidden).at(-1);
+   if(recent)previews.current.set(peer,recent);
+   else previews.current.delete(peer);
+   if(recent&&!document.hidden){
+    try{localStorage.setItem(readKey(peer),String(recent.stamp))}catch{}
+   }
    const el=log.current;
    const bottom=force||!el||el.scrollHeight-el.clientHeight-el.scrollTop<70;
    chatVersion.current=rows.map(x=>x.id+':'+x.hidden).join(',');Z(rows);if(bottom)requestAnimationFrame(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight});
-  }catch(e){if(n===serial.current){Z([]);E((e as Error).message);J(0);void load()}}
+  }catch(e){if(n===serial.current){selectThread(0);E((e as Error).message);void load()}}
  }
  useEffect(()=>{
-  if(!peer||buddy?.relation!=='friend')return;
+  if(!peer||!threadOpen)return;
+  if(buddy?.relation!=='friend'){selectThread(0);return}
   void messages(true);
   const timer=setInterval(()=>{if(!document.hidden)void messages()},7000);
   return ()=>{serial.current++;clearInterval(timer)}
- },[peer,buddy?.relation]);
+ },[peer,buddy?.relation,threadOpen]);
  const search=<input type="search" placeholder="Tìm bạn trong lớp…" value={q} onChange={e=>Q(e.target.value)}/>;
  const roomName=data.room.replace(/^lớp\s+/iu,'');
  const who=(p:Person)=><button className="lu-who" onClick={()=>open(p,'Hồ sơ')}>{avatar(p.id)}<span>{p.name}<small>{p.status?statuses[p.status]:p.hello||'Lớp '+roomName}</small></span></button>;
  function actions(p:Person){
   const act=async(a:string)=>{if(await send(a,{target:p.id}))close()};
-  return <>{!p.relation?<button className="lu-main" onClick={()=>open(p,'Gửi lời mời kết bạn')}>＋ Kết bạn</button>:p.relation==='friend'?<button className="lu-main" onClick={()=>go(2,p.id)}>Nhắn tin</button>:p.relation==='received'?<><button className="lu-main" onClick={()=>act('accept')}>Đồng ý</button><button onClick={()=>act('reject')}>Từ chối</button></>:p.relation==='sent'?<button onClick={()=>act('cancel')}>Thu hồi</button>:<button onClick={()=>act('unblock')}>Bỏ chặn</button>}</>
+  return <>{!p.relation?<button className="lu-main" onClick={()=>open(p,'Gửi lời mời kết bạn')}>＋ Kết bạn</button>:p.relation==='friend'?<button className="lu-main" onClick={()=>{close();if(messenger)selectThread(p.id);else onMessage?.(p.id)}}>Nhắn tin</button>:p.relation==='received'?<><button className="lu-main" onClick={()=>act('accept')}>Đồng ý</button><button onClick={()=>act('reject')}>Từ chối</button></>:p.relation==='sent'?<button onClick={()=>act('cancel')}>Thu hồi</button>:<button onClick={()=>act('unblock')}>Bỏ chặn</button>}</>
  }
  const report=(p:Entry)=>p.author===me?<button onClick={()=>{if(confirm('Xóa nội dung này?'))void send('delete',{id:p.id}).then(ok=>{if(ok&&peer)void messages()})}}>Xóa</button>:<button onClick={()=>{if(confirm('Gửi nội dung này cho giáo viên kiểm tra?'))void send('flag',{id:p.id,reason:'Học sinh đề nghị kiểm tra'})}}>Báo cáo</button>;
  function entry(p:Entry):ReactNode{
@@ -308,8 +358,38 @@ function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api
  }
  const feed=posts.filter(p=>!p.root&&(!filter||(filter===4?p.saved:p.kind===['','Hỏi đáp','Mẹo học tập','Thành tích'][filter])));
  const list=(arr:Person[])=>arr.length?arr.map(p=><div className="lu-row lu-line" key={p.id}>{who(p)}<div className="lu-row lu-end">{actions(p)}</div></div>):<p>Chưa có bạn trong mục này.</p>;
+ const contacts=friends.filter(p=>matches(p.name));
+ const latest=(id:number)=>previews.current.get(id)??data.latest.find(x=>x.author===id||x.peer===id);
  return <>
- <section className="lu-card lu-row lu-bar"><Tabs list={['Bảng tin','Bạn bè'+(received.length?' ('+received.length+')':''),'Trò chuyện']} value={tab} set={n=>go(n)}/><b className="lu-end">🔒 Chỉ lớp {roomName}</b></section>
+ {messenger?<div className="lumi-messages" data-open={threadOpen}>
+  <aside className="lu">
+   <Tabs list={['Tất cả','Bạn bè','Giáo viên']} value={filter} set={F}/>
+   <input type="search" aria-label="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện…" value={q} onChange={e=>Q(e.target.value)}/>
+   <div className="lumi-contacts">
+    {filter!==1&&matches('Giáo viên Quản trị viên')&&<button className="lu-who" aria-pressed={!peer} onClick={()=>selectThread(0)}>
+     <img src="/assets/admin-profile-avatar.png" alt=""/><span>Giáo viên<small>Quản trị viên · Hỗ trợ học tập</small></span>{unread>0&&<b className="lumi-unread">{unread}</b>}
+    </button>}
+    {filter!==2&&contacts.sort((a,b)=>(latest(b.id)?.stamp||0)-(latest(a.id)?.stamp||0)).map(p=>{
+     const last=latest(p.id);
+     return <button className="lu-who" key={p.id} aria-pressed={peer===p.id} onClick={()=>selectThread(p.id)}>
+      {avatar(p.id)}<span>{p.name}<small>{last?.body||statuses[p.status!]}</small></span>
+      {isNew(p.id,last)&&<b className="lumi-unread">Mới</b>}
+      <i data-active={p.status==='online'||p.status==='study'} title={statuses[p.status!]}/>
+     </button>
+    })}
+    {filter!==2&&!contacts.length&&<p>{q?'Không tìm thấy bạn.':'Kết bạn trong Cộng đồng để trò chuyện.'}</p>}
+    {error&&!buddy&&<p role="status">{error}</p>}
+   </div>
+  </aside>
+  {threadOpen&&<div className="lumi-thread">
+   <button className="lumi-back" onClick={()=>showThreadPane(false)}>‹ Danh sách trò chuyện</button>
+ {buddy?.relation==='friend'?<div className="lu lu-room"><div className="lu-row">{who(buddy)}<button className="lu-end" onClick={()=>send('chat',{target:peer,challenge:true}).then(ok=>{if(ok)void messages(true)})}>🏁 Rủ luyện tập</button>{data.gifts&&<button onClick={()=>open(buddy,'Tặng quà')}>🎁 Tặng quà</button>}</div>
+ <div className="lu-log" role="log" aria-label="Tin nhắn bạn bè" ref={log}>{chat.map(m=><div key={m.id} className={m.author===me?'lu-mine':''}><Content p={m}/><small>{stamp(m.stamp)} {!m.hidden&&report(m)}</small></div>)}</div>
+ <div>{error&&<div className="lu-note">{error}</div>}<small>Tin nhắn được lọc tự động. Ảnh và tin bị báo cáo được chuyển cho giáo viên.</small></div>
+ <Editor key={peer} draft={{store:messenger.drafts,id:peer}} bot={data.bot} hint={data.bot?'Nhắn tin hoặc hỏi @Lumi…':'Viết tin nhắn…'} send={async(body,photo)=>{const ok=await send('chat',{body,photo,target:peer});if(ok)void messages(true);return ok}}/></div>:messenger.teacher}
+  </div>}
+ </div>:<>
+ <section className="lu-card lu-row lu-bar"><Tabs list={['Bảng tin','Bạn bè'+(received.length?' ('+received.length+')':'')]} value={tab} set={n=>go(n)}/><b className="lu-end">🔒 Chỉ lớp {roomName}</b></section>
  {!!data.muted&&<div className="lu-note">Giáo viên đang hạn chế tương tác của bạn.</div>}
  {tab===0?<div className="lu-grid"><div className="lu-stack">
  <section className="lu-card lu-row lu-compose">{avatar(me)}<button onClick={()=>{E('');W(true)}}>Bạn muốn chia sẻ điều gì?</button><button className="lu-main" onClick={()=>{E('');W(true)}}>✎ Tạo bài viết</button></section>
@@ -323,16 +403,9 @@ function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api
  <section className="lu-card"><h3>🏆 Thử thách tuần</h3><p>Học đủ 7 ngày để nhận 50 xu</p><progress value={data.days} max={7}/> {data.days}/7
  <button disabled={data.earned||data.days<7} onClick={()=>send('claim')}>{data.earned?'Đã nhận':'Nhận xu'}</button>
  <p>🌟 {data.points}/3 câu trả lời hữu ích để mở khung Đặc sứ Lumi và danh hiệu Bạn tốt Lumi.</p></section>
- <section className="lu-card"><h3>Góc an toàn</h3><p>Tôn trọng bạn bè, giữ kín thông tin cá nhân. Hãy báo giáo viên khi gặp điều khiến bạn lo lắng.</p></section></div></div>:tab===1?
+ <section className="lu-card"><h3>Góc an toàn</h3><p>Tôn trọng bạn bè, giữ kín thông tin cá nhân. Hãy báo giáo viên khi gặp điều khiến bạn lo lắng.</p></section></div></div>:
  <section className="lu-card"><h2>Bạn bè của mình</h2><div className="lu-row">{who(self)}<select aria-label="Trạng thái" value={self.status} onChange={e=>send('status',{status:e.target.value})}>{Object.entries(statuses).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>{search}</div>
- <Tabs list={['Bạn bè ('+friends.length+')','Lời mời ('+received.length+')','Đã gửi','Cùng lớp','Đã chặn','Trực tuyến']} value={filter} set={F}/>{list(group)}</section>:
- <section className={'lu-card lu-chat'+(buddy?' lu-open':'')}><div><h3>Trò chuyện</h3>{search}
- {friends.filter(p=>matches(p.name)).map(p=>{const last=data.latest.find(x=>x.author===p.id||x.peer===p.id);return <button className="lu-who lu-line" key={p.id} aria-pressed={peer===p.id} onClick={()=>{if(peer!==p.id){Z([]);J(p.id);E('')}}}>{avatar(p.id)}<span>{p.name}<small>{last?.body.slice(0,26)||statuses[p.status!]}</small></span></button>})}
- {!friends.length&&<button onClick={()=>{go(1);F(3)}}>Tìm bạn cùng lớp →</button>}</div>
- {buddy?.relation==='friend'?<div className="lu-room"><div className="lu-row"><button aria-label="Quay lại" onClick={()=>J(0)}>‹</button>{who(buddy)}<button className="lu-end" onClick={()=>send('chat',{target:peer,challenge:true}).then(ok=>{if(ok)void messages(true)})}>🏁 Rủ luyện tập</button>{data.gifts&&<button onClick={()=>open(buddy,'Tặng quà')}>🎁 Tặng quà</button>}</div>
- <div className="lu-log" ref={log}>{chat.map(m=><div key={m.id} className={m.author===me?'lu-mine':''}><Content p={m}/><small>{stamp(m.stamp)} {!m.hidden&&report(m)}</small></div>)}</div>
- <div>{error&&<div className="lu-note">{error}</div>}<small>Tin nhắn được lọc tự động. Ảnh và tin bị báo cáo được chuyển cho giáo viên.</small></div>
- <Editor key={peer} bot={data.bot} hint={data.bot?'Nhắn tin hoặc hỏi @Lumi…':'Viết tin nhắn…'} send={async(body,photo)=>{const ok=await send('chat',{body,photo,target:peer});if(ok)void messages(true);return ok}}/></div>:<p>Chọn một người bạn để trò chuyện.</p>}</section>}
+ <Tabs list={['Bạn bè ('+friends.length+')','Lời mời ('+received.length+')','Đã gửi','Cùng lớp','Đã chặn','Trực tuyến']} value={filter} set={F}/>{list(group)}</section>}</>}
  {post&&<Popup close={close} title={'Bài viết của '+person(post.author).name} error={error}>
  <div className="lu-scroll lu-thread">{entry(post)}<div className="lu-row"><h3>{comments.length} bình luận</h3><select className="lu-end" value={sort} aria-label="Sắp xếp" onChange={e=>O(+e.target.value)}><option value="0">Hữu ích nhất</option><option value="1">Mới nhất</option></select></div>
  {sorted.map(x=><div key={x.id}>{entry(x)}{comments.filter(c=>c.parent===x.id).reverse().map(entry)}</div>)}</div>
@@ -346,7 +419,7 @@ function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api
   })
  }return ok}}/>
  </Popup>}
- {selected&&popup&&<Popup close={close} error={error} title={popup}><div className="lu-scroll">
+ {selected&&popup&&<div className="lu lumi-overlay"><Popup close={close} error={error} title={popup}><div className="lu-scroll">
  <div className="lu-row">{avatar(target)}<h3>{selected.name}</h3><small>Lớp {roomName} {selected.level?'· Cấp '+selected.level+' · '+(selected.title||'Học sinh'):''}</small></div>
  {popup==='Hồ sơ'?<div className="lu-row">{target!==me&&<>{actions(selected)}
  {selected.relation==='friend'&&<button onClick={()=>{if(confirm('Hủy kết bạn?'))void send('remove',{target}).then(ok=>ok&&close())}}>Hủy kết bạn</button>}
@@ -358,6 +431,6 @@ function Classroom({data,send,api,attempt,error,E,load}:{data:Data,send:Send,api
  <div className="lu-tip"><h3>Cam kết ứng xử</h3><p>Mình sẽ nói lời tử tế, giúp bạn học và giữ kín thông tin riêng tư của cả hai.</p>
  <label><input type="checkbox" checked={agree} onChange={e=>A(e.target.checked)}/> Mình đồng ý thực hiện cam kết</label></div>
  <div className="lu-row"><button onClick={close}>Hủy</button><button className="lu-main lu-end" disabled={!agree} onClick={()=>send('invite',{target,agree,hello}).then(ok=>ok&&close())}>Gửi lời mời ➤</button></div></>}
- </div></Popup>}
+ </div></Popup></div>}
  </>
 }
