@@ -1,6 +1,8 @@
 import {randomUUID} from 'node:crypto';
 import {communityTables} from './community.mjs';
+import {progressionTables} from './progression.mjs';
 export const profileTables={
+ ...progressionTables,
  ...communityTables,
  lumi_profiles:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,frame TEXT,cover TEXT,title TEXT,pins TEXT',
  lumi_frames:'id TEXT PRIMARY KEY,definition TEXT NOT NULL',
@@ -10,6 +12,8 @@ export const profileTables={
 export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')').concat([
  // Ephemeral activity is independent of profile revisions and study snapshots.
  'CREATE TABLE IF NOT EXISTS club_activity(session_key TEXT,tab TEXT,interacted INTEGER NOT NULL,PRIMARY KEY(session_key,tab),FOREIGN KEY(session_key,tab) REFERENCES live_study_tabs(session_key,tab) ON DELETE CASCADE)',
+ 'CREATE INDEX IF NOT EXISTS learning_owner_log ON learning_log(owner,id DESC)',
+ 'CREATE INDEX IF NOT EXISTS learning_ended ON attempts(user,ended)',
  'CREATE INDEX IF NOT EXISTS club_feed ON club_posts(room,peer,pinned DESC,stamp DESC)',
  'CREATE INDEX IF NOT EXISTS club_chat ON club_posts(room,author,peer,stamp DESC)',
  'CREATE INDEX IF NOT EXISTS club_rate ON club_posts(author,stamp)',
@@ -109,7 +113,7 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const badges=summary.badges?.items.filter(b=>b.earned)||[];
   const pins=(JSON.parse(profile?.pins||'{}')[course]||[]).filter(id=>badges.some(b=>b.image===id));
   const friendly=get("SELECT 1 FROM lumi_awards WHERE owner=? AND source='community' AND expires=0",id);
-  return {...items,events,titles:friendly?[...titles,'Bạn tốt Lumi']:titles,frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
+  return {...items,learning:summary.learning,events,titles:friendly?[...titles,'Bạn tốt Lumi']:titles,frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
    cover:profile?.cover??'orbit',title:profile?.title||'',pins,
    balance:summary.balance,avatars:summary.products.filter(p=>p.owned&&p.kind==='avatar'),
    badges};

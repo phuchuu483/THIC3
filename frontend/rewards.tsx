@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {MemberAvatar} from './frames';
 import {thumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
@@ -7,14 +8,16 @@ import {icon,state,titleName} from './shared';
 
 import type {Product as CatalogProduct} from './shop-manager';
 export type Product=CatalogProduct & {owned:boolean;equipped:boolean};
-type Member={id:number;name:string;coins:number;avatar:string|null};
+type Member={level?:number;id:number;name:string;coins:number;avatar:string|null};
 export type RewardBadge={bonus?:string|null;image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
-type Mission={id:string;title:string;target:number;unit:string;reward:number;current:number};
+import {RankTag,EventStrip,type Extra} from './journey';
+export type Learning=Extra & {needed:number;current:number;testing:number;mock:number;testingXP:number;mockXP:number;trainingXP:number;trainingCorrect:number;rates:number[];history:{stamp:number;title:string;points:number;xp:number;rate:number;details:string}[]};
+type Mission={period:string;xp:number;id:string;title:string;target:number;unit:string;reward:number;current:number};
 export type Wallet={
- experience:{xp:number;level:number;progress:number};
+ learning:Learning;experience:{xp:number;level:number;progress:number};
  recent?:{mode:string;lesson:number|null;created:number;amount:number|null}[];
- ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
+ ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[];extra:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
 export type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string|null;product:string|null;request:string};
 export type Store={claim:(offer:Offer,item?:Product)=>Promise<void>;exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
 export const Context=createContext<Store|null>(null);
@@ -77,7 +80,7 @@ export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useCo
  const [period,setPeriod]=usePageState('rewards.period','week');
  const unit=period==='points'?'điểm':'xu';
  const course=state.course?.id;
- const url='/api/ranking?course='+course+'&period='+encodeURIComponent(period)+(all?'&all=1':'');
+ const url='/api/ranking?levels=1&course='+course+'&period='+encodeURIComponent(period)+(all?'&all=1':'');
  type Row=Member & {position:number};
  const [result,show]=useState<{url:string;rows:Row[];error?:boolean}>();
  const [retry,again]=useState(0);
@@ -112,23 +115,50 @@ export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useCo
     <ol className="hv-podium">{(weekly?[board[0],board[1],board[2]]:board.slice(0,3)).map((m,i)=><li key={m?.id??'slot-'+i} data-rank={i+1}>
      <span>{weekly?i+1:(i===0?'♛ ':'')+'#'+(i+1)}</span>
      {m?<MemberAvatar owner={m.id} src={m.avatar||undefined}>{ic3&&!m.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:null}</MemberAvatar>:ic3?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(art('rank-'+(i+1)+'.png'))}/>}
-     <b>{m?.name??'Trống'}</b><strong>{m?format(m.coins)+' '+unit:'—'}</strong>
+     <b>{m?.name??'Trống'}{all&&<RankTag level={m?.level}/>}</b><strong>{m?format(m.coins)+' '+unit:'—'}</strong>
     </li>)}</ol>
-    {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}><MemberAvatar owner={m.id} src={m.avatar||undefined}/>{m.name} <b>{format(m.coins)} {unit}</b></li>)}</ol>}
+    {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}><MemberAvatar owner={m.id} src={m.avatar||undefined}/>{m.name} <RankTag level={m.level}/> <b>{format(m.coins)} {unit}</b></li>)}</ol>}
    </>}
    {d&&!d.error&&<div className="hv-my-rank">{weekly?<><b>{me>=0?'Hạng '+board[me].position:'Chưa xếp hạng'}</b><StudentAvatar/><b>{titleName()}</b></>:<>Hạng của bạn <b>{me>=0?'#'+board[me].position:'Chưa xếp hạng'}</b></>}
     {me>=0&&<strong>{format(board[me].coins)} {unit}</strong>}</div>}
  </div>;
 }
+export function MissionList(){
+ const d=useContext(Context)?.data;
+ const ref=useRef<HTMLDialogElement>(null);
+ if(!d?.learning)return null;
+ const r=d.learning;
+ return <><button type="button" className="xp-open" onClick={()=>ref.current?.showModal()}>{d.learning.event?'✦ Sự kiện':'Xem tất cả'}</button>
+ {createPortal(<dialog className="xp-list" ref={ref} aria-label="Nhiệm vụ và EXP">
+  <header><b>Nhiệm vụ &amp; EXP</b><button type="button" aria-label="Đóng" onClick={()=>ref.current?.close()}>×</button></header>
+  <EventStrip event={r.event}/>
+  {r.wrong?.length>0&&state.home?.ui?.flags.review!==false&&<section className="journey-fix">
+   <h3>Ôn lại câu từng làm sai</h3>
+   <p>Bài {r.wrong[0].lesson} còn {r.wrong[0].n} câu. Mỗi câu sửa đúng chỉ được tính một lần trong ngày.</p>
+   <button type="button" className="button primary" data-action="review-lesson" data-lesson={r.wrong[0].lesson} onClick={()=>ref.current?.close()}>Luyện tập ngay →</button>
+  </section>}
+  <p>Cấp {d.experience.level} · {d.experience.level===100?'Tối đa':r.current+' / '+r.needed+' EXP'}</p>
+  {['day','week','month'].map((period,i)=>{
+   const rows=[...d.missions.items,...d.missions.extra].filter(m=>m.period===period);
+   return rows.length?<section key={period}><h3>{['Hôm nay','Tuần này','Tháng này'][i]}</h3>
+    {rows.map(m=><article key={m.id}><b>{m.title}</b><span>{m.current>=m.target?'✓ ':''}{m.current}/{m.target}</span>
+     <progress aria-label={m.title} value={m.current} max={m.target}/><span>+{m.reward} xu · +{m.xp} EXP</span>
+    </article>)}</section>:null;
+  })}
+  <p>Mỗi nhiệm vụ nhận thưởng tự động một lần mỗi kỳ khi kết thúc bài. Tuần bắt đầu vào thứ Hai, theo giờ Việt Nam.</p>
+  <h3>EXP làm bài</h3><p>Làm đủ bài tập nhận {r.trainingXP} EXP và {r.trainingCorrect} EXP mỗi câu đúng. Kiểm tra nhận {r.testingXP}, thi thử nhận {r.mockXP} EXP mỗi câu đúng.</p>
+  <p>Kiểm tra và thi thử đúng toàn bộ nhân đôi điểm và EXP. Tỷ lệ thưởng làm lại trong ngày là {r.rates.join('% → ')}%. Lượt tuyệt đối tính riêng.</p>
+ </dialog>,document.body)}</>;
+}
 export function DailyMissions({compact=false}={}){
  const w=useContext(Context);
  const tasks=w?.data?.missions?.items;
- return <section className="tile hv-board hv-missions"><header><h2><img alt="" src={thumbnail(art('mission.png'))}/> Nhiệm vụ ngày</h2></header>
+ return <section className="tile hv-board hv-missions"><header><h2><img alt="" src={thumbnail(art('mission.png'))}/> Nhiệm vụ ngày</h2><MissionList/></header>
  {w?.data&&<p className="study-streak">🔥 Chuỗi học {w.data.streak.current} ngày · Kỷ lục {w.data.streak.best} ngày</p>}
- {tasks?<><ul>{(compact?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')):tasks).map(m=><li key={m.id} title={m.current+'/'+m.target+' '+m.unit}>
+ {tasks?<><ul>{(compact?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')).slice(0,3):tasks).map(m=><li key={m.id} title={m.current+'/'+m.target+' '+m.unit}>
   <span className="hv-task-check" aria-label={m.current>=m.target?'Đã hoàn thành':'Chưa hoàn thành'}>{m.current>=m.target?'☑':'☐'}</span>
-  <div><b>{compact?({minutes:'Học 30 phút',training:'Làm 1 bài tập',testing:'Làm 1 bài kiểm tra'} as Record<string,string>)[m.id]??m.title:m.title}</b><progress value={m.current} max={m.target} aria-label={m.title}/><small>{m.current}/{m.target} {m.unit}</small></div>
-  <strong>+{m.reward} xu</strong></li>)}</ul><small>Tính chung các môn trong ngày. Thời gian học tính từ các lượt làm bài đã kết thúc.</small></>:<Load/>}</section>;
+  <div><b>{m.title}</b><progress value={m.current} max={m.target} aria-label={m.title}/><small>{m.current}/{m.target} {m.unit}</small></div>
+  <strong>+{m.reward} xu{m.xp>0&&<small> · {m.xp} EXP</small>}</strong></li>)}</ul><small>Tính chung các môn trong ngày. Thời gian học tính từ các lượt làm bài đã kết thúc.</small></>:<Load/>}</section>;
 }
 export function AwardsPanel({badgesOnly=false,ic3=false}={}){
  const w=useContext(Context);

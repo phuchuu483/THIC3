@@ -3,10 +3,11 @@ import {state,icon} from './shared';
 import {MemberAvatar} from './frames';
 import type {Api} from './studio-model';
 
+import {RankTag} from './journey';
 type Person={online?:boolean,id:number,name:string,room?:string,muted?:number,hello?:string,relation?:string,status?:string,title?:string,level?:number};
 type Entry={flag?:string,id:string,author:number,peer:number,body:string,kind:string,root:string,parent:string,room:string,photo:string,stamp:number,bot:string,likes:number,liked:number,saved:number,pinned:number,helpful:number,hidden:number,reason:string,course:number};
 type Config={words:string,enabled:boolean,review:boolean,strict:boolean,bot:boolean,gifts:boolean};
-type Data={people:Person[],room:string,lock?:string,posts:Entry[],latest:Entry[],days:number,earned:boolean,points:number,bot:boolean,gifts:boolean,muted:number,greetings:string[],products:{id:string,title:string,price:number}[],results:{id:number,name:string,percent:number,lesson:number,mode:string}[]};
+type Data={people:Person[],room:string,lock?:string,posts:Entry[],latest:Entry[],days:number,weekCoins:number,earned:boolean,points:number,bot:boolean,gifts:boolean,muted:number,greetings:string[],products:{id:string,title:string,price:number}[],results:{id:number,name:string,percent:number,lesson:number,mode:string}[]};
 type Admin={rooms:string[],cfg:Config,people:Person[],items:Entry[]};
 type Send=(act:string,args?:object)=>Promise<boolean>;
 const stamp=(t:number)=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
@@ -318,7 +319,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
  },[peer,buddy?.relation,threadOpen]);
  const search=<input type="search" placeholder="Tìm bạn trong lớp…" value={q} onChange={e=>Q(e.target.value)}/>;
  const roomName=data.room.replace(/^lớp\s+/iu,'');
- const who=(p:Person)=><button className="lu-who" onClick={()=>open(p,'Hồ sơ')}>{avatar(p.id)}<span>{p.name}<small>{p.status?statuses[p.status]:p.hello||'Lớp '+roomName}</small></span></button>;
+ const who=(p:Person)=><button className="lu-who" onClick={()=>open(p,'Hồ sơ')}>{avatar(p.id)}<span>{p.name} <RankTag level={p.level}/><small>{p.status?statuses[p.status]:p.hello||'Lớp '+roomName}</small></span></button>;
  function actions(p:Person){
   const act=async(a:string)=>{if(await send(a,{target:p.id}))close()};
   return <>{!p.relation?<button className="lu-main" onClick={()=>open(p,'Gửi lời mời kết bạn')}>＋ Kết bạn</button>:p.relation==='friend'?<button className="lu-main" onClick={()=>{close();if(messenger)selectThread(p.id);else onMessage?.(p.id)}}>Nhắn tin</button>:p.relation==='received'?<><button className="lu-main" onClick={()=>act('accept')}>Đồng ý</button><button onClick={()=>act('reject')}>Từ chối</button></>:p.relation==='sent'?<button onClick={()=>act('cancel')}>Thu hồi</button>:<button onClick={()=>act('unblock')}>Bỏ chặn</button>}</>
@@ -338,7 +339,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
   const replies=!p.root&&!root?posts.filter(c=>c.root===p.id).sort((a,b)=>b.helpful-a.helpful||b.stamp-a.stamp):[];
   const showThread=()=>{E('');R(p.id)};
   return <article id={root&&p.root?'lu-comment-'+p.id:undefined} className={'lu-card'+(p.root?' lu-comment':'')+(p.parent?' lu-child':'')+(p.helpful?' lu-good':'')} key={p.id}>
-   <div className="lu-row"><button className="lu-who" onClick={()=>{if(!root)open(person(p.author),'Hồ sơ')}}>{avatar(p.author)}<span>{person(p.author)?.name}<small>{stamp(p.stamp)}</small></span></button>
+   <div className="lu-row"><button className="lu-who" onClick={()=>{if(!root)open(person(p.author),'Hồ sơ')}}>{avatar(p.author)}<span>{person(p.author)?.name} <RankTag level={person(p.author)?.level}/><small>{stamp(p.stamp)}</small></span></button>
    {!p.root&&<b className="lu-chip">{p.pinned?'📌 ':''}{p.kind}</b>}{!!p.helpful&&<b>✓ Hữu ích</b>}
    <div className="lu-end">{!p.hidden&&report(p)}</div></div>
    {preview?<button className="lu-preview-text" onClick={()=>openComment(false)}>
@@ -372,7 +373,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
     {filter!==2&&contacts.sort((a,b)=>(latest(b.id)?.stamp||0)-(latest(a.id)?.stamp||0)).map(p=>{
      const last=latest(p.id);
      return <button className="lu-who" key={p.id} aria-pressed={peer===p.id} onClick={()=>selectThread(p.id)}>
-      {avatar(p.id)}<span>{p.name}<small>{last?.body||statuses[p.status!]}</small></span>
+      {avatar(p.id)}<span>{p.name} <RankTag level={p.level}/><small>{last?.body||statuses[p.status!]}</small></span>
       {isNew(p.id,last)&&<b className="lumi-unread">Mới</b>}
       <i data-active={p.status==='online'||p.status==='study'} title={statuses[p.status!]}/>
      </button>
@@ -400,8 +401,8 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
  {feed.length?feed.map(entry):<section className="lu-card">Chưa có bài viết ở đây. Bạn có thể mở đầu bằng một câu hỏi nhé!</section>}</div>
  <div className="lu-stack">{!!received.length&&<section className="lu-card"><h3>Lời mời kết bạn</h3>{list(received)}</section>}
  <section className="lu-card"><h3>Gợi ý kết bạn</h3>{list(people.filter(p=>p.id!==me&&!p.relation).slice(0,4))}<button onClick={()=>{go(1);F(3)}}>Xem bạn cùng lớp →</button></section>
- <section className="lu-card"><h3>🏆 Thử thách tuần</h3><p>Học đủ 7 ngày để nhận 50 xu</p><progress value={data.days} max={7}/> {data.days}/7
- <button disabled={data.earned||data.days<7} onClick={()=>send('claim')}>{data.earned?'Đã nhận':'Nhận xu'}</button>
+ <section className="lu-card">{data.weekCoins>0&&<><h3>🏆 Thử thách tuần</h3><p>Học đủ 7 ngày để nhận {data.weekCoins} xu</p><progress value={data.days} max={7}/> {data.days}/7
+ <button disabled={data.earned||data.days<7} onClick={()=>send('claim')}>{data.earned?'Đã nhận':'Nhận xu'}</button></>}
  <p>🌟 {data.points}/3 câu trả lời hữu ích để mở khung Đặc sứ Lumi và danh hiệu Bạn tốt Lumi.</p></section>
  <section className="lu-card"><h3>Góc an toàn</h3><p>Tôn trọng bạn bè, giữ kín thông tin cá nhân. Hãy báo giáo viên khi gặp điều khiến bạn lo lắng.</p></section></div></div>:
  <section className="lu-card"><h2>Bạn bè của mình</h2><div className="lu-row">{who(self)}<select aria-label="Trạng thái" value={self.status} onChange={e=>send('status',{status:e.target.value})}>{Object.entries(statuses).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>{search}</div>
@@ -420,7 +421,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
  }return ok}}/>
  </Popup>}
  {selected&&popup&&<div className="lu lumi-overlay"><Popup close={close} error={error} title={popup}><div className="lu-scroll">
- <div className="lu-row">{avatar(target)}<h3>{selected.name}</h3><small>Lớp {roomName} {selected.level?'· Cấp '+selected.level+' · '+(selected.title||'Học sinh'):''}</small></div>
+ <div className="lu-row">{avatar(target)}<h3>{selected.name} <RankTag level={selected.level}/></h3><small>Lớp {roomName} {selected.level?'· Cấp '+selected.level+' · '+(selected.title||'Học sinh'):''}</small></div>
  {popup==='Hồ sơ'?<div className="lu-row">{target!==me&&<>{actions(selected)}
  {selected.relation==='friend'&&<button onClick={()=>{if(confirm('Hủy kết bạn?'))void send('remove',{target}).then(ok=>ok&&close())}}>Hủy kết bạn</button>}
  {selected.relation!=='block'&&<button onClick={()=>{if(confirm('Chặn người dùng này?'))void send('block',{target}).then(ok=>ok&&close())}}>Chặn</button>}</>}</div>:popup==='Tặng quà'?<>

@@ -53,7 +53,7 @@ function* read(url,user,fail,chatRoute,pending){
   if(!Number.isSafeInteger(course)||course<1||!(yield* get(`SELECT 1 FROM courses c WHERE c.id=? AND c.active=1
     AND (?='admin' OR EXISTS(SELECT 1 FROM grants WHERE user=? AND course=c.id))`,course,user.role,user.id)))
     fail(404,'Không tìm thấy môn học được cấp quyền.');
-  return yield* query(...rankingQuery(course,url.searchParams.get('period'),user.id,url.searchParams.has('all')));
+  return yield* query(...rankingQuery(course,url.searchParams.get('period'),user.id,url.searchParams.has('all'),Date.now(),url.searchParams.has('levels')));
  }
  if (path==='/api/notices') {
   const {unread,through}=yield* get('SELECT COUNT(*) AS unread,MAX(id) AS through FROM user_notices WHERE recipient=? AND seen=0',user.id);
@@ -121,7 +121,7 @@ function* read(url,user,fail,chatRoute,pending){
  return {messages,chatAllowed,adminOnline:Boolean(admin?.online),canManageChat:Boolean(chatRoute && account.role==='user'),adminName:admin?[admin.last,admin.first].join(' '):null};
 }
 
-export function rankingQuery(course,period,viewer,all,time=Date.now()){
+export function rankingQuery(course,period,viewer,all,time=Date.now(),levels=false){
  const day=86400000, offset=7*3600000+3*day;
  const week=Math.floor((time+offset)/(7*day))*7*day-offset;
  const weekly=period==='week';
@@ -133,7 +133,7 @@ export function rankingQuery(course,period,viewer,all,time=Date.now()){
    SELECT u.id,trim(u.last||' '||u.first) AS name,t.coins,
    ROW_NUMBER() OVER (ORDER BY t.coins DESC,u.id) AS position
    FROM totals t JOIN users u ON t.owner=u.id WHERE u.active=1 AND u.role='user'
- ) SELECT ranked.*, CASE WHEN position<=3 THEN
+ ) SELECT ranked.*, ${levels?'coalesce((SELECT level FROM learner_xp WHERE owner=ranked.id),(SELECT min(100,1+CAST(amount/100 AS INTEGER)) FROM rank_points WHERE owner=ranked.id)) level,':''} CASE WHEN position<=3 THEN
    (SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6)
     WHERE sr.owner=ranked.id AND sr.equipped=1 LIMIT 1) END AS avatar
    FROM ranked ${all?'':'WHERE position<=3 OR id=?'} ORDER BY position`,

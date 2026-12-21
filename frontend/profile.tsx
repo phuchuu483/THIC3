@@ -3,13 +3,14 @@ import {useState,useEffect} from 'react';
 import {state,titleName,icon} from './shared';
 import {CourseLogo} from './course-logo';
 import {Ic3Art} from './ic3-art';
+import {Journey} from './journey';
 import {Portrait,refreshFrames,type Frame} from './frames';
 import type {Api} from './studio-model';
 import type {User} from './types';
-import type {Product,RewardBadge} from './rewards';
+import type {Product,RewardBadge,Learning} from './rewards';
 
 type Item=Frame & {owned:boolean;gift:boolean;expires:number|null;rule:string};
-type Data={progress:{id:number;name:string;logo:string|null;total:number;done:number}[];rank:number|null;frames:Item[];frame:string;cover:string;title:string;titles:string[];pins:string[];
+type Data={learning:Learning;progress:{id:number;name:string;logo:string|null;total:number;done:number}[];rank:number|null;frames:Item[];frame:string;cover:string;title:string;titles:string[];pins:string[];
  avatars:Product[];badges:RewardBadge[];level:number;xp:number;balance:number;streak:number;
  events:{device:string;stamp:number;active:boolean;current:boolean}[]};
 const covers=[['','Theo môn học'],['lab','Phòng máy'],['sea','Bến cảng'],['orbit','Mèo phi hành gia'],['space','Vũ trụ'],['sky','Mùa xuân']];
@@ -34,11 +35,11 @@ function Password({label,value,change}:{label:string;value:string;change:(value:
  </label><button type="button" aria-label={(visible?'Ẩn ':'Hiện ')+label.toLowerCase()} aria-pressed={visible}
   onClick={()=>toggle(!visible)}>{icon('eye')}</button></div>;
 }
-function Level({level,xp}:Pick<Data,'level'|'xp'>){
- const max=level>=100,progress=max?100:xp%100;
- return <div className="lp-level"><div><b>⭐ Cấp {level}</b><span>{max?'Tối đa':progress+' / 100 điểm'}</span></div>
-  <progress value={progress} max={100} aria-label="Tiến trình cấp độ"/>
-  {!max&&<small>Còn {100-progress} điểm đến cấp {level+1}</small>}
+function Level({level,learning}:Pick<Data,'level'|'learning'>){
+ const max=level>=100,{current,needed}=learning;
+ return <div className="lp-level"><div><b>⭐ Cấp {level}</b><span>{max?'Tối đa':current+' / '+needed+' EXP'}</span></div>
+  <progress value={current} max={needed} aria-label="Tiến trình cấp độ"/>
+  {!max&&<small>Còn {needed-current} EXP đến cấp {level+1}</small>}
  </div>
 }
 function Overview({d,edit}:{d:Data;edit:()=>void}){
@@ -51,7 +52,7 @@ function Overview({d,edit}:{d:Data;edit:()=>void}){
   <div className="pf-stats">
    <div><img src="/assets/streak-flame.png" alt=""/><span>Chuỗi học<b>{d.streak} ngày</b></span></div>
    <div><img src="/assets/hv-book.png" alt=""/><span>Đã hoàn thành<b>{total} bài</b></span></div>
-   <div><Ic3Art name="medal"/><span>Tổng điểm<b>{d.xp.toLocaleString('vi-VN')} điểm</b></span></div>
+   <div><Ic3Art name="medal"/><span>Tổng EXP<b>{d.xp.toLocaleString('vi-VN')} EXP</b></span></div>
    <div title={state.course?.name}><i aria-hidden="true">🏆</i><span>Hạng tuần<b>{d.rank?'Top '+d.rank:'Chưa xếp hạng'}</b></span></div>
   </div>
   <div className="pf-cards">
@@ -72,11 +73,16 @@ function Overview({d,edit}:{d:Data;edit:()=>void}){
     <small>{badges.length?(d.pins.length?'Đã ghim':'Gợi ý')+' · '+(state.course?.name||''):'Hoàn thành thử thách trong môn để nhận huy hiệu.'}</small>
    </section>
   </div>
-  {next&&<div className="pf-unlock"><Portrait frame={next}/><span><b>Khung {next.name} · Cấp {next.level}</b><small>Còn {((next.level-1)*100-d.xp).toLocaleString('vi-VN')} XP để mở khóa</small></span></div>}
+  <details className="xp-history"><summary>Lịch sử EXP · 20 lượt gần nhất</summary>
+   {!d.learning.history.length&&<p>Chưa có lượt làm bài theo quy tắc mới.</p>}
+   {d.learning.history.map((h,i)=><article key={i}><b>{h.title} · +{h.xp} EXP</b>
+    <small>{new Date(h.stamp).toLocaleString('vi-VN')} · {h.points} điểm · Thưởng bài {h.rate}%</small>
+    <span>{h.details}</span></article>)}
+  </details>
+  {next&&<div className="pf-unlock"><Portrait frame={next}/><span><b>Khung {next.name} · Cấp {next.level}</b><small>Còn {next.level-d.level} cấp để mở khóa</small></span></div>}
  </>;
 }
 export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User)=>void;gift?:string}){
- const [editing,mark]=useState(!!gift);
  const [revision,reload]=useState(0);
  const course=state.course?.id||0;
  const [data,set]=useState<Data>(),[tab,go]=useState(gift?2:3),[part,pick]=useState(1);
@@ -103,7 +109,7 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
      set(target?.owned?{...fresh,frame:target.id}:fresh);first=false;
     }else{
      // Keep unsaved edits while updating gifts, including remote revocations.
-     set(old=>old?{...old,events:fresh.events,frames:fresh.frames,level:fresh.level,xp:fresh.xp,
+     set(old=>old?{...old,events:fresh.events,frames:fresh.frames,level:fresh.level,xp:fresh.xp,learning:fresh.learning,
       frame:fresh.frames.some(f=>f.id===old.frame&&f.owned)?old.frame:''}:fresh);
     }
    }catch(e){if(active&&first)warn((e as Error).message)}
@@ -121,13 +127,13 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
   return ()=>clearTimeout(timer);
  },[data?.frames]);
  const reset=()=>{
-  mark(false);pass('');repeat('');rename(titleName());account(user.username);mail(user.email||'');
+  pass('');repeat('');rename(titleName());account(user.username);mail(user.email||'');
   choose(undefined);warn('');go(3);set(undefined);reload(v=>v+1);
  };
  if(!data)return <div className="lp-loading">{error||'Đang mở hồ sơ…'}{error&&<button onClick={reset}>Thử lại</button>}</div>;
  const d=data;
  const update=(patch:Partial<Data>)=>set({...d,...patch});
- const configure=(n:number)=>{mark(true);go(2);pick(n)};
+ const configure=(n:number)=>{go(2);pick(n)};
  const src=d.avatars.find(p=>avatar===undefined?p.equipped:p.id===avatar)?.image;
  const frame=d.frames.find(f=>f.id===d.frame);
  const view=d.frames.find(f=>f.id===trial);
@@ -166,14 +172,15 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
  };
  return <div className="lp pf-page">
   <header><Cover value={d.cover}/>
-   <button className="lp-photo" data-glow={glow} onClick={()=>configure(0)} aria-label="Đổi avatar"><Portrait src={src} frame={frame}/><i>{icon('edit')}</i></button>
+   <button className="lp-photo" data-elite={d.level>=30} data-glow={glow} onClick={()=>configure(0)} aria-label="Đổi avatar"><Portrait src={src} frame={frame}/><i>{icon('edit')}</i></button>
    <div><h2>{name||username}</h2>
     <div className="lp-tags"><b>✦ {d.title||(user.role==='admin'?'Quản trị viên':'Học sinh')}</b> @{username}</div>
-    <div className="pf-xp"><b>Cấp {d.level}</b><progress max={100} value={d.level>=100?100:d.xp%100} aria-label="Tiến trình cấp độ"/><b>{d.level>=100?'Tối đa':d.xp%100+' / 100 XP'}</b></div>
+    <div className="pf-xp"><b>Cấp {d.level}</b><progress max={d.learning.needed} value={d.learning.current} aria-label="Tiến trình cấp độ"/><b>{d.level>=100?'Tối đa':d.learning.current+' / '+d.learning.needed+' EXP'}</b></div>
    </div>
-   <button className="pf-edit" onClick={()=>{mark(true);go(0)}}>{icon('edit')} Sửa hồ sơ</button>
+   <button className="pf-edit" onClick={()=>go(0)}>{icon('edit')} Sửa hồ sơ</button>
   </header>
-  <nav aria-label="Hồ sơ cá nhân">{[3,0,2,1].map(i=><button key={i} aria-pressed={tab===i} onClick={()=>{if(i!==3)mark(true);go(i)}}>{icon((['user','shield','edit','chart'] as const)[i])} {tabs[i]}</button>)}</nav>
+  <Journey level={d.level} learning={d.learning} frames={d.frames} streak={d.streak} refresh={()=>{reload(n=>n+1);window.dispatchEvent(new Event('lumi-profile'))}}/>
+  <nav aria-label="Hồ sơ cá nhân">{[3,0,2,1].map(i=><button key={i} aria-pressed={tab===i} onClick={()=>go(i)}>{icon((['user','shield','edit','chart'] as const)[i])} {tabs[i]}</button>)}</nav>
   <div key={tab} className={tab===3?'pf-overview':'pf-body'}>
    {tab===3&&<Overview d={d} edit={()=>configure(4)}/>}
    {tab===0&&<div className="lp-columns"><section><h3>Thông tin cá nhân</h3>
@@ -183,7 +190,7 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
    </section><aside><h3>📚 Góc học tập</h3>
     <p>🪙 Số xu <b>{d.balance.toLocaleString('vi-VN')} xu</b></p>
     <p>🔥 Chuỗi học <b>{d.streak} ngày</b></p>
-    <p>⭐ Điểm tích lũy <b>{d.xp.toLocaleString('vi-VN')}</b></p>
+    <p>⭐ EXP tích lũy <b>{d.xp.toLocaleString('vi-VN')}</b></p>
     <Level {...d}/>
    </aside></div>}
    {tab===1&&<div className="lp-columns"><section><h3>Đổi mật khẩu</h3>
@@ -227,7 +234,7 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
     {part===2&&<div className="lp-options">{covers.map(([key,label])=><button key={key} aria-pressed={d.cover===key} onClick={()=>update({cover:key})}><Cover value={key}/>{label}</button>)}</div>}
     {part===3&&<div className="lp-options">{d.titles.map(t=><button key={t} aria-pressed={d.title===t} onClick={()=>update({title:t})}>{t||'Ẩn danh hiệu'}</button>)}</div>}
    </>}
+   {tab!==3&&<footer>{error&&<span role="alert">{error}</span>}<button disabled={saving} onClick={reset}>Hủy</button><button className="lp-primary" disabled={saving} onClick={save}>{saving?'Đang lưu…':'✓ Lưu thay đổi'}</button></footer>}
   </div>
-  {(tab!==3||editing)&&<footer>{error&&<span role="alert">{error}</span>}<button disabled={saving} onClick={reset}>Hủy</button><button className="lp-primary" disabled={saving} onClick={save}>{saving?'Đang lưu…':'✓ Lưu thay đổi'}</button></footer>}
  </div>
 }

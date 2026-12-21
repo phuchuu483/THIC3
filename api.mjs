@@ -183,14 +183,11 @@ function finish(candidate, time = now()) {
   if (a.ended) return a;
   const questions = parse(a.questions);
   const answers = parse(a.answers);
+  const baseline=wallet.learning.freeze(a.user);
+  baseline.newDay=!get('SELECT 1 FROM Streak WHERE owner=? AND day=?',a.user,Math.floor((Math.min(time,a.deadline??time)+25200000)/86400000));
   changed=true;
   const correct = questions.filter((q,i)=>answers[i] === q.answer).length;
   run('UPDATE attempts SET ended=?,correct=?,percent=? WHERE id=?',Math.min(time,a.deadline ?? time),correct,100*correct/questions.length,a.id);
-  if(a.lesson!=null && ((a.mode==='training' && answers.every(v=>v!==null)) || (a.mode==='testing' && correct*100>=questions.length*90))) {
-   run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',
-    a.user,'earn:'+a.course+':'+a.lesson+':'+a.mode,a.course,(a.mode==='training'?'Training':'Testing')+' · Bài '+a.lesson,
-    a.mode==='training'?3:10,Math.min(time,a.deadline??time));
-  }
   if (a.mode === 'testing' || a.mode === 'mock') {
    const student=get("SELECT trim(last||' '||first) AS name,username FROM users WHERE id=? AND role='user'",a.user);
    if(student){
@@ -210,8 +207,9 @@ function finish(candidate, time = now()) {
      WHERE a.id=? AND ans.value IS NOT (item.value->>'$.answer')
      ON CONFLICT(user,course,question) DO UPDATE SET lesson=excluded.lesson,snapshot=excluded.snapshot,choice=excluded.choice`,a.id);
   }
-  wallet.dailyMissions(a.user,Math.min(time,a.deadline??time));
+  const captureRewards=wallet.learning.settle(a,correct,questions.length,answers.every(v=>v!==null),Math.min(time,a.deadline??time),baseline);
   wallet.awardBonuses(a.user,a.course);
+  captureRewards();
   return get('SELECT * FROM attempts WHERE id=?',a.id);
  });
  if(changed) notifyChat(null,'submission');
@@ -232,8 +230,9 @@ function visibleAttempt(a) {
  const questions = parse(a.questions).map((q,i) =>
   visibleQuestion(q,a.mode,a.ended || (a.mode === 'training' && answers[i] !== null))
  );
- const points=a.ended ? get('SELECT points FROM attempt_points WHERE id=?',a.id)?.points ?? 0 : null;
- return { ...summary(a,questions.length), points, version:a.signature, deadline:a.deadline, serverTime:now(), answers, marks:parse(a.marks), position:a.position, questions };
+ const earned=a.ended?get('SELECT points,xp,rate FROM learning_log WHERE attempt=?',a.id):null;
+ const points=a.ended ? earned?.points??get('SELECT points FROM attempt_points WHERE id=?',a.id)?.points??0 : null;
+ return { ...summary(a,questions.length), points,receipt:earned?JSON.parse(get('SELECT body FROM learning_receipts WHERE attempt=?',a.id)?.body??'null'):null,xp:earned?.xp,rate:earned?.rate, version:a.signature, deadline:a.deadline, serverTime:now(), answers, marks:parse(a.marks), position:a.position, questions };
 }
 function start(user,data) {
  const course = access(user,data.course);
@@ -717,7 +716,8 @@ async function api(req,res,url,user,data) {
  if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){
   const course=Number(url.searchParams.get('course'))||0;
   if(course)access(user,course);
-  if(method==='POST'&&data.action==='gift')gifts.claim(user.id,data);
+  if(method==='POST'&&data.action==='rest')wallet.learning.rest(user.id,data);
+  else if(method==='POST'&&data.action==='gift')gifts.claim(user.id,data);
   else if(method==='POST' && data.action==='exchange')wallet.exchange(user,data.points,data.requestId);
   else if(method==='POST')wallet.purchase(user,data.id,data.wear===true,data.price);
   return wallet.summary(user,course,url.searchParams.get('rankings')!=='skip');
@@ -918,6 +918,12 @@ async function api(req,res,url,user,data) {
  }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(path==='/api/admin/progression/report'&&method==='GET')return wallet.learning.admin();
+  if(path==='/api/admin/progression'&&method==='GET')return wallet.learning.settings();
+  if(path==='/api/admin/progression'&&method==='PUT'){
+   if(!data||typeof data!=='object')fail(400,'Thiếu cấu hình.');
+   return wallet.learning.settings(data,user.username);
+  }
   if(path==='/api/admin/frames'&&['GET','POST'].includes(method))return personal.manage(method==='GET'?null:data);
   if(path==='/api/admin/alerts'&&method==='GET'){
    expireAll();
@@ -1273,13 +1279,17 @@ async function api(req,res,url,user,data) {
    const choice=count(data.choice,0,choiceCount(q)-1,'Lựa chọn');
    const correct=choice===q.answer;
    const queued=get('SELECT snapshot FROM mistakes WHERE user=? AND course=? AND question=?',user.id,course.id,q.id);
+   let reward;
    if (correct && queued) {
     const original=parse(queued.snapshot);
     if (reviewKey(original)===reviewKey(q)) {
-     run('DELETE FROM mistakes WHERE user=? AND course=? AND question=?',user.id,course.id,q.id);
+     reward=transact(()=>{
+      if(run('DELETE FROM mistakes WHERE user=? AND course=? AND question=?',user.id,course.id,q.id).changes)
+       return wallet.learning.fix(user.id,course.id,q.id);
+     });
     }
    }
-   return { correct, answer:q.answer, explanation:q.explanation, source:q.source, previous:q.previous };
+   return { correct,reward, answer:q.answer, explanation:q.explanation, source:q.source, previous:q.previous };
   }
  }
  if (path==='/api/attempts'&&method==='POST') return start(user,data);

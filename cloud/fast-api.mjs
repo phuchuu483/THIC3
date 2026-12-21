@@ -93,7 +93,8 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
     await db.prepare('UPDATE users SET seen=? WHERE id=? AND seen<?').bind(time,user.id,time-20000).run();
    return {value};
   }
-  if(cache.size+pending.size>42)return;
+  // Profile overview also includes the learner's journey and mission history.
+  if(cache.size+pending.size>(profile?56:42))return;
   const results=await db.batch([...pending.values()]);
   let i=0;
   for(const id of pending.keys())cache.set(id,results[i++].results);

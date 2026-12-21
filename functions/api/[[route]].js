@@ -79,6 +79,7 @@ export async function onRequest(context) {
   }
   const key=token && createHash('sha256').update(token).digest('hex');
   if(method==='GET' && key){
+   if(url.pathname==='/api/ranking'&&url.searchParams.has('levels'))await ensureProfiles(env.DB);
    const value=await directRead(env.DB,key,url,fail);
    if(value!==undefined){
     if(url.pathname==='/api/session' && value.user && (mailReady(env)||pushReady(env)))
@@ -94,7 +95,7 @@ export async function onRequest(context) {
   }
   const req={method,headers:{cookie,'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
   let message,checkMail=false;
-  if(url.pathname==='/api/community'||url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
+  if(url.pathname==='/api/student-rewards'||url.pathname.startsWith('/api/attempts')||url.pathname==='/api/community'||url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
   const direct=await fastApi(env,req,url,data,key,headers);
   // Never load all class messages and photos into a study/exam snapshot.
   if(!direct && url.pathname==='/api/community')fail(503,'Lớp đang bận. Hãy thử lại sau vài giây.');

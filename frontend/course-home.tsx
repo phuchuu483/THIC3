@@ -6,7 +6,7 @@ import {useContext,useState,type ReactNode} from 'react';
 import {PhoneStudy} from './phone';
 import type {HomeData,Lesson} from './types';
 import {titleName,fmtPercent,icon} from './shared';
-import {Ranking,DailyMissions,AwardsPanel,Ic3RewardBlock,useWallet} from './rewards';
+import {Ranking,DailyMissions,MissionList,AwardsPanel,Ic3RewardBlock,useWallet} from './rewards';
 import {ThemeHero} from './theme-art';
 import {Ic3Art,type Ic3Image} from './ic3-art';
 import {sparkTopics} from './ic3-roadmap';
@@ -111,8 +111,8 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         {flags.points!==false&&<div><Ic3Art name="medal"/>{wallet?number(wallet.points):'…'} điểm</div>}
       </section>}
       {flags.daily!==false&&<section className="ph-tasks">
-        <h2>Nhiệm vụ hôm nay{tasks&&<small>{tasks.filter(m=>m.current>=m.target).length}/{tasks.length}</small>}</h2>
-        {tasks?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')).map(m=>
+        <h2>Nhiệm vụ hôm nay <MissionList/></h2>
+        {tasks?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')).slice(0,3).map(m=>
           <div key={m.id} data-done={m.current>=m.target}>
             <span aria-label={m.current>=m.target?'Đã hoàn thành':'Chưa hoàn thành'}>{m.current>=m.target&&icon('check')}</span>
             {m.title}<b><img src={thumbnail('/assets/hv-coins.png')} alt="xu"/>+{m.reward}</b>

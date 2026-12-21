@@ -73,6 +73,7 @@ import {
 } from './shared';
 import {RewardProvider,WalletButton,StudentAvatar,useWallet} from './rewards';
 import {Ic3Art} from './ic3-art';
+import {RewardSummary,RankTag} from './journey';
 import {SparkChat,SparkMessage,catSticker} from './spark-chat';
 import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course, logistics} from './course-pages';
 import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
@@ -82,6 +83,7 @@ import {PhoneStudy,usePhone} from './phone';
 import {QuestionEditor,questionPayload,questionTypes} from './question-editor';
 import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
+import { useChatPosition } from './chat-position';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
 import {NoticeCenter} from './notice-center';
@@ -338,8 +340,9 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
   const wallet=useWallet()?.data;
   const exp=wallet?.experience;
   const max=exp?.level===100;
+  const needed=wallet?.learning?.needed??100,current=wallet?.learning?.current??exp?.progress??0;
   const description=!exp?'Đang tải cấp độ':max?'Cấp 100 · Đã đạt cấp tối đa':
-    'Cấp '+exp.level+' · '+exp.progress+'/100 EXP · Còn '+(100-exp.progress)+' EXP để lên cấp '+(exp.level+1);
+    'Cấp '+exp.level+' · '+current+'/'+needed+' EXP · Còn '+(needed-current)+' EXP để lên cấp '+(exp.level+1);
   return <section className="ic3-identity" aria-label="Tài khoản học tập">
     <strong>
       <img src="/assets/lumi-192.png" alt="" width="40" height="40"/>Lumi
@@ -349,7 +352,7 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
       <StudentAvatar/>
       <span>
         <b>{titleName()}</b>
-        <small>{memberTitle||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small>
+        <small>{memberTitle||(state.user?.role==='admin'?'Quản trị viên':exp?<RankTag level={exp.level}/>:'Học sinh')}</small>
       </span>
     </button>
     <div className="lumi-xp" data-max={max} role="progressbar" aria-label="Cấp độ người chơi"
@@ -641,6 +644,9 @@ function Sidebar() {
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab==='achievements'?'shop-manager':state.adminTab,'shop-manager')} data-action="admin-tab" data-tab="shop-manager">
         {softIcon('gift')} Quản lý phần thưởng
+      </button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'progression')} data-action="admin-tab" data-tab="progression">
+        {softIcon('layers')} Điểm &amp; cấp độ
       </button>
       <button
         className={'nav-entry' + String(cssActive(state.adminTab, 'giftcodes'))}
@@ -963,10 +969,12 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
   const total=unread+(pending??0);
   const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
     (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
-  if(tab)return <button className="port-inbox" data-action="chat" aria-haspopup="dialog" aria-label={description}>
+  const position=useChatPosition('lumi.chat.'+state.user?.id+'.'+(admin?'admin':'study'));
+  return <>
+  {tab&&<button className="port-inbox" data-action="chat" aria-haspopup="dialog" aria-label={description}>
     {icon('chat')}Tin nhắn{total>0&&<span aria-hidden>{total>99?'99+':total}</span>}
-  </button>;
-  return <div className={'chat-control' + (total ? ' has-unread' : '')}>
+  </button>}
+  <div ref={position} className={'chat-control' + (total ? ' has-unread' : '')}>
     {floating ? <button type="button" className="icon-button" data-action="chat" aria-label={description} title={description} aria-haspopup="dialog">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path fill="white" d="M16 3C8 3 2 8 2 15c0 4 2 7 5 9l-2 6 8-3C23 28 30 23 30 15S23 3 16 3Z"/>
@@ -974,7 +982,7 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
       </svg>
     </button> : actionIcon(description, 'chat', 'chat')}
     {total > 0 && <span className="chat-unread-count" aria-hidden="true">{total > 99 ? '99+' : total}</span>}
-  </div>;
+  </div></>;
 }
 
 function PortBalance(){
@@ -1059,7 +1067,6 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {page==='home'?<strong><img src="/assets/lumi-192.png" alt=""/>Lumi</strong>:<strong>{page==='community'?'Cộng đồng':page==='profile'?'Hồ sơ cá nhân':page==='shop'?openGames?'Trò chơi':'Cửa hàng':'Học tập'}</strong>}
           {port&&(!home?.ui?.enabled||home.ui.flags.wallet!==false)&&<PortBalance/>}
           <UserNoticeBell key={state.user?.id}/>
-          {!port&&<ChatLauncher admin={false} floating/>}
           <CourseSettings compact showCalendar={!home?.ui?.enabled||home.ui.flags.calendar!==false}/>
           <AccountMenu phone/>
         </header>}
@@ -1071,7 +1078,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
+                {state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
               </div>
               <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1097,10 +1104,11 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
       {phone&&!focus&&course&&<nav className="ph-nav" aria-label="Điều hướng chính">
         <button data-action="student-home" aria-current={page==='home'?'page':undefined}>{icon('house')}Trang chủ</button>
         <button data-action="course" data-id={course.id} aria-current={page!=='home'&&page!=='shop'&&page!=='profile'&&page!=='community'?'page':undefined}>{icon('book')}Học tập</button>
-        {port?<ChatLauncher tab admin={false} floating={false}/>:<button data-action="rewards-shop" aria-current={page==='shop'?'page':undefined}>{icon('store')}Cửa hàng</button>}
+        {port?<ChatLauncher tab admin={false} floating/>:<button data-action="rewards-shop" aria-current={page==='shop'?'page':undefined}>{icon('store')}Cửa hàng</button>}
         <button data-action="personal-profile" aria-current={page==='profile'?'page':undefined}>{icon('user')}Cá nhân</button>
         <button data-action="community" aria-current={page==='community'?'page':undefined}>{icon('group')}Cộng đồng</button>
       </nav>}
+      {phone&&!port&&!focus&&<ChatLauncher admin={false} floating/>}
       {!phone&&(state.admin||!dashboard||state.page!=='attempt')&&<ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} floating={dashboard&&!state.admin} />}
     </div>
     </PhoneStudy.Provider>
@@ -1131,6 +1139,11 @@ async function chooseReviewAnswer(choice: number | null) {
       choice,
     });
     r.results[r.items.indexOf(q)] = { choice, feedback };
+    if(feedback.reward){
+      const b=feedback.reward;
+      flash('Ôn câu sai · +'+b.coins+' xu · +'+b.xp+' EXP'+(b.level>b.from?' · Lên cấp '+b.level:''));
+      window.dispatchEvent(new Event('lumi-profile'));
+    }
   } catch (error) {
     const index = r.items.indexOf(q);
     if (errorStatus(error) === 404) {
@@ -1470,6 +1483,7 @@ async function displayResult(a: FinishedAttempt) {
       'Training · Bài ' + a.lesson,
       <div className="result">{spell}
         <h3>Đã hoàn thành lượt luyện tập</h3>
+        {!a.receipt&&a.xp!=null&&<b>+{a.xp} EXP</b>}<RewardSummary attempt={a}/>
         <strong className="score">{fmtPercent(a.percent)}</strong>
         <p>{a.correct} / {a.size} câu đúng · {a.wrong} câu sai · {fmtTime(a.duration)}</p>
         <div className="result-actions"><button className="quiet" data-action="community" data-id={a.id}>Chia sẻ với lớp</button>{button('Đóng', 'close-modal', { kind: 'primary' })}</div>
@@ -1487,9 +1501,10 @@ async function displayResult(a: FinishedAttempt) {
         {message}
         <img src={'/assets/' + String(pass ? 'passed' : 'retry') + '.webp'} alt={''} width="39" height="39" />
       </div>
-      <p><strong>+{a.points.toLocaleString('vi-VN')} điểm</strong>
-        {a.correct === a.size && ' · Đúng toàn bộ, đã nhân đôi điểm!'}
-      </p>
+      {!a.receipt&&<p><strong>+{a.points.toLocaleString('vi-VN')} điểm</strong>
+        {a.correct === a.size && ' · Đúng toàn bộ, nhân đôi điểm và EXP'}
+        {a.rate!=null&&a.rate<100&&' · Làm lại '+a.rate+'%'}{a.xp!=null&&' · +'+a.xp+' EXP'}
+      </p>}<RewardSummary attempt={a}/>
       <div className="result-metrics">
         {resultMetric('Số câu đúng', a.correct + ' / ' + a.size)}
         {resultMetric('Số câu sai', a.wrong + ' / ' + a.size, 'wrong')}
@@ -2211,7 +2226,7 @@ function Learning() {
   if (state.admin)
     return (
       <Layout activityStatus={activityStatus}>
-        {state.adminTab==='community'?<Community api={api} admin/>:state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <adminPanels.ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <adminPanels.OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <adminPanels.SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
+        {state.adminTab==='progression'?<adminPanels.Progression api={api}/>:state.adminTab==='community'?<Community api={api} admin/>:state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <adminPanels.ShopManager key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <adminPanels.OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <adminPanels.SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
           <adminPanels.GiftCodes
             gifts={state.adminData.giftcodes}
             users={state.adminData.users}
@@ -2309,7 +2324,7 @@ function syncQuestionCourse(id:number) {
 async function loadAdmin(saved?:ReloadPosition) {
   [state.adminData,adminPanels] = await Promise.all([api<AdminData>('/admin/data'),import('./admin-panels')]);
   state.tablePage = saved?.tablePage??(state.adminTab==='questions'?state.tablePage:0);
-  if(saved && (isTable(saved.adminTab)||['home','profile','community','online','submissions','achievements','shop-manager','packs','giftcodes'].includes(saved.adminTab))){
+  if(saved && (isTable(saved.adminTab)||['home','profile','community','online','submissions','achievements','shop-manager','packs','giftcodes','progression'].includes(saved.adminTab))){
     state.adminTab=saved.adminTab;
     state.search=saved.search;
     state.limit=saved.limit;
@@ -2616,7 +2631,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'dashboard-add':
     case 'admin-tab':
       const tab = element.dataset.tab;
-      if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'community' && tab !== 'online' && tab !== 'submissions' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
+      if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'community' && tab !== 'online' && tab !== 'submissions' && tab !== 'progression' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
       state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
       if(tab==='questions')state.questionAscending=true;
       if(['majors','courses','questions'].includes(tab))state.menuOpen=true;

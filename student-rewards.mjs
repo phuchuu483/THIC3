@@ -1,4 +1,5 @@
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
+import {progression} from './progression.mjs';
 const legacyWelcomeCoins=1250;
 import { randomUUID } from 'node:crypto';
 const productSelect='SELECT *, COALESCE(sale,original) AS price FROM shop_products';
@@ -52,7 +53,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
    COUNT(CASE WHEN r.entry LIKE 'earn:%:training' THEN 1 END) AS training,
    COUNT(CASE WHEN r.entry LIKE 'earn:%:testing' THEN 1 END) AS testing,COALESCE(SUM(r.amount),0) AS coins
    FROM grants g JOIN users u ON u.id=g.user AND u.role='user' JOIN courses c ON c.id=g.course JOIN majors m ON m.id=c.major
-   LEFT JOIN student_rewards r ON r.owner=g.user AND r.course=g.course AND r.amount>0 GROUP BY g.user,c.id`);
+   LEFT JOIN student_rewards r ON r.owner=g.user AND r.course=g.course AND r.amount>=0 GROUP BY g.user,c.id`);
   for(const row of progress){
    row.streak=best.get(row.owner)??0;
    const scopes=['all',rewardGroup(row),'course:'+row.course];
@@ -292,50 +293,12 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
   if(!course)return null;
   const totals=get(`SELECT COUNT(CASE WHEN entry LIKE 'earn:%:training' THEN 1 END) AS training,
     COUNT(CASE WHEN entry LIKE 'earn:%:testing' THEN 1 END) AS testing,COALESCE(SUM(amount),0) AS coins
-    FROM student_rewards WHERE owner=? AND course=? AND amount>0`,owner,course);
+    FROM student_rewards WHERE owner=? AND course=? AND amount>=0`,owner,course);
   const stats={...totals,course,streak:best};
   return {...stats,items:badgeItems(owner,course,stats)};
  }
- function dailyMissions(owner, time) {
-  const dayMs=86400000, offset=7*3600000;
-  const day=Math.floor((time+offset)/dayMs);
-  const start=day*dayMs-offset;
-  const rows=query(`SELECT id,course,mode,started,ended,
-    NOT EXISTS(SELECT 1 FROM json_each(a.answers) WHERE value IS NULL) AS answered
-    FROM attempts a WHERE user=? AND ended>=? AND ended<=? ORDER BY ended,id`,owner,start,time);
-  const training=rows.find(a=>a.mode==='training'&&a.answered);
-  const testing=rows.find(a=>a.mode==='testing');
-  // Merge overlapping finished sessions so two simultaneous attempts count once.
-  const intervals=rows.slice().sort((a,b)=>a.started-b.started||a.ended-b.ended);
-  let end=start,total=0,minutesAward;
-  for(const a of intervals){
-    total+=Math.max(0,a.ended-Math.max(start,end,a.started));
-    end=Math.max(end,a.ended);
-    if(!minutesAward&&total>=1800000)minutesAward=a;
-  }
-  const tasks=[
-    {id:'training',title:'Làm ít nhất 1 bài tập',target:1,unit:'bài',reward:5,current:training?1:0,source:training},
-    {id:'testing',title:'Hoàn thành 1 bài kiểm tra',target:1,unit:'bài',reward:10,current:testing?1:0,source:testing},
-    {id:'minutes',title:'Học tối thiểu 30 phút',target:30,unit:'phút',reward:5,current:Math.min(30,Math.floor(total/60000)),source:minutesAward}
-  ];
-  const prefix='daily:'+day+':';
-  const paid=new Set(query('SELECT entry FROM student_rewards WHERE owner=? AND entry LIKE ?',owner,prefix+'%').map(r=>r.entry));
-  const items=tasks.map(({source,...m})=>{
-    const entry=prefix+m.id;
-    if(source && !paid.has(entry)){
-      const earned=run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',owner,entry,source.course,'Nhiệm vụ ngày · '+m.title,m.reward,source.ended);
-      if(earned.changes)rewardNotice(owner,'coins',m.title+' · +'+m.reward+' xu');
-    }
-    if(paid.has(entry))m.current=m.target;
-    return m;
-  });
-  return {endsAt:start+dayMs,minutes:Math.floor(total/60000),items};
- }
- function experience(owner){
-  const xp=get('SELECT amount FROM rank_points WHERE owner=?',owner)?.amount??0;
-  const level=Math.min(100,1+Math.floor(xp/100));
-  return {xp,level,progress:level===100?100:xp%100};
- }
+ const learning=progression({get,query,run,transact,fail,rewardNotice,clock,streak:id=>studyDays(timeline(id))});
+ const {experience,missions:dailyMissions}=learning;
  function summary(user,course,includeRankings=true){
   const missions=dailyMissions(user.id,clock());
   const id=user.id;
@@ -350,7 +313,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     FROM student_rewards r JOIN users u ON u.id=r.owner JOIN grants g ON g.user=u.id AND g.course=r.course
     WHERE r.course=? AND r.created>=? AND r.amount>0 AND u.active=1 AND u.role='user'
     GROUP BY u.id ORDER BY coins DESC,u.id`,course,week):[];
-  const log=query(`SELECT CASE WHEN amount=0 THEN 'Được tặng · '||title ELSE title END AS title,amount,created FROM student_rewards WHERE owner=? AND NOT (amount=0 AND entry LIKE 'badge:%')
+  const log=query(`SELECT CASE WHEN amount=0 THEN 'Được tặng · '||title ELSE title END AS title,amount,created FROM student_rewards WHERE owner=? AND (amount<>0 OR entry LIKE 'shop:%')
     UNION ALL SELECT 'Hoàn xu · '||title,refund,created FROM reward_actions WHERE owner=? AND refund>0 ORDER BY created DESC LIMIT 30`,id,id);
   const opening=user.opening_coins??legacyWelcomeCoins;
   if(log.length<30&&opening>0)log.push({title:user.opening_coins==null?'Xu chào mừng':'Xu ban đầu',amount:opening,created:user.created});
@@ -368,7 +331,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     (SELECT count(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered
     FROM attempts a WHERE user=? AND course=? AND ended IS NULL AND mode IN ('training','testing')
     ORDER BY started DESC,id DESC`,id,course):undefined;
-  return {experience:experience(id),recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
+  return {experience:experience(id),learning:learning.info(id,course),recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
  }
  const accounts={points:'point_balance',rankPoints:'rank_points',coins:'coin_balance',rankCoins:'rank_coins'};
  function balances(owner){
@@ -385,6 +348,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
    if(!Number.isSafeInteger(value)||value<0||value>2147483647)fail(400,'Hãy nhập số nguyên từ 0 đến 2.147.483.647.');
    if(value===before[key])continue;
    if(current[key]!==before[key])fail(409,'Dữ liệu vừa thay đổi. Hãy bỏ chọn rồi xác thực lại để xem giá trị mới.');
+   if(key==='rankPoints')learning.freeze(owner);
    if(key==='streak'){
     const day=Math.floor((clock()+25200000)/86400000);
     run('INSERT INTO streak_adjustments(owner,day,value) VALUES(?,?,?) ON CONFLICT(owner,day) DO UPDATE SET value=excluded.value',owner,day,value);
@@ -393,7 +357,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
    }
   }
  }
- return {experience,badgeProgress,bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
+ return {learning,experience,badgeProgress,bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
 }
 
 export function attachStreaks(users,days){

@@ -1,3 +1,4 @@
+export {Progression} from './progression';
 export {ThemeStudio} from './theme-studio';
 export {ShopManager} from './shop-manager';
 export {OnlineStudents} from './online-students';

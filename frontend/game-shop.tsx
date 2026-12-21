@@ -169,7 +169,7 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
   }finally{setBusy(false);}
  }
  return <section className="tile point-exchange">
-  <div><h2>{format(wallet.points)} điểm khả dụng</h2><small>Testing và Thi thử · 10 điểm mỗi câu đúng, nhân đôi khi đúng toàn bộ.<br/>10 điểm = 1 xu</small></div>
+  <div><h2>{format(wallet.points)} điểm khả dụng</h2><small>Kiểm tra {wallet.learning?.testing??10} điểm/câu · Thi thử {wallet.learning?.mock??10} điểm/câu. Đúng toàn bộ ×2, giảm thưởng khi làm lại trong ngày.<br/>10 điểm = 1 xu</small></div>
   <label>Điểm muốn đổi<input type="number" min={10} step={10} max={wallet.points} value={amount}
    disabled={busy||wallet.points<10} onChange={e=>{setAmount(e.target.value);setNotice('');}}/></label>
   <button type="button" className="button primary" disabled={busy||!valid} onClick={convert}>

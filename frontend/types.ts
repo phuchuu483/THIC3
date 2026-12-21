@@ -1,7 +1,7 @@
 export type Mode = 'training' | 'testing' | 'mock';
 export type Page = 'community' | 'profile' | 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
-export type AdminTab = 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
+export type AdminTab = 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
 export interface User {
   id: number;
   username: string;
@@ -136,7 +136,8 @@ interface AttemptData extends Summary {
   compact?: false;
 }
 export type AttemptDataUnion = (AttemptData & OpenScore) | FinishedAttempt;
-export type FinishedAttempt = AttemptData & FinalScore & { points: number; questions: (Question & { answer: number })[] };
+import type {Receipt} from './journey';
+export type FinishedAttempt = AttemptData & FinalScore & { points: number;receipt?:Receipt;xp?:number;rate?:number; questions: (Question & { answer: number })[] };
 export interface CompactProgress {
   compact: true;
   ended?: never;
@@ -147,6 +148,7 @@ export interface CompactProgress {
   feedback: ({ index: number } & Partial<Question>)[];
 }
 export interface Feedback {
+  reward?:{level:number;from:number;xp:number;coins:number};
   answer?: number;
   correct?: boolean;
   explanation?: string;

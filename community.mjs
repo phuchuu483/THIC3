@@ -11,6 +11,7 @@ export const communityTables={
  club_flags:'id TEXT PRIMARY KEY,post TEXT,owner '+owner+',reason TEXT,stamp INTEGER,closed INTEGER DEFAULT 0,UNIQUE(post,owner)',
  club_config:'id INTEGER PRIMARY KEY,data TEXT'
 };
+import {policy} from './progression.mjs';
 const day=86400000;
 const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d');
 const greetings=['Chào bạn! Cùng ôn bài IC3 nhé!','Chào bạn! Mình cùng học nhé!','Cùng chinh phục Logistics nhé!'];
@@ -100,6 +101,7 @@ export function community({get,query,run,fail,now,notifyChat},user,url,d){
  const view=p=>p&&p.room===room&&!p.hidden&&allowed(p.author)&&(!p.peer||((p.peer===me||p.author===me)&&friend(p.peer===me?p.author:p.peer)&&allowed(p.peer)))&&(!p.root||view(one(p.root)));
  const today=Math.floor((t+25200000)/day),week=today-(today+3)%7;
  const weekDays=()=>get('SELECT count(*) n FROM Streak WHERE owner=? AND day BETWEEN ? AND ?',me,week,today)?.n||0;
+ const {weekCoins}=policy(get);
  const reward='community-week:'+week;
  const score=id=>get('SELECT COUNT(*) n FROM club_posts WHERE author=? AND helpful=1 AND hidden=0',id)?.n||0;
  const peer=d?.target??Number(url.searchParams.get('peer'));
@@ -113,12 +115,12 @@ export function community({get,query,run,fail,now,notifyChat},user,url,d){
    return query('SELECT * FROM club_posts WHERE room=? AND ((author=? AND peer=?) OR (author=? AND peer=?)) AND (hidden=0 OR (author=? AND hidden=2)) ORDER BY stamp DESC,id DESC LIMIT 40',room,me,peer,peer,me,me).reverse();
   }
   const active=online();
-  const people=query(`SELECT u.id,trim(u.last||' '||u.first) name,p.status,lp.title,r.amount xp FROM club_people p JOIN users u ON u.id=p.id
-   LEFT JOIN lumi_profiles lp ON lp.owner=u.id LEFT JOIN rank_points r ON r.owner=u.id WHERE p.room=? AND u.active=1 ORDER BY name`,room)
+  const people=query(`SELECT u.id,trim(u.last||' '||u.first) name,p.status,lp.title,r.amount xp,e.level savedLevel FROM club_people p JOIN users u ON u.id=p.id
+   LEFT JOIN lumi_profiles lp ON lp.owner=u.id LEFT JOIN learner_xp e ON e.owner=u.id LEFT JOIN rank_points r ON r.owner=u.id WHERE p.room=? AND u.active=1 ORDER BY name`,room)
    .filter(p=>!blocked(p.id)||link(p.id).sender===me).map(p=>{
     const l=link(p.id),show=friend(p.id)||p.id===me;
     return {id:p.id,name:p.name,relation:l?.state==='pending'?(l.sender===me?'sent':'received'):l?.state,hello:l?.hello,
-     ...(show?{title:p.title,level:Math.min(100,1+Math.floor((p.xp||0)/100)),status:p.id!==me&&!active.has(p.id)?'offline':p.status}:{})};
+     ...(show?{title:p.title,level:p.savedLevel??Math.min(100,1+Math.floor((p.xp||0)/100)),status:p.id!==me&&!active.has(p.id)?'offline':p.status}:{})};
    });
   const visible=new Set(people.filter(p=>!blocked(p.id)).map(p=>p.id));
   const posts=query(`SELECT p.*,(SELECT count(*) FROM club_marks m WHERE m.post=p.id AND m.kind='like') likes,
@@ -126,7 +128,7 @@ export function community({get,query,run,fail,now,notifyChat},user,url,d){
    EXISTS(SELECT 1 FROM club_marks m WHERE m.post=p.id AND m.owner=? AND m.kind='save') saved
    FROM club_posts p WHERE room=? AND peer IS NULL AND (hidden=0 OR (hidden=2 AND author=?)) ORDER BY pinned DESC,stamp DESC LIMIT 150`,me,me,room,me).filter(p=>visible.has(p.author));
   const latest=query(`SELECT author,peer,body,stamp FROM (SELECT author,peer,body,stamp,row_number() OVER(PARTITION BY CASE WHEN author=? THEN peer ELSE author END ORDER BY stamp DESC) n FROM club_posts WHERE room=? AND peer IS NOT NULL AND hidden=0 AND (author=? OR peer=?)) WHERE n=1`,me,room,me,me).filter(p=>friend(p.author===me?p.peer:p.author)&&visible.has(p.author)&&visible.has(p.peer));
-  return {room,people,posts:posts.filter(p=>!p.root||(posts.some(r=>r.id===p.root&&!r.hidden)&&(!p.parent||posts.some(r=>r.id===p.parent&&!r.hidden)))),latest,greetings,bot:cfg.bot,gifts:cfg.gifts,muted:self.muted,days:weekDays(),earned:!!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',me,reward),points:score(me),
+  return {room,people,posts:posts.filter(p=>!p.root||(posts.some(r=>r.id===p.root&&!r.hidden)&&(!p.parent||posts.some(r=>r.id===p.parent&&!r.hidden)))),latest,greetings,bot:cfg.bot,gifts:cfg.gifts,muted:self.muted,days:weekDays(),weekCoins,earned:!!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',me,reward),points:score(me),
    products:cfg.gifts?query('SELECT id,title,coalesce(sale,original) price FROM shop_products WHERE active=1 AND archived=0 AND stock>0 AND coalesce(sale,original) BETWEEN 1 AND 100'):[],
    results:query('SELECT a.id,c.name,a.percent,a.mode,a.lesson FROM attempts a JOIN courses c ON c.id=a.course WHERE a.user=? AND a.ended IS NOT NULL ORDER BY a.ended DESC LIMIT 10',me)};
  }
@@ -139,8 +141,8 @@ export function community({get,query,run,fail,now,notifyChat},user,url,d){
  }
  if(!['block','remove','reject','cancel','unblock'].includes(act))check(!self.muted,'Bạn đang bị hạn chế tương tác.',403);
  if(act==='claim'){
-  check(weekDays()>=7&&!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',me,reward));
-  write('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,50,?)',me,reward,'7 ngày chăm học',t);return {};
+  check(weekCoins>0&&weekDays()>=7&&!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',me,reward));
+  write('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',me,reward,'7 ngày chăm học',weekCoins,t);return {};
  }
  if(['invite','accept','cancel','reject','remove','block','unblock','gift'].includes(act)){
   check(Number.isSafeInteger(peer)&&peer!==me);

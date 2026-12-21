@@ -73,7 +73,8 @@ try {
   };
   const ready = async (check) => {
     for (let i = 0; i < 100; i++) {
-      if (await js(check)) return;
+      try { if (await js(check)) return; }
+      catch (error) { if (!/target navigated|context was destroyed|Cannot find context/.test(error.message)) throw error; }
       await delay(60);
     }
     throw Error('Không đạt: ' + check);
@@ -223,6 +224,10 @@ try {
     await ready("document.querySelector('.chat-unread-count')?.textContent==='1'");
     await capture('port-chat-button');
     await click('.chat-control button');
+    await ready("!!document.querySelector('#dialog[open] .lumi-teacher') && !document.querySelector('.chat-unread-count')");
+    await js("document.querySelector('#dialog').close()");
+    const notesButton='#lumi-account button:nth-of-type(2)';
+    await click(notesButton);
     await ready("document.querySelectorAll('.spark-desk[data-port] .spark-list button').length===2 && !document.querySelector('.chat-unread-count')");
     await click('.spark-list button');
     await js("document.querySelector('.spark-list').previousElementSibling.querySelector('input').focus()");
@@ -232,7 +237,7 @@ try {
     await cmd('Input.insertText',{text:'Em cảm ơn thầy ạ! '});
     await click('#dialog [aria-label="Thu nhỏ"]');
     await delay(150);
-    await click('.chat-control button');
+    await click(notesButton);
     await ready("!!document.querySelector('.spark-pin') && document.querySelector('#chat-message').value.includes('cảm ơn')");
     await click('[data-action=chat-emoji]');
     await click('button.spark-cat');
@@ -240,9 +245,11 @@ try {
     await ready("!!document.querySelector('.support-line .spark-cat') && document.querySelector('.spark-ref').innerText.includes('Bài 1')");
     await capture('port-chat');
     await resize(390,844);
+    if(await js("!!document.querySelector('.spark-desk[data-list=true] .spark-back')?.offsetWidth"))await click('.spark-back');
     await capture('port-chat-mobile');
     await click('.spark-person [aria-label="Tìm tin nhắn"]');
-    await js("document.querySelector('.spark-desk>section input').focus()");
+    await ready("!!document.querySelector('.spark-desk>section input[type=search]')?.offsetWidth");
+    await js("document.querySelector('.spark-desk>section input[type=search]').focus()");
     await cmd('Input.insertText',{text:'cam on'});
     await ready("document.querySelectorAll('.support-entry:not([hidden])').length===1");
     await click('.spark-person [aria-label="Tìm tin nhắn"]');
@@ -289,7 +296,107 @@ try {
       }
     }
   }
-  if(process.env.GIFT_ONLY==='1'){
+  if(process.env.PROGRESSION_ONLY==='1'){
+    async function dragChat(touch){
+      await ready("!!document.querySelector('.chat-control button')?.offsetWidth");
+      const center="(()=>{const r=document.querySelector('.chat-control button').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()";
+      const start=await js(center);
+      const dest={x:start.x>180?84:240,y:210};
+      if(touch){
+        await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
+        for(const [type,touchPoints] of [['touchStart',[start]],['touchMove',[dest]],['touchEnd',[]]])
+          await cmd('Input.dispatchTouchEvent',{type,touchPoints});
+        await cmd('Emulation.setTouchEmulationEnabled',{enabled:false});
+      }else{
+        for(const [type,p] of [['mousePressed',start],['mouseMoved',dest],['mouseReleased',dest]])
+          await cmd('Input.dispatchMouseEvent',{type,...p,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
+      }
+      await delay(200);
+      const end=await js(center);
+      assert.ok(Math.hypot(end.x-dest.x,end.y-dest.y)<4,JSON.stringify({start,dest,end,touch}));
+      assert.ok(await js("!document.querySelector('dialog[open]')"));
+      assert.ok(await js("document.querySelector('.chat-control').contains(document.elementFromPoint("+end.x+","+end.y+"))"),await js("document.elementFromPoint("+end.x+","+end.y+").outerHTML.slice(0,150)"));
+      for(const type of ['mousePressed','mouseReleased'])
+        await cmd('Input.dispatchMouseEvent',{type,...end,button:'left',clickCount:1});
+      await ready("!!document.querySelector('#dialog[open]')");
+      await js("document.querySelector('#dialog').close()");
+    }
+    await cmd('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier});
+    await cmd('Network.setCookie',{name:cookie[0],value:cookie[1],url:origin});
+    await resize(1366,768);
+    await cmd('Page.navigate',{url:origin+'/admin'});
+    await ready("!!document.querySelector('.dashboard')");
+    await dragChat(false);
+    await resize(390,844);
+    await dragChat(true);
+    await resize(1366,768);
+    await click('.sidebar [data-tab=progression]');
+    await ready("document.querySelector('.lp-example')?.innerText.includes('600 điểm')");
+    await js("document.querySelector('.learn-policy input').select()");
+    await cmd('Input.insertText',{text:'12'});
+    await ready("document.querySelector('.lp-example').innerText.includes('720 điểm')");
+    await click('.learn-policy footer button');
+    await ready("document.querySelector('.learn-policy footer')?.innerText.includes('Đã lưu')");
+    for(const width of [1366,390,320]){
+      await resize(width,800);
+      for(const i of [1,2,3,4,5,6,7]){
+        await click('.learn-policy nav button:nth-child('+i+')');
+        if(i===6)await ready("!!document.querySelector('.journey-chart')");
+        if(i===7)await ready("document.querySelector('.learn-policy').innerText.includes('Xem trước bản này')");
+        await delay(100);
+        assert.ok(await js("document.querySelector('.learn-policy').scrollWidth<=document.querySelector('.learn-policy').clientWidth+1"),width+'px tab '+i);
+      }
+    }
+    await cmd('Network.setCookie',{name:cookie[0],value:studentCookie.split('=')[1],url:origin});
+    const rules=await (await fetch(origin+'/api/admin/progression',{headers:{cookie:cookie.join('=')}})).json();
+    await create('progression',{...rules,trainingXP:500},'PUT');
+    for(const course of [spark.id,adminData.courses[0].id]){
+     for(const width of [1366,390]){
+      await resize(width,844);
+      await js(`history.replaceState({study:{course:${course},user:${learner.id},page:'home'}},'','/study')`);
+      await cmd('Page.reload');
+      await ready("!!document.querySelector('.xp-open')?.offsetWidth");
+      await click('.xp-open');
+      await ready("document.querySelectorAll('.xp-list[open] article').length===15");
+      await ready("document.querySelector('.xp-list').scrollWidth<=document.querySelector('.xp-list').clientWidth+1");
+      await click('.xp-list header button');
+      await click('[data-action=personal-profile]');
+      await ready("!!document.querySelector('.journey-entry button')");
+      await dragChat(width===390);
+      assert.ok(await js("!document.querySelector('.pf-page footer')"));
+      await click('.pf-edit');
+      await ready("!!document.querySelector('.pf-body footer')");
+      assert.ok(await js("document.querySelector('.pf-body footer').scrollWidth<=document.querySelector('.pf-body footer').clientWidth+1"));
+      await click('.pf-page nav button:first-child');
+      await ready("!!document.querySelector('.pf-overview')&&!document.querySelector('.pf-page footer')");
+      await click('.journey-entry button');
+      await ready("document.querySelectorAll('.journey-map[open] li').length===10");
+      assert.ok(await js("document.querySelector('.journey-map').scrollWidth<=document.querySelector('.journey-map').clientWidth+1"));
+      await click('.journey-map header button');
+      const a=await postAttempt('attempts',{mode:'training',course,lesson:width===390?2:1});
+      assert.ok(a.id);
+      for(let index=0;index<a.size;index++){
+       const patch=await fetch(origin+'/api/attempts/'+a.id,{method:'PATCH',headers:{cookie:studentCookie,'content-type':'application/json'},body:JSON.stringify({index,choice:0,compact:true})});
+       assert.ok(patch.ok);
+      }
+      await js(`history.replaceState({study:{course:${course},user:${learner.id},page:'attempt',attempt:${a.id},started:${a.started}}},'','/study')`);
+      await cmd('Page.reload');
+      await ready("!!document.querySelector('[data-action=submit]')");
+      await click('[data-action=submit]');
+      if(course===spark.id){
+       await ready("!!document.querySelector('[data-action=confirm-submit]')");
+       await click('[data-action=confirm-submit]');
+      }
+      await ready("!!document.querySelector('.journey-up[open]')");
+      assert.ok(await js("document.querySelector('.journey-up').contains(document.activeElement)"));
+      await click('.journey-up .primary');
+      await ready("!!document.querySelector('.journey-receipt .journey-totals')?.offsetWidth");
+      assert.ok(await js("document.querySelector('#dialog').scrollWidth<=document.querySelector('#dialog').clientWidth+1"));
+      await click('#dialog [data-action=close-modal]');
+      console.log('journey',course,width);
+     }
+    }
+  }else if(process.env.GIFT_ONLY==='1'){
     await cmd('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier});
     await cmd('Network.setCookie',{name:cookie[0],value:cookie[1],url:origin});
     await resize(1366,768);
