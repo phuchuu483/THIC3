@@ -7595,7 +7595,6 @@ body.admin-theme #main-content .policy-results table.lp-example thead th{backgro
  .learn-policy footer .button{padding:9px 22px}
 }
 
-<<<<<<< HEAD
 /* Lumi Play */
 .lplay img.lplay-cover{width:44px;height:44px;border-radius:12px;object-fit:cover;vertical-align:middle}
 .lplay{--sea:#145bcb;--ink:#112e59;--ice:#edf5ff;color:var(--ink);text-align:left;font-size:16px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
@@ -7642,7 +7641,8 @@ dialog.lplay.lplay-full[open]{display:flex;flex-direction:column;width:100vw;hei
  .lplay-full header.lplay-row{gap:6px}
  .lplay-full header.lplay-row strong{flex-basis:48%}
  .lplay-full header button{flex:auto}
-=======
+}
+
 /* Reward settings and reports */
 .learn-policy[data-score=false]>fieldset{padding:0;border:0;background:none;box-shadow:none}
 .learn-policy[data-score=false]{
@@ -7896,5 +7896,4 @@ body.admin-theme .pc-value:has(small) input[type=number]{padding-right:2.8em;app
  .pc-grid .pc-pages button{height:27px}
  .pc-grid .lp-fields label{gap:3px}
  .pc-grid .pc-sample .pc-winter{min-height:78px}
->>>>>>> 6be970d94df5c45aaf763f2504ba2fdbdd364701
 }
