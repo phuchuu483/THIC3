@@ -95,16 +95,23 @@ test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và gi
       }
       assert.doesNotMatch(lab(scene,'/custom.webp'),/lumi-friends/);
     }
-    assert.ok(statSync('public/assets/lumi-pins-v1.webp').size>0);
+    for(let scene=0;scene<12;scene++){
+      data.choices=[{major:1,settings:{regular:{scene,mascot:13,color:'#156021',auto:false}}}];
+      const editor=render();
+      assert.doesNotMatch(editor,/lumi-pins/);
+      for(let mascot=9;mascot<=13;mascot++){
+        const src='/assets/lumi-special-'+mascot+'-'+scene+'-v2.webp';
+        assert.ok(statSync('public'+src).size>0&&editor.includes(src));
+        for(const subject of ['Tin học quốc tế','Logistics']){
+          const html=renderToStaticMarkup(createElement(ThemeHero,{subject,title:'Home',theme:{scene,mascot,color:'#156021'}}));
+          assert.ok(html.includes('<img class="tp-face tp-special" alt="" src="'+src+'"'));
+          assert.doesNotMatch(html,/lumi-pins/);
+        }
+      }
+    }
     for(let mascot=9;mascot<=13;mascot++){
       const src='/assets/lumi-special-'+mascot+'-v1.webp';
-      assert.ok(statSync('public'+src).size>0&&markup.includes(src));
-      for(let scene=0;scene<12;scene++){
-        const html=lab(scene,mascot);
-        assert.ok(html.includes(src)&&html.includes('lumi-pins-v1.webp'));
-        assert.ok(html.includes('viewBox="'+(scene%4*128)+' '+Math.floor(scene/4)*128+' 128 128"'));
-      }
-      assert.ok(lab('/custom.webp',mascot).includes(src));
+      assert.ok(statSync('public'+src).size>0&&lab('/custom.webp',mascot).includes(src));
       assert.doesNotMatch(lab('/custom.webp',mascot),/lumi-pins/);
     }
     assert.doesNotMatch(lab('/custom.webp',1),/data-motion|lumi-friends/);

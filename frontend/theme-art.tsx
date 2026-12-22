@@ -25,13 +25,8 @@ export function Scene({scene,className}:{scene:ThemeChoice['scene'];className:st
 export function Mascot({mascot,scene}:Pick<ThemeChoice,'mascot'|'scene'>) {
   if(typeof mascot==='string') return <img className="tp-face" alt="" src={mascot}/>;
   if(mascot>=9&&mascot<=13){
-    const pin=typeof scene==='number'&&skin(scene)?scene:null;
-    return <svg className="tp-face tp-special" aria-hidden="true" viewBox="0 0 512 512" preserveAspectRatio="xMidYMax meet">
-      <image href={`/assets/lumi-special-${mascot}-v1.webp`} width="488" height="488" x="12" y="8"/>
-      {pin!==null&&<svg x="202" y="390" viewBox={`${pin%4*128} ${Math.floor(pin/4)*128} 128 128`} overflow="hidden">
-        <image href="/assets/lumi-pins-v1.webp" width="512" height="384"/>
-      </svg>}
-    </svg>;
+    const outfit=skin(scene)?scene+'-v2':'v1';
+    return <img className="tp-face tp-special" alt="" src={`/assets/lumi-special-${mascot}-${outfit}.webp`}/>;
   }
   if(mascot===0&&kit(scene))return <img className="tp-face" alt="" src={`/assets/lumi-cat-${scene}-v1.webp`}/>;
   if(skin(scene)){
