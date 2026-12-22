@@ -158,6 +158,28 @@ function Recovery({m,close}:{m:Makeup;close:()=>void}){
   </>}
  </div>
 }
+export function LevelTrail({level,remaining,open}:{level:number;remaining:number;open:()=>void}){
+ // Keep the current level in the middle until the first or last two levels.
+ const first=Math.max(1,Math.min(96,level-2));
+ return <section className="lv-trail" aria-label="Hành trình thăng cấp">
+  <Medal level={level} hero/>
+  <div className="lv-caption">
+   <h3>Hành trình thăng cấp</h3>
+   <div><RankTag level={level}/><span>{level===100?'Đã đạt cấp tối đa ✓':'Còn '+remaining.toLocaleString('vi-VN')+' EXP đến cấp '+(level+1)}</span></div>
+  </div>
+  <ol className="lv-path" aria-label="Các cấp gần đây">
+   {Array.from({length:5},(_,i)=>{
+    const n=first+i,locked=n>level;
+    return <li key={n} aria-current={n===level?'step':undefined} data-locked={locked}>
+     <div><Medal level={n}/><span aria-hidden>{locked?'🔒':'✓'}</span></div>
+     <b>Cấp {n}</b><span className="lv-status">{locked?'Chưa mở':'Đã đạt'}</span>
+    </li>
+   })}
+  </ol>
+  <button type="button" aria-haspopup="dialog" onClick={open}>Xem chi tiết <span aria-hidden>→</span></button>
+ </section>
+}
+
 export function Journey({level,learning:r,frames,refresh,streak}:{level:number;learning:Learning;frames:{name:string;level:number}[];refresh:()=>void;streak:number}){
  const ref=useRef<HTMLDialogElement>(null);
  const [start,range]=useState(1),[selected,select]=useState(0),[chain,showChain]=useState(false);
@@ -169,7 +191,8 @@ export function Journey({level,learning:r,frames,refresh,streak}:{level:number;l
  const coins=selected>1?(gift?.coins||0)+r.levelCoins:0;
  const need=r.needed-r.current+Array.from({length:Math.max(0,selected-level-1)},(_,j)=>r.costs[band(level+1+j)]).reduce((a,b)=>a+b,0);
  const prizes=[coins?coins+' xu':'',gift?.product,levelTitles[selected]&&'Danh hiệu '+levelTitles[selected],...frames.filter(f=>f.level===selected).map(f=>'Khung '+f.name)].filter(Boolean);
- return <div className="journey-entry"><RankTag level={level}/><button className="button" type="button" onClick={open}>Hành trình thăng cấp →</button>
+ return <div className="journey-entry">
+ <LevelTrail level={level} remaining={r.needed-r.current} open={open}/>
  <dialog className="journey-map lv-map" ref={ref} aria-label="Hành trình thăng cấp">
   <div className="lv-sky">
    <div><h2>Hành trình thăng cấp</h2>
