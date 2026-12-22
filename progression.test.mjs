@@ -101,6 +101,11 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  assert.deepEqual(exchanged.experience,current.experience);
  assert.equal(exchanged.points,current.points-100);
  assert.equal(exchanged.balance,current.balance+10);
+ for(const route of ['profile','profile?overview=1&course='+course]){
+  const profile=await call(user,route);
+  assert.equal(profile.points,exchanged.points);
+  assert.equal(profile.balance,exchanged.balance);
+ }
  assert.equal((await call(user,'attempts/'+oldAttempt.id)).points,10);
  assert.equal(config.version,2);
  // Admin changes to ranking points no longer change EXP.

@@ -120,7 +120,7 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const pins=(JSON.parse(profile?.pins||'{}')[course]||[]).filter(id=>badges.some(b=>b.image===id));
   return {...items,learning:summary.learning,events,titles:availableTitles(id,items.level),frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
    cover:profile?.cover??'orbit',title:profile?.title||'',pins,
-   balance:summary.balance,avatars:summary.products.filter(p=>p.owned&&p.kind==='avatar'),
+   points:summary.points,balance:summary.balance,avatars:summary.products.filter(p=>p.owned&&p.kind==='avatar'),
    badges};
  }
  function save(id,p){

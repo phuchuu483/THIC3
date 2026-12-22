@@ -6410,10 +6410,12 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
 .pf-page nav button{display:flex;justify-content:center;align-items:center;gap:8px;padding:15px 2px;font-size:clamp(14px,1.55cqw,22px);font-weight:850}
 .pf-overview,.pf-cards,.pf-stats{display:grid;gap:clamp(10px,1.35cqw,22px)}
 .pf-overview,.pf-body{margin-top:1.45cqw}
-.pf-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pf-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
 .pf-stats>div,.pf-unlock{display:flex;align-items:center;padding:1.5cqw;gap:1cqw;font-size:clamp(13px,1.33cqw,21px)}
-.pf-stats :is(i,img,svg){width:5cqw;height:5cqw;object-fit:contain;font:normal 4.6cqw/1 sans-serif;flex:none}
-.pf-stats b{display:block;font-size:clamp(16px,1.94cqw,32px);overflow-wrap:anywhere}
+.pf-stats>div{padding:1.35cqw .9cqw;gap:.65cqw;font-size:clamp(13px,1.12cqw,18px)}
+.pf-stats span{min-width:0}
+.pf-stats>div>:is(i,img,svg){width:3.8cqw;height:3.8cqw;object-fit:contain;font:normal 3.5cqw/1 sans-serif;flex:none}
+.pf-stats b{display:block;font-size:clamp(16px,1.54cqw,24px);overflow-wrap:anywhere}
 .pf-cards{grid-template-columns:1.13fr 1fr}
 .pf-cards>section,.pf-body{min-width:0;padding:1.7cqw}
 .pf-page .pf-cards h3{display:flex;align-items:center;justify-content:space-between;font-size:clamp(18px,2cqw,30px);gap:4px}
@@ -6445,7 +6447,9 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
  @keyframes pf-sky{to{transform:scale(1.045) translateY(1%)}}
 }
 @container(max-width:880px){
- .pf-stats{grid-template-columns:1fr 1fr}
+ .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pf-stats>div:last-child{grid-column:1/-1;justify-content:center}
+ .pf-stats>div:last-child span{display:flex;align-items:center;gap:10px}
  .pf-stats>div{padding:12px}
  .pf-cards{grid-template-columns:minmax(0,1fr)}
  .pf-cards>section,.pf-body{padding:16px}
@@ -6467,7 +6471,7 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
  .lp.pf-page nav{grid-template-columns:1fr 1fr}
  .pf-page nav button{padding:10px 0}
  .pf-page nav svg{width:16px}
- .pf-stats :is(i,img,svg){width:9cqw;height:9cqw;font-size:8cqw}
+ .pf-stats>div>:is(i,img,svg){width:9cqw;height:9cqw;font-size:8cqw}
  .pf-page button.pf-course{grid-template-columns:10cqw 1fr auto;gap:8px}
  .pf-course i,.pf-course .course-logo{width:10cqw;height:10cqw}
  .pf-page .lp-columns,.pf-page .lp-collection{grid-template-columns:minmax(0,1fr)}
@@ -6475,6 +6479,7 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
  .pf-page footer button{padding:8px 10px}
 }
 @container(max-width:440px){
+ .pf-stats>div:not(:last-child){flex-direction:column;text-align:center}
  .pf-page footer button{font-size:13px;padding:8px}
  .pf-page .pf-xp{background:#e6f5ffdf;border-radius:10px;padding:4px 6px}
  .pf-page .lp-parts button:last-child{grid-column:1/-1}

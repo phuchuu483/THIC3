@@ -11,7 +11,7 @@ import type {Product,RewardBadge,Learning} from './rewards';
 
 type Item=Frame & {owned:boolean;gift:boolean;expires:number|null;rule:string};
 type Data={learning:Learning;progress:{id:number;name:string;logo:string|null;total:number;done:number}[];rank:number|null;frames:Item[];frame:string;cover:string;title:string;titles:string[];pins:string[];
- avatars:Product[];badges:RewardBadge[];level:number;xp:number;balance:number;streak:number;
+ avatars:Product[];badges:RewardBadge[];level:number;xp:number;points:number;balance:number;streak:number;
  events:{device:string;stamp:number;active:boolean;current:boolean}[]};
 const covers=[['','Theo môn học'],['lab','Phòng máy'],['sea','Bến cảng'],['orbit','Mèo phi hành gia'],['space','Vũ trụ'],['sky','Mùa xuân']];
 const tabs=['Thông tin cá nhân','Bảo mật','Tùy chỉnh','Tổng quan'];
@@ -52,7 +52,8 @@ function Overview({d,edit}:{d:Data;edit:()=>void}){
   <div className="pf-stats">
    <div><img src="/assets/streak-flame.png" alt=""/><span>Chuỗi học<b>{d.streak} ngày</b></span></div>
    <div><img src="/assets/hv-book.png" alt=""/><span>Đã hoàn thành<b>{total} bài</b></span></div>
-   <div><Ic3Art name="medal"/><span>Tổng EXP<b>{d.xp.toLocaleString('vi-VN')} EXP</b></span></div>
+   <div><Ic3Art name="medal"/><span>Tổng điểm hiện có<b>{d.points?.toLocaleString('vi-VN')??'—'}</b></span></div>
+   <div><img src={thumbnail('/assets/hv-coins.png')} alt=""/><span>Tổng xu hiện có<b>{d.balance.toLocaleString('vi-VN')}</b></span></div>
    <div title={state.course?.name}><i aria-hidden="true">🏆</i><span>Hạng tuần<b>{d.rank?'Top '+d.rank:'Chưa xếp hạng'}</b></span></div>
   </div>
   <div className="pf-cards">
@@ -110,6 +111,7 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
     }else{
      // Keep unsaved edits while updating gifts, including remote revocations.
      set(old=>old?{...old,events:fresh.events,titles:fresh.titles,frames:fresh.frames,level:fresh.level,xp:fresh.xp,learning:fresh.learning,
+      points:fresh.points,balance:fresh.balance,
       frame:fresh.frames.some(f=>f.id===old.frame&&f.owned)?old.frame:''}:fresh);
     }
    }catch(e){if(active&&first)warn((e as Error).message)}
