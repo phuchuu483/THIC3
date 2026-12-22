@@ -1,9 +1,13 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import type {FinishedAttempt} from './types';
 import type {Learning} from './rewards';
 
-const thresholds=[1,5,10,15,20,30,40,50,75,100];
-const names=['Tân binh','Khám phá','Học giả','Tinh anh','Kim cương','Cao thủ','Thách đấu','Huyền thoại','Đại huyền thoại','Thần thoại'];
+import {levelTitles} from '../level-titles.mjs';
+import {state} from './shared';
+import {Companion} from './companion';
+
+const thresholds=Object.keys(levelTitles).map(Number);
+const names=Object.values(levelTitles);
 const hues=['#526176','#207342','#175ab3','#087468','#6742b5','#aa500c','#aa2544','#946100','#6431a8','#9b4600'];
 const band=(level:number)=>Math.max(0,thresholds.filter(n=>level>=n).length-1);
 export function RankTag({level}:{level?:number}){
@@ -42,7 +46,8 @@ function Celebration({r}:{r:Receipt}){
  const gifts=r.prizes.filter(p=>p.entry.startsWith('level:')||p.entry.startsWith('shop:'));
  return <dialog ref={ref} className="journey-up" aria-label="Chúc mừng thăng cấp">
   <div className="journey-stars" aria-hidden>{Array.from({length:16},(_,i)=><i key={i} style={{left:(i*37%100)+'%',animationDelay:(i%6)*.1+'s'}}/>)}</div>
-  <img alt="" src="/assets/hv-badge-effort.png"/><h2>Chúc mừng thăng cấp!</h2>
+  <div className="lv-bursts" aria-hidden>{[0,1,2].map(i=><i key={i}/>)}</div>
+  <Medal level={r.to.level} hero/><h2>Chúc mừng thăng cấp!</h2>
   <strong>Cấp {r.from} → {r.to.level}</strong><RankTag level={r.to.level}/>
   <p>{gifts.length?gifts.map(g=>g.amount?'+'+g.amount+' xu':g.title).join(' · '):'Bạn vừa tiến thêm một bước trên hành trình học tập.'}</p>
   <button type="button" className="button primary" onClick={()=>ref.current?.close()}>Xem kết quả</button>
@@ -107,30 +112,94 @@ function Rest({rest,refresh}:{rest:Extra['rest'];refresh:()=>void}){
   {Object.keys(choices).map(k=><button type="button" key={k} className="button" disabled={busy||!rest.allowed[k]} onClick={()=>void use(k)}>{choices[k]} · {rest.prices[k]} xu</button>)}
   <p role="status">{notice}</p></details>
 }
+const gems=['#1787ff','#00b7b1','#13bc77','#923bf7','#216af3','#00bcf0','#ba53ff','#00a68f','#ee4bb8','#ff9b09'];
+function Medal({level,hero=false}:{level:number;hero?:boolean}){
+ const id=useId(),step=(level-1)%10;
+ const metal=hero||step>=3?'#ef8b03':'#6589c6',gem=hero?'#ac42ea':gems[step];
+ const star='60,15 73,42 104,46 81,68 87,99 60,84 33,99 39,68 16,46 47,42';
+ return <svg className="lv-medal" viewBox="0 0 120 110" aria-hidden>
+  <defs>
+   <linearGradient id={id+'m'} x2="0" y2="1">
+    {['#fffddf',metal,'white',metal,'#fff6be',metal].map((c,i)=><stop key={i} offset={i/5} stopColor={c}/>)}
+   </linearGradient>
+   <radialGradient id={id+'g'} cx=".4" cy=".27" r=".8">
+    <stop stopColor="white"/><stop offset=".44" stopColor={gem}/><stop offset="1" stopColor="#30165d"/>
+   </radialGradient>
+  </defs>
+  <g fill={'url(#'+id+'m)'} stroke={metal} strokeWidth="1.4" strokeLinejoin="round">
+   {[false,true].map(flip=><g key={String(flip)} transform={flip?'translate(120) scale(-1 1)':undefined}>
+    <path d="M43 86Q19 86 12 69L23 70Q7 66 5 49L18 56Q2 44 3 26Q21 41 39 39Z"/>
+   </g>)}
+   {(hero||step>=5)&&<path d="M39 30L32 7L49 18L60 2L71 18L88 7L81 30Z"/>}
+   <circle cx="60" cy="59" r="39"/>
+   <circle cx="60" cy="59" r="32" fill={gem}/>
+   <polygon points={star}/>
+   <polygon points={star} transform="translate(12 12) scale(.8)" fill={'url(#'+id+'g)'}/>
+   <path d="M60 27L60 58L31 50L51 47Z M60 58L75 86L60 77Z" stroke="none" fill="#fff8"/>
+  </g>
+  {hero&&<text x="60" y="71" textAnchor="middle" fontSize="29" fontWeight="1000" stroke="#832e00" strokeWidth="4" paintOrder="stroke" fill="#fff68c">{level}</text>}
+ </svg>
+}
+function Recovery({m,close}:{m:Makeup;close:()=>void}){
+ const home=state.home;
+ return <div className="lv-recovery">
+  <span aria-hidden>🔥</span>
+  {m.restored?<b>Đã nối lại chuỗi {m.restored} ngày</b>:<>
+   <div><b>Khôi phục chuỗi {m.previous} ngày</b>
+    <p>Hoàn thành và nộp {m.target} bài tập để bù {m.target} ngày đã nghỉ.</p>
+    <div className="lv-meter">
+     {m.target<=14?<div aria-hidden>{Array.from({length:m.target},(_,i)=><i key={i} data-done={i<m.done}/>)}</div>
+      :<progress aria-label="Bài đã bù" value={m.done} max={m.target}/>}
+     <strong>{m.done}/{m.target} bài</strong>
+    </div>
+   </div>
+   {home&&home.ui?.flags.training!==false&&<button type="button" data-action="course" data-mode="training" data-id={home.course.id} onClick={close}>Làm bài tập →</button>}
+  </>}
+ </div>
+}
 export function Journey({level,learning:r,frames,refresh,streak}:{level:number;learning:Learning;frames:{name:string;level:number}[];refresh:()=>void;streak:number}){
  const ref=useRef<HTMLDialogElement>(null);
- const [start,range]=useState(1);
+ const [start,range]=useState(1),[selected,select]=useState(0),[chain,showChain]=useState(false);
  if(!r.road)return null;
- function open(){range(Math.floor((level-1)/10)*10+1);ref.current?.showModal()}
+ function page(n:number){range(n);select(0)}
+ function open(){page(Math.floor((level-1)/10)*10+1);showChain(false);ref.current?.showModal()}
+ const close=()=>ref.current?.close();
+ const gift=r.road.find(g=>g.level===selected);
+ const coins=selected>1?(gift?.coins||0)+r.levelCoins:0;
+ const need=r.needed-r.current+Array.from({length:Math.max(0,selected-level-1)},(_,j)=>r.costs[band(level+1+j)]).reduce((a,b)=>a+b,0);
+ const prizes=[coins?coins+' xu':'',gift?.product,levelTitles[selected]&&'Danh hiệu '+levelTitles[selected],...frames.filter(f=>f.level===selected).map(f=>'Khung '+f.name)].filter(Boolean);
  return <div className="journey-entry"><RankTag level={level}/><button className="button" type="button" onClick={open}>Hành trình thăng cấp →</button>
- <dialog className="xp-list journey-map" ref={ref} aria-label="Hành trình thăng cấp">
-  <header><b>Hành trình thăng cấp</b><button aria-label="Đóng" type="button" onClick={()=>ref.current?.close()}>×</button></header>
-  <EventStrip event={r.event}/>
-  <MakeupCard progress={r.makeup}/>
-  <div className="journey-bar"><b>Cấp {level}</b><progress value={r.current} max={r.needed}/>{level<100?r.current+'/'+r.needed+' EXP':'MAX'}</div>
-  <label>Xem các mốc <select value={start} onChange={e=>range(+e.target.value)}>{Array.from({length:10},(_,i)=><option key={i} value={i*10+1}>Cấp {10*i+1} – {10*i+10}</option>)}</select></label>
-  <ol>{Array.from({length:10},(_,i)=>{
-   const n=i+start,g=r.road.find(g=>g.level===n),coins=n===1?0:(g?.coins||0)+r.levelCoins;
-   const need=r.needed-r.current+Array.from({length:Math.max(0,n-level-1)},(_,j)=>r.costs[band(level+1+j)]).reduce((a,b)=>a+b,0);
-   const prizes=[coins?coins+' xu':'',g?.product,...frames.filter(f=>f.level===n).map(f=>'Khung '+f.name)].filter(Boolean);
-   return <li key={n} aria-current={n===level?'step':undefined}><b>{n<level?'✓ ':''}Cấp {n}</b>
-    <span>{thresholds.includes(n)&&<RankTag level={n}/>} {prizes.join(' · ')||'Mốc tiến độ'}</span>
-    <small>{n===level?'Bạn ở đây':n<level?'Đã qua':'Còn '+need+' EXP'}</small></li>
-  })}</ol>
-  <p>Quà theo cấu hình hiện tại. Vật phẩm cần còn hàng và chưa sở hữu.</p>
-  <h3>Chuỗi học · {streak} ngày</h3>
-  {r.marks.map(m=><article key={m.days}><b>{m.days} ngày</b><span>{m.days===7?'Xu ở Cộng đồng':m.coins+' xu'} · {m.xp} EXP{m.product?' · '+m.product:''}</span></article>)}
-  <p>Mỗi mốc chỉ thưởng một lần. Nhận xu thử thách tuần riêng tại Cộng đồng.</p>
-  <Rest rest={r.rest} refresh={refresh}/>
+ <dialog className="journey-map lv-map" ref={ref} aria-label="Hành trình thăng cấp">
+  <div className="lv-sky">
+   <div><h2>Hành trình thăng cấp</h2>
+    <div className="lv-level">Cấp {level} <RankTag level={level}/></div>
+    <div className="lv-meter"><progress aria-label="Tiến độ cấp độ" value={r.current} max={r.needed}/><b>{level<100?r.current+'/'+r.needed+' EXP':'MAX'}</b></div>
+   </div>
+   <Medal level={level} hero/><Companion/>
+   <button type="button" aria-label="Đóng" onClick={close}>×</button>
+  </div>
+  <div className="lv-content">
+   <EventStrip event={r.event}/>
+   {r.makeup&&<Recovery m={r.makeup} close={close}/>}
+   <div className="lv-tools"><h3>{chain?'Chuỗi học · '+streak+' ngày':'Các mốc cấp độ'}</h3>
+    <button type="button" onClick={()=>showChain(!chain)}>{chain?'‹ Cấp độ':'🔥 Chuỗi học'}</button>
+    {!chain&&<select aria-label="Xem các mốc" value={start} onChange={e=>page(+e.target.value)}>{Array.from({length:10},(_,i)=><option key={i} value={i*10+1}>Cấp {10*i+1} – {10*i+10}</option>)}</select>}
+   </div>
+   {chain?<div className="lv-chain">
+    {r.marks.map(m=><article key={m.days}><b>{m.days} ngày</b><span>{m.days===7?'Xu ở Cộng đồng':m.coins+' xu'} · {m.xp} EXP{m.product?' · '+m.product:''}</span></article>)}
+    <p>Mỗi mốc chỉ thưởng một lần. Nhận xu thử thách tuần riêng tại Cộng đồng.</p>
+    <Rest rest={r.rest} refresh={refresh}/>
+   </div>:<>
+    <div className="lv-grid">{Array.from({length:10},(_,i)=>{
+     const n=i+start;
+     return <button type="button" key={n} aria-current={n===level?'step':undefined} aria-pressed={n===selected} data-locked={n>level} onClick={()=>select(n===selected?0:n)}>
+      <Medal level={n}/><b>Cấp {n}</b><span aria-label={n>level?'Chưa mở':'Đã đạt'}>{n>level?'🔒':'✓'}</span>
+     </button>
+    })}</div>
+    <div className="lv-info" aria-live="polite">{selected?<><b>Cấp {selected} · {selected===level?'Bạn ở đây':selected<level?'Đã đạt':'Còn '+need+' EXP'}</b>
+     <div>{prizes.join(' · ')||'Mốc tiến độ'}</div>
+     {gift?.product&&<small>Quà theo cấu hình hiện tại. Vật phẩm cần còn hàng và chưa sở hữu.</small>}</>:'Chọn một mốc để xem phần thưởng.'}</div>
+   </>}
+  </div>
  </dialog></div>
 }

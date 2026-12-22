@@ -109,7 +109,7 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
      set(target?.owned?{...fresh,frame:target.id}:fresh);first=false;
     }else{
      // Keep unsaved edits while updating gifts, including remote revocations.
-     set(old=>old?{...old,events:fresh.events,frames:fresh.frames,level:fresh.level,xp:fresh.xp,learning:fresh.learning,
+     set(old=>old?{...old,events:fresh.events,titles:fresh.titles,frames:fresh.frames,level:fresh.level,xp:fresh.xp,learning:fresh.learning,
       frame:fresh.frames.some(f=>f.id===old.frame&&f.owned)?old.frame:''}:fresh);
     }
    }catch(e){if(active&&first)warn((e as Error).message)}

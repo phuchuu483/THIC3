@@ -42,6 +42,12 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  db.prepare('UPDATE point_balance SET amount=160 WHERE owner=?').run(owner);
  const before=await wallet();
  assert.deepEqual(before.experience,{xp:2480,level:25,progress:80});
+ const saveTitle=title=>({fullName:'Trần Văn An',custom:{course,title,cover:'space',frame:'',pins:[]}});
+ const choices=(await call(user,'profile')).titles;
+ assert.ok(choices.includes('Kim cương')&&!choices.includes('Thần thoại'));
+ await call(user,'profile',saveTitle('Thần thoại'),400);
+ await call(user,'profile',saveTitle('Kim cương'));
+ assert.equal((await call(user,'profile')).title,'Kim cương');
  assert.equal(before.learning.current,280);
  assert.equal(before.points,160);
  const r=await call(admin,path);

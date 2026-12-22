@@ -1,3 +1,4 @@
+import {levelTitles} from './level-titles.mjs';
 import {randomUUID} from 'node:crypto';
 import {communityTables} from './community.mjs';
 import {progressionTables} from './progression.mjs';
@@ -102,6 +103,11 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   });
   return {frames,xp,level,streak};
  }
+ function availableTitles(id,level){
+  const unlocked=Object.entries(levelTitles).filter(([min])=>level>=Number(min)).map(([,name])=>name);
+  const friendly=get("SELECT 1 FROM lumi_awards WHERE owner=? AND source='community' AND expires=0",id);
+  return [...titles,...unlocked,...(friendly?['Bạn tốt Lumi']:[])];
+ }
  function read(user,course,perfect){
   const id=user.id;
   const profile=get('SELECT * FROM lumi_profiles WHERE owner=?',id);
@@ -112,14 +118,13 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const summary=wallet.summary(user,course,false);
   const badges=summary.badges?.items.filter(b=>b.earned)||[];
   const pins=(JSON.parse(profile?.pins||'{}')[course]||[]).filter(id=>badges.some(b=>b.image===id));
-  const friendly=get("SELECT 1 FROM lumi_awards WHERE owner=? AND source='community' AND expires=0",id);
-  return {...items,learning:summary.learning,events,titles:friendly?[...titles,'Bạn tốt Lumi']:titles,frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
+  return {...items,learning:summary.learning,events,titles:availableTitles(id,items.level),frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
    cover:profile?.cover??'orbit',title:profile?.title||'',pins,
    balance:summary.balance,avatars:summary.products.filter(p=>p.owned&&p.kind==='avatar'),
    badges};
  }
  function save(id,p){
-  if(!Number.isSafeInteger(p.course)||typeof p.frame!=='string'||(!titles.includes(p.title)&&!(p.title==='Bạn tốt Lumi'&&get("SELECT 1 FROM lumi_awards WHERE owner=? AND source='community' AND expires=0",id)))||!['','lab','sea','sky','space','orbit'].includes(p.cover))invalid();
+  if(!Number.isSafeInteger(p.course)||typeof p.frame!=='string'||!availableTitles(id,wallet.experience(id).level).includes(p.title)||!['','lab','sea','sky','space','orbit'].includes(p.cover))invalid();
   if(p.frame&&!get('SELECT 1 FROM lumi_awards WHERE owner=? AND frame=? AND (expires=0 OR expires>?)',id,p.frame,clock()))fail(403,'Khung chưa mở khóa hoặc đã hết hạn.');
   if(p.avatar!==undefined){
    if(p.avatar!==''&&!get("SELECT 1 FROM student_rewards r JOIN shop_products p ON r.entry='shop:'||p.id WHERE r.owner=? AND p.id=? AND p.kind='avatar'",id,p.avatar))fail(403,'Bạn chưa sở hữu avatar này.');
