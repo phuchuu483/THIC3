@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {state,icon} from './shared';
 import {MemberAvatar} from './frames';
@@ -242,7 +243,7 @@ export function Community({api,admin=false,attempt,messenger,onMessage}:{api:Api
   return <Classroom key={data.room} {...{data,send,api,error,E,load,messenger}}/>;
  }
  return <div className={admin?"lu ro-admin":"lu"} onClick={e=>{if((e.target as HTMLElement).closest('button:not([data-action])'))e.stopPropagation()}}>
- <div className="lu-hero"><h1>Cộng đồng Lumi</h1><p>{admin?'Quản lý lớp học và an toàn cộng đồng':'Cùng hỏi, cùng học, cùng tiến bộ!'}</p>
+ <div className="lu-hero">{!admin&&<Companion/>}<h1>Cộng đồng Lumi</h1><p>{admin?'Quản lý lớp học và an toàn cộng đồng':'Cùng hỏi, cùng học, cùng tiến bộ!'}</p>
  {!admin&&<button onClick={()=>{E('');void load()}}>↻ Làm mới</button>}</div>
  {error&&<div className="lu-note" role="status">{error} <button onClick={()=>E('')}>✕</button></div>}
  {!data?!error&&'Đang tải…':'cfg' in data?<Controls api={api} data={data} send={send} refresh={()=>{E('');return load()}}/>:data.lock?<section className="lu-card">{data.lock}</section>:<Classroom key={data.room} {...{data,send,api,attempt,error,E,load,onMessage}}/>}

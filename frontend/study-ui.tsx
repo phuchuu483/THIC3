@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {RewardSummary} from './journey';
 import type {CSSProperties} from 'react';
 import type {FinishedAttempt,Page,ThemeChoice} from './types';
@@ -33,7 +34,7 @@ export function StudyResult({attempt:a,course,theme,review}:{
       {season==='halloween'&&<Spell percent={a.percent}/>}
       <strong className="spark-score">{fmtPercent(a.percent)}</strong>
       <div>
-        <h3><img src={retry?'/assets/retry.webp':'/assets/passed.webp'} alt=""/>
+        <h3><Companion theme={theme}><img src={retry?'/assets/retry.webp':'/assets/passed.webp'} alt=""/></Companion>
           {testing?(pass?'Đã qua bài':'Chưa đạt'):'Đã luyện tập xong'}</h3>
         {testing?<>{!a.receipt&&<b>+{a.points.toLocaleString('vi-VN')} điểm</b>}
           {a.correct===a.size&&<p>Đúng toàn bộ, nhân đôi điểm và EXP</p>}

@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {festival} from './festival';
 import {CourseLogo} from './course-logo';
 import {ThemeHero,ThemeModules} from './theme-art';
@@ -402,7 +403,7 @@ function historyResults() {
     <section className="history-result" data-mode={selected.mode} data-passed={selected.percent>=90}>
       <h2>Kết quả lượt làm</h2>
       <p>{fmtDate(selected.ended)}</p>
-      <strong className="score">{fmtPercent(selected.percent)}</strong>
+      <strong className="score">{fmtPercent(selected.percent)}<Companion/></strong>
       {selected.mode === 'testing' ? <b>{selected.percent >= 90 ? 'Qua bài' : 'Chưa đạt'}</b> : ''}
       <div className="result-metrics">
         {resultMetric('Số câu đúng', selected.correct + ' / ' + selected.size)}
@@ -826,7 +827,7 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
           catch{setBlocked(true);}
         }}>{icon(full?'shrink':'fullscreen')}<span>{full?'Thu nhỏ':'Toàn màn hình'}</span></button>}
       </header>
-      {port?<div className="port-quiz-banner">
+      {port?<div className="port-quiz-banner"><Companion/>
         <div><strong>Câu {a.position+1} / {a.size}</strong>
           <span>{answered} câu đã làm</span>
           <div className="port-meter">{progress(answered,a.size)}{fmtPercent(100*answered/a.size)}</div>

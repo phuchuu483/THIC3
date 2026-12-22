@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {icon,fmtDate} from './shared';
@@ -13,7 +14,7 @@ export function SparkMessage({body,courseName}:{body:string;courseName?:string})
  return <>
   {context&&<small className="spark-ref">{icon('book')} {context[1]===courseName?context[2]:context[1]+' · '+context[2]}</small>}
   <p>{text}</p>
-  {body.includes(catSticker)&&<span className="spark-cat" role="img" aria-label="Mèo khen giỏi"/>}
+  {body.includes(catSticker)&&<span className="spark-cat" role="img" aria-label="Linh vật khen giỏi"><Companion/></span>}
  </>;
 }
 const normalize=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
@@ -57,7 +58,7 @@ export function SparkChat({api,course,initial,port=false,children}:{api:Api;cour
  return <div className="spark-desk" data-port={port||undefined} data-list={showList} data-note={note?.id}
    data-context={note?'['+course.name+' · '+label(note)+' · Ghi chú #'+note.id+']':undefined}>
   <aside>
-   <div className="spark-cover"><strong>Ghi chú<br/>của em</strong><span>{data?.length??0} ghi chú</span></div>
+   <div className="spark-cover"><Companion/><strong>Ghi chú<br/>của em</strong><span>{data?.length??0} ghi chú</span></div>
    <button className="spark-back" onClick={()=>setList(false)}>{icon('left')} Trở lại trò chuyện</button>
    <label>{icon('search')}<input type="search" placeholder="Tìm ghi chú…" aria-label="Tìm ghi chú" value={query} onChange={e=>search(e.target.value)}/></label>
    <div className="spark-list">

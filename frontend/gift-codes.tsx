@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {discountLabel,groupName,productGroup} from '../gift-target.mjs';
 import type {Product} from './shop-manager';
@@ -33,7 +34,7 @@ export type Ticket={code:string;reward:string;name?:string;expires?:string;avail
 export function GiftTicket({ticket}:{ticket:Ticket}){
  return <div className="gc-ticket"><div><strong>{ticket.reward}</strong><b>{ticket.code}</b>
   {ticket.name&&<span className="gc-owner">{ticket.name}</span>}</div>
-  <img src={thumbnail('/assets/hv-shop-cat.png')} alt=""/></div>;
+  <Companion><img src={thumbnail('/assets/hv-shop-cat.png')} alt=""/></Companion></div>;
 }
 const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 function SendGift({gift,users,api,close,flash}:{gift:Gift;users:AdminUser[];api:Api;close:()=>void;flash:Props['flash']}){

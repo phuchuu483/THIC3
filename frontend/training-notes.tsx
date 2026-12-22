@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {useEffect,useRef,useState} from 'react';
 import {icon,fmtDate,state} from './shared';
 import type {Api} from './studio-model';
@@ -133,7 +134,7 @@ export function TrainingNotes({api,course,lesson,position,questionCount,portMobi
   {error&&<div role="alert">{error} <button className="button quiet" onClick={refresh}>Thử lại</button></div>}
   {!data&&!error&&<small>Đang tải ghi chú…</small>}
   {direct&&history?<details><summary>Ghi chú đã gửi ({data?.length})</summary>{history}</details>:history}
-  {direct&&<div className="boo-writer" aria-hidden="true"><i/><i/><i/></div>}
+  {direct&&<div className="boo-writer" aria-hidden="true"><Companion/></div>}
   {!inline&&data&&!data.length&&<p>Chưa có ghi chú đã gửi. Mở Training để ghi lại thắc mắc của em.</p>}
   </div>
  </section>;

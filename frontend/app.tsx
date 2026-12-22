@@ -1,3 +1,4 @@
+import {Companion,syncCompanion} from './companion';
 import {Community} from './community';
 import {thumbnail} from './thumbnails';
 import {requestJSON} from './api-response';
@@ -597,7 +598,7 @@ function Sidebar() {
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
         {ic3&&festival(state.home?.ui?.theme?.scene)&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
       </nav>
-      <div className="wh-plant" aria-hidden="true">{ic3&&<Ic3Art name="laptop"/>}</div>
+      <div className="wh-plant" aria-hidden="true"><Companion>{ic3&&<Ic3Art name="laptop"/>}</Companion></div>
       <CourseSettings showCalendar={flags.calendar!==false}/>
     </aside>;
   }
@@ -1330,7 +1331,7 @@ function chatPanel(owner?: {id:number;name:string}, draft = '', clip?:ReactNode)
           </button>
         </div>
         <div id="chat-emoji-list" hidden>
-          {clip&&<button type="button" className="spark-cat" data-action="insert-emoji" data-emoji={catSticker} aria-label="Mèo khen giỏi"/>}
+          {clip&&<button type="button" className="spark-cat" data-action="insert-emoji" data-emoji={catSticker} aria-label="Linh vật khen giỏi"><Companion/></button>}
           {renderList(
             chatEmoji.map(([emoji, label]) => (
               <button
@@ -1429,7 +1430,7 @@ async function refreshChat(reset = false, threadOnly = false) {
     return <div key={m.id} className={'chat-bubble'+(mine?' mine':'')}>
       <small>{mine ? 'Bạn' : (log.dataset.ownerName ?? '')} · {fmtDate(m.sent)}</small>
       <p>{m.body.replace(catSticker,'')}</p>
-      {m.body.includes(catSticker)&&<span className="spark-cat" role="img" aria-label="Mèo khen giỏi"/>}
+      {m.body.includes(catSticker)&&<span className="spark-cat" role="img" aria-label="Linh vật khen giỏi"><Companion/></span>}
     </div>;
   });
   if (previousDay) log.dataset.day = previousDay;
@@ -2260,7 +2261,7 @@ function Learning() {
 }
 function render() {
   setBackground();
-  flushSync(() => appRoot.render(<Learning />));
+  flushSync(() => {syncCompanion();appRoot.render(<Learning />)});
 }
 function rememberStudyLocation() {
   if(state.page!=='profile')profileGift=undefined;

@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {createPortal} from 'react-dom';
 import {MemberAvatar} from './frames';
 import {BoardDialog} from './student-overview';
@@ -74,7 +75,7 @@ export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'sho
  if(part==='activity')return <section className="tile card"><header className="card-head"><img alt="" src={thumbnail(art('clock.png'))}/><h2>Hoạt động gần đây</h2></header>
  {wallet?<ul className="activity">{wallet.log.slice(0,5).map((r,i)=><li key={i}><div><strong>{r.title}</strong><small>{new Date(r.created).toLocaleDateString('vi-VN')}</small></div><b>{r.amount>0?'+':''}{format(r.amount)} xu</b></li>)}</ul>:<Load/>}</section>;
  return <section className="tile card shop"><header className="card-head shop-head"><h2>Cửa hàng đổi thưởng</h2><button className="button soft" data-action="rewards-shop">Vào Cửa hàng ngay →</button></header>
- <div className="shop-row"><div className="shop-mascot"><img loading="lazy" decoding="async" alt="" src={thumbnail(art('ic3-puzzle.png'))}/></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
+ <div className="shop-row"><div className="shop-mascot"><Companion><img loading="lazy" decoding="async" alt="" src={thumbnail(art('ic3-puzzle.png'))}/></Companion></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
 }
 export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={thumbnail(art('coins.png'))} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
 export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useContext(Context);const [all,setAll]=useState(false);
@@ -118,7 +119,7 @@ export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useCo
    {d?.error?<p role="alert">Không tải được xếp hạng. <button onClick={()=>again(n=>n+1)}>Thử lại</button></p>:!d?<Load/>:!board.length&&!weekly?<p>Chưa có học viên được xếp hạng.</p>:<>
     <ol className="hv-podium">{(weekly?[board[0],board[1],board[2]]:board.slice(0,3)).map((m,i)=><li key={m?.id??'slot-'+i} data-rank={i+1}>
      <span>{weekly?i+1:(i===0?'♛ ':'')+'#'+(i+1)}</span>
-     {m?<MemberAvatar owner={m.id} src={m.avatar||undefined}>{ic3&&!m.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:null}</MemberAvatar>:ic3?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(art('rank-'+(i+1)+'.png'))}/>}
+     {m?<MemberAvatar owner={m.id} src={m.avatar||undefined}>{ic3&&!m.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:null}</MemberAvatar>:<Companion>{ic3?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(art('rank-'+(i+1)+'.png'))}/>}</Companion>}
      <b>{m?.name??'Trống'}</b><strong>{m?format(m.coins)+' '+unit:'—'}</strong>
     </li>)}</ol>
    </>}

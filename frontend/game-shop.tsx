@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
 import {useContext,useEffect,useRef,useState} from 'react';
@@ -223,14 +224,14 @@ export function Shop({games=false,spark=false}:{games?:boolean;spark?:boolean}){
  const balance=d&&<div className="shop-balance"><img className="shop-balance-ic" alt="" src={thumbnail(art('coins.png'))}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>;
  return <div className={'hv-course-page reward-store'+(spark?' spark-store':'')}>
  <header className="shop-hero shop-hero--art">
-  <div className="shop-hero-art" aria-hidden><img src={thumbnail(art('shop.webp'))} alt=""/></div>
+  <div className="shop-hero-art" aria-hidden><Companion><img src={thumbnail(art('shop.webp'))} alt=""/></Companion></div>
   {spark?<div className="spark-intro"><small>IC3 Spark Level 3</small><h1>Cửa hàng đổi xu</h1>{balance}</div>:<div className="shop-hero-text"><span className="shop-hero-icon" aria-hidden>{icon('ticket')}</span><div>
   <h1>Cửa hàng đổi xu</h1><p>Dùng xu để mở khóa trò chơi và vật phẩm của bạn.</p></div></div>}
  </header>
  {!d?<Load/>:<>
  {!spark&&<section className="shop-wallet" aria-label="Ví xu của bạn">
   {balance}
-  <div className="shop-wallet-mascot" aria-hidden><img alt="" src={thumbnail(art('shop-cat.png'))}/></div>
+  <div className="shop-wallet-mascot" aria-hidden><Companion><img alt="" src={thumbnail(art('shop-cat.png'))}/></Companion></div>
   <p className="shop-bubble">Hoàn thành nhiệm vụ ngày để nhận thêm xu.</p>
   <div className="shop-wallet-gifts" aria-hidden><img alt="" src={thumbnail(art('shop-gifts.webp'))}/></div>
  </section>}

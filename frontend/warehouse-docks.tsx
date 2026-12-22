@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {icon} from './shared';
 
@@ -56,7 +57,7 @@ export function WarehouseDocks({title,modes}:{title:string;modes:Mode[]}){
    {modes.map(mode=>{
     const exam=mode==='testing';
     return <button key={mode} className="dock" data-action="lesson-tab" data-mode={mode}>
-     <DockArt exam={exam}/>
+     <Companion><DockArt exam={exam}/></Companion>
      <strong>{icon(exam?'clipboard':'book')}{exam?'Bài kiểm tra':'Bài tập'}<span aria-hidden="true">›</span></strong>
     </button>;
    })}

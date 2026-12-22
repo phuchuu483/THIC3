@@ -1,7 +1,7 @@
+import {Companion} from './companion';
 import {skin} from './festival';
 import {CourseLogo} from './course-logo';
 import {PhoneStudy} from './phone';
-import {Mascot} from './theme-art';
 import {useContext,useState,useRef, type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
 import {usePageState} from './reload-position';
@@ -89,7 +89,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
   if(phone)return <div className="ph-study study-hub">
     {coursePicker}
     <section className="ph-progress">
-      {home.ui?.theme&&<span className="ph-mascot"><Mascot {...home.ui.theme}/></span>}
+      {home.ui?.theme&&<span className="ph-mascot"><Companion theme={home.ui.theme}/></span>}
       <h1>Lộ trình học <small>{home.bank} câu hỏi</small></h1>
       <p>Hoàn thành {done}/{total} bài</p>
       {total>0&&<div><progress max={total} value={done} aria-label="Tiến độ khóa học"/>{fmtPercent(done*100/total)}</div>}
@@ -156,7 +156,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       </section>
       <section className="road-detail" id="road-detail" ref={detail} tabIndex={-1} aria-label="Chi tiết bài học">
         <button className="road-return" onClick={()=>path.current?.scrollIntoView({block:'start'})}>{icon('left')} Lộ trình học</button>
-        <div className="road-banner" aria-live="polite"><Ic3Art name="banner"/>
+        <div className="road-banner" aria-live="polite"><Companion theme={home.ui?.theme??null}><Ic3Art name="banner"/></Companion>
           <div>{current&&<b>Bài {current.number}</b>}
             <h2>{current?topic(current)??(level3&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot:current.count+' câu hỏi'):total?'Tìm bài học':'Chọn khóa học khác'}</h2>
             {level3&&current&&<span className="road-range">

@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {useEffect,useRef,useState,Fragment} from 'react';
 import {createPortal} from 'react-dom';
 import {BellIcon} from './admin-header-tools';
@@ -48,7 +49,7 @@ function VoucherView({ticket:t,now,celebrate}:{ticket:Voucher;now:number;celebra
   <h3>{active?'Bạn có quà mới!':'Quà tặng của bạn'}</h3>
   <div className="nc-pass">
    <div><strong>{t.reward}</strong><code ref={code} tabIndex={0}>{t.code}</code><b>Tặng {t.name}</b></div>
-   <img alt="" src="/assets/notice-sailor.webp"/>
+   <Companion><img alt="" src="/assets/notice-sailor.webp"/></Companion>
   </div>
   <div className="nc-valid"><b data-soon={soon}>{status==='used'?'Đã nhận ưu đãi':soon?'Sắp hết hạn · '+Math.floor(minutes/60)+' giờ '+minutes%60+' phút':states[status]}</b>
    <span>{icon('calendar')}{t.expires?'Hạn dùng '+t.expires.split('-').reverse().join('/'):'Không giới hạn'}</span></div>

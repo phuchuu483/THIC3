@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {festival} from './festival';
 import {Harbor} from './harbor';
@@ -55,7 +56,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     if(next&&!visible.includes(next))visible[2]=next;
     return <div className="port-mobile" data-show-theme={showTheme}>
       <section className="port-hero">
-        {theme&&showTheme&&<ThemeHero theme={theme} title={h.course.name} subject={subject}>{false}</ThemeHero>}
+        {theme&&(showTheme?<ThemeHero theme={theme} title={h.course.name} subject={subject}>{false}</ThemeHero>:<Companion theme={theme}/>)}
         <div><strong>{ui?.greeting||'Chào '+titleName()+'!'}</strong>
           <h1>{h.course.name}</h1>
           {showLessons&&next?<><p>Bài {next.number} · {topic(next)}</p>{action(next,true)}</>:
@@ -147,7 +148,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
   return <div data-show-theme={showTheme} className={ic3?'course-home ic3-home':'course-home wh-home'}>
     <div className="course-cover">
       {theme&&showTheme?<ThemeHero title={h.course.name} subject={subject} theme={theme}>{intro}</ThemeHero>:
-        <section className={ic3?'ic3-hero':'wh-hero'}>{ic3?<Ic3Art name="banner"/>:<Harbor/>}{intro}</section>}
+        <section className={ic3?'ic3-hero':'wh-hero'}><Companion theme={theme??null}>{ic3?<Ic3Art name="banner"/>:<Harbor/>}</Companion>{intro}</section>}
       {theme&&<button className="course-theme" aria-pressed={showTheme} onClick={()=>setShowTheme(v=>!v)}>
         {showTheme?(ic3?'Giao diện IC3':'Cảng biển'):'Xem chủ đề'}
       </button>}
@@ -192,7 +193,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         {flags.wallet!==false&&<section className="wh-panel ic3-shop">
           <header><h2>{icon('store')} {flags.games===false?'Vật phẩm':'Trò chơi và vật phẩm'}</h2>{shopLink}</header>
           <div className="ic3-products">
-            <img loading="lazy" decoding="async" src={thumbnail('/assets/hv-shop-cat.png')} alt=""/>
+            <Companion theme={theme??null}><img loading="lazy" decoding="async" src={thumbnail('/assets/hv-shop-cat.png')} alt=""/></Companion>
             {products.map(p=><button key={p.id} data-action="rewards-shop" data-games={p.kind==='game'&&!p.category}>
               <img alt="" loading="lazy" decoding="async" src={thumbnail(p.image)}/><b>{p.title}</b>
               <strong>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':number(p.price)+' xu'}</strong>
