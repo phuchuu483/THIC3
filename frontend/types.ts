@@ -1,7 +1,7 @@
 export type Mode = 'training' | 'testing' | 'mock';
 export type Page = 'community' | 'profile' | 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
-export type AdminTab = 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
+export type AdminTab = 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
 export interface User {
   id: number;
   username: string;

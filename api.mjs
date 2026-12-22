@@ -1,6 +1,7 @@
 import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
+import {lumiPlay} from './lumi-play.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
@@ -679,6 +680,10 @@ async function api(req,res,url,user,data) {
  if(method==='GET'){
   const plan=readPlan(url,user,fail);
   if(plan)return localRead(plan,query);
+ }
+ if(path==='/api/play' && ['GET','POST'].includes(method)){
+  const handle=()=>lumiPlay({get,query,run,fail,digest},user,now(),method==='GET'?null:data,url.searchParams);
+  return method==='GET'?handle():transact(handle);
  }
  if(path==='/api/honors'&&method==='POST'){
   if(user.role!=='user')fail(403,'Chỉ dành cho học sinh.');

@@ -10,7 +10,7 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
  const starting=req.method==='POST' && url.pathname==='/api/attempts';
  const club=url.pathname==='/api/community'&&['GET','POST'].includes(req.method);
  const honor=url.pathname==='/api/honors'&&req.method==='POST';
- if(!honor && !club && !auth && !starting && (req.method!=='GET'||!readRoutes.test(url.pathname)))return;
+ if(!honor && !club && !auth && !starting && (req.method!=='GET'||(!readRoutes.test(url.pathname)&&url.pathname!=='/api/play')))return;
  const profile=url.pathname==='/api/profile';
  const revision=(starting||profile||honor||(club&&req.method==='POST')) && (await db.prepare('SELECT revision FROM app_revision WHERE id=1').first()).revision;
  const account=key && await db.prepare(sessionSql).bind(key,time).first();

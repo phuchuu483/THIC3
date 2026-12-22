@@ -3,6 +3,10 @@ import {randomUUID} from 'node:crypto';
 import {communityTables} from './community.mjs';
 import {progressionTables} from './progression.mjs';
 export const profileTables={
+ play_config:'id INTEGER PRIMARY KEY,body TEXT NOT NULL',
+ play_assets:'id TEXT PRIMARY KEY,body TEXT NOT NULL',
+ play_credit:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,minutes INTEGER NOT NULL',
+ play_sessions:'id TEXT PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,device TEXT,started INTEGER,expires INTEGER,stopped INTEGER,minutes INTEGER,price INTEGER,game TEXT,title TEXT',
  ...progressionTables,
  ...communityTables,
  lumi_profiles:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,frame TEXT,cover TEXT,title TEXT,pins TEXT',
@@ -11,6 +15,8 @@ export const profileTables={
  lumi_logins:'id INTEGER PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,device TEXT,stamp INTEGER,fingerprint TEXT'
 };
 export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')').concat([
+ 'CREATE INDEX IF NOT EXISTS play_owner ON play_sessions(owner,started DESC)',
+ 'CREATE INDEX IF NOT EXISTS play_expiry ON play_sessions(expires)',
  // Ephemeral activity is independent of profile revisions and study snapshots.
  'CREATE TABLE IF NOT EXISTS club_activity(session_key TEXT,tab TEXT,interacted INTEGER NOT NULL,PRIMARY KEY(session_key,tab),FOREIGN KEY(session_key,tab) REFERENCES live_study_tabs(session_key,tab) ON DELETE CASCADE)',
  'CREATE INDEX IF NOT EXISTS learning_owner_log ON learning_log(owner,id DESC)',

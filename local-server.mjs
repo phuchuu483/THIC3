@@ -24,6 +24,7 @@ function serve(req,res){
  res.setHeader('Cache-Control','private, no-store');
  res.setHeader('Referrer-Policy','same-origin');
  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
+ if(route==='/arcade/play.html')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src https:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
  function reject(status){res.writeHead(status);res.end()}
  if(!['GET','HEAD'].includes(req.method))return reject(405);
  const module=/^\/arcade\/modules\/([a-z0-9-]+)\.js$/.exec(route);
@@ -33,7 +34,7 @@ function serve(req,res){
   if(!user)return reject(401);
   if(!get("SELECT 1 FROM student_rewards r JOIN shop_products p ON r.entry='shop:'||p.id WHERE r.owner=? AND p.id=? AND p.kind='game'",user.id,module[1]))return reject(403);
   prefix='export const owner='+Number(user.id)+';\n';
- }else if(!/^\/arcade\/(?:player\.html|player\.css|(?:player|registry|audio|storage|three)\.js)$/.test(route))return reject(404);
+ }else if(!/^\/arcade\/(?:play\.html|play\.js|player\.html|player\.css|(?:player|registry|audio|storage|three)\.js)$/.test(route))return reject(404);
  const path=file('./public'+route);
  if(!existsSync(path))return reject(404);
  const body=prefix+readFileSync(path,'utf8');

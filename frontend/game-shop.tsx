@@ -1,3 +1,5 @@
+export {Play} from './play';
+import type {ReactNode} from 'react';
 import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
@@ -62,7 +64,7 @@ function OwnedArcade({products,id,close}:{products:Product[];id:string;close:()=
  const game=products.find(p=>p.kind==='game'&&p.owned&&p.id===id&&arcadeId(id));
  return game?<ArcadeDialog game={game} onClose={close}/>:null;
 }
-export function GameCenter(){
+export function GameCenter({play:breaks}:{play:ReactNode}){
  const w=useContext(Context)!;
  const [filter,setFilter]=usePageState<GameFilter>('game-center.genre','all');
  const [query,setQuery]=usePageState('game-center.query','');
@@ -99,6 +101,7 @@ export function GameCenter(){
    <div className="lumi-game-hero-art" aria-hidden="true"><i data-cover="2"/><i data-cover="0"/><i data-cover="3"/></div>
   </header>
   {!d?<Load/>:<>
+   {breaks}
    <div className="lumi-game-heading">
     <div className="lumi-game-filters" role="group" aria-label="Kho trò chơi">
      <button type="button" aria-pressed={!mine} onClick={()=>{setMine(false);setPage(1)}}>{icon('grid')} Tất cả ({entries.length})</button>
@@ -179,7 +182,7 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
   <small role="status">{notice|| (wallet.points<10?'Cần thêm '+(10-wallet.points)+' điểm để đổi 1 xu.':!valid?'Chọn bội số của 10 trong số điểm khả dụng.':'Đổi điểm và mua hàng vẫn giữ nguyên thành tích xếp hạng.')}</small>
  </section>;
 }
-export function Shop({games=false,spark=false}:{games?:boolean;spark?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
+export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games?:boolean;spark?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
  const [code,input]=useState(''),[offer,setOffer]=useState<Offer>(),[notice,notify]=useState('');
  const discount=offer?.kind==='discount'?offer:undefined;
  function reset(){input('');setOffer(undefined)}
@@ -235,6 +238,7 @@ export function Shop({games=false,spark=false}:{games?:boolean;spark?:boolean}){
   <p className="shop-bubble">Hoàn thành nhiệm vụ ngày để nhận thêm xu.</p>
   <div className="shop-wallet-gifts" aria-hidden><img alt="" src={thumbnail(art('shop-gifts.webp'))}/></div>
  </section>}
+ {breaks}
  <section className="tile gc-redeem">
   <h2>{icon('gift')} {spark?'Mã quà tặng':'Gift code'}</h2>
   <form onSubmit={e=>{e.preventDefault();if(!offer)void inspect();else if(!discount)void receive()}}>

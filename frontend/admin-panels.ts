@@ -1,3 +1,4 @@
+export {PlayAdmin} from './play-admin';
 export {Progression} from './progression';
 export {ThemeStudio} from './theme-studio';
 export {ShopManager} from './shop-manager';
