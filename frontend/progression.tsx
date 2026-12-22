@@ -26,6 +26,62 @@ function number(label:string,value:number,change:(n:number)=>void,min=0,max=1000
  return <label key={label}>{label}<input type="number" min={min} max={max} step={1} required
  value={Number.isNaN(value)?'':value} onChange={e=>change(e.target.valueAsNumber)}/></label>;
 }
+function PolicyIcon({index}:{index:number}){
+ return <i aria-hidden="true" className="policy-icon" style={{backgroundPosition:index*100/16+'% center'}}/>;
+}
+function ScoreSettings({rules:r,saved,update}:{rules:Rules;saved?:Rules;update:(patch:Partial<Rules>)=>void}){
+ function field(key:Field,label:string,icon?:number){
+  return <label>{label}<span>
+   {icon!==undefined&&<PolicyIcon index={icon}/>}
+   <input type="number" aria-label={fields[key]} min={0} max={icon===undefined?100:10000}
+    step={1} required value={Number.isNaN(r[key])?'':r[key]}
+    onChange={e=>update({[key]:e.target.valueAsNumber})}/>
+   {icon===undefined&&<b>%</b>}
+  </span></label>;
+ }
+ function reward(amount:number,rate:number){
+  return Number.isFinite(amount)&&Number.isFinite(rate)?Math.floor(60*amount*rate/100).toLocaleString('vi-VN'):'—';
+ }
+ return <div className="policy-grid">
+  <div className="policy-settings">
+   <section>
+    <h2><PolicyIcon index={13}/>Điểm và EXP theo câu đúng</h2>
+    <p>Điểm dùng để đổi xu và xếp hạng. EXP dùng để lên cấp. Bài tập cần trả lời đủ các câu để nhận EXP.</p>
+    <div className="policy-row"><strong><PolicyIcon index={8}/>Kiểm tra</strong>
+     {field('testing','Điểm mỗi câu',11)}{field('testingXP','EXP mỗi câu',12)}</div>
+    <div className="policy-row"><strong><PolicyIcon index={9}/>Thi thử</strong>
+     {field('mock','Điểm mỗi câu',11)}{field('mockXP','EXP mỗi câu',12)}</div>
+    <div className="policy-row"><strong><PolicyIcon index={10}/>Bài tập</strong>
+     {field('trainingXP','EXP làm đủ bài',12)}{field('trainingCorrect','EXP mỗi câu đúng',12)}</div>
+   </section>
+   <section>
+    <h2><PolicyIcon index={14}/>Thưởng khi làm lại</h2>
+    <p>Tính riêng từng bài và chế độ trong ngày, theo giờ Việt Nam.</p>
+    <div className="policy-rates">{field('second','Lần thứ 2')}{field('third','Lần thứ 3')}{field('later','Từ lần thứ 4')}</div>
+    <details className="policy-tip"><summary>Kiểm tra và thi thử đúng toàn bộ được nhân đôi điểm và EXP.</summary>
+     <p>Lần đầu đạt điểm tuyệt đối luôn nhận đủ thưởng. Các lần sau tính theo số lần đạt tuyệt đối. Lượt chưa đạt tuyệt đối tính theo tổng số lần làm bài.</p>
+    </details>
+   </section>
+  </div>
+  <section className="policy-preview">
+   <div className="policy-hero"><h2>Xem trước phần thưởng</h2><strong>Kiểm tra đúng 30/30 câu</strong></div>
+   <div className="policy-results">
+    <table className="lp-example" aria-label="Thưởng khi kiểm tra đúng 30 trên 30 câu">
+     <thead><tr><th>Lượt làm</th><th>Tỷ lệ</th><th>Điểm</th><th>EXP</th></tr></thead>
+     <tbody>{[100,r.second,r.third,r.later].map((rate,i)=><tr key={i}>
+      <th scope="row">Lần {i+1}{i===3?'+':''}</th>
+      <td><em>{Number.isFinite(rate)?rate+'%':'—'}</em></td>
+      <td><PolicyIcon index={i<2?0:11}/>{reward(r.testing,rate)}<span className="policy-unit"> điểm</span></td>
+      <td><PolicyIcon index={12}/>+{reward(r.testingXP,rate)}</td>
+     </tr>)}</tbody>
+    </table>
+    <p>Chưa tính nhiệm vụ và quà thăng cấp.</p>
+    {saved&&<Comparison old={saved} next={r}/>}
+   </div>
+  </section>
+ </div>;
+}
+
 export function Progression({api}:{api:Api}){
  const [rules,set]=useState<Rules>(),[items,products]=useState<Product[]>([]);
  const [status,report]=useState(''),[busy,lock]=useState(false),[tab,select]=useState(0);
@@ -53,20 +109,11 @@ export function Progression({api}:{api:Api}){
   try{const next=await api<Rules>(url,'PUT',r);set(next);baseline(next);mark(false);report('Đã lưu. Quy tắc mới áp dụng từ lượt hoàn thành tiếp theo.')}
   catch(e){report(error(e))}finally{lock(false)}
  }
- return <form className="learn-policy tile" onSubmit={e=>{e.preventDefault();void save()}}>
+ return <form className="learn-policy" data-score={tab===0} onSubmit={e=>{e.preventDefault();void save()}}>
   <nav>{['Điểm & EXP','Nhiệm vụ xu','Thăng cấp','Chuỗi học','Sự kiện','Kinh tế','Lịch sử','Vinh danh'].map((label,i)=>
-   <button key={label} type="button" className="button" aria-pressed={tab===i} onClick={()=>select(i)}>{label}</button>)}</nav>
+   <button key={label} type="button" className="button" aria-pressed={tab===i} onClick={()=>select(i)}><PolicyIcon index={i}/>{label}</button>)}</nav>
   <fieldset disabled={busy}>
-  {tab===0?<><h2>Điểm và EXP theo câu đúng</h2>
-   <p>Điểm dùng để đổi xu và xếp hạng. EXP dùng để lên cấp. Bài tập cần trả lời đủ các câu để nhận EXP.</p>
-   {inputs('testing','mock','testingXP','mockXP','trainingXP','trainingCorrect')}
-   <h2>Thưởng khi làm lại</h2>
-   <p>Tính riêng từng bài và chế độ trong ngày, theo giờ Việt Nam. Kiểm tra và thi thử đúng toàn bộ được nhân đôi điểm và EXP. Lần tuyệt đối đầu tiên luôn nhận đủ, kể cả sau các lượt chưa đạt. Từ lần tuyệt đối thứ hai tính theo số lần đạt tuyệt đối.</p>
-   {inputs('second','third','later')}
-   <div className="lp-example"><b>Kiểm tra đúng 30/30 câu</b>
-   {[100,r.second,r.third,r.later].map((rate,i)=><div key={i}>Lần {i+1}{i===3?'+':''}<strong>{Math.floor(60*r.testing*rate/100)||0} điểm</strong><span>+{Math.floor(60*r.testingXP*rate/100)||0} EXP</span></div>)}</div>
-   <small>Ví dụ chưa tính nhiệm vụ và quà thăng cấp. Các lượt chưa đạt tuyệt đối tính theo tổng số lần làm bài.</small>
-  </>:tab===1?<><h2>Thưởng riêng</h2><p>Xu bài tập và kiểm tra chỉ nhận một lần mỗi bài. Thử thách 7 ngày nhận tại Cộng đồng. Đặt 0 để không thưởng xu.</p>
+  {tab===0?<ScoreSettings rules={r} saved={saved} update={update}/>: tab===1?<><h2>Thưởng riêng</h2><p>Xu bài tập và kiểm tra chỉ nhận một lần mỗi bài. Thử thách 7 ngày nhận tại Cộng đồng. Đặt 0 để không thưởng xu.</p>
    {inputs('trainingCoins','testingCoins','weekCoins')}
    <h2>Nhiệm vụ tự động</h2><p>Tính chung các môn. Mỗi nhiệm vụ trả thưởng một lần mỗi kỳ. Tuần bắt đầu vào thứ Hai.</p>
    {r.tasks.map((t,i)=>{
@@ -143,9 +190,9 @@ export function Progression({api}:{api:Api}){
     <button type="button" className="button" onClick={()=>{update({...h.body,version:r.version});select(0)}}>Xem trước bản này</button></div>)}
   </>}
   </fieldset>
-  {saved&&(dirty||tab===0)&&<Comparison old={saved} next={r}/>} 
-  <footer><span role="status">{status||(dirty?'Có thay đổi chưa lưu':'Áp dụng cho tất cả môn học')}</span>
-   <button className="button primary" disabled={busy||!dirty}>{busy?'Đang lưu…':'Lưu cấu hình'}</button></footer>
+  {saved&&dirty&&tab!==0&&<Comparison old={saved} next={r}/>} 
+  <footer><span role="status"><PolicyIcon index={16}/>{status||(dirty?'Có thay đổi chưa lưu':'Áp dụng cho tất cả môn học')}</span>
+   <button className="button primary" disabled={busy||!dirty}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-8h10v8"/></svg>{busy?'Đang lưu…':'Lưu cấu hình'}</button></footer>
  </form>;
 }
 
@@ -158,10 +205,10 @@ function Comparison({old,next}:{old:Rules;next:Rules}){
   r.event.enabled?60*r.testingXP+Math.min(r.event.xpCap,Math.round(60*r.testingXP*(r.event.xp-1))):60*r.testingXP
  ];
  const a=values(old),b=values(next);
- return <details className="journey-compare"><summary>So sánh EXP trước và sau khi lưu</summary>
+ return <details className="journey-compare"><summary><PolicyIcon index={15}/>So sánh EXP trước và sau khi lưu</summary>
   <div><b>Tình huống</b><b>Hiện tại</b><b>Dự kiến</b></div>
   {['30/30 lần 1','30/30 lần 2','30/30 lần 3','30/30 lần 4+','Luyện tập đúng 30 câu','Tất cả nhiệm vụ ngày','Cấp 1 → 100','30/30 khi có sự kiện (còn đủ hạn mức)'].map((name,i)=>
-   <div key={i}><span>{name}</span><span>{a[i].toLocaleString('vi-VN')}</span><b>{b[i].toLocaleString('vi-VN')}</b></div>)}
+   <div key={i}><span>{name}</span><span>{a[i].toLocaleString('vi-VN')}</span><b>{Number.isFinite(b[i])?b[i].toLocaleString('vi-VN'):'—'}</b></div>)}
  </details>
 }
 function Economy({data:d}:{data:Report['stats']}){
