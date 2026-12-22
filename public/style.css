@@ -6941,7 +6941,7 @@ body.admin-theme #main-content .roster table tbody tr:is(:hover,[aria-selected=t
 .tp-grid svg.tp-face{height:auto}
 svg.tp-face>svg{width:320px;height:320px}
 
-svg.tp-special>svg{width:108px;height:108px}
+.tp-hero .tp-face.tp-special{bottom:0}
 .tp .tp-g4 button b{font-size:clamp(11px,1vw,15px)}
 .tp .tp-g4 button:has(.tp-special){background:linear-gradient(155deg,#edf6ff,#e9e6ff 70%,#fff)}
 .tp .tp-g4 button:has(.tp-special) b{background:#ffffffcf}
