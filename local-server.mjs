@@ -9,6 +9,7 @@ onLocalApiReady(api=>{runtime=api});
 const {handleRequest}=await import('./server.mjs');
 const {get,run,query,userOf,expireAll,transact}=runtime;
 const file=path=>new URL(path,import.meta.url);
+if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
 const seed=readFileSync(file('./cloud/arcade.sql'),'utf8');
 transact(()=>run(seed));
 if(existsSync(file('./.env.alerts')))process.loadEnvFile(file('./.env.alerts'));

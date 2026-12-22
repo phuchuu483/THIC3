@@ -70,7 +70,7 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
   insert=db.prepare(sql).bind(...args);
   return {lastInsertRowid:0};
  }
- const {api}=createApi({...base,query,get:(...a)=>query(...a)[0],
+ const {api}=createApi({...base,guardianPending:()=>pending.size>0,query,get:(...a)=>query(...a)[0],
   transact:callback=>callback(),run});
  for(let pass=0;pass<10;pass++){
   insert=null; awards=[];

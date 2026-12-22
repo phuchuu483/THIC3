@@ -1,3 +1,4 @@
+import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
@@ -32,7 +33,7 @@ const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
 // Optional, one-shot registration for the local launcher. Pages uses its own lifecycle.
 let localReady;
 export function onLocalApiReady(callback){localReady=callback}
-export function createApi({now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},queuePush=()=>{}}) {
+export function createApi({now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{}}) {
 const gifts=giftService({query,get,run,transact,fail});
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
 function rewardNotice(owner,kind,body){
@@ -686,7 +687,19 @@ async function api(req,res,url,user,data) {
  }
  if(path==='/api/community'){
   if(method==='GET')return community({get,query,run,fail,now,access,wallet},user,url,null);
-  if(method==='POST')return transact(()=>community({get,query,run,fail,now,notifyChat},user,url,data));
+  if(method==='POST'){
+   const submit=guard=>community({get,query,run,fail,now,notifyChat,guard},user,url,data);
+   if(data?.action!=='chat'||url.searchParams.has('admin')||!env.GUARDIAN_MODE||env.GUARDIAN_MODE==='off')return transact(()=>submit());
+   // Do not hold a SQLite transaction while waiting on the network.
+   const input=submit({prepare:true});
+   if(guardianPending())return {};
+   if(input.skip)return transact(()=>submit());
+   const decision=await checkChat(req,env,input,fail);
+   // In observation mode, recheck Lumi permissions without rejecting a
+   // concurrent reply just because the conversation has grown.
+   if(env.GUARDIAN_MODE==='shadow')return transact(()=>submit({observedId:decision.id}));
+   return transact(()=>submit({input,decision}));
+  }
   fail(405,'Phương thức không hỗ trợ.');
  }
  if(path==='/api/frame-map'&&method==='GET')return personal.directory();

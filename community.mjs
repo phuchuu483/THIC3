@@ -27,7 +27,7 @@ function coach(body){
  return 'Mình có thể gợi ý về chụp màn hình, sao chép, lưu tệp, mật khẩu và FIFO. Gõ @Lumi đố vui để thử sức nhé!';
 }
 import {rankingQuery,boardPeriod} from './cloud/reads.mjs';
-export function community({get,query,run,fail,now,notifyChat,access,wallet},user,url,d){
+export function community({get,query,run,fail,now,notifyChat,access,wallet,guard},user,url,d){
  const me=user.id,admin=user.role==='admin',t=now(),act=d?.action;
  const check=(ok,msg='Thao tác không hợp lệ.',code=400)=>{if(!ok)fail(code,msg)};
  const text=(s,n)=>{check(typeof s==='string'&&s.trim()&&s.length<=n);return s.trim()};
@@ -262,11 +262,49 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet},user
   check(!rude,'Thử nói thân thiện hơn nhé! Ví dụ “Mình cùng làm lại nhé!”');
   check(!/(?:\d[ .+-]*){9,}|\S+@\S+\.\S+|https?:\/\/|dia chi nha|mat khau cua (minh|toi) la/.test(normal),'Hãy bỏ thông tin riêng tư và đường dẫn trước khi gửi.');
  }
- const id=randomUUID();
+ let decision;
+ if(guard&&!guard.observedId){
+  const side=id=>Number(id>Math.min(me,peer));
+  const input=threat||course||(!d.body&&photo)?{skip:true}:{
+   room,me,peer,content:body,sender:side(me),
+   turns:[],refs:[]
+  };
+  if(!input.skip){
+   const rows=query(`SELECT id,author,body,stamp,EXISTS(SELECT 1 FROM club_flags WHERE post=club_posts.id AND reason='Guardian · SUPPORT') support FROM club_posts WHERE room=? AND hidden=0 AND kind='chat'
+    AND course IS NULL AND body<>'' AND NOT (photo<>'' AND body='📷 Ảnh')
+    AND ((author=? AND peer=?) OR (author=? AND peer=?)) AND stamp BETWEEN ? AND ?
+    ORDER BY stamp DESC,id DESC LIMIT 40`,room,me,peer,peer,me,t-3600000,t);
+   const encoder=new TextEncoder();
+   let size=encoder.encode(JSON.stringify(body)).length+1024;
+   for(const r of rows){
+    const turn={sender:side(r.author),text:r.body,at:r.stamp,support:!!r.support};
+    size+=encoder.encode(JSON.stringify(turn)).length+20;
+    if(size>128*1024)break;
+    input.turns.unshift(turn);input.refs.unshift(r.id);
+   }
+   input.turns.forEach((turn,i)=>turn.id=i+1);
+  }
+  if(guard.prepare)return input;
+  check(JSON.stringify(input)===JSON.stringify(guard.input),'Hội thoại đã thay đổi. Hãy gửi lại tin.',409);
+  decision=guard.decision;
+  for(const item of decision?.recalls||[]){
+   const author=item.sender===input.sender?me:peer;
+   const recipient=author===me?peer:me;
+   write("UPDATE club_posts SET hidden=1 WHERE id=? AND room=? AND author=? AND peer=? AND kind='chat' AND hidden=0",item.post,room,author,recipient);
+   write('INSERT OR IGNORE INTO club_flags VALUES(?,?,?,?,?,0)',randomUUID(),item.post,null,('Guardian · Thu hồi · '+item.reason).slice(0,160),t);
+  }
+ }
+ const recalled=decision?.recalls?.length||0;
+ const recallNotice=recalled?'Guardian đã thu hồi '+recalled+' tin trước đó. ':'';
+ const id=guard?.observedId||decision?.id||randomUUID();
  const bot=cfg.bot&&!threat&&/(^|\s)@lumi\b/i.test(body)?coach(body):'';
- const hidden=threat?1:photo||(!admin&&cfg.review&&act!=='chat')?2:0;
+ const hidden=threat?1:decision?.hold?(decision.action==='REVIEW'?2:1):photo||(!admin&&cfg.review&&act!=='chat')?2:0;
  write('INSERT INTO club_posts(id,room,author,peer,root,parent,kind,body,photo,bot,stamp,hidden,course) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
   id,room,me,act==='chat'?peer:null,root?.id||null,root&&d.parent||null,kind,body,photo,bot,t,hidden,course);
+ if(decision?.hold||decision?.action==='SUPPORT'){
+  write('INSERT INTO club_flags VALUES(?,?,?,?,?,0)',randomUUID(),id,me,'Guardian · '+decision.action,t);
+  return {id,recalled,notice:recallNotice+(decision.action==='SUPPORT'?'Hãy liên hệ người lớn tin cậy để được hỗ trợ.':hidden===2?'Guardian đang chờ giáo viên duyệt.':'Guardian đã giữ tin nhắn để giáo viên kiểm tra.')};
+ }
  if(threat)write('INSERT INTO club_flags VALUES(?,?,?,?,?,0)',randomUUID(),id,me,'Lumi · Cần kiểm tra lời đe dọa',t);
- return {id,notice:threat?'Tin chưa gửi. Lumi đã báo giáo viên.':hidden?'Đang chờ giáo viên duyệt.':''};
+ return {id,recalled,notice:recallNotice||(threat?'Tin chưa gửi. Lumi đã báo giáo viên.':hidden?'Đang chờ giáo viên duyệt.':'')};
 }

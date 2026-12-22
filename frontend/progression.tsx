@@ -95,7 +95,7 @@ export function Progression({api}:{api:Api}){
    {r.marks.map((m,i)=>{
     const change=(p:Partial<typeof m>)=>update({marks:r.marks.map((x,j)=>i===j?{...x,...p}:x)});
     return <div key={m.days} className="lp-fields"><b>{m.days} ngày</b>
-    {m.days===7?<small>Thử thách tuần · {r.weekCoins} xu</small>:number('Xu',m.coins,coins=>change({coins}))}
+    {m.days===7?number('Xu',r.weekCoins,weekCoins=>update({weekCoins})):number('Xu',m.coins,coins=>change({coins}))}
     {number('EXP',m.xp,xp=>change({xp}))}
     <label>Vật phẩm<select value={m.product??''} onChange={e=>change({product:e.target.value})}><option value="">Không tặng kèm</option>{items.map(p=><option key={p.id} value={p.id}>{p.title} · {p.stock} còn lại</option>)}</select></label></div>
    })}
