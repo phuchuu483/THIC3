@@ -102,7 +102,7 @@ export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useCo
  const d=result?.url===url?result:null;
  const board=d?.rows??[];
  const me=board.findIndex(m=>m.id===state.user?.id);
- const details=all&&<BoardDialog initial={period} close={()=>setAll(false)}/>;
+ const details=all&&<BoardDialog level={wallet?.experience.level} initial={period} close={()=>setAll(false)}/>;
  if(compact)return <>{details}<button className="ph-rank" aria-haspopup="dialog" onClick={()=>setAll(true)}>
    🏆 {me>=0&&period==='week'?'Hạng '+board[me].position+' tuần này':'Bảng xếp hạng tuần'} {icon('right')}
  </button></>;

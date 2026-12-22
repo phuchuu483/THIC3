@@ -26,7 +26,7 @@ function coach(body){
  if(/luu/.test(q))return 'Thử nhấn Ctrl + S để lưu tệp. Nhớ chọn đúng thư mục nhé!';
  return 'Mình có thể gợi ý về chụp màn hình, sao chép, lưu tệp, mật khẩu và FIFO. Gõ @Lumi đố vui để thử sức nhé!';
 }
-import {rankingQuery} from './cloud/reads.mjs';
+import {rankingQuery,boardPeriod} from './cloud/reads.mjs';
 export function community({get,query,run,fail,now,notifyChat,access,wallet},user,url,d){
  const me=user.id,admin=user.role==='admin',t=now(),act=d?.action;
  const check=(ok,msg='Thao tác không hợp lệ.',code=400)=>{if(!ok)fail(code,msg)};
@@ -110,14 +110,15 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet},user
   };
   const weekly=placement('week');
   if(board){
-   check(['week','points','coins'].includes(board));
-   check(id===me||(board==='week'?weekly:placement(board)),unavailable,404);
+   check(boardPeriod.test(board)||['week','points','coins'].includes(board));
+   check(id===me||(board==='week'||board==='week-coins-course'?weekly:placement(board)),unavailable,404);
   }else check(!lock&&same,unavailable,404);
   // Read only. Never issue a reward or load private profile fields on a visit.
   const streak=wallet.streak(id);
   const shared=id===me||get('SELECT 1 FROM grants WHERE user=? AND course=?',id,course);
   const stats=shared?wallet.badgeProgress(id,course,streak.best):null;
   return {name:person.name,title:person.title,room:same?room:undefined,
+   greetings:board&&same&&!lock&&!relation&&id!==me?greetings:undefined,
    ...wallet.experience(id),streak,coins:person.coins??0,
    balance:id===me||relation==='friend'?get('SELECT amount FROM coin_balance WHERE owner=?',id)?.amount??0:undefined,
    subject:subject.name,weekly:weekly??null,stats:stats?{training:stats.training,testing:stats.testing,

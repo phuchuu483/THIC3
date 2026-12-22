@@ -121,23 +121,48 @@ function* read(url,user,fail,chatRoute,pending){
  return {messages,chatAllowed,adminOnline:Boolean(admin?.online),canManageChat:Boolean(chatRoute && account.role==='user'),adminName:admin?[admin.last,admin.first].join(' '):null};
 }
 
+// Extended periods are opt-in. Keep the lightweight home podium and legacy clients unchanged.
+export const boardPeriod=/^(week|month|total)-(points|coins)-(course|global)$/;
+function filteredTotals(course,period,time){
+ const [,window,metric,scope]=period.match(boardPeriod);
+ const local=scope==='course',timed=window!=='total';
+ if(!timed&&!local)return {sql:'SELECT owner,amount coins,NULL previous FROM '+(metric==='points'?'rank_points':'rank_coins')+' WHERE amount>0',args:[]};
+ const day=86400000,tz=7*3600000,date=new Date(time+tz);
+ const week=Math.floor((time+tz+3*day)/(7*day))*7*day-tz-3*day;
+ const month=i=>Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+i,1)-tz;
+ const start=window==='week'?week:month(0),prior=window==='week'?week-7*day:month(-1);
+ const points=metric==='points',owner=points?'a.user':'a.owner',stamp=points?'a.ended':'a.created';
+ const source=points?`attempts a LEFT JOIN learning_log l ON l.attempt=a.id AND l.owner=a.user
+   LEFT JOIN attempt_points p ON p.id=a.id AND l.points IS NULL`:'student_rewards a';
+ const sql=`SELECT owner,SUM(CASE WHEN current THEN amount ELSE 0 END) coins,
+  SUM(CASE WHEN NOT current THEN amount ELSE 0 END) previous FROM (
+   SELECT ${owner} owner,${points?'coalesce(l.points,p.points)':'a.amount'} amount,
+    ${timed?stamp+'>=?':'1'} AS current FROM ${source}
+    ${local?'JOIN grants g ON g.user='+owner+' AND g.course=a.course':''}
+    WHERE ${points?"a.mode IN ('testing','mock') AND a.ended IS NOT NULL":"a.amount>0"}
+     ${local?'AND a.course=?':''} ${timed?'AND '+stamp+' BETWEEN ? AND ?':''}
+  ) GROUP BY owner`;
+ return {sql,args:[...(timed?[start]:[]),...(local?[course]:[]),...(timed?[prior,time]:[])]};
+}
 export function rankingQuery(course,period,viewer,all,time=Date.now(),levels=false){
  const day=86400000, offset=7*3600000+3*day;
  const week=Math.floor((time+offset)/(7*day))*7*day-offset;
  const weekly=period==='week';
- const totals=weekly?`SELECT r.owner,SUM(r.amount) AS coins FROM student_rewards r
+ const filter=boardPeriod.test(period)?filteredTotals(course,period,time):null;
+ const totals=filter?filter.sql:weekly?`SELECT r.owner,SUM(r.amount) AS coins FROM student_rewards r
    JOIN grants g ON g.user=r.owner AND g.course=r.course
    WHERE r.course=? AND r.created>=? AND r.amount>0 GROUP BY r.owner`:
    `SELECT owner,amount AS coins FROM ${period==='points'?'rank_points':'rank_coins'} WHERE amount>0`;
  return [`WITH totals AS (${totals}), ranked AS (
    SELECT u.id,trim(u.last||' '||u.first) AS name,t.coins,
+   ${filter?'CASE WHEN t.previous>0 THEN ROW_NUMBER() OVER (ORDER BY t.previous DESC,u.id) END AS previousPosition,':''}
    ROW_NUMBER() OVER (ORDER BY t.coins DESC,u.id) AS position
    FROM totals t JOIN users u ON t.owner=u.id WHERE u.active=1 AND u.role='user'
  ) SELECT ranked.*, ${levels?'coalesce((SELECT level FROM learner_xp WHERE owner=ranked.id),(SELECT min(100,1+CAST(amount/100 AS INTEGER)) FROM rank_points WHERE owner=ranked.id)) level,':''} CASE WHEN position<=3 THEN
    (SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6)
     WHERE sr.owner=ranked.id AND sr.equipped=1 LIMIT 1) END AS avatar
-   FROM ranked ${all?'':'WHERE position<=3 OR id=?'} ORDER BY position`,
-   ...(weekly?[course,week]:[]),...(all?[]:[viewer])];
+   FROM ranked WHERE coins>0 ${all?'':'AND (position<=3 OR id=?)'} ORDER BY position`,
+   ...(filter?filter.args:weekly?[course,week]:[]),...(all?[]:[viewer])];
 }
 
 export async function directRead(db,key,url,fail){
