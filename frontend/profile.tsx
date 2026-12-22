@@ -214,8 +214,8 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
        onClick={()=>update({pins:pinned?d.pins.filter(k=>k!==b.image):[...d.pins,b.image]})}><img alt={b.title} src={b.src}/></button>
      })}</div></>:<small>Hoàn thành thử thách trong môn để nhận huy hiệu đầu tiên.</small>}
 </section>}
-    {part===0&&<div className="lp-options"><button aria-pressed={avatar===''||!src} onClick={()=>choose('')}><Portrait/>Mặc định</button>
-     {d.avatars.map(p=><button key={p.id} aria-pressed={src===p.image} onClick={()=>choose(p.id)}><Portrait src={p.image}/>{p.title}</button>)}</div>}
+    {part===0&&<div className="lp-options"><button aria-pressed={avatar===''||!src} onClick={()=>choose('')}><Portrait frame={frame}/>Mặc định</button>
+     {d.avatars.map(p=><button key={p.id} aria-pressed={src===p.image} onClick={()=>choose(p.id)}><Portrait src={p.image} frame={frame}/>{p.title}</button>)}</div>}
     {part===1&&<div className="lp-collection"><aside>
      <Portrait src={src} frame={view}/><h3>{view?.name||'Không dùng khung'}</h3>
      <strong>{!view?'Chọn khung để xem thử':!view.owned?'🔒 '+view.rule:view.id===d.frame?'✓ Đang chọn':''}</strong>

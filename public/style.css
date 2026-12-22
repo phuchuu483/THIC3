@@ -5484,12 +5484,17 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
 
 /* Lumi profiles and avatar collection */
 .lumi-worn{position:relative;display:inline-grid;vertical-align:middle;flex:none;width:40px;aspect-ratio:1;border-radius:50%;overflow:visible!important;isolation:isolate}
-.lumi-worn>img{position:absolute!important;inset:0;width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important;outline:none!important;border:0!important;margin:0!important;padding:0!important}
-.lumi-worn .lumi-ring{position:absolute;inset:-29%;pointer-events:none;background:url(/assets/opt-lumi-frames-web-cbaf6053c6bc.webp) no-repeat center/400% 400%;z-index:1}
+.lumi-worn .lumi-window,.lumi-worn .lumi-ring{position:absolute;inset:-29%;pointer-events:none}
+.lumi-worn .lumi-window{mask-size:100% 100%;mask-repeat:no-repeat}
+.lumi-worn .lumi-crop{position:absolute;overflow:hidden;background:#e3f2ff}
+.lumi-worn .lumi-crop img{border-radius:0!important;box-shadow:none!important}
+.lumi-worn .lumi-default-photo{scale:var(--avatar-zoom,1.26)}
+.lumi-worn>img,.lumi-worn .lumi-crop img{position:absolute!important;inset:0;width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important;outline:none!important;border:0!important;margin:0!important;padding:0!important}
+.lumi-worn .lumi-ring{background:url(/assets/opt-lumi-frames-web-cbaf6053c6bc.webp) no-repeat center/400% 400%;z-index:1}
 .hv-podium .lumi-worn{width:48px;height:48px}
 .course-home .hv-podium .lumi-worn{width:calc(5.7 * var(--wh-unit));height:calc(5.7 * var(--wh-unit));margin-top:calc(-3.9 * var(--wh-unit))}
 .hv-rank-list .lumi-worn{width:28px;margin-inline:8px}
-.lumi-worn:has(.lumi-ring){outline:none;box-shadow:none}
+.lumi-worn:has(.lumi-ring){outline:none;box-shadow:none;background:none;border:0}
 #dialog[data-type=personal]{width:min(1000px,96vw);border:1px solid white;border-radius:25px;background:#fff;color:#102653;overflow:hidden;font:16px/1.4 "Segoe UI",system-ui,sans-serif}
 #dialog[data-type=personal]::backdrop{background:#0c20458c;backdrop-filter:blur(3px)}
 .lp{display:flex;flex-direction:column;max-height:93dvh}
@@ -5548,7 +5553,7 @@ dialog.lumi-media{width:min(880px,94vw);max-height:88dvh;overflow:auto;padding:c
 .lm-frames fieldset{display:grid;gap:10px;min-width:0;border:1px solid #cfddfc;border-radius:16px;padding:16px}
 .lm-frames fieldset>span{margin:15px}
 @media(prefers-reduced-motion:no-preference){
- .lp-collection aside .lumi-ring,.lp-badges button:hover img{animation:lumi-gleam 2.5s ease-in-out infinite alternate}
+ .lp-collection aside .lumi-worn:has(.lumi-ring),.lp-badges button:hover img{animation:lumi-gleam 2.5s ease-in-out infinite alternate}
  @keyframes lumi-gleam{to{scale:1.035;filter:drop-shadow(0 0 8px #ffcb4c)}}
 }
 @media(max-width:720px){
