@@ -9,9 +9,10 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
  const auth=req.method==='POST' && (login||url.pathname==='/api/logout'||url.pathname==='/api/profile/logout-others');
  const starting=req.method==='POST' && url.pathname==='/api/attempts';
  const club=url.pathname==='/api/community'&&['GET','POST'].includes(req.method);
- if(!club && !auth && !starting && (req.method!=='GET'||!readRoutes.test(url.pathname)))return;
+ const honor=url.pathname==='/api/honors'&&req.method==='POST';
+ if(!honor && !club && !auth && !starting && (req.method!=='GET'||!readRoutes.test(url.pathname)))return;
  const profile=url.pathname==='/api/profile';
- const revision=(starting||profile||(club&&req.method==='POST')) && (await db.prepare('SELECT revision FROM app_revision WHERE id=1').first()).revision;
+ const revision=(starting||profile||honor||(club&&req.method==='POST')) && (await db.prepare('SELECT revision FROM app_revision WHERE id=1').first()).revision;
  const account=key && await db.prepare(sessionSql).bind(key,time).first();
  const user=account?{...account,sessionKey:key}:null;
  const base={env,secureCookie:true,notifyChat(){},now:()=>time};
@@ -57,7 +58,7 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
  }
  let insert,awards;
  function run(sql,...args){
-  if(club && req.method==='POST'){
+  if((club && req.method==='POST')||(honor&&sql.startsWith('INSERT INTO honor_views'))){
    awards.push(db.prepare(sql).bind(...args));
    return;
   }

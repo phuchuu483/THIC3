@@ -7219,3 +7219,26 @@ dialog.lv-map{
  .lv-map .lv-tools{margin:6px 0}
  .lv-content{padding-block:6px}
 }
+
+/* Course honors */
+dialog.honor-popup{--honor:#1246af;--deep:#152959;--frost:#edf6ff;position:fixed;inset:0;margin:auto;width:min(460px,94vw);max-width:94vw;max-height:92dvh;border:none;padding:0;background:white;border-radius:25px;box-shadow:0 24px 100px #07183866;color:var(--deep);font:700 16px/1.4 LumiNunito,system-ui,sans-serif;text-align:center;overscroll-behavior:contain}
+body:has([data-study-track=logistics]) .honor-popup{--honor:#10754e;--deep:#103c34;--frost:#ecfaf1}
+body:has(.layout[data-festival]) .honor-popup{--honor:#653abf;--deep:#272252;--frost:#f4efff}
+.honor-popup::backdrop{background:#0b214c99;backdrop-filter:blur(5px)}
+.honor-stage{position:relative;display:grid;gap:4px;padding:20px 36px 22px;color:white;background:radial-gradient(ellipse at top,#ffffff25,transparent 70%),linear-gradient(140deg,var(--deep),var(--honor))}
+.honor-stage>span{font-size:38px;color:#ffe08a;line-height:1.25}
+.honor-stage h2{color:#ffdf81;margin:0;font:950 clamp(23px,6vw,31px)/1.22 LumiNunito,sans-serif}
+.honor-stage small{color:#fff;opacity:.88}
+.honor-popup .honor-close{position:absolute;right:10px;top:10px;background:#ffffff24;border:1px solid #ffffff70;color:white;width:40px;height:40px;border-radius:50%;cursor:pointer}
+.honor-body{display:grid;gap:12px;padding:20px}
+.honor-body>strong{font-size:17px;color:#854710}
+.honor-names{display:grid;gap:8px;max-height:32dvh;overflow:auto}
+.honor-names>div{display:flex;align-items:center;gap:14px;padding:12px;background:var(--frost);border-radius:16px;text-align:left}
+.honor-names .lumi-worn{width:50px;flex:none}
+.honor-names b{flex:1;min-width:0;overflow-wrap:anywhere}
+.honor-names>div>span:last-child{font-size:24px}
+.honor-body>button{border:none;border-radius:14px;background:var(--honor);color:white;font:inherit;min-height:46px;cursor:pointer}
+.honor-body small{color:#576681}
+@media(prefers-reduced-motion:no-preference){.honor-popup[open]{animation:honor-arrive .26s ease-out}}
+@keyframes honor-arrive{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@media(max-width:400px),(max-height:570px){.honor-stage{padding:13px 26px}.honor-body{padding:12px;gap:9px}.honor-names>div{gap:8px;padding:9px}.honor-stage>span{font-size:29px}}

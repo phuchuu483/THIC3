@@ -679,6 +679,11 @@ async function api(req,res,url,user,data) {
   const plan=readPlan(url,user,fail);
   if(plan)return localRead(plan,query);
  }
+ if(path==='/api/honors'&&method==='POST'){
+  if(user.role!=='user')fail(403,'Chỉ dành cho học sinh.');
+  const course=access(user,data.course);
+  return {honor:wallet.learning.honor(user.id,course.id)};
+ }
  if(path==='/api/community'){
   if(method==='GET')return community({get,query,run,fail,now,access,wallet},user,url,null);
   if(method==='POST')return transact(()=>community({get,query,run,fail,now,notifyChat},user,url,data));

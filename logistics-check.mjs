@@ -340,17 +340,23 @@ try {
     await ready("document.querySelector('.learn-policy footer')?.innerText.includes('Đã lưu')");
     for(const width of [1366,390,320]){
       await resize(width,800);
-      for(const i of [1,2,3,4,5,6,7]){
+      for(const i of [1,2,3,4,5,6,7,8]){
         await click('.learn-policy nav button:nth-child('+i+')');
         if(i===6)await ready("!!document.querySelector('.journey-chart')");
         if(i===7)await ready("document.querySelector('.learn-policy').innerText.includes('Xem trước bản này')");
+        if(i===8){
+          await click('.honor-config button');
+          await ready("!!document.querySelector('.honor-popup[open]')");
+          assert.ok(await js("document.querySelector('.honor-popup').scrollWidth<=document.querySelector('.honor-popup').clientWidth+1"));
+          await click('.honor-close');
+        }
         await delay(100);
         assert.ok(await js("document.querySelector('.learn-policy').scrollWidth<=document.querySelector('.learn-policy').clientWidth+1"),width+'px tab '+i);
       }
     }
     await cmd('Network.setCookie',{name:cookie[0],value:studentCookie.split('=')[1],url:origin});
     const rules=await (await fetch(origin+'/api/admin/progression',{headers:{cookie:cookie.join('=')}})).json();
-    await create('progression',{...rules,trainingXP:500},'PUT');
+    await create('progression',{...rules,trainingXP:500,honors:{...rules.honors,enabled:true,seconds:3}},'PUT');
     const mate=await create('users',{fullName:'An Bình',username:'classmate',password:studentPassword,confirm:studentPassword,role:'user',grants:[adminData.courses[0].id,spark.id]});
     const assign=await fetch(origin+'/api/community?admin=1',{method:'POST',headers:{cookie:cookie.join('='),'content-type':'application/json'},body:JSON.stringify({action:'assign',room:'5A',ids:[learner.id,mate.id]})});
     assert.ok(assign.ok);
@@ -359,8 +365,14 @@ try {
     // Visual fixture only. Real recovery and duplicate submissions are covered in progression.test.
     await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`{
       const original=window.fetch;
+      let shown=false;
       window.fetch=async(...args)=>{
         const res=await original(...args);
+        if(res.ok&&res.url.endsWith('/api/honors')&&!shown){
+          shown=true;
+          return Response.json({honor:{period:'week',metric:'best',seconds:3,start:Date.now()-604800000,end:Date.now(),
+            winners:[{id:${learner.id},name:'Nguyễn Minh An',points:600},{id:${mate.id},name:'An Bình',points:600}]}});
+        }
         if(!res.ok||!res.url.includes('/api/student-rewards'))return res;
         const data=await res.json();
         if(data.learning)data.learning.makeup={previous:12,target:3,done:1};
@@ -377,6 +389,9 @@ try {
       await cmd('Page.reload');
       await ready("!!document.querySelector('.xp-open')?.offsetWidth");
       await ready("!!document.querySelector('.streak-makeup button')?.offsetWidth");
+      await ready("document.querySelectorAll('.honor-popup[open] .honor-names>div').length===2");
+      if(width===1366)await click('.honor-body button');
+      await ready("!document.querySelector('.honor-popup[open]')");
       await click(width===390?'.ph-rank':'.wh-rank .hv-board header button');
       await ready("!!document.querySelector('.member-board[open] .member-scroll .member-row')");
       await js("document.querySelector('.member-filter input').focus()");
@@ -415,9 +430,9 @@ try {
       await click('.pf-page nav button:first-child');
       await ready("!!document.querySelector('.pf-overview')&&!document.querySelector('.pf-page footer')");
       await click('.journey-entry button');
-      await ready("document.querySelectorAll('.journey-map[open] li').length===10");
+      await ready("document.querySelectorAll('.journey-map[open] .lv-grid>button').length===10");
       assert.ok(await js("document.querySelector('.journey-map').scrollWidth<=document.querySelector('.journey-map').clientWidth+1"));
-      await click('.journey-map header button');
+      await click('.journey-map .lv-sky button[aria-label="Đóng"]');
       const a=await postAttempt('attempts',{mode:'training',course,lesson:width===390?2:1});
       assert.ok(a.id);
       for(let index=0;index<a.size;index++){

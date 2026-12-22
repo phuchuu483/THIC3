@@ -18,6 +18,7 @@ export function RankTag({level}:{level?:number}){
 type Makeup={previous:number;target:number;done:number;restored?:number};
 export type Receipt={from:number;to:{level:number;progress:number};base:number;study:number;awards:{title:string;xp:number}[];prizes:{entry:string;title:string;amount:number}[];recovery?:Makeup|null};
 export type Extra={
+ honorsEnabled?:boolean;
  makeup?:Makeup|null;
  costs:number[];road:{level:number;product:string;coins:number}[];levelCoins:number;
  marks:{days:number;coins:number;xp:number;product?:string}[];wrong:{lesson:number;n:number}[];

@@ -6,6 +6,13 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {honorPeriod} from './honors.mjs';
+
+test('Vinh danh chốt kỳ theo UTC+7, cả tháng nhuận và tuần qua năm mới',()=>{
+ const vn=s=>Date.parse(s+'T00:00:00+07:00');
+ assert.deepEqual(honorPeriod(vn('2028-03-01'),'month'),{start:vn('2028-02-01'),end:vn('2028-03-01')});
+ assert.deepEqual(honorPeriod(vn('2027-01-04'),'week'),{start:vn('2026-12-28'),end:vn('2027-01-04')});
+});
 
 test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và cấu hình quản trị',async t=>{
  const midday=Date.UTC(2026,11,23,5);
@@ -183,4 +190,23 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  assert.equal((await play('training')).receipt.recovery.restored,6);
  assert.equal((await wallet()).learning.rest.allowed.restore,false);
  assert.equal((await play('training')).receipt.recovery,null);
+ const manager=await call('','login',{username:'admin',password:process.env.STUDY_ADMIN_PASSWORD});
+ const currentRules=await call(manager,path);
+ const claim=async()=>(await call(user,'honors',{course})).honor;
+ assert.equal(await claim(),null);
+ await call(manager,'honors',{course},403);
+ await call(user,'honors',{course:999999},404);
+ const honors={...currentRules.honors,enabled:true,limit:2,period:'month',interval:60};
+ await call(manager,path,{...currentRules,honors:{...honors,limit:0}},400,'PUT');
+ const changed=await call(manager,path,{...currentRules,honors},200,'PUT');
+ const result=await claim();
+ assert.equal(result.winners[0].id,owner);
+ assert.equal(result.winners[0].points,720);
+ assert.equal(await claim(),null);
+ Date.now.mock.mockImplementation(()=>midday+9*86400000+3600000);
+ assert.deepEqual(await claim(),result);
+ Date.now.mock.mockImplementation(()=>midday+9*86400000+7200000);
+ assert.equal(await claim(),null);
+ await call(manager,path,{...changed,honors:{...honors,metric:'total',period:'week'}},200,'PUT');
+ assert.ok((await claim()).winners[0].points>720);
 });

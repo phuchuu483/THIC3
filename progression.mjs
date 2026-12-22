@@ -1,7 +1,9 @@
 // New accounts and legacy accounts use the same path. Until the first write,
 // rank_points is the read-only legacy snapshot; never recalculate old attempts.
 import {plusTables,extraDefaults,liveEvent,validateExtras,protection,economy,makeup} from './learning-plus.mjs';
+import {honorDefaults,honorSettings,claimHonor} from './honors.mjs';
 export const progressionTables={
+ honor_views:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,course INTEGER REFERENCES courses(id) ON DELETE CASCADE,period TEXT,start INTEGER,views INTEGER,stamp INTEGER,PRIMARY KEY(owner,course,period,start)',
  ...plusTables,
  learning_policy:'id INTEGER PRIMARY KEY,version INTEGER NOT NULL,body TEXT NOT NULL',
  learner_xp:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,xp INTEGER NOT NULL,level INTEGER NOT NULL,fraction REAL NOT NULL',
@@ -11,6 +13,7 @@ const dayMs=86400000,offset=25200000;
 const dayOf=t=>Math.floor((t+offset)/dayMs);
 const bands=[1,5,10,15,20,30,40,50,75];
 const defaults={
+ honors:honorDefaults,
  ...extraDefaults,
  testing:10,mock:10,trainingXP:20,trainingCorrect:2,testingXP:10,mockXP:10,
  second:50,third:25,later:10,trainingCoins:3,testingCoins:10,levelCoins:0,weekCoins:50,
@@ -71,6 +74,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
     return {level,coins:int(g.coins),product:g.product};
    });
    validateExtras(data,r,int,get,fail);
+   r.honors=honorSettings(data.honors===undefined?prev.honors:data.honors,int,fail);
    run('INSERT OR IGNORE INTO learning_versions VALUES(?,?,?,?)',prev.version,JSON.stringify(prev),clock(),'Cấu hình ban đầu');
    run('INSERT INTO learning_versions VALUES(?,?,?,?)',prev.version+1,JSON.stringify(r),clock(),actor);
    run('INSERT INTO learning_policy VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,body=excluded.body',prev.version+1,JSON.stringify(r));
@@ -99,7 +103,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   const products=new Map(query('SELECT id,title FROM shop_products WHERE archived=0').map(p=>[p.id,p.title]));
   const wrong=course?query('SELECT coalesce((q.slot+c.size-1)/c.size,m.lesson) lesson,count(*) n FROM mistakes m JOIN courses c ON c.id=m.course LEFT JOIN questions q ON q.id=m.question AND q.course=m.course WHERE m.user=? AND m.course=? GROUP BY 1 ORDER BY n DESC',owner,course):[];
   return {road:r.gifts.map(g=>({...g,product:products.get(g.product)||''})),levelCoins:r.levelCoins,costs:r.costs,marks:r.marks.map(m=>({...m,product:products.get(m.product)})),
-   event:liveEvent(get,r.event,owner,course,clock()),rest,wrong,
+   event:liveEvent(get,r.event,owner,course,clock()),rest,wrong,honorsEnabled:r.honors.enabled,
    makeup:rest.planned?null:makeup({get,run},owner,timeline(owner),rest.day),
    needed,current:level===100?needed:Math.floor(fraction*needed+1e-8),
    testing:r.testing,mock:r.mock,trainingXP:r.trainingXP,trainingCorrect:r.trainingCorrect,testingXP:r.testingXP,mockXP:r.mockXP,
@@ -257,5 +261,6 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   };
   const admin=()=>({stats:economy(query,get,clock()),rooms:query('SELECT name FROM club_rooms ORDER BY name'),courses:query('SELECT id,name FROM courses'),majors:query('SELECT id,name FROM majors'),
    history:query('SELECT * FROM learning_versions ORDER BY version DESC LIMIT 30').map(v=>({...v,body:JSON.parse(v.body)}))});
- return {settings,freeze,experience,info,missions,settle,fix,rest,admin};
+ const honor=(owner,course)=>transact(()=>claimHonor({get,query,run},owner,course,clock(),policy(get).honors));
+ return {settings,freeze,experience,info,missions,settle,fix,rest,admin,honor};
 }

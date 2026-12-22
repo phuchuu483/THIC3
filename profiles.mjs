@@ -14,6 +14,8 @@ export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CRE
  // Ephemeral activity is independent of profile revisions and study snapshots.
  'CREATE TABLE IF NOT EXISTS club_activity(session_key TEXT,tab TEXT,interacted INTEGER NOT NULL,PRIMARY KEY(session_key,tab),FOREIGN KEY(session_key,tab) REFERENCES live_study_tabs(session_key,tab) ON DELETE CASCADE)',
  'CREATE INDEX IF NOT EXISTS learning_owner_log ON learning_log(owner,id DESC)',
+ 'CREATE INDEX IF NOT EXISTS learning_attempt_score ON learning_log(attempt,owner)',
+ 'CREATE INDEX IF NOT EXISTS honor_course_scores ON attempts(course,ended,user)',
  'CREATE INDEX IF NOT EXISTS learning_ended ON attempts(user,ended)',
  'CREATE INDEX IF NOT EXISTS club_feed ON club_posts(room,peer,pinned DESC,stamp DESC)',
  'CREATE INDEX IF NOT EXISTS club_chat ON club_posts(room,author,peer,stamp DESC)',

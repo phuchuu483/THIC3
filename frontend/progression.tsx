@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {Api} from './studio-model';
 import type {Product} from './shop-manager';
+import {HonorPopup,type HonorConfig} from './honors';
 
 const fields={
  testing:'Điểm mỗi câu kiểm tra',mock:'Điểm mỗi câu thi thử',
@@ -16,7 +17,7 @@ type EventConfig={name:string;enabled:boolean;start:string;end:string;scope:stri
 type Named={name:string;n:number};
 type Report={stats:{total:number;today:number;xp:number;flows:{day:number;earned:number;spent:number}[];bands:{level:number;n:number}[];source:Named[];top:Named[];tasks:Named[];alerts:Named[]};
  rooms:{name:string}[];courses:{id:number;name:string}[];majors:{id:number;name:string}[];history:{actor:string;stamp:number;version:number;body:Rules}[]};
-type Rules=Record<Field,number>&{marks:{days:number;coins:number;xp:number;product:string}[];freezePrice:number;shieldPrice:number;restorePrice:number;event:EventConfig;version:number;costs:number[];tasks:Task[];gifts:{level:number;coins:number;product:string}[]};
+type Rules=Record<Field,number>&{honors:HonorConfig;marks:{days:number;coins:number;xp:number;product:string}[];freezePrice:number;shieldPrice:number;restorePrice:number;event:EventConfig;version:number;costs:number[];tasks:Task[];gifts:{level:number;coins:number;product:string}[]};
 const url='/admin/progression';
 const bands=['1–4','5–9','10–14','15–19','20–29','30–39','40–49','50–74','75–99'];
 const periods={day:'Ngày',week:'Tuần',month:'Tháng'};
@@ -29,9 +30,10 @@ export function Progression({api}:{api:Api}){
  const [rules,set]=useState<Rules>(),[items,products]=useState<Product[]>([]);
  const [status,report]=useState(''),[busy,lock]=useState(false),[tab,select]=useState(0);
  const [dirty,mark]=useState(false);
+ const [preview,showPreview]=useState(false);
  const [saved,baseline]=useState<Rules>(),[reportData,show]=useState<Report>();
  useEffect(()=>{
-  if(tab>=4)api<Report>(url+'/report').then(show).catch(e=>report(error(e)));
+  if(tab>=4&&tab<=6)api<Report>(url+'/report').then(show).catch(e=>report(error(e)));
  },[api,tab,saved]);
  useEffect(()=>{
   Promise.all([api<Rules>(url),api<Product[]>('/admin/shop-products')])
@@ -39,6 +41,8 @@ export function Progression({api}:{api:Api}){
  },[api]);
  if(!rules)return <p role="status">{status||'Đang tải cấu hình…'}</p>;
  const r=rules,e=r.event;
+ const h=r.honors;
+ const editHonor=(patch:Partial<HonorConfig>)=>update({honors:{...h,...patch}});
  const eventEdit=(p:Partial<EventConfig>)=>update({event:{...e,...p}});
  function update(patch:Partial<Rules>){set({...r,...patch});report('');mark(true)}
  const inputs=(...keys:Field[])=><div className="lp-fields">{keys.map(k=>number(fields[k],r[k],v=>update({[k]:v}),0,['second','third','later'].includes(k)?100:10000))}</div>;
@@ -50,7 +54,7 @@ export function Progression({api}:{api:Api}){
   catch(e){report(error(e))}finally{lock(false)}
  }
  return <form className="learn-policy tile" onSubmit={e=>{e.preventDefault();void save()}}>
-  <nav>{['Điểm & EXP','Nhiệm vụ xu','Thăng cấp','Chuỗi học','Sự kiện','Kinh tế','Lịch sử'].map((label,i)=>
+  <nav>{['Điểm & EXP','Nhiệm vụ xu','Thăng cấp','Chuỗi học','Sự kiện','Kinh tế','Lịch sử','Vinh danh'].map((label,i)=>
    <button key={label} type="button" className="button" aria-pressed={tab===i} onClick={()=>select(i)}>{label}</button>)}</nav>
   <fieldset disabled={busy}>
   {tab===0?<><h2>Điểm và EXP theo câu đúng</h2>
@@ -113,7 +117,26 @@ export function Progression({api}:{api:Api}){
     {number('EXP thêm/ngày',e.xpCap,xpCap=>eventEdit({xpCap}),0,1000000)}
     {number('Xu thêm/ngày',e.coinCap,coinCap=>eventEdit({coinCap}))}
    </div><p>Chỉ nhân EXP làm bài sau giảm thưởng và xu hoàn thành bài lần đầu. Giới hạn thưởng thêm được tính chung cho mỗi tài khoản trong ngày.</p>
-  </>:!reportData?<p>Đang tải…</p>:tab===5?<Economy data={reportData.stats}/>:<>
+  </>:tab===7?<section className="honor-config">
+   <h2>🏆 Vinh danh học sinh</h2>
+   <label className="lp-check"><input type="checkbox" checked={h.enabled} onChange={x=>editHonor({enabled:x.target.checked})}/> Hiện trên trang chủ từng khóa học</label>
+   <p>Tính điểm kiểm tra và thi thử đã ghi nhận trong kỳ vừa kết thúc, theo giờ Việt Nam. Các bạn bằng điểm cao nhất cùng được vinh danh.</p>
+   <div className="lp-fields">
+    <label>Chu kỳ<select value={h.period} onChange={x=>editHonor({period:x.target.value==='week'?'week':'month',days:x.target.value==='week'?Math.min(7,h.days):h.days})}>
+     <option value="week">Tuần trước (thứ Hai – Chủ nhật)</option><option value="month">Tháng trước</option>
+    </select></label>
+    <label>Cách chọn<select value={h.metric} onChange={x=>editHonor({metric:x.target.value==='best'?'best':'total'})}>
+     <option value="best">Bài có điểm cao nhất</option><option value="total">Tổng điểm cao nhất</option>
+    </select></label>
+    {number('Số ngày hiện từ đầu kỳ mới',h.days,days=>editHonor({days}),1,h.period==='week'?7:31)}
+    {number('Tự đóng sau (giây)',h.seconds,seconds=>editHonor({seconds}),3,120)}
+    {number('Số lần tối đa mỗi học sinh/kỳ',h.limit,limit=>editHonor({limit}),1,20)}
+    {number('Khoảng cách tối thiểu (phút)',h.interval,interval=>editHonor({interval}),1,43200)}
+   </div>
+   <p>Giới hạn tính riêng từng khóa học, dùng chung trên các thiết bị. Học sinh có thể đóng sớm. Nếu không có điểm dương, hệ thống bỏ qua kỳ đó.</p>
+   <button className="button" type="button" disabled={!(h.seconds>=3&&h.seconds<=120)} onClick={()=>showPreview(true)}>Xem thử popup</button>
+   {preview&&<HonorPopup course="IC3 Spark Level 3" result={{...h,winners:[{id:-1,name:'Nguyễn Minh Anh',points:600},{id:-2,name:'Trần Gia Bảo',points:600}]}} close={()=>showPreview(false)}/>}
+  </section>:!reportData?<p>Đang tải…</p>:tab===5?<Economy data={reportData.stats}/>:<>
    <h2>Lịch sử cấu hình</h2><p>Chọn bản để xem trước, sau đó bấm Lưu cấu hình để áp dụng. Dữ liệu đã tích lũy được giữ nguyên.</p>
    {!reportData.history.length&&<p>Chưa có lần thay đổi nào.</p>}
    {reportData.history.map(h=><div className="lp-fields" key={h.version}><b>#{h.version} · {h.actor}</b><span>{new Date(h.stamp).toLocaleString('vi-VN')}</span>

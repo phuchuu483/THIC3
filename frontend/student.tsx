@@ -8,6 +8,12 @@ import {CourseHome} from './course-home';
 import {isIc3Course,logistics} from './course-pages';
 import {AwardsPanel,DailyMissions,Ic3RewardBlock,useWallet} from './rewards';
 import {MakeupCard} from './journey';
+import {CourseHonor} from './honors';
+function HonorOffer({course}:{course:HomeData['course']}){
+ const data=useWallet()?.data;
+ return data?.learning?.honorsEnabled&&state.user?.role==='user'
+  ?<CourseHonor key={course.id} id={course.id} name={course.name}/>:null;
+}
 function MakeupOffer({course}:{course?:number}){
   return <MakeupCard progress={useWallet()?.data?.learning?.makeup} course={course}/>;
 }
@@ -197,6 +203,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
       </div>
   };
   if(warehouse||ic3)return <>
+    <HonorOffer course={h.course}/>
     <MakeupOffer course={ui?.flags.training===false?undefined:h.course.id}/>
     <CourseHome home={h} ic3={ic3} extras={widgets.extras} ranking={widgets.ranking}/>
     {ic3&&!phone&&ui?.flags.wallet!==false&&<div className="ic3-rewards">

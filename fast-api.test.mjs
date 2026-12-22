@@ -50,6 +50,13 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  const attempt=await call('attempts',data);
  assert.ok(attempt.id>0);
  assert.equal((await call('attempts',data)).id,attempt.id);
+ const {honorDefaults,honorPeriod}=await import('./honors.mjs');
+ db.prepare('INSERT INTO learning_policy VALUES(1,1,?)').run(JSON.stringify({honors:{...honorDefaults,enabled:true}}));
+ assert.equal((await call('honors',{course:1})).honor,null);
+ const scored=await call('attempts',{course:1,mode:'testing',lesson:1});
+ db.prepare('UPDATE attempts SET ended=?,correct=1,percent=5 WHERE id=?').run(honorPeriod(Date.now(),'week').start,scored.id);
+ assert.equal((await call('honors',{course:1})).honor.winners[0].points,10);
+ assert.equal((await call('honors',{course:1})).honor,null);
  await call('logout',{});
  assert.equal((await call('session?study=1')).user,null);
  await login('admin','1');
