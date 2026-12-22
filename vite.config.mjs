@@ -16,6 +16,8 @@ function versionInterface(_,bundle) {
     throw new Error('Invalid release.json');
   writeFileSync(file('version.json'),JSON.stringify({...policy,version})+'\n');
   const html=readFileSync(file('index.html'),'utf8');
+  if(/^(?:<{7}|={7}|>{7})/m.test(html)||html.match(/<script type="module"/g)?.length!==1)
+    throw Error('Resolve merge conflicts and keep one app entry in public/index.html');
   const common=Object.keys(bundle).find(name=>name.startsWith('chunks/common-'));
   if(!common)throw Error('Missing shared module');
   for(const chunk of Object.values(bundle)){
