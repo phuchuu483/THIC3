@@ -13,7 +13,7 @@ export type Product=CatalogProduct & {owned:boolean;equipped:boolean};
 type Member={level?:number;id:number;name:string;coins:number;avatar:string|null};
 export type RewardBadge={bonus?:string|null;image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
-import {EventStrip,MakeupCard,type Extra} from './journey';
+import {EventStrip,type Extra} from './journey';
 export type Learning=Extra & {needed:number;current:number;testing:number;mock:number;testingXP:number;mockXP:number;trainingXP:number;trainingCorrect:number;rates:number[];history:{stamp:number;title:string;points:number;xp:number;rate:number;details:string}[]};
 type Mission={period:string;xp:number;id:string;title:string;target:number;unit:string;reward:number;current:number};
 export type Wallet={
@@ -127,32 +127,87 @@ export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useCo
     {me>=0&&<strong>{format(board[me].coins)} {unit}</strong>}</div>}
  </div>;
 }
+const missionIcons:Record<string,number>={
+ training:0,testing:1,minutes:2,correct:3,perfect:4,fix:5,practice:0,passed:1,
+ fixWeek:5,improve:7,aces:4,dayAll:4,weekAll:4,days:6,courses:0
+};
+function QuestIcon({index}:{index:number}){
+ return <i aria-hidden="true" style={{backgroundPosition:index*100/9+'% center'}}/>;
+}
+function QuestRow({mission:m}:{mission:Mission}){
+ const goal=m.target+' '+m.unit;
+ const base=m.title.split(' · ')[0];
+ const title=m.id==='fix'?'Sửa '+m.target+' câu từng làm sai':
+  ['minutes','correct'].includes(m.id)?base+' '+goal:m.target===1?base:m.title;
+ return <article data-complete={m.current>=m.target}>
+  <QuestIcon index={missionIcons[m.id]??0}/>
+  <div><strong>{title}</strong><div className="quest-meter">
+   <progress aria-label={m.title} max={m.target} value={m.current}/>
+   <b>{m.current>=m.target?'✓ ':''}{m.current}/{m.target}</b>
+  </div></div>
+  <span><QuestIcon index={8}/>+{m.reward} xu</span>
+  <span><QuestIcon index={9}/>+{m.xp} EXP</span>
+ </article>;
+}
+const questPeriods=['day','week','month'];
 export function MissionList(){
  const d=useContext(Context)?.data;
  const ref=useRef<HTMLDialogElement>(null);
+ const [period,select]=useState('day');
  if(!d?.learning)return null;
- const r=d.learning;
- return <><button type="button" className="xp-open" onClick={()=>ref.current?.showModal()}>{d.learning.event?'✦ Sự kiện':'Xem tất cả'}</button>
+ const r=d.learning,m=r.makeup,wrong=r.wrong?.[0];
+ const course=state.course?.id??state.home?.course.id;
+ const close=()=>ref.current?.close();
+ const missions=[...d.missions.items,...d.missions.extra];
+ const rows=missions.filter(item=>item.period===period);
+ const max=d.experience.level===100;
+ return <><button type="button" className="xp-open" aria-haspopup="dialog" onClick={()=>{
+  select('day');
+  ref.current?.showModal();
+  ref.current?.scrollTo(0,0);
+ }}>{r.event?'✦ Sự kiện':'Xem tất cả'}</button>
  {createPortal(<dialog className="xp-list" ref={ref} aria-label="Nhiệm vụ và EXP">
-  <header><b>Nhiệm vụ &amp; EXP</b><button type="button" aria-label="Đóng" onClick={()=>ref.current?.close()}>×</button></header>
+  <header>
+   <b>Nhiệm vụ &amp; EXP</b>
+   <div><span>Cấp {d.experience.level}</span>
+    <progress aria-label="Tiến độ thăng cấp" max={max?1:r.needed||1} value={max?1:r.current}/>
+    <span>{max?'MAX':r.current+'/'+r.needed+' EXP'}</span>
+   </div>
+   <button type="button" aria-label="Đóng" onClick={close}>×</button>
+  </header>
   <EventStrip event={r.event}/>
-  <MakeupCard progress={r.makeup}/>
-  {r.wrong?.length>0&&state.home?.ui?.flags.review!==false&&<section className="journey-fix">
-   <h3>Ôn lại câu từng làm sai</h3>
-   <p>Bài {r.wrong[0].lesson} còn {r.wrong[0].n} câu. Mỗi câu sửa đúng chỉ được tính một lần trong ngày.</p>
-   <button type="button" className="button primary" data-action="review-lesson" data-lesson={r.wrong[0].lesson} onClick={()=>ref.current?.close()}>Luyện tập ngay →</button>
-  </section>}
-  <p>Cấp {d.experience.level} · {d.experience.level===100?'Tối đa':r.current+' / '+r.needed+' EXP'}</p>
-  {['day','week','month'].map((period,i)=>{
-   const rows=[...d.missions.items,...d.missions.extra].filter(m=>m.period===period);
-   return rows.length?<section key={period}><h3>{['Hôm nay','Tuần này','Tháng này'][i]}</h3>
-    {rows.map(m=><article key={m.id}><b>{m.title}</b><span>{m.current>=m.target?'✓ ':''}{m.current}/{m.target}</span>
-     <progress aria-label={m.title} value={m.current} max={m.target}/><span>+{m.reward} xu · +{m.xp} EXP</span>
-    </article>)}</section>:null;
-  })}
+  <div className="quest-actions">
+   {m&&<section>
+    <QuestIcon index={6}/>
+    <div><strong>{m.restored?'Đã nối lại chuỗi '+m.restored+' ngày':'Khôi phục chuỗi '+m.previous+' ngày'}</strong>
+     {!m.restored&&<>Hoàn thành {m.target} bài tập để bù {m.target} ngày đã nghỉ.</>}
+     <div className="quest-meter"><progress aria-label="Tiến độ làm bù" max={m.target} value={m.done}/><b>{m.done}/{m.target} bài</b></div>
+    </div>
+    {course&&!m.restored&&<button type="button" data-action="course" data-mode="training" data-id={course} onClick={close}>Làm bài tập →</button>}
+   </section>}
+   {wrong&&state.home?.ui?.flags?.review!==false&&<section className="quest-review">
+    <QuestIcon index={7}/>
+    <div><strong>Ôn lại câu sai</strong><b>Bài {wrong.lesson} · Còn {wrong.n} câu</b>
+     Mỗi câu sửa đúng chỉ tính một lần mỗi ngày.</div>
+    <button type="button" data-action="review-lesson" data-lesson={wrong.lesson} onClick={close}>Luyện tập ngay →</button>
+   </section>}
+  </div>
+  <nav aria-label="Kỳ nhiệm vụ">
+   {questPeriods.map((key,i)=><button type="button" key={key} aria-pressed={period===key} onClick={()=>select(key)}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg>
+    {['Hôm nay','Tuần này','Tháng này'][i]}
+   </button>)}
+   <b aria-live="polite">✓ {rows.filter(item=>item.current>=item.target).length}/{rows.length} nhiệm vụ</b>
+  </nav>
+  {questPeriods.map(key=><div className="quest-grid" key={key} hidden={key!==period}>
+   {missions.filter(item=>item.period===key).map(item=><QuestRow key={item.id} mission={item}/>)}
+  </div>)}
+  {!rows.length&&<p>Chưa có nhiệm vụ trong kỳ này.</p>}
+  <details><summary>EXP làm bài và cách nhận thưởng</summary>
   <p>Mỗi nhiệm vụ nhận thưởng tự động một lần mỗi kỳ khi kết thúc bài. Tuần bắt đầu vào thứ Hai, theo giờ Việt Nam.</p>
-  <h3>EXP làm bài</h3><p>Làm đủ bài tập nhận {r.trainingXP} EXP và {r.trainingCorrect} EXP mỗi câu đúng. Kiểm tra nhận {r.testingXP}, thi thử nhận {r.mockXP} EXP mỗi câu đúng.</p>
+  <p>Làm đủ bài tập nhận {r.trainingXP} EXP và {r.trainingCorrect} EXP mỗi câu đúng. Kiểm tra nhận {r.testingXP}, thi thử nhận {r.mockXP} EXP mỗi câu đúng.</p>
   <p>Kiểm tra và thi thử đúng toàn bộ nhân đôi điểm và EXP. Tỷ lệ thưởng làm lại trong ngày là {r.rates.join('% → ')}%. Lượt tuyệt đối tính riêng.</p>
+  </details>
  </dialog>,document.body)}</>;
 }
 export function DailyMissions({compact=false}={}){
