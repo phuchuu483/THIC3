@@ -7219,7 +7219,6 @@ dialog.lv-map{
  .lv-content{padding-block:6px}
 }
 
-<<<<<<< HEAD
 /* Course honors */
 dialog.honor-popup{--honor:#1246af;--deep:#152959;--frost:#edf6ff;position:fixed;inset:0;margin:auto;width:min(460px,94vw);max-width:94vw;max-height:92dvh;border:none;padding:0;background:white;border-radius:25px;box-shadow:0 24px 100px #07183866;color:var(--deep);font:700 16px/1.4 LumiNunito,system-ui,sans-serif;text-align:center;overscroll-behavior:contain}
 body:has([data-study-track=logistics]) .honor-popup{--honor:#10754e;--deep:#103c34;--frost:#ecfaf1}
@@ -7242,7 +7241,7 @@ body:has(.layout[data-festival]) .honor-popup{--honor:#653abf;--deep:#272252;--f
 @media(prefers-reduced-motion:no-preference){.honor-popup[open]{animation:honor-arrive .26s ease-out}}
 @keyframes honor-arrive{from{opacity:0;transform:translateY(12px) scale(.97)}}
 @media(max-width:400px),(max-height:570px){.honor-stage{padding:13px 26px}.honor-body{padding:12px;gap:9px}.honor-names>div{gap:8px;padding:9px}.honor-stage>span{font-size:29px}}
-=======
+
 /* Profile · five nearby levels */
 .lv-trail{
  --tone:var(--fest-accent,var(--study-accent,#5360ec));
@@ -7287,4 +7286,3 @@ body:has(.layout[data-festival]) .honor-popup{--honor:#653abf;--deep:#272252;--f
  .lv-path{font-size:clamp(11px,3.3cqw,14px)}
  .lv-trail button[aria-haspopup]{grid-column:1/-1;font-size:14px}
 }
->>>>>>> 0c5f225929403ff08d5425c090c8382def189c9f
