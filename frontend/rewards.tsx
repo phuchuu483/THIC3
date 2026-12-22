@@ -1,5 +1,6 @@
 import {createPortal} from 'react-dom';
 import {MemberAvatar} from './frames';
+import {BoardDialog} from './student-overview';
 import {thumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
@@ -11,7 +12,7 @@ export type Product=CatalogProduct & {owned:boolean;equipped:boolean};
 type Member={level?:number;id:number;name:string;coins:number;avatar:string|null};
 export type RewardBadge={bonus?:string|null;image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
-import {RankTag,EventStrip,type Extra} from './journey';
+import {EventStrip,MakeupCard,type Extra} from './journey';
 export type Learning=Extra & {needed:number;current:number;testing:number;mock:number;testingXP:number;mockXP:number;trainingXP:number;trainingCorrect:number;rates:number[];history:{stamp:number;title:string;points:number;xp:number;rate:number;details:string}[]};
 type Mission={period:string;xp:number;id:string;title:string;target:number;unit:string;reward:number;current:number};
 export type Wallet={
@@ -76,11 +77,12 @@ export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'sho
  <div className="shop-row"><div className="shop-mascot"><img loading="lazy" decoding="async" alt="" src={thumbnail(art('ic3-puzzle.png'))}/></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
 }
 export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={thumbnail(art('coins.png'))} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
-export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useContext(Context);const [all,setAll]=usePageState('rewards.all',false);
- const [period,setPeriod]=usePageState('rewards.period','week');
+export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useContext(Context);const [all,setAll]=useState(false);
+ const [saved,setPeriod]=usePageState('rewards.period','week');
+ const period=weekly?'week':saved;
  const unit=period==='points'?'điểm':'xu';
  const course=state.course?.id;
- const url='/api/ranking?levels=1&course='+course+'&period='+encodeURIComponent(period)+(all?'&all=1':'');
+ const url='/api/ranking?levels=1&course='+course+'&period='+encodeURIComponent(period);
  type Row=Member & {position:number};
  const [result,show]=useState<{url:string;rows:Row[];error?:boolean}>();
  const [retry,again]=useState(0);
@@ -99,14 +101,16 @@ export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useCo
  const d=result?.url===url?result:null;
  const board=d?.rows??[];
  const me=board.findIndex(m=>m.id===state.user?.id);
- if(compact&&!all)return <button className="ph-rank" aria-expanded="false" onClick={()=>{setPeriod('week');setAll(true)}}>
+ const details=all&&<BoardDialog initial={period} close={()=>setAll(false)}/>;
+ if(compact)return <>{details}<button className="ph-rank" aria-haspopup="dialog" onClick={()=>setAll(true)}>
    🏆 {me>=0&&period==='week'?'Hạng '+board[me].position+' tuần này':'Bảng xếp hạng tuần'} {icon('right')}
- </button>;
+ </button></>;
  return <div className="hv-board">
+   {details}
    <header><h2>🏆 Bảng xếp hạng{weekly&&period==='week'?' tuần':''}</h2>
-    {(weekly||!!board.length)&&<button onClick={()=>setAll(v=>!v)} aria-expanded={all}>{all?'Thu gọn':weekly?'Chi tiết':'Xem chi tiết'}</button>}
+    <button onClick={()=>setAll(true)} aria-haspopup="dialog">{weekly?'Chi tiết':'Xem chi tiết'}</button>
    </header>
-   {(!weekly||all)&&<select aria-label="Loại xếp hạng" value={period} onChange={e=>{setPeriod(e.target.value);setAll(false);}}>
+   {!weekly&&<select aria-label="Loại xếp hạng" value={period} onChange={e=>setPeriod(e.target.value)}>
     <option value="week">Xu tuần này · {state.course?.name}</option>
     <option value="points">Điểm tích lũy · Tất cả các môn</option>
     <option value="coins">Xu tích lũy · Tất cả các môn</option>
@@ -115,9 +119,8 @@ export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useCo
     <ol className="hv-podium">{(weekly?[board[0],board[1],board[2]]:board.slice(0,3)).map((m,i)=><li key={m?.id??'slot-'+i} data-rank={i+1}>
      <span>{weekly?i+1:(i===0?'♛ ':'')+'#'+(i+1)}</span>
      {m?<MemberAvatar owner={m.id} src={m.avatar||undefined}>{ic3&&!m.avatar?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:null}</MemberAvatar>:ic3?<Ic3Art name={i===0?'champion':i===1?'silver':'bronze'}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(art('rank-'+(i+1)+'.png'))}/>}
-     <b>{m?.name??'Trống'}{all&&<RankTag level={m?.level}/>}</b><strong>{m?format(m.coins)+' '+unit:'—'}</strong>
+     <b>{m?.name??'Trống'}</b><strong>{m?format(m.coins)+' '+unit:'—'}</strong>
     </li>)}</ol>
-    {all&&<ol className="hv-rank-list">{board.map(m=><li key={m.id}><MemberAvatar owner={m.id} src={m.avatar||undefined}/>{m.name} <RankTag level={m.level}/> <b>{format(m.coins)} {unit}</b></li>)}</ol>}
    </>}
    {d&&!d.error&&<div className="hv-my-rank">{weekly?<><b>{me>=0?'Hạng '+board[me].position:'Chưa xếp hạng'}</b><StudentAvatar/><b>{titleName()}</b></>:<>Hạng của bạn <b>{me>=0?'#'+board[me].position:'Chưa xếp hạng'}</b></>}
     {me>=0&&<strong>{format(board[me].coins)} {unit}</strong>}</div>}
@@ -132,6 +135,7 @@ export function MissionList(){
  {createPortal(<dialog className="xp-list" ref={ref} aria-label="Nhiệm vụ và EXP">
   <header><b>Nhiệm vụ &amp; EXP</b><button type="button" aria-label="Đóng" onClick={()=>ref.current?.close()}>×</button></header>
   <EventStrip event={r.event}/>
+  <MakeupCard progress={r.makeup}/>
   {r.wrong?.length>0&&state.home?.ui?.flags.review!==false&&<section className="journey-fix">
    <h3>Ôn lại câu từng làm sai</h3>
    <p>Bài {r.wrong[0].lesson} còn {r.wrong[0].n} câu. Mỗi câu sửa đúng chỉ được tính một lần trong ngày.</p>

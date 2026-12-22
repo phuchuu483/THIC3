@@ -6,7 +6,8 @@ export const plusTables={
  learning_receipts:'attempt INTEGER PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,body TEXT NOT NULL',
  learning_fixes:owner+',day INTEGER,course INTEGER,question INTEGER,PRIMARY KEY(owner,day,course,question)',
  learning_boost:owner+',day INTEGER,xp INTEGER,coins INTEGER,PRIMARY KEY(owner,day)',
- learning_rest:owner+',day INTEGER,kind TEXT,PRIMARY KEY(owner,day,kind)'
+ learning_rest:owner+',day INTEGER,kind TEXT,PRIMARY KEY(owner,day,kind)',
+ learning_makeups:owner+',gap_end INTEGER NOT NULL,done INTEGER NOT NULL,PRIMARY KEY(owner,gap_end)'
 };
 export const marks=[[3,10,20],[7,0,100],[14,80,150],[30,150,300],[60,300,500],[100,500,1000],[365,2000,3000]];
 export const extraDefaults={
@@ -55,6 +56,38 @@ export function economy(query,get,time){
   tasks:query("SELECT title name,count(*) n FROM student_rewards WHERE (entry LIKE 'daily:%' OR entry LIKE 'weekly:%' OR entry LIKE 'monthly:%') AND created>=? GROUP BY title ORDER BY n DESC LIMIT 6",start),
   xp:get("SELECT coalesce(round(avg(coalesce(e.xp,r.amount))),0) n FROM rank_points r JOIN users u ON u.id=r.owner LEFT JOIN learner_xp e ON e.owner=r.owner WHERE u.role='user'").n,
   alerts:query("SELECT u.username name,sum(l.xp) n FROM learning_log l JOIN users u ON l.owner=u.id WHERE l.stamp>=? GROUP BY l.owner HAVING n>=3000 ORDER BY n DESC LIMIT 10",today*day-25200000)};
+}
+// Only the latest interruption is recoverable. An adjustment already contains
+// the carried count, so never cross it or override an admin's decision.
+export function makeup({get,run},owner,days,today,credit=false){
+ let i=days.length-1;
+ while(i>=0&&days[i].day>today)i--;
+ if(i<0)return null;
+ let end=today-1;
+ if(days[i].day>=end){
+  let cursor=days[i].day;
+  while(i>=0&&days[i].day===cursor){
+   if(days[i].adjustment!=null)return null;
+   i--;cursor--;
+  }
+  end=cursor;
+ }
+ if(i<0)return null;
+ const target=end-days[i].day;
+ let previous=0;
+ for(let day=days[i].day;i>=0&&days[i].day===day;i--,day--){
+  if(days[i].adjustment!=null){previous+=days[i].adjustment;break}
+  previous++;
+ }
+ if(!previous||target<1)return null;
+ let done=get('SELECT done FROM learning_makeups WHERE owner=? AND gap_end=?',owner,end)?.done??0;
+ if(done>=target)return null;
+ if(credit){
+  done++;
+  run('INSERT INTO learning_makeups(owner,gap_end,done) VALUES(?,?,?) ON CONFLICT(owner,gap_end) DO UPDATE SET done=excluded.done',owner,end,done);
+  if(done===target)run('INSERT INTO streak_adjustments(owner,day,value) VALUES(?,?,?)',owner,end,previous);
+ }
+ return {previous,target,done};
 }
 // Protection extends continuity without registering an actual study day.
 export function protection({get,run,fail},id,time,r,action,expected){

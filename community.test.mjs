@@ -67,6 +67,15 @@ test('Lumi community D1 access and moderation', async t=>{
  const info=await call('community');
  const me=db.prepare("select id from users where username='admin'").get().id;
  const other=a+b-me;
+ const overview=id=>'community?student='+id+'&course=1';
+ const peer=await call(overview(other));
+ assert.equal(peer.balance,undefined);
+ assert.equal(peer.email,undefined);
+ assert.ok(peer.streak&&peer.stats);
+ assert.equal(typeof (await call(overview(me)+'&board=week')).balance,'number');
+ await assert.rejects(call(overview(other)+'&board=week'));
+ db.prepare("INSERT INTO student_rewards(owner,entry,title,course,amount,created) VALUES(?, 'test-week', 'Test',1,18,?)").run(other,Date.now());
+ assert.equal((await call(overview(other)+'&board=week')).weekly.coins,18);
  assert.equal(info.people.length,2);
  await assert.rejects(act('chat',{target:other,body:'Chào'}));
  const notices=id=>localRead(readPlan(new URL('https://test/api/notices?list=1&center=1'),{id}), (sql,...args)=>db.prepare(sql).all(...args));
@@ -84,6 +93,7 @@ test('Lumi community D1 access and moderation', async t=>{
  assert.equal(notices(other).unread,0);
  await invite();
  await manage('assign',{room:'5B',ids:[me]});
+ await assert.rejects(call(overview(other)));
  assert.equal(notices(other).items.length,0);
  await manage('assign',{room:'5A',ids:[me]});
  await invite();
@@ -124,6 +134,7 @@ test('Lumi community D1 access and moderation', async t=>{
  key=session;
  const pendingInvite=notices(other).items[0];
  await act('accept',{target:me,invitedAt:pendingInvite.sent});
+ assert.equal(typeof (await call(overview(me))).balance,'number');
  assert.equal(notices(other).unread,0);
  assert.equal(notices(other).items.length,0);
  const msg={target:me,body:'@Lumi chụp màn hình'};
@@ -168,6 +179,8 @@ test('Lumi community D1 access and moderation', async t=>{
  await manage('approve',{id:pending.id});
  assert.ok((await call('community')).posts.some(p=>p.id===pending.id));
  await act('block',{target:other});
+ await assert.rejects(call(overview(other)));
+ await assert.rejects(call(overview(other)+'&board=week'));
  await login('user');
  await assert.rejects(act('chat',msg));
  assert.ok((await call('community')).posts.every(p=>p.author===other));

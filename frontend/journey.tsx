@@ -11,8 +11,10 @@ export function RankTag({level}:{level?:number}){
  const i=band(level);
  return <span className="journey-rank" data-rare={i>=5} style={{color:hues[i]}}>✦ {names[i]}</span>;
 }
-export type Receipt={from:number;to:{level:number;progress:number};base:number;study:number;awards:{title:string;xp:number}[];prizes:{entry:string;title:string;amount:number}[]};
+type Makeup={previous:number;target:number;done:number;restored?:number};
+export type Receipt={from:number;to:{level:number;progress:number};base:number;study:number;awards:{title:string;xp:number}[];prizes:{entry:string;title:string;amount:number}[];recovery?:Makeup|null};
 export type Extra={
+ makeup?:Makeup|null;
  costs:number[];road:{level:number;product:string;coins:number}[];levelCoins:number;
  marks:{days:number;coins:number;xp:number;product?:string}[];wrong:{lesson:number;n:number}[];
  rest:{prices:Record<string,number>;allowed:Record<string,boolean>;shield:boolean;planned:boolean;day:number};
@@ -49,12 +51,23 @@ function Celebration({r}:{r:Receipt}){
   }}>Âm thanh {sound?'bật':'tắt'}</button>
  </dialog>
 }
+export function MakeupCard({progress:m,course}:{progress?:Makeup|null;course?:number}){
+ if(!m)return null;
+ return <div className="streak-makeup" role="status">
+  <div><strong>🔥 {m.restored?'Đã nối lại chuỗi · '+m.restored+' ngày':'Làm bù để lấy lại chuỗi '+m.previous+' ngày'}</strong>
+   {!m.restored&&<p>Em đã nghỉ {m.target} ngày. Mỗi lượt Bài tập trả lời đủ câu và nộp bài sẽ bù 1 ngày. Hãy học liên tiếp đến khi đủ bài.</p>}
+   <div><progress aria-label="Tiến độ làm bù" max={m.target} value={m.done}/><b>{m.done}/{m.target} bài</b></div>
+  </div>
+  {course&&!m.restored&&<button className="button primary" data-action="course" data-mode="training" data-id={course}>Chọn bài tập →</button>}
+ </div>
+}
 export function RewardSummary({attempt:a}:{attempt:FinishedAttempt}){
  const r=a.receipt;
  if(!r)return null;
  const coins=r.prizes.reduce((sum,p)=>sum+p.amount,0);
  return <section className="journey-receipt">
   {r.to.level>r.from&&<Celebration r={r}/>}
+  <MakeupCard progress={r.recovery}/>
   <div className="journey-totals"><b>+{a.points} điểm</b><b>+{a.xp} EXP</b><b>+{coins} xu</b></div>
   <div className="journey-bar"><b>Cấp {r.to.level}</b><progress max="100" value={r.to.progress}/>{r.to.level===100?'MAX':r.to.progress+'%'}</div>
   {(a.rate??100)<100&&<p>Thưởng làm lại còn {a.rate}%. Tỷ lệ trở về 100% lúc 0 giờ Việt Nam.</p>}
@@ -103,6 +116,7 @@ export function Journey({level,learning:r,frames,refresh,streak}:{level:number;l
  <dialog className="xp-list journey-map" ref={ref} aria-label="Hành trình thăng cấp">
   <header><b>Hành trình thăng cấp</b><button aria-label="Đóng" type="button" onClick={()=>ref.current?.close()}>×</button></header>
   <EventStrip event={r.event}/>
+  <MakeupCard progress={r.makeup}/>
   <div className="journey-bar"><b>Cấp {level}</b><progress value={r.current} max={r.needed}/>{level<100?r.current+'/'+r.needed+' EXP':'MAX'}</div>
   <label>Xem các mốc <select value={start} onChange={e=>range(+e.target.value)}>{Array.from({length:10},(_,i)=><option key={i} value={i*10+1}>Cấp {10*i+1} – {10*i+10}</option>)}</select></label>
   <ol>{Array.from({length:10},(_,i)=>{

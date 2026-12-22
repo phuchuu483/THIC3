@@ -5,7 +5,11 @@ import {TrainingNotes} from './training-notes';
 import type {Api} from './studio-model';
 import {CourseHome} from './course-home';
 import {isIc3Course,logistics} from './course-pages';
-import {AwardsPanel,DailyMissions,Ic3RewardBlock} from './rewards';
+import {AwardsPanel,DailyMissions,Ic3RewardBlock,useWallet} from './rewards';
+import {MakeupCard} from './journey';
+function MakeupOffer({course}:{course?:number}){
+  return <MakeupCard progress={useWallet()?.data?.learning?.makeup} course={course}/>;
+}
 import {StructuredAnswer,answerText} from './structured-answer';
 import type { HomeData, SubjectUI, Lesson, HistoryItem, Question, Feedback, AttemptDataUnion } from './types';
 import {Fragment,useContext,useLayoutEffect,useReducer,useRef,useState} from 'react';
@@ -192,6 +196,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
       </div>
   };
   if(warehouse||ic3)return <>
+    <MakeupOffer course={ui?.flags.training===false?undefined:h.course.id}/>
     <CourseHome home={h} ic3={ic3} extras={widgets.extras} ranking={widgets.ranking}/>
     {ic3&&!phone&&ui?.flags.wallet!==false&&<div className="ic3-rewards">
       <Ic3RewardBlock part="exchange"/><Ic3RewardBlock part="shop"/>

@@ -1,6 +1,6 @@
 // New accounts and legacy accounts use the same path. Until the first write,
 // rank_points is the read-only legacy snapshot; never recalculate old attempts.
-import {plusTables,extraDefaults,liveEvent,validateExtras,protection,economy} from './learning-plus.mjs';
+import {plusTables,extraDefaults,liveEvent,validateExtras,protection,economy,makeup} from './learning-plus.mjs';
 export const progressionTables={
  ...plusTables,
  learning_policy:'id INTEGER PRIMARY KEY,version INTEGER NOT NULL,body TEXT NOT NULL',
@@ -40,7 +40,7 @@ export function policy(get){
  return {...defaults,...saved,tasks:defaults.tasks.map(t=>saved.tasks?.find(m=>m.id===t.id)??t),version:row?.version??0};
 }
 function cost(r,level){return r.costs[bands.findLastIndex(min=>level>=min)]}
-export function progression({get,query,run,fail,transact,rewardNotice,clock,streak}){
+export function progression({get,query,run,fail,transact,rewardNotice,clock,streak,timeline}){
  function settings(data,actor){
   if(!data)return policy(get);
   return transact(()=>{
@@ -95,10 +95,12 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
  function info(owner,course){
   const r=policy(get),{level,fraction}=state(owner);
   const needed=cost(r,level);
+  const rest=protection({get,run,fail},owner,clock(),r);
   const products=new Map(query('SELECT id,title FROM shop_products WHERE archived=0').map(p=>[p.id,p.title]));
   const wrong=course?query('SELECT coalesce((q.slot+c.size-1)/c.size,m.lesson) lesson,count(*) n FROM mistakes m JOIN courses c ON c.id=m.course LEFT JOIN questions q ON q.id=m.question AND q.course=m.course WHERE m.user=? AND m.course=? GROUP BY 1 ORDER BY n DESC',owner,course):[];
   return {road:r.gifts.map(g=>({...g,product:products.get(g.product)||''})),levelCoins:r.levelCoins,costs:r.costs,marks:r.marks.map(m=>({...m,product:products.get(m.product)})),
-   event:liveEvent(get,r.event,owner,course,clock()),rest:protection({get,run,fail},owner,clock(),r),wrong,
+   event:liveEvent(get,r.event,owner,course,clock()),rest,wrong,
+   makeup:rest.planned?null:makeup({get,run},owner,timeline(owner),rest.day),
    needed,current:level===100?needed:Math.floor(fraction*needed+1e-8),
    testing:r.testing,mock:r.mock,trainingXP:r.trainingXP,trainingCorrect:r.trainingCorrect,testingXP:r.testingXP,mockXP:r.mockXP,
    rates:[100,r.second,r.third,r.later],history:query('SELECT stamp,title,points,xp,rate,details FROM learning_log WHERE owner=? ORDER BY id DESC LIMIT 20',owner)};
@@ -182,7 +184,10 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
  function settle(a,correct,size,answered,time,s){
   const r=policy(get),{user:owner,course,mode,lesson}=a,perfect=correct===size;
   const since=get('SELECT coalesce(max(rowid),0) n FROM student_rewards').n;
-  protection({get,run,fail},owner,time,r,'auto');
+  if(answered&&mode!=='mock')protection({get,run,fail},owner,time,r,'auto');
+  // settle runs once inside the transaction that closes the attempt.
+  const recovery=answered&&mode==='training'&&lesson!=null
+   ?makeup({get,run},owner,timeline(owner),dayOf(time),true):null;
   const prior=get(`SELECT count(*) n, count(CASE WHEN percent=100 THEN 1 END) perfect FROM attempts
    WHERE user=? AND course=? AND mode=? AND lesson IS ? AND id<>? AND ended BETWEEN ? AND ?`,
    owner,course,mode,lesson,a.id,dayOf(time)*dayMs-offset,time);
@@ -204,7 +209,8 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   const study=Math.floor(base*rate/100);
   const {awards}=missions(owner,time,r,a);
   const days=streak(owner).current;
-  if(answered&&mode!=='mock'&&days>0&&s.newDay){
+  if(recovery&&recovery.done===recovery.target)recovery.restored=days;
+  if(answered&&mode!=='mock'&&days>0&&(s.newDay||recovery?.restored)){
    const mark=r.marks.find(m=>m.days===days);
    if(mark&&grant(owner,'streak:'+days,'Chuỗi '+days+' ngày',mark.coins,time)){
     if(mark.product)giveItem(owner,mark.product,time);
@@ -230,7 +236,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   run('INSERT INTO learning_log(owner,attempt,stamp,title,points,xp,rate,details) VALUES(?,?,?,?,?,?,?,?)',owner,a.id,time,title,points,xp,rate,details);
   return ()=>{
    const prizes=query('SELECT entry,title,amount FROM student_rewards WHERE owner=? AND rowid>? AND (amount>0 OR entry LIKE ?)',owner,since,'shop:%');
-   const data={from:s.level,to:experience(owner),base:training?0:correct*r[mode],study,awards:awards.map(({title,xp})=>({title,xp})),prizes};
+   const data={from:s.level,to:experience(owner),base:training?0:correct*r[mode],study,awards:awards.map(({title,xp})=>({title,xp})),prizes,recovery};
    run('INSERT INTO learning_receipts VALUES(?,?)',a.id,JSON.stringify(data));
   };
  }

@@ -1,6 +1,7 @@
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {state,icon} from './shared';
 import {MemberAvatar} from './frames';
+import {StudentOverview} from './student-overview';
 import type {Api} from './studio-model';
 
 import {RankTag} from './journey';
@@ -339,7 +340,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
   const replies=!p.root&&!root?posts.filter(c=>c.root===p.id).sort((a,b)=>b.helpful-a.helpful||b.stamp-a.stamp):[];
   const showThread=()=>{E('');R(p.id)};
   return <article id={root&&p.root?'lu-comment-'+p.id:undefined} className={'lu-card'+(p.root?' lu-comment':'')+(p.parent?' lu-child':'')+(p.helpful?' lu-good':'')} key={p.id}>
-   <div className="lu-row"><button className="lu-who" onClick={()=>{if(!root)open(person(p.author),'Hồ sơ')}}>{avatar(p.author)}<span>{person(p.author)?.name} <RankTag level={person(p.author)?.level}/><small>{stamp(p.stamp)}</small></span></button>
+   <div className="lu-row"><button className="lu-who" onClick={()=>open(person(p.author),'Hồ sơ')}>{avatar(p.author)}<span>{person(p.author)?.name} <RankTag level={person(p.author)?.level}/><small>{stamp(p.stamp)}</small></span></button>
    {!p.root&&<b className="lu-chip">{p.pinned?'📌 ':''}{p.kind}</b>}{!!p.helpful&&<b>✓ Hữu ích</b>}
    <div className="lu-end">{!p.hidden&&report(p)}</div></div>
    {preview?<button className="lu-preview-text" onClick={()=>openComment(false)}>
@@ -421,7 +422,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
  }return ok}}/>
  </Popup>}
  {selected&&popup&&<div className="lu lumi-overlay"><Popup close={close} error={error} title={popup}><div className="lu-scroll">
- <div className="lu-row">{avatar(target)}<h3>{selected.name} <RankTag level={selected.level}/></h3><small>Lớp {roomName} {selected.level?'· Cấp '+selected.level+' · '+(selected.title||'Học sinh'):''}</small></div>
+ {popup==='Hồ sơ'?<StudentOverview id={target}/>:<div className="lu-row">{avatar(target)}<h3>{selected.name} <RankTag level={selected.level}/></h3><small>Lớp {roomName} {selected.level?'· Cấp '+selected.level+' · '+(selected.title||'Học sinh'):''}</small></div>}
  {popup==='Hồ sơ'?<div className="lu-row">{target!==me&&<>{actions(selected)}
  {selected.relation==='friend'&&<button onClick={()=>{if(confirm('Hủy kết bạn?'))void send('remove',{target}).then(ok=>ok&&close())}}>Hủy kết bạn</button>}
  {selected.relation!=='block'&&<button onClick={()=>{if(confirm('Chặn người dùng này?'))void send('block',{target}).then(ok=>ok&&close())}}>Chặn</button>}</>}</div>:popup==='Tặng quà'?<>

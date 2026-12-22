@@ -149,4 +149,27 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  const protectedDay=await wallet();
  assert.equal(protectedDay.learning.rest.shield,false);
  assert.equal(protectedDay.streak.current,3);
+ async function advanceTo(day){
+  Date.now.mock.mockImplementation(()=>midday+day*86400000);
+  user=await call('','login',{username:'leveltest',password});
+ }
+ await advanceTo(6);
+ const gap={previous:3,target:2,done:0};
+ assert.deepEqual((await wallet()).learning.makeup,gap);
+ assert.equal((await play('testing')).receipt.recovery,null);
+ assert.equal((await play('training',1)).receipt.recovery,null);
+ const one=await play('training');
+ assert.deepEqual(one.receipt.recovery,{...gap,done:1});
+ await call(user,'attempts/'+one.id+'/submit',{});
+ assert.equal((await wallet()).learning.makeup.done,1);
+ await advanceTo(7);
+ const last=await play('training',0,2);
+ assert.deepEqual(last.receipt.recovery,{...gap,done:2,restored:5});
+ assert.equal((await wallet()).streak.current,5);
+ assert.equal((await wallet()).learning.makeup,null);
+ assert.equal(db.prepare('SELECT count(*) n FROM Streak WHERE owner=? AND day BETWEEN ? AND ?').get(owner,shield.day+3,shield.day+4).n,0);
+ await advanceTo(9);
+ assert.equal((await play('training')).receipt.recovery.restored,6);
+ assert.equal((await wallet()).learning.rest.allowed.restore,false);
+ assert.equal((await play('training')).receipt.recovery,null);
 });

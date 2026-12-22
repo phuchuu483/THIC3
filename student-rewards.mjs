@@ -297,7 +297,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
   const stats={...totals,course,streak:best};
   return {...stats,items:badgeItems(owner,course,stats)};
  }
- const learning=progression({get,query,run,transact,fail,rewardNotice,clock,streak:id=>studyDays(timeline(id))});
+ const learning=progression({get,query,run,transact,fail,rewardNotice,clock,timeline,streak:id=>studyDays(timeline(id))});
  const {experience,missions:dailyMissions}=learning;
  function summary(user,course,includeRankings=true){
   const missions=dailyMissions(user.id,clock());
@@ -357,7 +357,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
    }
   }
  }
- return {learning,experience,badgeProgress,bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
+ return {learning,experience,badgeProgress,streak:id=>studyDays(timeline(id)),bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
 }
 
 export function attachStreaks(users,days){

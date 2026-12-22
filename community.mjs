@@ -26,7 +26,8 @@ function coach(body){
  if(/luu/.test(q))return 'Thử nhấn Ctrl + S để lưu tệp. Nhớ chọn đúng thư mục nhé!';
  return 'Mình có thể gợi ý về chụp màn hình, sao chép, lưu tệp, mật khẩu và FIFO. Gõ @Lumi đố vui để thử sức nhé!';
 }
-export function community({get,query,run,fail,now,notifyChat},user,url,d){
+import {rankingQuery} from './cloud/reads.mjs';
+export function community({get,query,run,fail,now,notifyChat,access,wallet},user,url,d){
  const me=user.id,admin=user.role==='admin',t=now(),act=d?.action;
  const check=(ok,msg='Thao tác không hợp lệ.',code=400)=>{if(!ok)fail(code,msg)};
  const text=(s,n)=>{check(typeof s==='string'&&s.trim()&&s.length<=n);return s.trim()};
@@ -91,6 +92,37 @@ export function community({get,query,run,fail,now,notifyChat},user,url,d){
  const room=self?.room;
  const exam=id=>get("SELECT 1 FROM attempts WHERE user=? AND ended IS NULL AND mode IN ('testing','mock') AND (deadline IS NULL OR deadline>? ) LIMIT 1",id,t);
  const lock=!cfg.enabled?'Cộng đồng đang tạm đóng.':!room?'Bạn chưa được xếp lớp. Hãy nhờ giáo viên thêm bạn vào lớp.':exam(me)?'Chế độ tập trung · Hãy hoàn tất bài kiểm tra trước khi vào Cộng đồng.':'';
+ if(!d&&url.searchParams.has('student')){
+  const id=Number(url.searchParams.get('student')),course=Number(url.searchParams.get('course'));
+  const board=url.searchParams.get('board');
+  check(Number.isSafeInteger(id)&&id>0&&Number.isSafeInteger(course)&&course>0);
+  const subject=access(user,course);
+  const person=get(`SELECT trim(u.last||' '||u.first) name,p.room,lp.title,r.amount coins
+   FROM users u LEFT JOIN club_people p ON p.id=u.id LEFT JOIN lumi_profiles lp ON lp.owner=u.id
+   LEFT JOIN rank_coins r ON r.owner=u.id WHERE u.id=? AND u.active=1`,id);
+  const same=!!room&&room===person?.room;
+  const relation=same?get('SELECT state FROM club_links WHERE room=? AND a=? AND b=?',room,Math.min(id,me),Math.max(id,me))?.state:null;
+  const unavailable='Không thể xem hồ sơ này.';
+  check(person&&relation!=='block',unavailable,404);
+  const placement=period=>{
+   const [sql,...args]=rankingQuery(course,period,me,true,t);
+   return get('SELECT position,coins FROM ('+sql+') WHERE id=?',...args,id);
+  };
+  const weekly=placement('week');
+  if(board){
+   check(['week','points','coins'].includes(board));
+   check(id===me||(board==='week'?weekly:placement(board)),unavailable,404);
+  }else check(!lock&&same,unavailable,404);
+  // Read only. Never issue a reward or load private profile fields on a visit.
+  const streak=wallet.streak(id);
+  const shared=id===me||get('SELECT 1 FROM grants WHERE user=? AND course=?',id,course);
+  const stats=shared?wallet.badgeProgress(id,course,streak.best):null;
+  return {name:person.name,title:person.title,room:same?room:undefined,
+   ...wallet.experience(id),streak,coins:person.coins??0,
+   balance:id===me||relation==='friend'?get('SELECT amount FROM coin_balance WHERE owner=?',id)?.amount??0:undefined,
+   subject:subject.name,weekly:weekly??null,stats:stats?{training:stats.training,testing:stats.testing,
+    badges:stats.items.filter(b=>b.earned).map(({title,src})=>({title,src}))}:null};
+ }
  if(lock&&!d)return {lock};
  check(!lock,lock,403);
  const links=query('SELECT * FROM club_links WHERE room=? AND (a=? OR b=?)',room,me,me);

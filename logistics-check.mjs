@@ -297,6 +297,7 @@ try {
     }
   }
   if(process.env.PROGRESSION_ONLY==='1'){
+    await postAttempt('attempts/'+submission.id+'/submit',{});
     async function dragChat(touch){
       await ready("!!document.querySelector('.chat-control button')?.offsetWidth");
       const center="(()=>{const r=document.querySelector('.chat-control button').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()";
@@ -350,11 +351,55 @@ try {
     await cmd('Network.setCookie',{name:cookie[0],value:studentCookie.split('=')[1],url:origin});
     const rules=await (await fetch(origin+'/api/admin/progression',{headers:{cookie:cookie.join('=')}})).json();
     await create('progression',{...rules,trainingXP:500},'PUT');
+    const mate=await create('users',{fullName:'An Bình',username:'classmate',password:studentPassword,confirm:studentPassword,role:'user',grants:[adminData.courses[0].id,spark.id]});
+    const assign=await fetch(origin+'/api/community?admin=1',{method:'POST',headers:{cookie:cookie.join('='),'content-type':'application/json'},body:JSON.stringify({action:'assign',room:'5A',ids:[learner.id,mate.id]})});
+    assert.ok(assign.ok);
+    const loginMate=await fetch(origin+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'classmate',password:studentPassword})});
+    const mateApi=async(path,data,method='POST')=>(await fetch(origin+'/api/'+path,{method,headers:{cookie:loginMate.headers.get('set-cookie').split(';')[0],'content-type':'application/json'},body:JSON.stringify(data)})).json();
+    // Visual fixture only. Real recovery and duplicate submissions are covered in progression.test.
+    await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`{
+      const original=window.fetch;
+      window.fetch=async(...args)=>{
+        const res=await original(...args);
+        if(!res.ok||!res.url.includes('/api/student-rewards'))return res;
+        const data=await res.json();
+        if(data.learning)data.learning.makeup={previous:12,target:3,done:1};
+        return Response.json(data);
+      };
+    }`});
     for(const course of [spark.id,adminData.courses[0].id]){
+     const practice=await mateApi('attempts',{mode:'training',course,lesson:1});
+     for(let index=0;index<practice.size;index++)await mateApi('attempts/'+practice.id,{index,choice:0,compact:true},'PATCH');
+     await mateApi('attempts/'+practice.id+'/submit',{});
      for(const width of [1366,390]){
       await resize(width,844);
       await js(`history.replaceState({study:{course:${course},user:${learner.id},page:'home'}},'','/study')`);
       await cmd('Page.reload');
+      await ready("!!document.querySelector('.xp-open')?.offsetWidth");
+      await ready("!!document.querySelector('.streak-makeup button')?.offsetWidth");
+      await click(width===390?'.ph-rank':'.wh-rank .hv-board header button');
+      await ready("!!document.querySelector('.member-board[open] .member-scroll .member-row')");
+      await js("document.querySelector('.member-filter input').focus()");
+      await cmd('Input.insertText',{text:'Bình'});
+      await click('.member-scroll .member-row');
+      await ready("!!document.querySelector('.member-board .member-week')");
+      assert.ok(await js("document.querySelector('.member-board').scrollWidth<=document.querySelector('.member-board').clientWidth+1"));
+      await click('.member-head button');
+      assert.equal(await js("document.querySelector('.member-filter input').value"),'Bình');
+      await click('.member-row.own');
+      await ready("document.querySelector('.member-summary')?.innerText.includes('Ví hiện tại')");
+      await click('.member-head button:last-child');
+      await click('[data-action=community]');
+      await ready("!!document.querySelector('.lu-card .lu-who')");
+      await click('.lu-card .lu-who');
+      await ready("!!document.querySelector('.lu-popup[open] .member-summary')");
+      await click('.lu-popup .lu-heading button');
+      await click('[data-action=student-home]');
+      await ready("!!document.querySelector('.streak-makeup button')?.offsetWidth");
+      assert.ok(await js("document.querySelector('.streak-makeup').scrollWidth<=document.querySelector('.streak-makeup').clientWidth+1"));
+      await click('.streak-makeup button');
+      await ready("!!document.querySelector('[data-study-page=lessons]')");
+      await click('[data-action=student-home]');
       await ready("!!document.querySelector('.xp-open')?.offsetWidth");
       await click('.xp-open');
       await ready("document.querySelectorAll('.xp-list[open] article').length===15");

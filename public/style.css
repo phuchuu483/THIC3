@@ -7058,3 +7058,59 @@ svg.tp-special>svg{width:108px;height:108px}
  .journey-up[open]{padding:15px}
 }
 @media(prefers-reduced-motion:reduce){.journey-rank[data-rare=true],.journey-stars i{animation:none}}
+
+.streak-makeup{--accent:#095bc6;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;margin:10px 0;border:1px solid #bedcff;background:linear-gradient(115deg,#fff,#e8f4ff);border-radius:16px;color:#123459;text-align:left;font:600 15px/1.45 LumiNunito,sans-serif}
+[data-study-track=logistics] .streak-makeup{--accent:#116b44;border-color:#b5dec9;background:linear-gradient(115deg,#fff,#e7f8ec);color:#16472c}
+.streak-makeup>div{flex:1 1 300px;min-width:0}
+.streak-makeup strong{color:var(--accent);font-size:17px}
+.streak-makeup p{margin:5px 0}
+.streak-makeup>div>div{display:flex;align-items:center;gap:10px}
+.streak-makeup progress{min-width:0;flex:1;height:10px;accent-color:var(--accent)}
+.streak-makeup .button.primary{background:var(--accent);color:#fff;border:0}
+@media(max-width:540px){.streak-makeup{padding:12px;font-size:14px;margin:10px}.streak-makeup button{width:100%}}
+
+/* Shared read-only student overview and ranking */
+body:has(.member-board[open]){overflow:hidden}
+dialog.member-board,.member-summary{--mb:#1255c9;--mist:#eaf4ff;color:#173052;font:600 15px/1.45 LumiNunito,sans-serif;overflow-wrap:anywhere;text-align:left}
+body:has([data-study-track=logistics]) :is(.member-board,.member-summary){--mb:#126140;--mist:#e8f8ef}
+body:has(.layout[data-festival]) :is(.member-board,.member-summary){--mb:#5635a9;--mist:#f2edff}
+dialog.member-board{border:0;border-radius:22px;width:min(660px,95vw);max-width:95vw;max-height:92dvh;padding:0;background:#fff;box-shadow:0 20px 90px #12234245}
+.member-board::backdrop{background:#0f1e468c;backdrop-filter:blur(4px)}
+.member-board>div{padding:16px}
+.member-head,.member-row,.member-week,.member-intro{display:flex;align-items:center;gap:12px}
+.member-head,.member-week{justify-content:space-between}
+.member-head{font-size:21px;margin-bottom:12px}
+.member-head button,.member-board .member-row{border:0;color:var(--mb);background:var(--mist);border-radius:13px;cursor:pointer;font:inherit;font-size:15px;font-weight:800;padding:10px 13px}
+.member-filter{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:10px}
+.member-filter :is(select,input){width:100%;min-width:0;padding:10px;border:1px solid #d6e2f5;border-radius:11px;color:inherit;background:white;font:inherit}
+.member-board .member-row{width:100%;background:white;color:#1b3255;text-align:left;border-bottom:1px solid #e3ebf5}
+.member-board .member-row:is(:hover,:focus-visible,.own){background:var(--mist);color:var(--mb)}
+.member-row>span:not(.lumi-worn){flex:1;min-width:0}
+.member-row .lumi-worn,.member-intro .lumi-worn{width:42px;flex:none}
+.member-row>b:last-child{color:var(--mb)}
+.member-scroll{max-height:min(56dvh,540px);overflow:auto;overscroll-behavior:contain}
+.member-scroll:has(.member-summary){max-height:calc(89dvh - 100px)}
+.member-summary{display:grid;gap:12px;padding-bottom:14px}
+.member-intro{background:linear-gradient(120deg,var(--mist),white);padding:16px;border-radius:16px}
+.member-intro .lumi-worn{width:68px}
+.member-intro strong{display:block;font-size:21px;line-height:1.25}
+.member-summary small,.member-row small{display:block;font-size:13px;color:#516982}
+.member-summary p{margin:0}
+.member-numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px}
+.member-numbers>div,.member-week{padding:12px;border-radius:14px;border:1px solid #dce8f6}
+.member-week{background:var(--mist);color:var(--mb);flex-wrap:wrap}
+.member-numbers b{display:block;font-size:18px;color:var(--mb)}
+.member-badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(95px,1fr));gap:10px;text-align:center;font-size:13px}
+.member-badges img{display:block;margin:auto;width:62px;height:62px;object-fit:contain}
+@media(max-width:540px){
+ .member-filter{grid-template-columns:1fr}
+ .member-board>div{padding:10px}
+ .member-board .member-row{padding:10px 5px;gap:6px;font-size:14px}
+ .member-row .lumi-worn{width:32px}
+ .member-intro{padding:10px}
+ .member-intro .lumi-worn{width:48px}
+ .member-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .member-numbers>div{padding:8px;font-size:13px}
+ .member-numbers>div:last-child:nth-child(odd){grid-column:1/-1}
+ .member-scroll{max-height:calc(90dvh - 245px);min-height:70px}
+}
