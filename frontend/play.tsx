@@ -4,10 +4,16 @@ import {useWallet} from './rewards';
 
 export type PlayApi=<T>(path:string,method?:string,body?:unknown)=>Promise<T>;
 export type Game={id:string;title:string;room:string;kind:string;active:boolean;cover?:string;html?:string;url?:string};
-type Info={time:number;reason:string;session:null|{id:string;expires:number;game:string};games:Game[];prices:number[];balance:number;credit:number;left:number;remaining:number};
-type Config={games:Game[];prices:number[];limit:number;count:number;cooldown:number;lessons:number;score:number;enabled:boolean;locked:string[]};
-export type Panel={time:number;cfg:Config;rooms:string[];people:{id:number;name:string;room:string;seen:number;game:string;expires:number;testing:number}[];history:{name:string;room:string;started:number;expires:number;stopped:number;title:string;price:number;minutes:number}[]};
-export const clock=(ms:number)=>new Date(Math.max(0,ms)).toISOString().slice(14,19);
+export const modes={all:'Tất cả loại bài',training:'Bài tập',testing:'Kiểm tra',mock:'Thi thử'};
+type Info={time:number;reason:string;session:null|{id:string;expires:number;game:string};games:Game[];prices:number[];balance:number;credit:number;left:number;remaining:number;
+ passed:number;spent:number;required:number[];discount:number;score:number;mode:keyof typeof modes;progressive:boolean;until?:number;
+ perks:{source:string;kind:string;value:number;expires:number}[]};
+type Config={games:Game[];prices:number[];limit:number;count:number;cooldown:number;lessons:number;score:number;enabled:boolean;locked:string[];
+ progressive:boolean;mode:keyof typeof modes;discount:number;threshold:number;perfect:number;validDays:number;refund:boolean;milestones:number[];
+ windows:{room:string;owner:number;weekday:number;start:number;end:number;free:boolean}[]};
+export type Panel={time:number;cfg:Config;rooms:string[];people:{id:number;name:string;room:string;seen:number;game:string;expires:number;testing:number}[];history:{id:string;refund:number;reason:string;kind:string;name:string;room:string;started:number;expires:number;stopped:number;title:string;price:number;minutes:number}[];
+ stats:{id:number;done:number;score:number|null;minutes:number;cost:number;refunded:number;plays:number}[]};
+export const clock=(ms:number)=>Math.floor(Math.max(0,ms)/60000)+':'+new Date(Math.max(0,ms)).toISOString().slice(17,19);
 export const art=(g:Game)=>g.cover?<img className="lplay-cover" src={g.cover} alt=""/>:g.id==='pairs'?'🧩':g.id==='focus'?'🎯':g.kind==='html'?'🕹️':'🌐';
 export const mins=[5,10,15];
 const tab=sessionStorage.getItem('lumi-play-tab')||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('');
@@ -59,14 +65,14 @@ export function Play({api,onFinish}:{api:PlayApi;onFinish:()=>void}){
    const response=await api<Info&{alive?:boolean}>(ping?path+'&heartbeat='+ping.id+'&game='+ping.game:path);
    const d=ping&&response.alive?{...last!,time:response.time}:response;
    if(n!==seq.current)return;
-   if(previous.current&&!d.session){toggle(false);if(!locked)onFinish()}
+   if(previous.current&&!d.session){toggle(false);wallet?.refresh();if(!locked)onFinish()}
    previous.current=d.session?.id||'';
    snapshot.current=d;stamp.current=start;update(performance.now());set(d);
   }catch(e){if(n===seq.current){set(undefined);note((e as Error).message)}}
  }
  useEffect(()=>{
-  void load();
-  const t=window.setInterval(()=>{if(!locked&&(open||previous.current))void load(!open)},5000);
+  if(!locked&&(open||!snapshot.current))void load();
+  const t=window.setInterval(()=>{if(!locked&&!document.hidden&&(open||previous.current))void load(!open)},5000);
   const refresh=()=>{if(!document.hidden)void load()};
   const offline=()=>{seq.current++;set(undefined);note('Mất kết nối. Đang chờ xác thực lại phiên chơi…')};
   window.addEventListener('offline',offline);
@@ -83,10 +89,10 @@ export function Play({api,onFinish}:{api:PlayApi;onFinish:()=>void}){
  useEffect(()=>{
   if(session&&left<=0&&!locked){previous.current='';toggle(false);set(undefined);onFinish()}
  },[session?.id,left<=0]);
- async function send(data:object){
+ async function send(data:{action:string;[key:string]:unknown}){
   if(busy)return;
   wait(true);note('');
-  try{await api(path,'POST',data);wallet?.refresh();await load();toggle(false)}
+  try{await api(path,'POST',data);if(data.action==='buy')wallet?.refresh();await load();toggle(false)}
   catch(e){note((e as Error).message);await load()}finally{wait(false)}
  }
  const games=info?.games??[];
@@ -121,13 +127,27 @@ export function Play({api,onFinish}:{api:PlayApi;onFinish:()=>void}){
    {open||!active?<div className="lplay-pad"><h2>Chọn trò chơi</h2><div className="lplay-grid">{games.map(g=><button key={g.id} disabled={busy} onClick={()=>send({action:'switch',id:session.id,game:g.id})}>{art(g)} {g.title}</button>)}</div></div>:<Arena key={active.id} game={active}/>}
   </Overlay>:open&&<Overlay close={()=>toggle(false)}>
    <div className="lplay-row"><h2>🎮 Lumi Play</h2><button aria-label="Đóng" onClick={()=>toggle(false)}>✕</button></div>
-   {info&&!session?<><p>🪙 {info.balance.toLocaleString('vi')} xu · Còn {info.remaining} lượt, tối đa {info.left} phút hôm nay</p>
+   {info&&!session?<><p>🪙 {info.balance.toLocaleString('vi')} xu · Còn {info.remaining} lượt · Tối đa {info.left} phút {info.until?'trước '+new Date(info.until).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}):'hôm nay'}</p>
+   {info.required[2]>0&&<section className="lplay-progress">
+    <strong>Tiến độ mở vé · {info.passed} bài khả dụng</strong>
+    <progress aria-label="Tiến độ mở vé 15 phút" max={info.required[2]} value={Math.min(info.passed,info.required[2])}/>
+    <small>{modes[info.mode]} từ {info.score}%{info.progressive?' · Mỗi bài chỉ tính một lần trong ngày · Đã dùng '+info.spent+' bài':''}</small>
+   </section>}
+   {info.discount>0&&<p>🎉 Giá đã giảm {info.discount}% cho lượt này.</p>}
    <h3>Chọn trò chơi</h3><div className="lplay-grid">{games.map(g=><button key={g.id} aria-pressed={picked===g} onClick={()=>select(g.id)}>{art(g)} {g.title}</button>)}</div>
    <h3>Chọn vé giải lao</h3>
    <small>Thời gian chạy liên tục ngay khi mua, kể cả khi đóng trang. Bạn có thể đổi trò trong phiên.</small>
-   <div className="lplay-grid">{mins.map((m,i)=><button className="lplay-go" key={m} disabled={busy||!!info.reason||m>info.left||info.balance<info.prices[i]} onClick={()=>{
+   <div className="lplay-grid">{mins.map((m,i)=><button className="lplay-go" key={m} disabled={busy||!!info.reason||m>info.left||info.balance<info.prices[i]||info.passed<info.required[i]} onClick={()=>{
     if(confirm('Dùng '+info.prices[i]+' xu chơi '+m+' phút?'))void send({action:'buy',game:picked.id,minutes:m,price:info.prices[i]})
-   }}>{m} phút · {info.prices[i]} xu</button>)}</div>
+   }}>{m} phút · {info.prices[i]} xu
+    {info.passed<info.required[i]?<small>🔒 Cần thêm {info.required[i]-info.passed} bài</small>:m>info.left?<small>Không đủ thời gian</small>:info.balance<info.prices[i]?<small>Thiếu {info.prices[i]-info.balance} xu</small>:null}
+   </button>)}</div>
+   {info.perks.map(p=><div className="lplay-row lplay-box" key={p.source}>
+    <b>🎁 {p.source.startsWith('perfect:')?'Điểm tuyệt đối':'Chuỗi '+p.source.split(':')[1]+' ngày'} · {p.value}{p.kind==='minutes'?' phút':'% giảm giá'}
+     <small>Hết hạn {new Date(p.expires).toLocaleString('vi-VN')}</small></b>
+    {p.kind==='minutes'?<button disabled={busy||!!info.reason||p.value>info.left||info.passed<info.required[mins.indexOf(p.value)]}
+     onClick={()=>send({action:'buy',game:picked.id,minutes:p.value,perk:p.source,price:0})}>Dùng vé</button>:<small>Tự áp dụng nếu ưu đãi hơn</small>}
+   </div>)}
    {info.credit>=5&&<button disabled={busy||!!info.reason} onClick={()=>send({action:'buy',game:picked.id,minutes:5,gift:true,price:0})}>🎁 Dùng 5 phút được tặng (còn {info.credit} phút)</button>}
    <p role="status">{msg||info.reason||(info.balance<Math.min(...info.prices)?'Bạn chưa đủ xu.':'')}</p></>:<p>{msg||'Đang xác thực phiên chơi…'}</p>}
   </Overlay>}

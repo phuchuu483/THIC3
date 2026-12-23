@@ -6,7 +6,7 @@ import {usePageState} from './reload-position';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {icon} from './shared';
 import {ProductPrice} from './product-price';
-import {Context,Load,art,format,type Product,type Wallet,type Store,type Offer} from './rewards';
+import {Context,Load,art,format,GoalButton,SavingsGoal,type Product,type Wallet,type Store,type Offer} from './rewards';
 import {discountLabel,matchesTarget} from '../gift-target.mjs';
 import {arcadeCover,arcadeId,gameCatalog,browseGames,type GameOrder,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
 const faces=['📚','🧮','💻','🎧','🎓','📦'];
@@ -21,6 +21,7 @@ function PurchaseDialog({item,balance,busy,message,onClose,onConfirm}:{item:Prod
  useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close();},[]);
  return <dialog className="purchase-dialog" ref={ref} aria-labelledby="purchase-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}}>
   <img alt="" src={thumbnail(item.image)}/><h2 id="purchase-title">{item.title}</h2>
+  {item.promo&&<p className="store-deal">{item.promo} · Tiết kiệm {format((item.basePrice??item.original)-item.price)} xu</p>}
   <dl>{[['Giá',item.price],['Số dư hiện tại',balance],['Số dư sau khi đổi',balance-item.price]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{format(Number(value))} xu</dd></div>)}</dl>
   {message&&<p role="status">{message}</p>}<footer><button className="button" disabled={busy} onClick={onClose}>Hủy</button><button className="button primary" disabled={busy||balance<item.price} onClick={onConfirm}>Xác nhận đổi xu</button></footer>
  </dialog>;
@@ -101,6 +102,7 @@ export function GameCenter({play:breaks}:{play:ReactNode}){
    <div className="lumi-game-hero-art" aria-hidden="true"><i data-cover="2"/><i data-cover="0"/><i data-cover="3"/></div>
   </header>
   {!d?<Load/>:<>
+   <SavingsGoal/>
    {breaks}
    <div className="lumi-game-heading">
     <div className="lumi-game-filters" role="group" aria-label="Kho trò chơi">
@@ -128,12 +130,13 @@ export function GameCenter({play:breaks}:{play:ReactNode}){
       <span className="lumi-game-status" data-state={p?.owned?'owned':p?'locked':'soon'}>{icon(p?.owned?'check':p?'locked':'clock')}{p?.owned?'Đã sở hữu':p?'Chưa mở khóa':'Sắp ra mắt'}</span>
      </div>
      <div className="lumi-game-info"><h3>{entry.title}</h3><p>{entry.subtitle}</p>
-      {p&&!p.owned&&<ProductPrice {...p}/>}
+      {p&&!p.owned&&<>{p.promo&&<small className="store-deal">{p.promo}</small>}<ProductPrice {...p}/></>}
       {p?<button type="button" className={'lumi-game-action'+(action.action==='purchase'?' unlock':'')} disabled={!action.enabled||busy} aria-label={action.label+' '+entry.title} onClick={()=>{
        if(!p)return;
        if(action.action==='play'){if(p.id==='memory')setPlay(true);else setArcade(p.id)}
        if(action.action==='purchase'){setMessage('');setPending(p)}
       }}>{icon(action.action==='play'?'game':action.action==='purchase'?'locked':'clock')}{action.label}</button>:null}
+      {p&&<GoalButton product={p}/>}
      </div>
     </article>})}
     {rows.length===0&&<div className="lumi-game-empty"><p>{mine&&!owned?'Bạn chưa sở hữu trò chơi nào.':'Không tìm thấy trò chơi phù hợp.'}</p><button type="button" onClick={clearFilters}>Xem tất cả trò chơi</button></div>}
@@ -209,7 +212,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
   }catch(e){notify(e instanceof Error?e.message:'Chưa đổi được mã.')}
   finally{setBusy(false)}
  }
- const payable=(p:Product)=>discount&&!p.owned?{...p,price:Math.round(p.price*(100-discount.percent)/100)}:p;
+ const payable=(p:Product)=>discount&&!p.owned?{...p,promo:undefined,sale:p.basePrice??p.sale,price:Math.round((p.basePrice??p.price)*(100-discount.percent)/100)}:p;
  async function act(p:Product){
   setBusy(true);
   try{
@@ -238,6 +241,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
   <p className="shop-bubble">Hoàn thành nhiệm vụ ngày để nhận thêm xu.</p>
   <div className="shop-wallet-gifts" aria-hidden><img alt="" src={thumbnail(art('shop-gifts.webp'))}/></div>
  </section>}
+ <SavingsGoal/>
  {breaks}
  <section className="tile gc-redeem">
   <h2>{icon('gift')} {spark?'Mã quà tặng':'Gift code'}</h2>
@@ -256,6 +260,9 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
       <div className="reward-thumb">{p.image==='/assets/lumi-game-covers.webp'&&arcadeId(p.id)?
        <div className="lumi-game-cover" data-cover={arcadeCover(p.id)}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/>}</div>
       <h3>{p.title}</h3>
+      {p.tier!==undefined&&<small className="store-tier" data-tier={p.tier}>{['Thường','Không phổ biến','Hiếm','Sử thi','Huyền thoại','Thần thoại'][p.tier]}</small>}
+      {p.promo&&<small className="store-deal">{p.promo}</small>}
+      {discount&&!p.owned&&<small>Mã thay thế ưu đãi tự động. Hủy mã để xem giá ưu đãi.</small>}
       {p.description&&<p>{p.description}</p>}
       {p.youtube&&<a href={p.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
       {p.owned?<b>Đã sở hữu</b>:<>
@@ -273,6 +280,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
           onClick={()=>{setMessage('');setPending(p.id);}}>
           {!p.stock?'Hết hàng':d.balance<p.price?'Chưa đủ xu':'Đổi xu'}
         </button>}
+        {!discount&&<GoalButton product={p}/>}
     </article>)}
   </div>
  {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;

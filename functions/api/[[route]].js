@@ -45,7 +45,7 @@ export async function onRequest(context) {
    await ensureProfiles(env.DB);
    const value=await stationRead({fail,rows:async(sql,...args)=>(await env.DB.prepare(sql).bind(...args).all()).results,
     write:(sql,...args)=>env.DB.prepare(sql).bind(...args).run()},time,request.headers.get('Authorization'),admin);
-   return Response.json(value,{headers});
+   return Response.json(admin&&url.searchParams.has('room')?{rows:value,pending:[]}:value,{headers});
   }
   if (!token && url.pathname!=='/api/login') {
    if (url.pathname==='/api/session' && method==='GET') return Response.json({user:null},{headers});
@@ -103,10 +103,10 @@ export async function onRequest(context) {
    const saved=await saveProgress(env.DB,Number(progress[1]),createHash('sha256').update(token).digest('hex'),data);
    if (saved) return Response.json(saved,{headers});
   }
-  const req={method,headers:{cookie,'x-lumi-pilot':request.headers.get('X-Lumi-Pilot'),'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
+  const req={method,headers:{cookie,'x-lumi-pilot':request.headers.get('X-Lumi-Pilot'),'x-lumi-station':request.headers.get('X-Lumi-Station'),'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
   let message,checkMail=false;
   if(url.pathname==='/api/honors'||url.pathname==='/api/student-rewards'||url.pathname.startsWith('/api/attempts')||url.pathname==='/api/community'||url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
-  if(url.pathname==='/api/play')await ensureProfiles(env.DB);
+  if(url.pathname==='/api/play'||url.pathname==='/api/admin/shop-policy')await ensureProfiles(env.DB);
   const direct=await fastApi(env,req,url,data,key,headers);
   // Never load all class messages and photos into a study/exam snapshot.
   if(!direct && url.pathname==='/api/community')fail(503,'Lớp đang bận. Hãy thử lại sau vài giây.');

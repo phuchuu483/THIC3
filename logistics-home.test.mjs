@@ -5,7 +5,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
 test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói chủ đề và quyền học',async()=>{
-  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
   globalThis.location={pathname:'/study'};
   globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
   globalThis.matchMedia=()=>({matches:false});

@@ -1,0 +1,36 @@
+LUMI HỌC SINH · WINDOWS X64 · LAN
+
+Ứng dụng tìm máy chủ bằng UDP 3444, kiểm tra chứng chỉ qua TCP 3443 và
+thử cả địa chỉ dự phòng trong laptop.txt. Máy cần cùng mạng nội bộ, trong
+phạm vi giáo viên đã cho phép qua tường lửa. Không chép tệp .key,
+mã dùng chung hoặc cơ sở dữ liệu cho học sinh. Mỗi máy cần tên Windows riêng.
+
+1. Giải nén toàn bộ ZIP, đóng Lumi Agent, START-LUMI, Gateway và cầu nối cũ.
+   Chạy CAI-LUMI.cmd một lần trên máy học sinh, đồng ý UAC.
+   Bản nhẹ cần .NET Desktop Runtime 8 x64 và Edge WebView2 Runtime sẵn có.
+2. Chọn 1 nếu tài khoản Windows học sinh truy cập LAN và Internet trực tiếp.
+   Sau cài đặt, mở Lumi Hoc sinh hoặc đăng nhập lại Windows bằng HocSinh.
+   Chọn 2 nếu Windows chặn mạng tài khoản HocSinh. Sau mỗi lần khởi động
+   máy, đăng nhập GiaoVien để Gateway tự chạy, giữ cửa sổ đó, chuyển người
+   dùng sang HocSinh. Nếu đã đăng nhập từ trước, mở Gateway từ Start.
+   Cả hai chế độ tự mở Lumi khi đăng nhập HocSinh. Tài khoản khác có thể
+   mở từ Desktop. Không dùng chung bản sao hồ sơ Windows đã ghép máy.
+3. Lần đầu, trên laptop vào Admin → Lumi Play → Phòng máy. Đối chiếu tên
+   máy, IP và 8 ký tự trên màn hình, chọn các máy phù hợp rồi duyệt một lượt
+   tối đa 60 máy. Mỗi máy cần tên riêng. Không nhập mã vào app.
+   Mã lưu bằng DPAPI theo tài khoản Windows, không chuyển sang máy khác.
+4. Học sinh đăng nhập LMS trong ứng dụng, vào Cửa hàng → Lumi Play, chọn
+   Poki hoặc CrazyGames đã duyệt và mua vé. Trò chơi mở trong ứng dụng.
+   Hết giờ quay lại Lumi. Đăng xuất hoặc đóng ứng dụng khi đổi học sinh.
+   Dùng trình duyệt Chrome/Edge riêng sẽ không tự gọi ứng dụng.
+5. Admin có thể bật Chỉ Lumi hoặc Mở lại máy tự động. Khóa máy không tự
+   hoàn xu. Để dừng vé và hoàn theo cấu hình, dùng Giám sát → Dừng.
+6. Khi đổi tài khoản Windows, cài lại Windows hoặc mất mã, giáo viên cần
+   thu hồi đăng ký cũ và duyệt lại máy. Không dùng nút cấp lại mã thủ công
+   cho máy tự động. Muốn gỡ, đóng ứng dụng, bỏ shortcut và thư mục
+   Program Files\Lumi Student LAN. Để tắt tự mở, dùng Windows + R, nhập
+   shell:common startup rồi bỏ shortcut Lumi Hoc sinh LAN và Lumi Gateway
+   LAN (nếu có) bằng quyền quản trị. Không gỡ runtime dùng chung.
+
+Ứng dụng không thay đổi tường lửa, tài khoản Windows hay chính sách Internet.
+Đây là bản thử nội bộ, chưa ký số. Không dùng chung một phiên đăng nhập LMS.

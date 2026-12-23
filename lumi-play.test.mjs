@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {profileSchema} from './profiles.mjs';
 import {lumiPlay} from './lumi-play.mjs';
+import {awardPlay} from './play-policy.mjs';
 
 function setup(){
  const db=new DatabaseSync(':memory:');
@@ -20,9 +21,84 @@ function setup(){
  const now=Date.UTC(2026,1,2);
  const call=(data=null,who=1,minutes=0,tab='12345678',admin=!who)=>lumiPlay(ops,{id:who,role:who?'user':'admin',sessionKey:'session'},now+minutes*60000,data,new URLSearchParams({tab,admin:admin?'1':'0'}));
  const pass=()=>db.prepare("INSERT INTO attempts VALUES(1,'training',NULL,?,90)").run(now);
- return {db,call,pass};
+ return {db,call,pass,ops,now};
 }
 const buy={action:'buy',minutes:5,price:50,game:'pairs'};
+function school(){
+ const ctx=setup(),{db,call,now,ops}=ctx;
+ db.exec(`ALTER TABLE attempts ADD COLUMN lesson INTEGER;
+ ALTER TABLE attempts ADD COLUMN course INTEGER;
+ CREATE TABLE rank_coins(owner,amount);
+ INSERT INTO rank_coins VALUES(1,300);
+ CREATE TRIGGER ranked AFTER INSERT ON student_rewards WHEN NEW.amount>0 BEGIN UPDATE rank_coins SET amount=amount+new.amount WHERE owner=new.owner;END;`);
+ const cfg={...call(null,0).cfg,action:'settings',prices:[30,60,90],limit:15,progressive:true,perfect:5,discount:10,milestones:[10,5,25,10,15,15]};
+ call(cfg,0);
+ const finish=(course,lesson,mode='training',score=80)=>ops.run('INSERT INTO attempts VALUES(1,?,NULL,?,?,?,?)',mode,now,score,lesson,course);
+ return {...ctx,cfg,finish};
+}
+test('Lumi Play • bài khác nhau, dùng chung hai ngành, không tái sử dụng lượt học',()=>{
+ const {call,finish}=school();
+ finish(1,1);finish(1,1);finish(1,2,'testing',79);
+ assert.equal(call().passed,1);
+ assert.throws(()=>call({...buy,minutes:10,price:60}),/đủ bài/);
+ finish(2,1);
+ call({...buy,minutes:10,price:60});
+ assert.equal(call().balance,40);
+ assert.equal(call(null,1,41).passed,0);
+ assert.throws(()=>call({...buy,price:30},1,41),/hoàn thành/);
+});
+test('Lumi Play • thưởng tuyệt đối một lần, voucher hết hạn, không cộng dồn',()=>{
+ const {call,finish,ops,now}=school();
+ finish(1,1,'testing',100);finish(1,2);
+ for(let i=0;i<2;i++)awardPlay(ops.get,ops.run,1,now,true,14);
+ assert.equal(call().perks.length,2);
+ assert.equal(call().prices[0],23);
+ const perk=call().perks.find(p=>p.kind==='minutes').source;
+ call({...buy,price:0,perk});
+ assert.equal(call().balance,100);
+ assert.throws(()=>call({...buy,price:0,perk},1,36),/hiệu lực/);
+ call({...buy,price:23},1,36);
+ assert.equal(call(null,1,36).prices[0],27);
+ assert.equal(call(null,1,36).perks.length,0);
+ awardPlay(ops.get,ops.run,1,now,true,7);
+ assert.equal(call(null,1,36).perks.length,1);
+ assert.equal(call(null,1,7*1440).perks.length,0);
+});
+test('Lumi Play • lịch theo lớp, giờ VN, giới hạn từng vé và miễn phí',()=>{
+ const {cfg,call}=school();
+ const w={room:'A',owner:0,weekday:1,start:420,end:430,free:true};
+ call({...cfg,windows:[w]},0);
+ assert.equal(call().left,10);
+ assert.match(call(null,2).reason,/hoàn thành/);
+ assert.throws(()=>call({...buy,price:0,minutes:10},1,1),/thời gian/);
+ call({...buy,price:0},1,1);
+ assert.equal(call(null,1,1).balance,100);
+ assert.match(call(null,1,10).reason,/Ngoài giờ/);
+ assert.throws(()=>call({...cfg,windows:[{...w,end:419}]},0),/kết thúc/);
+});
+test('Lumi Play • hoàn xu theo thời gian, chống hoàn trùng, giữ xếp hạng',()=>{
+ const {call,finish,ops,now}=school();
+ finish(1,1);
+ call({...buy,price:30});
+ const id=call().session.id;
+ call({action:'stop',owner:1},0,2);
+ call({action:'stop',owner:1},0,2);
+ assert.equal(call(null,1,2).balance,88);
+ assert.equal(ops.get('SELECT amount FROM rank_coins').amount,300);
+ assert.throws(()=>call({action:'refund',id},0,3),/một lần/);
+ const panel=lumiPlay(ops,{id:0,role:'admin'},now+180000,null,new URLSearchParams('admin=1&stats=1'));
+ assert.equal(panel.stats[0].cost,12);
+ assert.equal(panel.stats[0].minutes,2);
+});
+test('Lumi Play • hoàn toàn bộ do lỗi chỉ dành cho giáo viên',()=>{
+ const {call,finish}=school();
+ finish(1,1);call({...buy,price:30});
+ const id=call().session.id;
+ assert.throws(()=>call({action:'refund',id}));
+ call({action:'refund',id},0,1);
+ assert.equal(call(null,1,1).balance,100);
+ assert.throws(()=>call({action:'refund',id},0,1));
+});
 test('Lumi Play • purchase, reload, parallel tab, expiry and quotas',()=>{
  const {call,pass}=setup();
  assert.throws(()=>call(buy),/hoàn thành/);

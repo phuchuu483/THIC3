@@ -47,12 +47,14 @@ const respond=async(req,res)=>{
  catch(error){console.error(error);if(!res.headersSent)res.writeHead(500);res.end()}
 };
 const server=createServer(respond);
-if(host==='127.0.0.1'&&Number(process.env.PORT||3000)===3000&&process.env.LOCALAPPDATA&&existsSync(process.env.LOCALAPPDATA+'/LumiLanPilot/pilot.json')){
- // Only the explicitly configured pilot PC serves the student LAN endpoint.
+if(host==='127.0.0.1'&&Number(process.env.PORT||3000)===3000&&process.env.LOCALAPPDATA&&
+ ['room','pilot'].some(name=>existsSync(process.env.LOCALAPPDATA+'/LumiLanPilot/'+name+'.json'))){
+ // The TLS room listener accepts only configured student addresses.
  const {startLan}=await import('./classroom-windows/Lan/listener.mjs');
  const {configurePlayTrial}=await import('./classroom.mjs');
  try{
-  const config=JSON.parse(readFileSync(process.env.LOCALAPPDATA+'/LumiLanPilot/pilot.json','utf8'));
+  const pilot=process.env.LOCALAPPDATA+'/LumiLanPilot/pilot.json';
+  const config=existsSync(pilot)?JSON.parse(readFileSync(pilot,'utf8')):{};
   if(config.project===process.cwd()&&config.playTrial?.until>Date.now()){
    configurePlayTrial(config.playTrial);
    console.log('Lumi Play local trial until',new Date(config.playTrial.until).toLocaleString('vi-VN'));

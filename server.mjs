@@ -1,4 +1,4 @@
-import {profileSchema} from './profiles.mjs';
+import {profileSchema,rewardPeriodIndex} from './profiles.mjs';
 import {existsSync} from 'node:fs';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
@@ -99,6 +99,7 @@ transact(()=>{
  if (!get("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='training_bookmarks'")) db.exec(readFileSync(new URL('cloud/training-bookmarks.sql',root),'utf8'));
  if (!get("SELECT 1 FROM pragma_table_info('courses') WHERE name='major'")) db.exec(readFileSync(new URL('cloud/majors.sql',root),'utf8'));
  if(!get("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='student_rewards'")) db.exec(readFileSync(new URL('cloud/student-rewards.sql',root),'utf8'));
+ db.exec(rewardPeriodIndex);
  if(!get("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='wallet_exam_points'")) db.exec(readFileSync(new URL('cloud/student-wallet.sql',root),'utf8'));
  if(!get("SELECT 1 FROM pragma_table_info('users') WHERE name='opening_coins'")) db.exec(readFileSync(new URL('cloud/account-opening.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/shop-products.sql',root),'utf8'));

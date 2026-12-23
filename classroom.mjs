@@ -11,8 +11,49 @@ export function inPlayTrial(station,owner,time){
   station.until_ms===localPlayTrial.until&&time<station.until_ms);
 }
 const invalid=(fail)=>fail(403,'Máy chưa đăng ký hoặc mã đã bị thu hồi.');
+// Only the local, IP-filtered TLS listener can submit pairing requests.
+const waiting=new Map();
+export function candidates(time){
+ for(const [id,p] of waiting)if(time-p.seen>45000)waiting.delete(id);
+ return [...waiting.values()].map(({id,name,ip,code})=>({id,name,ip,code}));
+}
+export function enroll({get,fail},authorization,name,ip,time){
+ const key=/^LumiDesktop ([a-f0-9]{64})$/.exec(authorization||'')?.[1];
+ if(!key||!ip||!/^[-a-zA-Z0-9_.]{1,48}$/.test(name))invalid(fail);
+ const secret=hash(key);
+ if(get('SELECT 1 FROM play_stations WHERE secret=?',secret))return {approved:true};
+ candidates(time);
+ const old=[...waiting.values()].find(p=>p.secret===secret);
+ if(old&&(old.ip!==ip||old.name!==name))waiting.delete(old.id);
+ else if(old){old.seen=time;return {approved:false}}
+ if(waiting.size>=120||[...waiting.values()].some(p=>p.ip===ip))fail(429,'Đã có yêu cầu từ máy này.');
+ const id=randomUUID();
+ waiting.set(id,{id,ip,name,secret,seen:time,code:hash('pair:'+key).slice(0,8).toUpperCase()});
+ return {approved:false};
+}
 export function stationAdmin({run,get,fail},data,now){
  const {action,id,owner}=data;
+ if(action==='approve'||action==='approveMany'){
+  candidates(now);
+  const ids=action==='approve'?[id]:data.ids;
+  if(!Array.isArray(ids)||!ids.length||ids.length>60||new Set(ids).size!==ids.length)fail(400,'Chọn từ 1 đến 60 máy khác nhau.');
+  const batch=ids.map(i=>waiting.get(i)),names=new Set();
+  for(const p of batch){
+   if(!p)fail(409,'Danh sách đã thay đổi. Hãy kiểm tra và chọn lại máy.');
+   if(names.has(p.name.toLowerCase())||get('SELECT 1 FROM play_stations WHERE name=? COLLATE NOCASE OR secret=?',p.name,p.secret))fail(409,'Tên máy đã dùng hoặc trùng đăng ký: '+p.name);
+   names.add(p.name.toLowerCase());
+  }
+  for(const p of batch){
+   run('INSERT INTO play_stations(id,name,secret) VALUES(?,?,?)',p.id,p.name,p.secret);
+   run('INSERT INTO play_auto(station) VALUES(?)',p.id);
+  }
+  for(const p of batch)waiting.delete(p.id);
+  return {ok:true,approved:batch.length};
+ }
+ if(action==='resumeAll'){
+  run('UPDATE play_auto SET enabled=1');
+  return {ok:true};
+ }
  if(action==='add'){
   const name=typeof data.name==='string'?data.name.trim():'';
   if(!name||name.length>48)fail(400,'Tên máy từ 1 đến 48 ký tự.');
@@ -22,10 +63,17 @@ export function stationAdmin({run,get,fail},data,now){
   return {secret};
  }
  if(action==='lockAll'){
+  run('UPDATE play_auto SET enabled=0');
   run('UPDATE play_stations SET owner=NULL,until_ms=0');
   return {ok:true};
  }
  if(typeof id!=='string'||!get('SELECT id FROM play_stations WHERE id=?',id))fail(404,'Không tìm thấy máy.');
+ if(action==='auto'){
+  run('INSERT OR REPLACE INTO play_auto(station,enabled) VALUES(?,1)',id);
+  return {ok:true};
+ }
+ if(action==='lock'||action==='rotate')run('UPDATE play_auto SET enabled=0 WHERE station=?',id);
+ if(action==='assign')run('DELETE FROM play_auto WHERE station=?',id);
  if(action==='rotate'){
   const secret=randomBytes(32).toString('hex');
   run('UPDATE play_stations SET secret=? WHERE id=?',hash(secret),id);
@@ -45,6 +93,7 @@ export function stationAdmin({run,get,fail},data,now){
 
 // The device response never contains names, cookies, identifiers or other stations.
 const select=`SELECT m.id,m.name,m.owner,m.until_ms,p.stamp,s.expires,s.id ticket,s.device,(SELECT station FROM play_windows WHERE id=s.id) bound,s.title,s.game,c.room,
+ (SELECT enabled FROM play_auto WHERE station=m.id) automatic,
  EXISTS(SELECT 1 FROM attempts a WHERE a.user=m.owner AND a.mode IN ('testing','mock') AND a.ended IS NULL AND (a.deadline IS NULL OR a.deadline>?)) testing,
  (SELECT json_extract(body,'$.enabled') FROM play_config WHERE id=1) enabled,
  (SELECT value FROM play_config,json_each(body,'$.games') WHERE play_config.id=1 AND json_extract(value,'$.id')=s.game LIMIT 1) definition,
@@ -62,6 +111,7 @@ function policy(row,time){
  const trial=row.device?.startsWith('trial:')&&inPlayTrial(row,row.owner,time);
  if(!row.enabled||row.locked||(row.testing&&!trial)||row.until_ms<=time||!row.expires)return closed;
  const game=JSON.parse(row.definition||'null');
+ if(row.automatic!=null&&(row.automatic!==1||row.bound!==row.id||game?.kind!=='desktop'))return closed;
  if(game?.kind==='desktop'&&game.active&&routed(game,row)){
   const remaining=Math.min(row.until_ms,row.expires)-time;
   const host=portalName(game.url)==='Poki'?'poki.com':'www.crazygames.com';
@@ -75,7 +125,7 @@ function policy(row,time){
 export async function stationRead({rows,write,fail},time,authorization,admin=false){
  if(admin){
   const list=await rows(select+' ORDER BY m.name',time,time,time);
-  return list.map(r=>({id:r.id,name:r.name,owner:r.until_ms>time?r.owner:null,until:r.until_ms,
+  return list.map(r=>({id:r.id,name:r.name,automatic:r.automatic,owner:r.until_ms>time?r.owner:null,until:r.until_ms,
    online:r.stamp>time-20000,testing:!!r.testing,host:policy(r,time).host}));
  }
  const desktop=authorization?.startsWith('LumiDesktop ');
@@ -85,6 +135,6 @@ export async function stationRead({rows,write,fail},time,authorization,admin=fal
  if(!r)invalid(fail);
  if(!r.stamp||time-r.stamp>=10000)await write('INSERT INTO station_pulse(id,stamp) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET stamp=excluded.stamp',r.id,time);
  const current=policy(r,time);
- if(desktop)return {...current,station:r.name,proof:pilotProof(hash(token),time)};
+ if(desktop)return {...current,station:r.name,stationId:r.id,proof:pilotProof(hash(token),time)};
  return current.ticket?{host:null,ttl:0}:current;
 }

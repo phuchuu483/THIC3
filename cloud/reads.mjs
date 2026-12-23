@@ -154,7 +154,7 @@ function filteredTotals(course,period,time){
    SELECT ${owner} owner,${points?'coalesce(l.points,p.points)':'a.amount'} amount,
     ${timed?stamp+'>=?':'1'} AS current FROM ${source}
     ${local?'JOIN grants g ON g.user='+owner+' AND g.course=a.course':''}
-    WHERE ${points?"a.mode IN ('testing','mock') AND a.ended IS NOT NULL":"a.amount>0"}
+    WHERE ${points?"a.mode IN ('testing','mock') AND a.ended IS NOT NULL":"a.amount>0 AND a.entry NOT LIKE 'play-refund:%'"}
      ${local?'AND a.course=?':''} ${timed?'AND '+stamp+' BETWEEN ? AND ?':''}
   ) GROUP BY owner`;
  return {sql,args:[...(timed?[start]:[]),...(local?[course]:[]),...(timed?[prior,time]:[])]};

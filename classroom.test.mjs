@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
-import {stationRead,configurePlayTrial} from './classroom.mjs';
+import {stationRead,configurePlayTrial,enroll} from './classroom.mjs';
 
 test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lumi',async t=>{
  process.env.STUDY_DB=':memory:';
@@ -95,6 +95,42 @@ test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lum
  const after=await request(url,pc);
  assert.equal(after.remaining,1);
  assert.deepEqual(after.prices,[50,100,150]);
+ // Test 60 unique device credentials without sending student data outside the fixture.
+ await manage({action:'lockAll'});
+ const devices=Array.from({length:60},(_,i)=>({
+  auth:'LumiDesktop '+crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-',''),
+  ip:'192.168.1.'+(i+1),name:'LAB-'+(i+1)
+ }));
+ const connect=p=>enroll({get:(sql,...args)=>db.query(sql,...args)[0],fail:assert.fail},p.auth,p.name,p.ip,Date.now());
+ for(const p of devices)assert.equal(connect(p).approved,false);
+ const pending=(await request('admin/stations?room=1',admin)).pending;
+ assert.equal(pending.length,60);
+ assert.ok(pending.every(p=>!p.secret&&p.code.length===8));
+ await request('station/policy',{authorization:devices[0].auth},undefined,403);
+ const ids=pending.map(p=>p.id);
+ await request('admin/stations',student,{action:'approveMany',ids},403);
+ await request('admin/stations',admin,{action:'approveMany',ids:[ids[0],ids[0]]},400);
+ await request('admin/stations',admin,{action:'approveMany',ids:[ids[0],'expired']},409);
+ assert.equal((await request('admin/stations?room=1',admin)).pending.length,60);
+ assert.equal((await manage({action:'approveMany',ids})).approved,60);
+ assert.ok(connect({...devices[0],ip:'192.168.1.143'}).approved);
+ const policies=await Promise.all(devices.map(p=>request('station/policy',{authorization:p.auth})));
+ assert.ok(devices.every(p=>connect(p).approved));
+ const auto={...student,'x-lumi-pilot':policies[0].proof,'x-lumi-station':policies[0].stationId};
+ const other={...auto,'x-lumi-station':policies[1].stationId};
+ assert.ok(!(await request(url,other)).games.some(g=>g.kind==='desktop'));
+ const portal=(await request(url,auto)).games.find(g=>g.kind==='desktop');
+ assert.ok(portal);
+ await play({action:'gift',owner:id});
+ await request(url,auto,{action:'buy',game:portal.id,minutes:5,price:0,gift:true});
+ const active=await Promise.all(devices.map(p=>request('station/policy',{authorization:p.auth})));
+ assert.equal(active[0].host,'poki.com');
+ assert.ok(active.slice(1).every(p=>p.host===null));
+ await manage({action:'lockAll'});
+ assert.equal((await request('station/policy',{authorization:devices[0].auth})).host,null);
+ assert.ok(!(await request(url,auto)).games.some(g=>g.kind==='desktop'));
+ await manage({action:'resumeAll'});
+ assert.equal((await request('station/policy',{authorization:devices[0].auth})).host,null);
  await request('admin/stations',student,{action:'rotate',id:row.id},403);
  await request('logout',student,{});
  assert.equal((await desktop()).host,null);

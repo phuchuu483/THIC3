@@ -174,7 +174,7 @@ test('Bảng mã và vé hiển thị cùng ưu đãi, trạng thái tính cả 
  const {createServer:vite}=await import('vite');
  const {createElement}=await import('react');
  const {renderToStaticMarkup}=await import('react-dom/server');
- const server=await vite({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+ const server=await vite({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
  globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
  globalThis.location={pathname:'/admin'};
  globalThis.matchMedia=()=>({matches:false});

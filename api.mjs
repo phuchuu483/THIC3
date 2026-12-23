@@ -1,8 +1,9 @@
+import {manageShop} from './shop-policy.mjs';
 import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
 import {lumiPlay} from './lumi-play.mjs';
-import {stationAdmin,stationRead} from './classroom.mjs';
+import {stationAdmin,stationRead,enroll,candidates} from './classroom.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
@@ -651,6 +652,8 @@ async function api(req,res,url,user,data) {
  const method=req.method;
  if(path==='/api/station/policy'&&method==='GET')
   return stationRead({rows:query,write:run,fail},now(),req.headers.authorization);
+ if(path==='/api/station/enroll'&&method==='POST'&&req.lumiStudentLan)
+  return enroll({get,fail},req.headers.authorization,data.name,req.socket.remoteAddress,now());
  if (path==='/api/login' && method==='POST') {
   const address=req.socket.remoteAddress;
   const limit=failures.get(address);
@@ -686,7 +689,7 @@ async function api(req,res,url,user,data) {
   if(plan)return localRead(plan,query);
  }
  if(path==='/api/play' && ['GET','POST'].includes(method)){
-  const handle=()=>lumiPlay({get,query,run,fail,digest,proof:req.headers['x-lumi-pilot']},user,now(),method==='GET'?null:data,url.searchParams);
+  const handle=()=>lumiPlay({get,query,run,fail,digest,proof:req.headers['x-lumi-pilot'],stationId:req.headers['x-lumi-station']},user,now(),method==='GET'?null:data,url.searchParams);
   return method==='GET'?handle():transact(handle);
  }
  if(path==='/api/honors'&&method==='POST'){
@@ -743,7 +746,16 @@ async function api(req,res,url,user,data) {
  if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){
   const course=Number(url.searchParams.get('course'))||0;
   if(course)access(user,course);
-  if(method==='POST'&&data.action==='rest')wallet.learning.rest(user.id,data);
+  if(method==='POST'&&data.action==='goal'){
+   transact(()=>{
+    if(data.id===null)run('DELETE FROM store_goal WHERE owner=?',user.id);
+    else{
+     if(typeof data.id!=='string'||!get("SELECT 1 FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0 AND NOT EXISTS(SELECT 1 FROM student_rewards WHERE owner=? AND entry=?)",data.id,user.id,'shop:'+data.id))fail(409,'Vật phẩm không còn khả dụng hoặc đã sở hữu.');
+     run('INSERT INTO store_goal(owner,product) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET product=excluded.product',user.id,data.id);
+    }
+   });
+  }
+  else if(method==='POST'&&data.action==='rest')wallet.learning.rest(user.id,data);
   else if(method==='POST'&&data.action==='gift')gifts.claim(user.id,data);
   else if(method==='POST' && data.action==='exchange')wallet.exchange(user,data.points,data.requestId);
   else if(method==='POST')wallet.purchase(user,data.id,data.wear===true,data.price);
@@ -946,6 +958,7 @@ async function api(req,res,url,user,data) {
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
   if(path==='/api/admin/stations'){
+   if(method==='GET'&&url.searchParams.has('room'))return {rows:await stationRead({rows:query,write:run,fail},now(),null,true),pending:candidates(now())};
    if(method==='GET')return stationRead({rows:query,write:run,fail},now(),null,true);
    if(method==='POST')return transact(()=>stationAdmin({get,run,fail},data,now()));
   }
@@ -1036,6 +1049,8 @@ async function api(req,res,url,user,data) {
    if(!get("SELECT 1 FROM users u JOIN sessions s ON s.user=u.id WHERE u.id=? AND u.role='admin' AND u.active=1 AND u.password=? AND s.key=? AND s.expires>?",user.id,user.password,user.sessionKey,now()))fail(403,'Phiên quản trị đã thay đổi.');
    return wallet.changeRewards(user,owner,course,data);
   }
+  if(path==='/api/admin/shop-policy'&&['GET','POST'].includes(method))
+   return manageShop({get,query,run,fail,transact},now(),method==='POST'?data:null,url.searchParams.get('days')==='30'?30:7);
   const achievementRoute=/^\/api\/admin\/achievements(?:\/([a-z0-9-]+))?$/.exec(path);
   if(achievementRoute)return wallet.manageProducts(method,achievementRoute[1],data,true);
   const productRoute=/^\/api\/admin\/shop-products(?:\/([a-z0-9-]+))?$/.exec(path);

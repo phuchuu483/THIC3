@@ -1,6 +1,6 @@
 import {createApi,fail} from '../api.mjs';
 
-const readRoutes=/^\/api\/(?:session|frame-map|profile|student-catalog|student-rewards|training-notes|calendar-notes|courses(?:\/\d+(?:\/(?:history|review|ui))?)?|attempts\/\d+|admin\/(?:data|activity|alerts|dashboard|notices|frames|training-notes|submissions))$/;
+const readRoutes=/^\/api\/(?:session|frame-map|profile|student-catalog|student-rewards|training-notes|calendar-notes|courses(?:\/\d+(?:\/(?:history|review|ui))?)?|attempts\/\d+|admin\/(?:shop-policy|data|activity|alerts|dashboard|notices|frames|training-notes|submissions))$/;
 const sessionSql='SELECT u.* FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1';
 
 export async function fastApi(env,req,url,data,key,headers,retries=2){

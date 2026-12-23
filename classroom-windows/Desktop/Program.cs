@@ -9,10 +9,17 @@ using System.Text.RegularExpressions;
 
 namespace LumiDesktop;
 record Login(string Address,string Key);
-record Policy(string? Host,int Ttl,int Remaining,string? Ticket,string Station,string Proof);
+record Policy(string? Host,int Ttl,int Remaining,string? Ticket,string Station,string Proof,string? StationId=null);
+record Enrollment(bool Approved);
 internal static class Program {
  [STAThread]
  static void Main(string[] args){
+  if(args.Contains("--login")){
+   string expected=args.Contains("--room-host")?"GiaoVien":"HocSinh";
+   if(!Environment.UserName.Equals(expected,StringComparison.OrdinalIgnoreCase))return;
+  }
+  using var single=new Mutex(false,@"Local\LumiStudentLAN",out var first);
+  if(!first&&args.Any(a=>a.StartsWith("--room")))return;
   ApplicationConfiguration.Initialize();
   Application.Run(new Desktop());
  }
@@ -23,10 +30,15 @@ sealed partial class Desktop:Form {
  static readonly string FileName=Path.Combine(Root,"station.dat");
  static readonly string[] Sites=["poki.com","www.crazygames.com"];
  static readonly bool LocalPilot=Environment.GetCommandLineArgs().Contains("--local-pilot");
+ static readonly bool HostOnly=Environment.GetCommandLineArgs().Contains("--room-host");
+ static readonly bool StudentOnly=Environment.GetCommandLineArgs().Contains("--room-student");
+ static readonly bool Room=HostOnly||StudentOnly||Environment.GetCommandLineArgs().Contains("--room");
+ System.Diagnostics.Process? bridge;
+ string? stationId;
  readonly CancellationTokenSource lifetime=new();
  readonly Access localAccess=new("",[..Sites],true);
  Task? relayTask;
- static readonly bool Managed=LocalPilot||Environment.GetCommandLineArgs().Contains("--classroom");
+ static readonly bool Managed=Room||LocalPilot||Environment.GetCommandLineArgs().Contains("--classroom");
  const string Gateway="http://127.0.0.1:18765";
  readonly HttpClient http=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseProxy=Managed,Proxy=Managed?new System.Net.WebProxy(Gateway,false, [@"^http://127\.0\.0\.1:[0-9]+"]):null}){Timeout=TimeSpan.FromSeconds(5)};
  readonly Panel page=new(){Dock=DockStyle.Fill},header=new(){Dock=DockStyle.Top,Height=72,BackColor=Color.White};
@@ -61,7 +73,7 @@ sealed partial class Desktop:Form {
   reset.Click+=(_,_)=>{
    if(MessageBox.Show("Xóa mã đã lưu trên máy này và đóng ứng dụng?","Lumi",MessageBoxButtons.YesNo)==DialogResult.Yes){File.Delete(FileName);Close();}
   };
-  FormClosed+=(_,_)=>{lifetime.Cancel();localAccess.Close();ticker.Stop();http.Dispose();};
+  FormClosed+=(_,_)=>{lifetime.Cancel();localAccess.Close();ticker.Stop();http.Dispose();if(bridge is {HasExited:false})bridge.StandardInput.Close();};
   ticker.Tick+=async (_,_)=>{
    long now=Environment.TickCount64;
    if(game!=null){
@@ -83,7 +95,70 @@ sealed partial class Desktop:Form {
    return;
   }
 #endif
-  Shown+=(_,_)=>Setup();
+  if(Room)Shown+=async (_,_)=>await StartRoom();
+  else Shown+=(_,_)=>Setup();
+ }
+ async Task StartRoom(){
+  var label=TextLabel("Đang tìm máy chủ Lumi trong mạng LAN…\nỨng dụng sẽ tự thử lại khi có mạng.",16,true);
+  label.Dock=DockStyle.Fill;label.TextAlign=ContentAlignment.MiddleCenter;page.Controls.Add(label);
+  var token=lifetime.Token;
+  try{
+   if(!StudentOnly){
+   var dir=AppContext.BaseDirectory;
+   var launch=new System.Diagnostics.ProcessStartInfo(Path.Combine(dir,"node.exe"),HostOnly?"room.mjs --relay":"room.mjs"){
+    WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true
+   };
+   launch.Environment.Remove("NODE_OPTIONS");launch.Environment.Remove("NODE_PATH");
+   bridge=System.Diagnostics.Process.Start(launch)!;
+   bridge.EnableRaisingEvents=true;
+   bridge.Exited+=(_,_)=>{if(!token.IsCancellationRequested&&IsHandleCreated)BeginInvoke((Action)(()=>{
+    connected=false;ticker.Stop();StopGame();school?.Dispose();school=null;
+    MessageBox.Show("Mất cầu nối LAN. Kiểm tra mạng và cổng 3000 rồi mở lại Lumi Học sinh.","Lumi");Close();
+   }));};
+   while(await bridge.StandardOutput.ReadLineAsync(token) is string line){
+    if(line=="READY")break;
+    label.Text="Đang tìm máy chủ Lumi trong mạng LAN…";
+   }
+   if(bridge.HasExited)return;
+   if(HostOnly){
+    Text="Lumi Gateway · Giáo viên";
+    status.Text="Lumi Gateway · "+Environment.MachineName;
+    relayTask=new Relay(localAccess,port:18765).Run(token);
+    if(relayTask.IsCompleted)throw new InvalidOperationException("Gateway");
+    label.Text="Đã kết nối máy chủ. Giữ cửa sổ này mở và chuyển sang tài khoản học sinh.";
+    while(await bridge.StandardOutput.ReadLineAsync(token) is string line){
+     if(!line.StartsWith("RULE "))continue;
+     var grant=JsonSerializer.Deserialize<Rule>(line[5..]);
+     if(grant!=null&&grant.Host!=null&&Sites.Contains(grant.Host))localAccess.Apply(grant,Environment.TickCount64);
+     else localAccess.Close();
+    }
+    localAccess.Close();return;
+   }
+   }
+   if(!StudentOnly)_=bridge!.StandardOutput.BaseStream.CopyToAsync(Stream.Null,token);
+   Directory.CreateDirectory(Root);
+   var file=Path.Combine(Root,"room.dat");
+   if(!File.Exists(file)){
+    using var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write);
+    output.Write(ProtectedData.Protect(RandomNumberGenerator.GetBytes(32),null,DataProtectionScope.CurrentUser));
+   }
+   var key=Convert.ToHexString(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser)).ToLowerInvariant();
+   var code=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("pair:"+key)))[..8];
+   http.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("LumiDesktop",key);
+   while(!token.IsCancellationRequested){
+    try{
+     using var res=await http.PostAsJsonAsync(new Uri(site,"/api/station/enroll"),new {name=Environment.MachineName},token);
+     if(res.IsSuccessStatusCode&&(await res.Content.ReadFromJsonAsync<Enrollment>(token))?.Approved==true)break;
+     label.Text=res.IsSuccessStatusCode?$"{Environment.MachineName}   ·   {code}\nChờ giáo viên duyệt máy trong Lumi Play":$"Chưa thể đăng ký máy (HTTP {(int)res.StatusCode}). Kiểm tra danh sách IP phòng máy.";
+    }catch(Exception e)when(e is HttpRequestException or TaskCanceledException){label.Text="Đang kết nối lại máy chủ Lumi…";}
+    await Task.Delay(5000+Random.Shared.Next(1500),token);
+   }
+   token.ThrowIfCancellationRequested();
+   var r=await Fetch();stationId=r.StationId;station=r.Station;proof=r.Proof;
+   school=await Browser(null);label.Dispose();school.Visible=true;
+   school.CoreWebView2.Navigate(site.AbsoluteUri);connected=true;ticker.Start();
+   status.Text="Lumi    /    "+station+"    •    Học tập";
+  }catch(Exception e){if(!IsDisposed)label.Text="Không mở được Lumi. Kiểm tra gói cài, máy chủ và WebView2.\n"+e.GetType().Name;}
  }
  void Setup(){
   var box=new Panel{Size=new(590,476),BackColor=Color.White};
@@ -112,7 +187,7 @@ sealed partial class Desktop:Form {
     if(!Regex.IsMatch(secret,"^[a-f0-9]{64}$"))throw new InvalidDataException($"Mã máy cần 64 ký tự 0–9, a–f. Đã nhập {secret.Length} ký tự. Hãy sao chép toàn bộ mã.");
     site=uri;http.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("LumiDesktop",secret);
     var r=await Fetch();
-    station=r.Station;proof=r.Proof;
+    station=r.Station;proof=r.Proof;stationId=r.StationId;
     school=await Browser(null);
     if(remember.Checked){
      Directory.CreateDirectory(Root);File.WriteAllBytes(FileName,ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(new Login(site.AbsoluteUri,secret)),null,DataProtectionScope.CurrentUser));
@@ -148,7 +223,7 @@ sealed partial class Desktop:Form {
  async Task<Policy> Fetch(){
   var rule=await http.GetFromJsonAsync<Policy>(new Uri(site,"/api/station/policy"));
   if(rule==null||string.IsNullOrEmpty(rule.Proof))throw new InvalidDataException("Máy chủ chưa hỗ trợ Lumi Agent Desktop.");
-  if(LocalPilot){
+  if(LocalPilot||Room&&!StudentOnly){
    relayTask??=new Relay(localAccess,port:18765).Run(lifetime.Token);
    if(relayTask.IsCompleted){
     relayTask=null;
@@ -168,18 +243,19 @@ sealed partial class Desktop:Form {
    }
    if(current!=r.Host){
     StopGame();current=r.Host;
-    if(LocalPilot)localAccess.Apply(new(r.Host,r.Ttl),start);
+    if(LocalPilot||Room)localAccess.Apply(new(r.Host,r.Ttl),start);
     lease=start+Math.Min(12000,r.Ttl);expires=start+r.Remaining;
     game=await Browser(r.Host);
     if(IsDisposed||Environment.TickCount64>=lease){StopGame();return;}
     ShowGame(true);
     game.CoreWebView2.Navigate("https://"+r.Host+"/");
    }
-   if(LocalPilot)localAccess.Apply(new(r.Host,r.Ttl),start);
+   if(LocalPilot||Room)localAccess.Apply(new(r.Host,r.Ttl),start);
    expires=start+r.Remaining;lease=start+Math.Min(12000,r.Ttl);
   }catch{proof=null;StopGame();status.Text="Lumi    /    Đang kết nối lại…";}
-  finally{nextPoll=Environment.TickCount64+3000;polling=false;}
+  finally{nextPoll=Environment.TickCount64+(requested!=null&&game==null&&requested!=lastRequest?0:game!=null?3000:7000+Random.Shared.Next(1000));lastRequest=requested;polling=false;}
  }
+ string? lastRequest;
  void ShowGame(bool visible){
   if(game==null||school==null)return;
   game.Visible=visible;school.Visible=!visible;
@@ -189,17 +265,17 @@ sealed partial class Desktop:Form {
  }
  void StopGame(){
   if(current==null&&game==null)return;
-  if(LocalPilot)localAccess.Close();
+  if(LocalPilot||Room)localAccess.Close();
   game?.Dispose();game=null;current=null;
   if(school!=null)school.Visible=true;
-  back.Visible=end.Visible=false;reset.Visible=true;count.Text="";
+  back.Visible=end.Visible=false;reset.Visible=!Room;count.Text="";
   status.Text="Lumi    /    "+station+"    •    Học tập";
  }
  async Task<WebView2> Browser(string? host){
   var view=new WebView2{Dock=DockStyle.Fill,Visible=false};
   page.Controls.Add(view);
   try{
-   var folder=Path.Combine(Root,LocalPilot?"LocalPilot":Managed?"Classroom":"Profiles",host??"school");
+   var folder=Path.Combine(Root,Room?"Room":LocalPilot?"LocalPilot":Managed?"Classroom":"Profiles",host??"school");
    var options=Managed?new CoreWebView2EnvironmentOptions("--proxy-server="+Gateway+" --disable-quic"):null;
 #if DEBUG
    if(probePort>0){
@@ -226,7 +302,10 @@ sealed partial class Desktop:Form {
     core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
     core.WebResourceRequested+=(_,e)=>{
      var u=new Uri(e.Request.Uri);
-     if(Same(u)&&u.AbsolutePath=="/api/play"&&proof!=null)e.Request.Headers.SetHeader("X-Lumi-Pilot",proof);
+     if(Same(u)&&u.AbsolutePath=="/api/play"&&proof!=null){
+      e.Request.Headers.SetHeader("X-Lumi-Pilot",proof);
+      if(stationId!=null)e.Request.Headers.SetHeader("X-Lumi-Station",stationId);
+     }
     };
     core.WebMessageReceived+=(_,e)=>{
      if(!Uri.TryCreate(e.Source,UriKind.Absolute,out var u)||!Same(u))return;

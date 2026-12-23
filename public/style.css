@@ -7611,6 +7611,53 @@ body.admin-theme #main-content .policy-results table.lp-example thead th{backgro
 
 /* Lumi Play */
 .lplay img.lplay-cover{width:44px;height:44px;border-radius:12px;object-fit:cover;vertical-align:middle}
+.store-policy,.store-policy fieldset,.store-policy .tile,.store-policy label,.store-policy .store-row>*{min-width:0;min-inline-size:0}
+.store-policy fieldset{padding:0;margin:0;border:0;display:grid;gap:16px}
+.store-policy .tile{display:grid;gap:14px;padding:clamp(12px,2vw,24px)}
+.store-policy :is(p,h2,h3){margin:0}
+.store-policy small{display:block;font-weight:500;opacity:.83}
+.store-policy :is(b,small){overflow-wrap:anywhere}
+.store-policy .store-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.store-policy .store-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.store-policy .store-fields>div{padding:14px;border-radius:16px;background:#5282fb12}
+.store-policy strong{font-size:1.45em}
+.store-policy .store-row{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;gap:12px;align-items:center;padding-block:10px;border-top:1px solid #8899bd44}
+.store-policy label{display:grid;gap:5px;font-weight:600;font-size:.95em}
+.store-policy label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;cursor:pointer}
+.store-policy :is(input:not([type=checkbox]),select){width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px;padding:8px;border-radius:12px}
+.store-policy input[type=checkbox]{width:19px;height:19px;min-height:0}
+.store-policy .store-line select{width:auto}
+.store-tier,.store-deal{display:inline-flex;width:fit-content;align-self:center;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:750;background:#edf1f7;color:#44536b}
+.store-tier[data-tier="1"]{background:#e1faea;color:#08663d}
+.store-tier[data-tier="2"]{background:#deefff;color:#134ead}
+.store-tier[data-tier="3"]{background:#f2e6ff;color:#7323b8}
+.store-tier[data-tier="4"],.store-deal{background:#fff0c6;color:#904205}
+.store-tier[data-tier="5"]{background:#ffe3e1;color:#ae1632}
+.port-store{min-width:0;width:100%;grid-column:1/-1}
+.savings-goal{--goal:#1659c2;grid-column:1/-1;display:grid;gap:10px;margin:10px 0 16px;padding:clamp(13px,2vw,21px);border-radius:19px;border:1px solid #bfdbff;background:linear-gradient(115deg,#fff,#ebf5ff);color:#102d5c;text-align:left;min-width:0;box-shadow:0 4px 15px #1639650c}
+[data-study-track=logistics] .savings-goal,.port-store .savings-goal{--goal:#12663b;color:#0b4528;background:linear-gradient(115deg,#fff,#e6faee);border-color:#a9dec3}
+.savings-goal .goal-head,.savings-goal .goal-meter{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.savings-goal .goal-head>div{flex:1;min-width:135px;overflow-wrap:anywhere}
+.savings-goal strong,.savings-goal small{display:block;color:inherit}
+.savings-goal .goal-head strong{font-size:1.16em}
+.savings-goal b,.savings-goal .goal-head small{color:var(--goal);font-weight:800}
+.savings-goal progress{flex:1;min-width:80px;height:16px;accent-color:var(--goal)}
+.goal-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.goal-steps>div{background:#fff;border:1px solid #cedef2;border-radius:13px;padding:10px;text-align:center}
+.goal-steps span{font-size:.85em;font-weight:700;color:#974302}
+.goal-steps [data-earned=true]{background:#def8eb;color:#11643c;border-color:#98daba}
+.goal-steps [data-earned=true] span{color:inherit}
+.reward-store .goal-pin,.lumi-game-center .goal-pin{width:100%;padding:8px 4px;min-height:40px;margin-top:5px;border:1px solid #bbd5f8;border-radius:12px;background:#f4f9ff;color:#134eaa;font-weight:700;white-space:normal;cursor:pointer}
+.goal-pin[aria-pressed=true]{background:#fff0c2;color:#7a4200;border-color:#ffd174}
+@media(max-width:600px){.goal-steps>div{padding:8px 3px}.goal-steps span{display:block;font-size:12px}.savings-goal{font-size:14px}.savings-goal .goal-head .button{min-height:42px}}
+.port-store .reward-store :is(.button.primary,.shop-tab[aria-pressed=true]){background:linear-gradient(#158849,#095231);color:white}
+@media(max-width:760px){
+ .store-policy .store-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .store-policy .store-row>:is(:first-child,:last-child){grid-column:1/-1}
+ .store-policy .store-line .button{width:100%;white-space:normal}
+ .store-policy .store-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+ .store-policy .store-fields>div{align-self:stretch;padding:10px}
+}
 .lplay{--sea:#145bcb;--ink:#112e59;--ice:#edf5ff;color:var(--ink);text-align:left;font-size:16px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
 .lplay.lplay-banner,.lplay.lplay-admin,.lplay .lplay-box,dialog.lplay{box-sizing:border-box;border:1px solid #c4daf6;border-radius:20px;background:white;box-shadow:0 6px 18px #1234690e;padding:clamp(14px,2vw,26px)}
 .lplay.lplay-banner{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:linear-gradient(112deg,#e6f7ff,#f2f0ff);margin:14px 0;grid-column:1/-1}
@@ -7631,6 +7678,16 @@ body.admin-theme #main-content .policy-results table.lp-example thead th{backgro
 .lplay button.lplay-go,.lplay button[aria-pressed=true]{background:linear-gradient(155deg,#1978ec,#1644ba);color:white;border-color:transparent;box-shadow:0 4px 10px #1849a52a}
 .lplay button:disabled{opacity:.52;cursor:default}
 .lplay .lplay-box{margin:12px 0;padding:16px;background:#f9fcff}
+.lplay .lplay-progress{padding:16px;border-radius:16px;background:linear-gradient(115deg,#e4f3ff,#edf0ff);color:#14366a}
+.lplay-progress progress{display:block;width:100%;height:14px;margin:8px 0;accent-color:#1464de}
+.study-theme:has([data-study-track=logistics]) .lplay .lplay-progress{background:#e4f7ed;color:#124b31}
+.study-theme:has([data-study-track=logistics]) .lplay-progress progress{accent-color:#15804a}
+.study-theme:has([data-study-track=logistics]) .lplay button:is(.lplay-go,[aria-pressed=true]){background:linear-gradient(#18874c,#075531)}
+.lplay button.lplay-go small{display:block;color:inherit}
+.lplay .lplay-row label{min-width:0;max-width:100%}
+.lplay .lplay-row select{max-width:100%}
+.lplay label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;cursor:pointer}
+.lplay input[type=checkbox]{width:19px;height:19px;min-height:0;flex:none;accent-color:#1663cc;padding:0}
 .lplay [role=status]:not(:empty){background:var(--ice);border-radius:12px;padding:12px}
 dialog.lplay.lplay-modal{position:fixed;inset:0;margin:auto;width:min(740px,95vw);max-width:100%;max-height:94dvh;color:var(--ink);overflow:auto}
 dialog.lplay::backdrop{background:#081e46a8;backdrop-filter:blur(5px)}

@@ -142,6 +142,32 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       assert.equal(empty.balance,0);
       assert.deepEqual(empty.log,[]);
     });
+    await t.test('Cửa hàng dùng chung, chỉ admin lưu ưu đãi, mua theo giá đã xác nhận',async()=>{
+      const route='/admin/shop-policy?days=30';
+      await request(user,route,undefined,403);
+      const {cfg,products,stats}=await request(admin,route);
+      assert.equal(stats.days,30);
+      const memory=products.find(p=>p.id==='memory');
+      const update={cfg:{...cfg,enabled:true,daily:0,first:30},products:[{...memory,original:100,sale:null,tier:1}]};
+      await request(user,route,update,403);
+      await request(admin,route,update);
+      await request(admin,route,update,409);
+      const current=await wallet();
+      const game=current.products.find(p=>p.id==='memory');
+      const pin=id=>request(user,'/student-rewards',{action:'goal',id});
+      await request(user,'/student-rewards',{action:'goal',id:'missing'},409);
+      assert.equal((await pin('memory')).balance,current.balance);
+      assert.equal((await wallet()).products.find(p=>p.goal).id,'memory');
+      assert.equal((await pin(null)).products.some(p=>p.goal),false);
+      await pin('memory');
+      assert.equal(game.price,70);
+      assert.equal(game.basePrice,100);
+      await request(user,'/student-rewards',{id:'memory',price:100},409);
+      const result=await request(user,'/student-rewards',{id:'memory',price:70});
+      assert.equal(result.balance,current.balance-70);
+      assert.equal(result.products.find(p=>p.id==='memory').owned,true);
+      assert.equal(result.products.some(p=>p.goal),false);
+    });
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

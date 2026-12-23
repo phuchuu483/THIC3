@@ -1,4 +1,4 @@
-import {profileTables,profileSchema} from '../profiles.mjs';
+import {profileTables,profileSchema,rewardPeriodIndex} from '../profiles.mjs';
 import initSQLite from 'sql.js/dist/sql-wasm-browser.js';
 import wasm from 'sql.js/dist/sql-wasm-browser.wasm';
 
@@ -11,7 +11,7 @@ let idle;
 let schemaReady=false;
 export async function ensureProfiles(remote) {
  if(!schemaReady){
-  const setup=[...profileSchema];
+  const setup=[...profileSchema,rewardPeriodIndex];
   for(const table of Object.keys(profileTables))for(const op of ['INSERT','UPDATE','DELETE']){
    setup.push('CREATE TRIGGER IF NOT EXISTS revision_'+table+'_'+op+' AFTER '+op+' ON '+table+
     ' BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END');

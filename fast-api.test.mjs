@@ -40,6 +40,12 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  await assert.rejects(login('user','wrong'),{status:401});
  await login('user','UserLocal2026!');
  await assert.rejects(call('admin/data'),{status:403});
+ await assert.rejects(call('admin/shop-policy'),{status:403});
+ db.prepare('INSERT INTO store_policy VALUES(1,1,?)').run(JSON.stringify({enabled:true}));
+ db.exec("INSERT INTO store_goal SELECT id,'memory' FROM users WHERE role='user'");
+ const store=await call('student-rewards?course=1&rankings=skip');
+ assert.equal(store.products.find(p=>p.goal)?.id,'memory');
+ assert.equal(store.products.find(p=>p.goal)?.price,175);
  assert.ok((await call('session?study=1')).home);
  for(const path of ['profile?course=1','student-rewards?course=1','student-catalog?course=1','courses/1','training-notes?course=1'])await call(path);
  const profile=await call('profile?course=1&overview=1');
@@ -60,6 +66,7 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  await call('logout',{});
  assert.equal((await call('session?study=1')).user,null);
  await login('admin','1');
+ assert.equal((await call('admin/shop-policy?days=30')).stats.days,30);
  assert.equal((await call('admin/data')).users.length,2);
  for(const path of ['admin/alerts','admin/dashboard','admin/activity'])await call(path);
 });

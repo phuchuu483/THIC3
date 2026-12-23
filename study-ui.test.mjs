@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {createServer} from 'vite';
 
 const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},
-  server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
 after(()=>server.close());
 globalThis.location={pathname:'/study'};
 globalThis.window={addEventListener(){}};

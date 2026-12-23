@@ -72,7 +72,7 @@ import {
   pendingChoices,
   pendingMarks,
 } from './shared';
-import {RewardProvider,WalletButton,StudentAvatar,useWallet} from './rewards';
+import {RewardProvider,WalletButton,StudentAvatar,useWallet,SavingsGoal} from './rewards';
 import {Ic3Art} from './ic3-art';
 import {RewardSummary,RankTag} from './journey';
 import {SparkChat,SparkMessage,catSticker} from './spark-chat';
@@ -592,7 +592,7 @@ function Sidebar() {
         {flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>{icon('trophy')} Thành tích</button>}
         </>}
         </>}
-        {!ic3&&flags.games!==false&&<button {...nav('shop')} data-action="rewards-shop">{icon('game')} Lumi Play</button>}
+        {!ic3&&flags.games!==false&&<button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng · Lumi Play</button>}
         {ic3&&<button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>}
         {ic3&&flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
         {(!ic3||festival(state.home?.ui?.theme?.scene))&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
@@ -1118,7 +1118,8 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           id="main-content"
           key={state.admin ? state.adminTab : state.page + ':' + (state.course?.id ?? '')}
         >
-          {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Lumi Play · Giờ giải lao</button>}
+          {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Cửa hàng · Lumi Play</button>}
+          {!state.admin&&page==='home'&&course&&shopAvailable()&&<SavingsGoal home/>}
           {children}
         </main>
       </div>
@@ -2303,7 +2304,7 @@ function ShopPage(){
   flash('Giờ giải lao kết thúc. Cùng học tiếp nhé!');
   if(course)void perform(()=>loadHome(course.id,'home',true));
  }}/>;
- if(course&&logistics(course)&&!isIc3Course(course))return <><button className="button" data-action="student-home">← Trang chủ</button>{play}</>;
+ if(course&&logistics(course)&&!isIc3Course(course))return <div className="port-store"><button className="button" data-action="student-home">← Trang chủ</button><gameShop.Shop play={play}/></div>;
  return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <gameShop.GameCenter play={play}/> : <gameShop.Shop play={play} key={String(openGames)} games={openGames} spark={!!course && isIc3Course(course) && levelOf(course)==='3'}/>;
 }
 let catalogDetails: HomeData[] = [];

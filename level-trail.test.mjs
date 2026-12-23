@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {createServer} from 'vite';
 
 test('Hồ sơ hiển thị 5 mốc liên tiếp trong giới hạn 1–100 và khóa đúng cấp',async()=>{
- const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+ const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
  globalThis.location={pathname:'/study'};
  globalThis.window={addEventListener(){}};
  globalThis.matchMedia=()=>({matches:false});

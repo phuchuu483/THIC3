@@ -6,7 +6,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
 test('Gói chủ đề hiển thị đủ nhóm, linh vật, trang phục và giữ các chế độ bị tắt',async()=>{
-  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
   globalThis.location={pathname:'/admin'};
   globalThis.matchMedia=()=>({matches:false});
   try {
@@ -172,7 +172,7 @@ test('Server trả đúng phiên bản JS và CSS của Gói chủ đề',async(
 });
 
 test('IC3 Halloween giữ đúng hình theo bài, chế độ học và sticker trong chat',async()=>{
-  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
   globalThis.window={addEventListener(){}};
   globalThis.location={pathname:'/study'};
   globalThis.matchMedia=()=>({matches:false});
@@ -208,7 +208,7 @@ test('IC3 Halloween giữ đúng hình theo bài, chế độ học và sticker 
 });
 
 for(const scene of [6,7])test('Lumi '+(scene===6?'Giáng sinh':'Halloween')+': lộ trình, ghi chú, kiểm tra, lịch sử và ngưỡng hiệu ứng',async()=>{
-  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
   globalThis.window={addEventListener(){}};
   globalThis.document={fullscreenEnabled:true};
   globalThis.location={pathname:'/study'};

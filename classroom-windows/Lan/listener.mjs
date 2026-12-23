@@ -1,37 +1,76 @@
 import {createServer} from 'node:https';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync,watchFile} from 'node:fs';
 import {join} from 'node:path';
 import {networkInterfaces} from 'node:os';
 import {isIPv4} from 'node:net';
+import {announce} from './discovery.mjs';
 
 export function lanListener({key,cert,client},serve){
- if(!isIPv4(client))throw Error('Invalid LAN client');
- let until=0;
+ const clients=new Set(Array.isArray(client)?client:[client]);
+ if(!clients.size||clients.size>254||![...clients].every(ip=>typeof ip==='string'&&isIPv4(ip)))throw Error('Invalid LAN client');
+ const until=new Map();
  const server=createServer({key,cert,minVersion:'TLSv1.2'},(req,res)=>{
   const reject=()=>{res.writeHead(403,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end('{"error":"Lumi LAN: connect Agent first"}')};
-  if(req.socket.remoteAddress!==client||req.headers.host!=='127.0.0.1:3000'||!req.url.startsWith('/')||req.url.startsWith('//'))return reject();
+  const ip=req.socket.remoteAddress;
+  if(!clients.has(ip)||req.headers.host!=='127.0.0.1:3000'||!req.url.startsWith('/')||req.url.startsWith('//'))return reject();
   const policy=req.url==='/api/station/policy'&&req.method==='GET';
-  if(req.url!=='/version.json'&&!policy&&Date.now()>=until)return reject();
+  const enroll=req.url==='/api/station/enroll'&&req.method==='POST';
+  const bridge=req.headers['x-lumi-bridge']||'';
+  delete req.headers['x-lumi-bridge'];
+  if(bridge&&!/^[a-f0-9]{32}$/.test(bridge))return reject();
+  if(req.url!=='/version.json'&&!policy&&!enroll&&(Date.now()>=(until.get(ip)?.expires||0)||until.get(ip)?.bridge!==bridge))return reject();
   if(policy){
    if(!/^LumiDesktop [a-f0-9]{64}$/.test(req.headers.authorization||''))return reject();
-   res.once('finish',()=>{if(res.statusCode===200)until=Date.now()+15000});
+   res.once('finish',()=>{if(res.statusCode===200)until.set(ip,{expires:Date.now()+15000,bridge})});
   }
   req.lumiStudentLan=true;
   serve(req,res);
  });
- server.on('connection',s=>{if(s.remoteAddress!==client)s.destroy()});
- server.maxConnections=60;
+ server.on('connection',s=>{if(!clients.has(s.remoteAddress))s.destroy()});
+ server.maxConnections=Math.max(60,Math.min(120,clients.size)*16);
  return server;
 }
 export function startLan(serve){
  if(!process.env.LOCALAPPDATA)return;
  const dir=join(process.env.LOCALAPPDATA,'LumiLanPilot');
  const read=name=>readFileSync(join(dir,name));
+ let current,udp,address;
+ function stop(){
+  if(udp){try{udp.close()}catch{}udp=null}
+  current?.close();current?.closeAllConnections();current=null;address=null;
+ }
+ function refresh(){
  try{
-  const {host,client,project}=JSON.parse(read('pilot.json'));
-  if(project!==process.cwd()||!isIPv4(host)||!Object.values(networkInterfaces()).flat().some(n=>n.address===host))return;
-  const server=lanListener({key:read('server.key'),cert:read('server.crt'),client},serve);
-  server.on('error',e=>console.error('Lumi LAN:',e.code));
-  server.listen(3443,host,()=>console.log('Lumi LAN TLS: '+host+':3443 for '+client));
- }catch(e){if(e.code!=='ENOENT')console.error('Lumi LAN:',e.message)}
+  const room=existsSync(join(dir,'room.json'));
+  const config=JSON.parse(read(room?'room.json':'pilot.json'));
+  const {client,clients,project}=config;
+  let host=config.host;
+  if(project!==process.cwd()||!isIPv4(host))return stop();
+  const interfaces=networkInterfaces();
+  const addresses=(config.adapter?interfaces[config.adapter]||[]:Object.values(interfaces).flat()).filter(n=>!n.internal&&isIPv4(n.address));
+  if(!addresses.some(n=>n.address===host)){
+   const matches=addresses.filter(n=>n.address.startsWith('192.168.1.')&&n.netmask==='255.255.255.0');
+   if(!room||!host.startsWith('192.168.1.')||matches.length!==1)return stop();
+   host=matches[0].address;
+  }
+  if(current&&address===host)return;
+  stop();
+  const allowed=room&&config.subnet==='192.168.1.0/24'&&host.startsWith('192.168.1.')
+   ?Array.from({length:254},(_,i)=>'192.168.1.'+(i+1)).filter(ip=>ip!==host):clients??client;
+  const prefix=room?'room':'server';
+  const server=lanListener({key:read(prefix+'.key'),cert:read(prefix+'.crt'),client:allowed},serve);
+  current=server;address=host;
+  server.on('error',e=>{if(current===server)stop();console.error('Lumi LAN:',e.code)});
+  server.listen(3443,host,()=>{
+   if(current!==server)return;
+   if(room)udp=announce(new Set(allowed),3444,host);
+   console.log('Lumi LAN TLS: '+host+':3443');
+  });
+ }catch(e){stop();if(e.code!=='ENOENT')console.error('Lumi LAN:',e.message)}
+ }
+ refresh();
+ if(existsSync(join(dir,'room.json'))){
+  watchFile(join(dir,'room.json'),{interval:2000,persistent:false},()=>{stop();refresh()});
+  setInterval(refresh,10000).unref();
+ }
 }

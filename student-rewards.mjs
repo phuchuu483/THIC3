@@ -1,5 +1,6 @@
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
 import {progression} from './progression.mjs';
+import {shopPrices} from './shop-policy.mjs';
 const legacyWelcomeCoins=1250;
 import { randomUUID } from 'node:crypto';
 const productSelect='SELECT *, COALESCE(sale,original) AS price FROM shop_products';
@@ -166,8 +167,12 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     run('UPDATE student_rewards SET equipped=1 WHERE owner=? AND entry=?',user.id,key);
    }else if(!owned){
     if(!p.active || p.archived || !p.stock)fail(409,'Sản phẩm đã hết hàng hoặc ngừng bán.');
+    const time=clock();
+    const offer=shopPrices({get,query},user.id,time)(p);
+    p.price=offer.price;
     if(price!==undefined && price!==p.price)fail(409,'Giá đã thay đổi. Hãy kiểm tra lại trước khi mua.');
     if(balance(user.id)<p.price)fail(400,'Số dư xu chưa đủ.');
+    if(offer.source)run('INSERT INTO store_used VALUES(?,?,?,?,?)',user.id,offer.source,p.id,time,offer.basePrice-p.price);
     run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',id);
     run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,key,p.title,-p.price,clock());
    }
@@ -305,8 +310,14 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
   const streak=studyDays(timeline(id));
   const badges=badgeProgress(id,course,streak.best);
   if(badges?.items.some(b=>b.earned&&b.bonus))transact(()=>deliver(id,badges));
-  const products=query(productSelect+" WHERE (active=1 AND archived=0) OR EXISTS(SELECT 1 FROM student_rewards WHERE owner=? AND entry='shop:'||shop_products.id) ORDER BY rowid",id);
-  const purchases=query("SELECT entry,equipped FROM student_rewards WHERE owner=? AND entry LIKE 'shop:%'",id);
+  const catalog=query(`SELECT p.*,coalesce(p.sale,p.original) price,r.owner IS NOT NULL owned,
+    r.equipped,g.product=p.id goal FROM shop_products p
+    LEFT JOIN student_rewards r ON r.owner=? AND r.entry='shop:'||p.id
+    LEFT JOIN store_goal g ON g.owner=?
+    WHERE (p.active=1 AND p.archived=0) OR r.owner IS NOT NULL ORDER BY p.rowid`,id,id);
+  const schedule={};
+  const quote=shopPrices({get,query},id,clock(),schedule);
+  const products=catalog.map(p=>({...(p.owned?p:quote(p)),owned:!!p.owned,equipped:p.equipped===1,goal:!p.owned&&!!p.goal}));
   const week=Math.floor((clock()+7*3600000+3*86400000)/(7*86400000))*7*86400000-3*86400000-7*3600000;
   const board=includeRankings&&course?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,SUM(r.amount) AS coins,
     (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
@@ -331,7 +342,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     (SELECT count(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered
     FROM attempts a WHERE user=? AND course=? AND ended IS NULL AND mode IN ('training','testing')
     ORDER BY started DESC,id DESC`,id,course):undefined;
-  return {experience:experience(id),learning:learning.info(id,course),recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id),products:products.map(p=>({...p,owned:purchases.some(r=>r.entry==='shop:'+p.id),equipped:purchases.some(r=>r.entry==='shop:'+p.id&&r.equipped===1)})),board,log};
+  return {...schedule,experience:experience(id),learning:learning.info(id,course),recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id),products,board,log};
  }
  const accounts={points:'point_balance',rankPoints:'rank_points',coins:'coin_balance',rankCoins:'rank_coins'};
  function balances(owner){

@@ -2,6 +2,8 @@
 // rank_points is the read-only legacy snapshot; never recalculate old attempts.
 import {plusTables,extraDefaults,liveEvent,validateExtras,protection,economy,makeup} from './learning-plus.mjs';
 import {honorDefaults,honorSettings,claimHonor} from './honors.mjs';
+import {awardPlay} from './play-policy.mjs';
+import {welcomeBonus} from './shop-policy.mjs';
 export const progressionTables={
  honor_views:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,course INTEGER REFERENCES courses(id) ON DELETE CASCADE,period TEXT,start INTEGER,views INTEGER,stamp INTEGER,PRIMARY KEY(owner,course,period,start)',
  ...plusTables,
@@ -33,6 +35,9 @@ const defaults={
   ['aces','week','Kiểm tra tuyệt đối ở các bài khác nhau','bài',3,50,150],
   ['dayAll','day','Hoàn tất nhiệm vụ ngày','nhóm',1,20,50],
   ['weekAll','week','Hoàn tất nhiệm vụ tuần tự động','nhóm',1,100,200],
+  ['trail2','week','Khởi động · Đạt 80%','bài',2,5,10],
+  ['trail4','week','Tiến bộ · Đạt 80%','bài',4,10,20],
+  ['trail6','week','Chinh phục · Đạt 80%','bài',6,15,30],
   ['days','month','Duy trì ngày học','ngày',15,80,100],
   ['courses','month','Học các môn khác nhau','môn',2,30,50]
  ].map(([id,period,title,unit,target,coins,xp])=>({id,period,title,unit,target,coins,xp,enabled:true}))
@@ -60,7 +65,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
     fail(400,'Cấu hình thiếu hoặc không hợp lệ.');
    r.costs=data.costs.map(v=>int(v,1,1000000));
    r.tasks=defaults.tasks.map(t=>{
-    const x=data.tasks.find(m=>m?.id===t.id);
+    const x=data.tasks.find(m=>m?.id===t.id)??(t.id.startsWith('trail')?prev.tasks.find(m=>m.id===t.id):undefined);
     if(typeof x?.enabled!=='boolean')fail(400,'Thiếu nhiệm vụ '+t.title);
     return {...t,target:t.id.endsWith('All')?1:int(x.target,1,t.id==='days'?31:t.id==='minutes'?1440:10000),coins:int(x.coins),xp:int(x.xp),enabled:x.enabled};
    });
@@ -150,7 +155,9 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   let end=today*dayMs-offset,total=0;
   for(const a of daily){total+=Math.max(0,a.ended-Math.max(end,a.started));end=Math.max(end,a.ended)}
   const distinct=arr=>new Set(arr.map(a=>a.course+':'+a.lesson)).size;
+  const mastered=distinct(weekly.filter(a=>a.lesson!=null&&a.answered&&['testing','training'].includes(a.mode)&&a.percent>=80));
   const counts={
+   trail2:mastered,trail4:mastered,trail6:mastered,
    training:daily.filter(a=>a.mode==='training'&&a.answered).length,
    testing:daily.filter(a=>a.mode==='testing').length,
    minutes:Math.floor(total/60000),correct:daily.reduce((n,a)=>n+a.correct,0),
@@ -172,7 +179,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   const all=active.map((t,i)=>{
    const combo=t.id.endsWith('All');
    if(combo){
-    const required=active.filter(other=>other.period===t.period&&other!==t);
+    const required=active.filter(other=>other.period===t.period&&other!==t&&!other.id.startsWith('trail'));
     counts[t.id]=required.length&&required.every(other=>paid.has(keys[active.indexOf(other)]))?1:0;
    }
    const current=paid.has(keys[i])?t.target:Math.min(t.target,counts[t.id]);
@@ -181,7 +188,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
     paid.add(keys[i]);awards.push(t);
     rewardNotice(owner,'coins',title+' · +'+t.coins+' xu · +'+t.xp+' EXP');
    }
-   return {...t,title,current,reward:t.coins};
+   return {...t,title,current,reward:t.coins,paid:paid.has(keys[i])};
   });
   return {endsAt:(today+1)*dayMs-offset,minutes:counts.minutes,items:all.filter(t=>t.period==='day'),extra:all.filter(t=>t.period!=='day'),awards};
  }
@@ -210,10 +217,16 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   if(lesson!=null&&((training&&answered)||(mode==='testing'&&correct*100>=size*90)))
    grant(owner,'earn:'+course+':'+lesson+':'+mode,title,training?r.trainingCoins:r.testingCoins,time,course);
   const base=training?(answered?r.trainingXP+correct*r.trainingCorrect:0):correct*r[mode+'XP']*factor;
+  if(answered&&mode!=='mock'&&lesson!=null){
+   const welcome=welcomeBonus(get,owner,a.id);
+   if(welcome)grant(owner,'welcome:lesson','Hoàn thành bài đầu tiên',welcome,time,course);
+  }
   const study=Math.floor(base*rate/100);
   const {awards}=missions(owner,time,r,a);
   const days=streak(owner).current;
   if(recovery&&recovery.done===recovery.target)recovery.restored=days;
+  if(answered&&(mode==='testing'&&perfect||mode!=='mock'&&(s.newDay||recovery?.restored)))
+   awardPlay(get,run,owner,time,mode==='testing'&&perfect,mode!=='mock'&&(s.newDay||recovery?.restored)?days:0);
   if(answered&&mode!=='mock'&&days>0&&(s.newDay||recovery?.restored)){
    const mark=r.marks.find(m=>m.days===days);
    if(mark&&grant(owner,'streak:'+days,'Chuỗi '+days+' ngày',mark.coins,time)){

@@ -92,7 +92,7 @@ test('Trang quản trị, chọn khóa và trang học dùng cùng biểu tượ
   const {createServer}=await import('vite');
   const {createElement}=await import('react');
   const {renderToStaticMarkup}=await import('react-dom/server');
-  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
   globalThis.location={pathname:'/study'};
   globalThis.window=globalThis.document={addEventListener(){}};
   globalThis.matchMedia=()=>({matches:false});

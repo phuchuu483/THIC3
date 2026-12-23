@@ -9,20 +9,21 @@ import {Ic3Art} from './ic3-art';
 import {icon,state,titleName} from './shared';
 
 import type {Product as CatalogProduct} from './shop-manager';
-export type Product=CatalogProduct & {owned:boolean;equipped:boolean};
+export type Product=CatalogProduct & {owned:boolean;equipped:boolean;goal?:boolean};
 type Member={level?:number;id:number;name:string;coins:number;avatar:string|null};
 export type RewardBadge={bonus?:string|null;image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
 import {EventStrip,type Extra} from './journey';
 export type Learning=Extra & {needed:number;current:number;testing:number;mock:number;testingXP:number;mockXP:number;trainingXP:number;trainingCorrect:number;rates:number[];history:{stamp:number;title:string;points:number;xp:number;rate:number;details:string}[]};
-type Mission={period:string;xp:number;id:string;title:string;target:number;unit:string;reward:number;current:number};
+type Mission={period:string;xp:number;id:string;title:string;target:number;unit:string;reward:number;current:number;paid?:boolean};
 export type Wallet={
+ refreshAt?:number;
  learning:Learning;experience:{xp:number;level:number;progress:number};
  recent?:{mode:string;lesson:number|null;created:number;amount:number|null}[];
  ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[];extra:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
 export type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string|null;product:string|null;request:string};
 export type Store={claim:(offer:Offer,item?:Product)=>Promise<void>;exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
-export const Context=createContext<Store|null>(null);
+export const Context=createContext<(Store&{pin:(id:string|null)=>Promise<void>})|null>(null);
 export const useWallet=()=>useContext(Context);
 export const art=(name:string)=>'/assets/hv-'+name;
 export const format=(n:number)=>n.toLocaleString('vi-VN');
@@ -30,6 +31,19 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
   const [data,setData]=useState<Wallet|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
   const url='/api/student-rewards?rankings=skip'+(course?'&course='+course:'');
   const generation=useRef(0);
+  const channel=useRef<BroadcastChannel|null>(null);
+  const account=state.user?.id;
+  useEffect(()=>{
+    if(!account||typeof BroadcastChannel==='undefined')return;
+    const bus=new BroadcastChannel('lumi-wallet-'+account);
+    channel.current=bus;
+    bus.onmessage=()=>{if(!document.hidden)setRevision(v=>v+1)};
+    return ()=>{channel.current=null;bus.close()};
+  },[account]);
+  const refreshWallet=()=>{
+    setRevision(v=>v+1);
+    channel.current?.postMessage('refresh');
+  };
   // The dashboard and roadmap use the same wallet. Keep a pending request alive.
   const walletPage=page==='lessons'?'home':page;
   useEffect(()=>{
@@ -44,7 +58,7 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
     window.addEventListener('lumi-profile',refresh);
     return ()=>window.removeEventListener('lumi-profile',refresh);
   },[]);
-  const resetAt=data?.missions?.endsAt;
+  const resetAt=data?.refreshAt??data?.missions?.endsAt;
   useEffect(()=>{
     if(!resetAt)return;
     const refresh=()=>setRevision(v=>v+1);
@@ -57,13 +71,56 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
     const version=generation.current;
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const result=await r.json();if(!r.ok)throw Error(result.error||'Chưa đổi được vật phẩm.');
+    channel.current?.postMessage('refresh');
     if(version!==generation.current){setRevision(v=>v+1);return}
     generation.current++;setData(result);setError('');
   }
   const claim=(g:Offer,item?:Product)=>updateWallet({action:'gift',gift:g.id,version:g.version,kind:g.kind,code:g.code,request:g.request,id:item?.id,price:item?.price});
   const redeem=(id:string,wear:boolean,price:number)=>updateWallet({id,wear,price});
   const exchange=(points:number,requestId:string)=>updateWallet({action:"exchange",points,requestId});
-  return <Context.Provider value={{data,error,refresh:()=>setRevision(v=>v+1),redeem,exchange,claim}}>{children}</Context.Provider>;
+  return <Context.Provider value={{data,error,refresh:refreshWallet,redeem,exchange,claim,pin:id=>updateWallet({action:'goal',id})}}>{children}</Context.Provider>;
+}
+export function GoalButton({product:p}:{product:Product}){
+ const w=useWallet(),[busy,wait]=useState(false),[error,note]=useState('');
+ if(!w||p.owned||(!p.stock&&!p.goal))return null;
+ return <><button type="button" className="goal-pin" disabled={busy} aria-pressed={!!p.goal} onClick={async()=>{
+  wait(true);note('');
+  try{await w.pin(p.goal?null:p.id)}catch(e){note((e as Error).message)}finally{wait(false)}
+ }}>{p.goal?'★ Bỏ mục tiêu':'☆ Đặt mục tiêu'}</button>{error&&<small role="alert">{error}</small>}</>;
+}
+export function SavingsGoal({home=false}:{home?:boolean}){
+ const d=useWallet()?.data;
+ if(!d)return null;
+ const goal=d.products.find(p=>p.goal&&!p.owned);
+ const trail=d.missions.extra.filter(t=>t.id.startsWith('trail')).sort((a,b)=>a.target-b.target);
+ if(!goal&&(home||!trail.length))return null;
+ const gap=goal?Math.max(0,goal.price-d.balance):0;
+ const next=trail.find(t=>!t.paid);
+ const easy=d.missions.items.filter(t=>!t.paid&&t.current<t.target&&t.reward>0&&['training','fix','correct','improve'].includes(t.id))
+  .sort((a,b)=>b.current/b.target-a.current/a.target)[0];
+ const ready=goal&&gap===0&&goal.stock>0;
+ return <section className="savings-goal" aria-label="Mục tiêu học tập">
+  <div className="goal-head">
+   <div><small>{goal?'★ Mục tiêu của mình':'Thử thách tuần'}</small>
+    <strong>{goal?.title??'Chinh phục từng bài học'}</strong></div>
+   {goal&&<b>{!goal.stock?'Tạm hết hàng':ready?'Đủ xu mở khóa':`Còn thiếu ${format(gap)} xu`}</b>}
+   {home&&<button className="button" data-action="rewards-shop">Cửa hàng →</button>}
+  </div>
+  {goal&&<div className="goal-meter"><progress aria-label="Xu đã tích lũy" value={Math.min(goal.price,d.balance)} max={goal.price}/><b>{format(d.balance)} / {format(goal.price)} xu</b></div>}
+  {!home&&trail.length>0&&<>
+   <small>Tuần này · Làm đủ câu và đạt từ 80% ở các bài khác nhau. Bài tập và kiểm tra cùng bài chỉ tính một lần.</small>
+   <div className="goal-steps">{trail.map(t=><div key={t.id} data-earned={!!t.paid}>
+    <strong>{t.paid?'✓ ':''}{t.current}/{t.target} bài</strong>
+    <span>{t.paid?'Đã nhận':'+'+t.reward+' xu'}{!t.paid&&t.xp>0&&' · '+t.xp+' EXP'}</span>
+   </div>)}</div>
+  </>}
+  {!ready&&<div className="goal-head">
+   <span>{goal&&gap>0&&Math.floor(d.points/10)>=gap?'Bạn có thể đổi '+format(gap*10)+' điểm để đủ xu.':
+    easy?easy.title+' · '+easy.current+'/'+easy.target+' · +'+easy.reward+' xu':
+    next?'Mốc tuần tiếp theo · '+next.current+'/'+next.target+' bài · +'+next.reward+' xu':'Đã hoàn thành các mốc tuần. Bạn có thể nghỉ ngơi!'}</span>
+   {state.course&&<button type="button" className="button primary" data-action="course" data-id={state.course.id} data-mode={easy?.id==='improve'?'testing':'training'}>Chọn bài →</button>}
+  </div>}
+ </section>;
 }
 export function Load(){const w=useContext(Context);return <p role="status">{w?.error||'Đang tải…'} {w?.error&&<button className="button" onClick={w.refresh}>Thử lại</button>}</p>;}
 export function StudentAvatar(){const w=useContext(Context);const p=w?.data?.products.find(p=>p.equipped);return <MemberAvatar owner={state.user?.id} className="student-avatar" src={thumbnail(p?.image??art('avatar.png'))}/>;}

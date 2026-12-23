@@ -126,7 +126,7 @@ function Missions({r,update}:Omit<Editor,'items'>){
    <div className="pc-head"><b>Nhiệm vụ</b><b>Mục tiêu</b><b>Xu</b><b>EXP</b><b>Bật</b></div>
    {tasks.slice(page*4,page*4+4).map((t,i)=>{
     const edit=(patch:Partial<Task>)=>update({tasks:r.tasks.map(u=>u.id===t.id?{...u,...patch}:u)});
-    return <div className="pc-row" key={t.id}><strong><PolicyIcon index={[10,8,6,1,7,9,2,0][page*4+i]}/>{t.title}</strong>
+    return <div className="pc-row" key={t.id}><strong><PolicyIcon index={[10,8,6,1,7,9,2,0][page*4+i]??1}/>{t.title}</strong>
      {t.id.endsWith('All')?<small>Đủ các mục đã bật</small>:<Value label={'Mục tiêu '+t.title} n={t.target} set={target=>edit({target})} min={1} max={t.id==='days'?31:t.id==='minutes'?1440:10000} unit={t.unit}/>}
      <Value label={'Xu '+t.title} icon={11} n={t.coins} set={coins=>edit({coins})}/>
      <Value label={'EXP '+t.title} icon={12} n={t.xp} set={xp=>edit({xp})}/>
@@ -189,6 +189,7 @@ function Streak({r,update,items}:Editor){
    <small className="pc-note">Xu mốc 7 ngày nhận tại Cộng đồng khi học đủ từ thứ Hai đến Chủ nhật.</small>
   </section>
   <section className="pc-prices"><header><div><h2>Giá bảo vệ chuỗi</h2><p>Chi phí dùng vật phẩm để duy trì chuỗi học.</p></div><Art i={4}/></header>
+   <button type="button" className="button" onClick={()=>update({freezePrice:80,shieldPrice:120,restorePrice:200})}>Điền mẫu 80 / 120 / 200 xu</button>
    {(['freezePrice','shieldPrice','restorePrice'] as const).map((k,i)=>{
     const label=['Đóng băng','Lá chắn','Khôi phục'][i];
     return <label key={k}><Art i={5+i}/>{label}<Value label={label} icon={11} unit="xu" n={r[k]} set={v=>update({[k]:v})}/></label>;

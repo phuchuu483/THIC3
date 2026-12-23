@@ -2,11 +2,19 @@ import {levelTitles} from './level-titles.mjs';
 import {randomUUID} from 'node:crypto';
 import {communityTables} from './community.mjs';
 import {progressionTables} from './progression.mjs';
+// Installed after the wallet migration on a new local database.
+export const rewardPeriodIndex='CREATE INDEX IF NOT EXISTS reward_period ON student_rewards(created,owner,amount,course)';
 export const profileTables={
+ store_goal:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,product TEXT NOT NULL',
+ store_policy:'id INTEGER PRIMARY KEY,version INTEGER NOT NULL,body TEXT NOT NULL',
+ store_used:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,source TEXT,product TEXT,stamp INTEGER,amount INTEGER,PRIMARY KEY(owner,source)',
  play_stations:'id TEXT PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE NOT NULL,secret TEXT UNIQUE NOT NULL,owner INTEGER UNIQUE REFERENCES users(id) ON DELETE SET NULL,until_ms INTEGER NOT NULL DEFAULT 0',
+ play_auto:'station TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,enabled INTEGER NOT NULL DEFAULT 1',
  play_windows:'id TEXT PRIMARY KEY REFERENCES play_sessions(id) ON DELETE CASCADE,station TEXT REFERENCES play_stations(id) ON DELETE CASCADE',
  play_login:'id TEXT PRIMARY KEY REFERENCES play_sessions(id) ON DELETE CASCADE,login TEXT NOT NULL',
  play_config:'id INTEGER PRIMARY KEY,body TEXT NOT NULL',
+ play_perks:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,source TEXT,kind TEXT,value INTEGER,expires INTEGER,used TEXT,PRIMARY KEY(owner,source)',
+ play_tickets:'id TEXT PRIMARY KEY REFERENCES play_sessions(id) ON DELETE CASCADE,units INTEGER,refund INTEGER DEFAULT 0,reason TEXT,kind TEXT',
  play_assets:'id TEXT PRIMARY KEY,body TEXT NOT NULL',
  play_credit:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,minutes INTEGER NOT NULL',
  play_sessions:'id TEXT PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,device TEXT,started INTEGER,expires INTEGER,stopped INTEGER,minutes INTEGER,price INTEGER,game TEXT,title TEXT',
@@ -21,6 +29,7 @@ export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CRE
  'CREATE TABLE IF NOT EXISTS station_pulse(id TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,stamp INTEGER NOT NULL)',
  'CREATE INDEX IF NOT EXISTS play_owner ON play_sessions(owner,started DESC)',
  'CREATE INDEX IF NOT EXISTS play_expiry ON play_sessions(expires)',
+ 'CREATE INDEX IF NOT EXISTS store_recent ON store_used(stamp,source)',
  // Ephemeral activity is independent of profile revisions and study snapshots.
  'CREATE TABLE IF NOT EXISTS club_activity(session_key TEXT,tab TEXT,interacted INTEGER NOT NULL,PRIMARY KEY(session_key,tab),FOREIGN KEY(session_key,tab) REFERENCES live_study_tabs(session_key,tab) ON DELETE CASCADE)',
  'CREATE INDEX IF NOT EXISTS learning_owner_log ON learning_log(owner,id DESC)',

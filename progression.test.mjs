@@ -97,9 +97,13 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
   tasks:settings.tasks.map(m=>m.id==='minutes'?{...m,target:1,coins:17,xp:4}:m)},200,'PUT');
  assert.deepEqual((await wallet()).experience,old.experience);
  assert.equal((await call(user,'attempts/'+first.id)).points,600);
+ const trail=async()=> (await wallet()).missions.extra.find(m=>m.id==='trail2');
+ assert.equal((await trail()).current,1,'Làm lại cùng bài và đổi chế độ vẫn chỉ tính một bài');
  const next=await play('testing',0,2);
- assert.equal(next.points,720);assert.equal(next.xp,180);
+ assert.equal(next.points,720);assert.equal(next.xp,180+10,'180 EXP bài kiểm tra và 10 EXP mốc 2 bài');
+ assert.equal((await trail()).paid,true);
  assert.equal((await play('testing',0,2)).points,288);
+ assert.equal(db.prepare("SELECT count(*) n FROM student_rewards WHERE owner=? AND entry LIKE 'weekly:%:trail2' AND amount=5").get(owner).n,1);
  const mock=await play('mock');
  assert.equal(mock.points,600);
  assert.equal(mock.xp,600);

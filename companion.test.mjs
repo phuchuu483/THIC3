@@ -5,7 +5,7 @@ import {renderToStaticMarkup as render} from 'react-dom/server';
 import {createServer} from 'vite';
 
 test('Linh vật theo môn đồng bộ giữa lộ trình, ghi chú, chat và kết quả',async()=>{
-  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});
+  const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
   globalThis.location={pathname:'/study'};
   globalThis.window={addEventListener(){}};
   globalThis.matchMedia=()=>({matches:false});

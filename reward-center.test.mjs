@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {rewards} from './student-rewards.mjs';
+import {profileSchema} from './profiles.mjs';
 
 function fixture(){
  const db=new DatabaseSync(':memory:');
+ for(const sql of profileSchema.filter(s=>s.startsWith('CREATE TABLE IF NOT EXISTS store_')))db.exec(sql);
  db.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY,role TEXT);
  INSERT INTO users VALUES(1,'user'),(2,'user'),(3,'admin');
  CREATE TABLE majors(id INTEGER PRIMARY KEY,name TEXT);
