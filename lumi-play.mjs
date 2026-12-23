@@ -27,6 +27,17 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
   check(typeof room==='string'&&room.length<=120);
   integer(id,0,Number.MAX_SAFE_INTEGER);
   const scope=[room,room,id,id];
+  function updateGameInfo(game){
+   if(action==='add'||data.title!==undefined){
+    check(typeof data.title==='string'&&data.title.trim()&&data.title.length<=60,'Tên trò chơi cần từ 1 đến 60 ký tự.');
+    game.title=data.title.trim();
+   }
+   if(data.cover==='')delete game.cover;
+   else if(data.cover!==undefined){
+    check(typeof data.cover==='string'&&data.cover.length<=12000&&/^data:image\/webp;base64,[A-Za-z0-9+\/=]+$/.test(data.cover),'Ảnh không hợp lệ.');
+    game.cover=data.cover;
+   }
+  }
   function settle(s,failed=false){
    const refund=failed?s.price:cfg.refund?Math.floor(s.price*Math.max(0,s.expires-time)/(s.minutes*minute)):0;
    run('UPDATE play_sessions SET stopped=? WHERE id=? AND stopped IS NULL AND expires>?',time,s.id,time);
@@ -76,12 +87,8 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
    save();
   }else if(action==='add'){
    check(cfg.games.length<30,'Tối đa 30 trò chơi.');
-   check(typeof data.title==='string'&&data.title.trim()&&data.title.length<=60);
-   const game={id:randomUUID(),title:data.title.trim(),active:false,room};
-   if(data.cover){
-    check(typeof data.cover==='string'&&data.cover.length<=12000&&/^data:image\/webp;base64,[A-Za-z0-9+\/=]+$/.test(data.cover),'Ảnh không hợp lệ.');
-    game.cover=data.cover;
-   }
+   const game={id:randomUUID(),active:false,room};
+   updateGameInfo(game);
    if(data.html){
     check(typeof data.html==='string'&&new TextEncoder().encode(data.html).length<=60000,'Tệp HTML tối đa 60 KB.');
     game.kind='html';
@@ -105,6 +112,7 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
     check(typeof data.active==='boolean');
     if(data.desktop===true&&portalName(game.url))game.kind='desktop';
     check(!data.active||game.kind==='desktop'||!portalName(game.url),'Trang chủ này chặn nhúng. Hãy dùng đường dẫn nhúng chính thức của trò chơi.');
+    updateGameInfo(game);
     game.active=data.active;game.room=room;
    }
    save();

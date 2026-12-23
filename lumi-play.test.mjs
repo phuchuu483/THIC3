@@ -160,3 +160,26 @@ test('Lumi Play • chặn trang chủ Poki trước khi trừ xu, giữ URL nh�
  assert.throws(()=>call({action:'edit',game:'old',active:true},0),/chặn nhúng/);
  call({action:'add',title:'Embed',url:'https://games.example/embed/123'},0);
 });
+
+test('Lumi Play • sửa thông tin, giữ nguồn và ảnh khi đổi lớp hoặc trạng thái',()=>{
+ const {call,db}=setup();
+ const cover='data:image/webp;base64,YWJj';
+ const html='a'.repeat(60000);
+ assert.throws(()=>call({action:'add',title:'Lớn',html:html+'a'},0),/60 KB/);
+ call({action:'add',title:'Thử',html,cover},0);
+ const read=()=>call(null,0).cfg.games.at(-1);
+ const {id}=read();
+ assert.equal(read().active,false);
+ const edit={action:'edit',game:id,active:true,room:'A'};
+ call({...edit,title:'  Ghép hình  '},0);
+ call({...edit,room:'B',active:false},0);
+ assert.deepEqual(read(),{id,title:'Ghép hình',cover,active:false,room:'B',kind:'html'});
+ assert.equal(db.prepare('SELECT body FROM play_assets WHERE id=?').get(id).body,html);
+ assert.throws(()=>call({...edit,title:' '},0),/Tên trò/);
+ assert.throws(()=>call({...edit,cover:'bad'},0),/Ảnh/);
+ assert.throws(()=>call({action:'remove',game:'pairs'},0));
+ call({...edit,cover:''},0);
+ assert.equal(read().cover,undefined);
+ call({action:'remove',game:id},0);
+ assert.equal(db.prepare('SELECT count(*) n FROM play_assets').get().n,0);
+});

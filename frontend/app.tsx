@@ -650,7 +650,7 @@ function Sidebar() {
         {softIcon('layers')} Điểm &amp; cấp độ
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab,'play')} data-action="admin-tab" data-tab="play">
-        {softIcon('gift')} Lumi Play
+        <img className="lumi-play-nav" src="/assets/play-pad.webp" alt=""/> Lumi Play
       </button>
       <button
         className={'nav-entry' + String(cssActive(state.adminTab, 'giftcodes'))}
