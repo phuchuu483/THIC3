@@ -1,9 +1,8 @@
 import {thumbnail} from './thumbnails';
 import {MemberAvatar} from './frames';
 import {softIcon} from './admin-icons';
-import {useEffect,useRef,useState} from 'react';
 import {usePageState} from './reload-position';
-import {actionIcon,button,fmtDate,fullName,icon,state} from './shared';
+import {actionIcon,button,fullName,icon,state} from './shared';
 import type {AdminData,AdminUser} from './types';
 
 const metrics=[['points','Điểm'],['coins','Xu'],['streak','Streak']] as const;
@@ -14,35 +13,8 @@ const number=(n:number)=>n.toLocaleString('vi-VN');
 const roleName=(u:AdminUser)=>u.role==='admin'?'Quản trị viên':'Học sinh';
 const avatar=(u:AdminUser)=>u.avatar||(u.role==='admin'?'/assets/admin-profile-avatar.png':'/assets/hv-avatar.png');
 
-function AccountDetails({user:u,courses,close}:{user:AdminUser;courses:AdminData['courses'];close:()=>void}){
- const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{ref.current?.showModal();},[]);
- const granted=courses.filter(c=>u.grants.includes(c.id));
- return <dialog className="account-detail" aria-label="Chi tiết tài khoản" ref={ref} onClose={close}>
-  <div className="dialog-head"><h2>Chi tiết tài khoản</h2>
-   <button className="icon-button" aria-label="Đóng" onClick={()=>ref.current?.close()}>{icon('cross')}</button>
-  </div>
-  <div className="live-body">
-   <div className="live-person"><MemberAvatar owner={u.id} src={avatar(u)}/><div><strong>{fullName(u)}</strong><small>{u.username}</small></div></div>
-   <dl>
-    <dt>Vai trò</dt><dd>{roleName(u)}</dd>
-    <dt>Trạng thái</dt><dd>{u.active?'Mở':'Khóa'}</dd>
-    <dt>Email</dt><dd>{u.email||'Chưa có'}</dd>
-    <dt>Ngày tạo</dt><dd>{fmtDate(u.created)}</dd>
-    <dt>Hoạt động gần nhất</dt><dd>{u.online?'Online':u.seen?fmtDate(u.seen):'Chưa hoạt động'}</dd>
-    <dt>Điểm</dt><dd>{number(u.points)}</dd>
-    <dt>Xu</dt><dd>{number(u.coins)}</dd>
-    <dt>Streak</dt><dd>{number(u.streak)} ngày</dd>
-   </dl>
-   <strong>Quyền truy cập môn học</strong>
-   <p>{u.role==='admin'?'Tất cả môn học':granted.map(c=>c.name).join(' · ')||'Chưa cấp môn học'}</p>
-  </div>
- </dialog>;
-}
-
 export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id:number)=>void}){
  const {users}=data;
- const [selected,setSelected]=useState<number|null>(null);
  const [filters,setFilters]=usePageState('users.filters',defaults);
  const [limit,setLimit]=usePageState('users.limit',state.limit);
  const {role,status,sort,ascending}=filters;
@@ -65,7 +37,6 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
  const pages=Math.max(1,Math.ceil(rows.length/limit));
  const page=Math.min(filters.page,pages-1);
  const start=page*limit;
- const person=users.find(u=>u.id===selected);
  const sortButton=([key,label]:typeof metrics[number])=><button title={'Sắp xếp theo '+label}
    onClick={()=>update({sort:key,ascending:key===sort&&!ascending})}>{label} <span aria-hidden="true">{key!==sort?'↕':ascending?'↑':'↓'}</span></button>;
  return <section className="user-directory" aria-label="Quản lý người dùng">
@@ -105,7 +76,8 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
       const own=u.id===state.user?.id;
       const hint=own?'Tài khoản đang đăng nhập':u.active?'Khóa tài khoản':'Mở khóa tài khoản';
       return <tr key={u.id}>
-       <td><button className="live-person" title="Xem chi tiết tài khoản" onClick={()=>setSelected(u.id)}>
+       <td><button className="live-person" type="button" data-action="edit-item" data-id={u.id}
+        title="Chỉnh sửa người dùng" aria-haspopup="dialog" aria-label={'Chỉnh sửa '+(fullName(u)||u.username)+' ('+u.username+')'}>
         <MemberAvatar owner={u.id} src={avatar(u)}/><span><strong>{fullName(u)||u.username}</strong><small>{u.username}</small></span>
        </button></td>
        <td><span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span></td>
@@ -119,7 +91,6 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
        </span></td>
        <td><div className="live-actions">
         <button className="icon-button" title="Vật phẩm & thành tích" aria-label={'Vật phẩm & thành tích '+u.username} data-rewards={u.id} onClick={()=>openRewards(u.id)}>{icon('bag')}</button>
-        {actionIcon('Chỉnh sửa','edit','edit-item',{'data-id':u.id})}
         {actionIcon('Xóa','trash','delete-item',{'data-id':u.id,disabled:own})}
        </div></td>
       </tr>;
@@ -137,6 +108,5 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
     </div>
    </div>
   </div>
-  {person&&<AccountDetails user={person} courses={data.courses} close={()=>setSelected(null)}/>}
  </section>;
 }

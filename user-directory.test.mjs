@@ -23,7 +23,14 @@ test('Quản trị viên đứng trước học sinh khi lọc, sắp xếp và 
    globalThis.sessionStorage={removeItem(){},getItem:()=>JSON.stringify({user:1,admin:true,controls:{'users.filters':filters,'users.limit':limit}})};
    takePosition();
    const html=renderToStaticMarkup(createElement(UserDirectory,{data:{users}}));
-   return [...html.matchAll(/<small>u(\d+)<\/small>/g)].map(m=>Number(m[1]));
+   const edits=[...html.matchAll(/<button[^>]*data-action="edit-item"[^>]*>/g)];
+   const names=[...html.matchAll(/<small>u(\d+)<\/small>/g)];
+   assert.equal(edits.length,names.length);
+   edits.forEach(([tag],i)=>{
+    assert.match(tag,/class="live-person"/);
+    assert.ok(tag.includes('data-id="'+names[i][1]+'"'));
+   });
+   return names.map(m=>Number(m[1]));
   }
   assert.deepEqual(render(),[1,3,2,4]);
   assert.deepEqual(render({},2),[1,3]);

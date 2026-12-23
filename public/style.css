@@ -2215,9 +2215,6 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .directory-table .admin-streak {font-size:.93em}
 .directory-table .live-actions button:last-child {color:var(--red)}
 .directory-table .live-actions button:disabled {color:#737c73;opacity:.45}
-.account-detail .live-body {overflow-wrap:anywhere}
-.account-detail .live-body dl {margin:1em 0;padding:1em 0;border-block:1px solid var(--line)}
-.account-detail h2 {margin:0;font-size:1.2em}
 @media(min-width:1051px){
  .admin-theme .content:has(.user-directory) .topbar {min-height:clamp(80px,11vh,120px);padding:.65rem 1rem}
 }
