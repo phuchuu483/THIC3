@@ -1,8 +1,9 @@
 import {useEffect,useState,useRef} from 'react';
 import {portalName} from '../play-embed.mjs';
 import {icon} from './shared';
+import {Settings} from './play-settings';
 import {Stations} from './stations';
-import {Arena,Overlay,clock,mins,modes,type PlayApi,type Game,type Panel} from './play';
+import {Arena,Overlay,clock,type PlayApi,type Game,type Panel} from './play';
 function PortalNotice({url}:{url?:string}){
  const name=portalName(url);
  if(!name)return null;
@@ -14,7 +15,6 @@ function PortalNotice({url}:{url?:string}){
  </section>
 }
 const tabs=['Trò chơi','Cấu hình','Giám sát','Lịch sử','Phòng máy','Thống kê'];
-const labels={limit:'Tối đa phút/ngày',count:'Số lượt/ngày',cooldown:'Nghỉ giữa hai lượt (phút)',score:'Điểm tối thiểu (%)',lessons:'Số bài đạt điểm trong ngày'};
 export function PlayAdmin({api}:{api:PlayApi}){
  const [tab,choose]=useState(0),[d,set]=useState<Panel>(),[busy,wait]=useState(false),[msg,note]=useState(''),[room,filter]=useState(''),[preview,view]=useState<Game>();
  const seq=useRef(0);
@@ -40,7 +40,7 @@ export function PlayAdmin({api}:{api:PlayApi}){
  const stats=d.stats?.filter(s=>students.has(s.id))??[];
  return <section className="lplay lplay-admin">
   <div className="pg-tabs">{tabs.map((name,i)=><button key={i} disabled={busy} aria-pressed={tab===i} onClick={()=>{choose(i);note('')}}>{i===0?<img src="/assets/play-pad.webp" alt=""/>:icon(['','gear','monitor','clock','layers','chart'][i])}{name}</button>)}</div>
-  {tab!==0&&<p className="pg-message" role="status">{msg}</p>}
+  {tab>1&&<p className="pg-message" role="status">{msg}</p>}
   {tab===0&&<>
    <GameLibrary games={cfg.games} rooms={d.rooms} busy={busy} save={save} note={note} msg={msg}
     preview={async g=>{
@@ -55,7 +55,7 @@ export function PlayAdmin({api}:{api:PlayApi}){
     }}/>
    {preview&&<Overlay full close={()=>view(undefined)}><header className="lplay-row"><b>{preview.title}</b><button onClick={()=>view(undefined)}>Đóng xem thử</button></header>{portalName(preview.url)?<div className="lplay-pad"><PortalNotice url={preview.url}/></div>:<Arena game={preview}/>}</Overlay>}
   </>}
-  {tab===1&&<Settings key={JSON.stringify(cfg)} panel={d} busy={busy} save={save}/>}
+  {tab===1&&<Settings key={JSON.stringify(cfg)} panel={d} busy={busy} save={save} message={msg} note={note}/>}
   {tab===4&&<Stations api={api} people={d.people}/>}
   {[2,3,5].includes(tab)&&<div className="lplay-row"><select aria-label="Lọc theo lớp" value={room} onChange={e=>filter(e.target.value)}>{rooms}</select>
   {tab===2&&<>
@@ -77,62 +77,6 @@ export function PlayAdmin({api}:{api:PlayApi}){
    <div className="lplay-grid">{([['done','Bài đã làm'],['plays','Lượt chơi'],['minutes','Phút đã chơi'],['cost','Xu đã chi sau hoàn'],['refunded','Xu đã hoàn']] as const).map(([key,name])=><div key={key} className="lplay-box"><small>{name}</small><strong>{Math.floor(stats.reduce((n,s)=>n+s[key],0))}</strong></div>)}</div>
    {stats.map(s=><div className="lplay-box lplay-row" key={s.id}><b>{students.get(s.id)?.name}<small>{students.get(s.id)?.room}</small></b><span>{s.done} bài · {s.score==null?'Chưa có điểm':'Trung bình '+s.score+'%'}</span><span>{s.plays} lượt · {clock(s.minutes*60000)} · {s.cost} xu</span></div>)}</>}
  </section>
-}
-
-const extra={threshold:'Kiểm tra từ (%)',discount:'Giảm giá (%)',perfect:'Vé 100% (phút/ngày)',validDays:'Hạn ưu đãi chuỗi (ngày)'};
-const limits={limit:180,count:20,cooldown:240,score:100,lessons:20,threshold:100,discount:100,perfect:15,validDays:90};
-const hhmm=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-const parseTime=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3));
-function Settings({panel,busy,save}:{panel:Panel;busy:boolean;save:(data:object)=>Promise<unknown>}){
- const [cfg,set]=useState(panel.cfg);
- const [version,reset]=useState(0);
- const {windows}=cfg;
- const fields=(keys:typeof labels|typeof extra)=><div className="lplay-grid">{Object.entries(keys).map(([key,v])=>{
-  const k=key as keyof typeof limits;
-  return <label key={k}>{v}<input type="number" name={k} min={k==='limit'?5:k==='count'||k==='validDays'?1:0} max={limits[k]} step={k==='perfect'?5:1} required defaultValue={cfg[k]}/></label>
- })}</div>;
- return <form key={version} onSubmit={e=>{
-  e.preventDefault();const f=new FormData(e.currentTarget);
-  void save({action:'settings',windows,mode:f.get('mode'),progressive:f.has('progressive'),refund:f.has('refund'),
-   milestones:f.getAll('mark').map(Number),prices:f.getAll('price').map(Number),...Object.fromEntries(Object.keys(limits).map(k=>[k,Number(f.get(k))]))})
- }}>
- <div className="lplay-box">
-  <div className="lplay-row"><h3>Giá vé · IC3 và Logistics</h3><button type="button" onClick={()=>{
-   set({...cfg,prices:[30,60,90],score:80,limit:15,count:2,lessons:1,cooldown:30,progressive:true,mode:'all',threshold:90,discount:10,perfect:5,validDays:7,milestones:[10,5,25,10,15,15],refund:true});reset(version+1)
-  }}>Dùng mẫu 30 / 60 / 90 xu</button></div>
-  <small>Mẫu đặt lại giá, điều kiện và thưởng. Giữ lịch đã nhập. Chỉ áp dụng khi lưu.</small>
-  <div className="lplay-grid">{mins.map((m,i)=><label key={m}>{m} phút (xu)<input type="number" required min={1} max={1000000} name="price" defaultValue={cfg.prices[i]}/></label>)}</div>
-  <h3>Điều kiện mua vé</h3>{fields(labels)}
-  <div className="lplay-row"><label>Loại bài<select name="mode" defaultValue={cfg.mode}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-   <label><input type="checkbox" name="progressive" defaultChecked={cfg.progressive}/> Tính bài khác nhau theo mỗi 5 phút</label>
-   <label><input type="checkbox" name="refund" defaultChecked={cfg.refund}/> Hoàn xu theo thời gian còn lại khi giáo viên dừng</label></div>
-  <small>Đặt số bài bằng 0 để bỏ điều kiện học. Khi bật tính theo 5 phút, vé 10 và 15 phút cần gấp 2 và 3 lần số bài. Bài đã dùng không tính lại trong ngày.</small>
- </div>
- <div className="lplay-box"><h3>Thưởng kiểm tra và chuỗi học</h3>{fields(extra)}
-  <small>Đặt thưởng bằng 0 để tắt. Vé tuyệt đối hết hạn cuối ngày. Vé thưởng vẫn cần đủ bài và thời gian. Ưu đãi không cộng dồn.</small>
-  <div className="lplay-grid">{[3,7,14,30,60,100].map((n,i)=>{
-   const percent=i===0||i===2;
-   return <label key={n}>{n} ngày · {percent?'Giảm (%)':'Vé (phút)'}<input required type="number" name="mark" min="0" max={percent?100:15} step={percent?1:5} defaultValue={cfg.milestones[i]}/></label>
-  })}</div>
- </div>
- <div className="lplay-box"><h3>Lịch giải lao · giờ Việt Nam</h3>
-  <small>Không có lịch thì được mua cả ngày. Học sinh có lịch chỉ mua trong các khung giờ áp dụng. Giờ miễn phí bỏ yêu cầu bài và xu, vẫn giữ giới hạn ngày. Lịch mới áp dụng cho lượt mua sau.</small>
-  {windows.map((w,i)=>{
-   const edit=(change:Partial<typeof w>)=>set({...cfg,windows:windows.map((v,j)=>i===j?{...v,...change}:v)});
-   return <div className="lplay-grid" key={i}>
-    <label>Phạm vi<select value={w.owner?'u'+w.owner:'r'+w.room} onChange={e=>{const s=e.target.value;edit(s[0]==='u'?{owner:Number(s.slice(1)),room:''}:{owner:0,room:s.slice(1)})}}>
-     <option value="r">Tất cả</option>{panel.rooms.map(r=><option value={'r'+r} key={r}>Lớp {r}</option>)}{panel.people.map(p=><option key={p.id} value={'u'+p.id}>{p.name} · {p.room} #{p.id}</option>)}</select></label>
-    <label>Lặp lại<select value={w.weekday} onChange={e=>edit({weekday:Number(e.target.value)})}>{['Mỗi ngày','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy','Chủ nhật'].map((d,j)=><option key={d} value={j}>{d}</option>)}</select></label>
-    <label>Bắt đầu<input type="time" required value={hhmm(w.start)} onChange={e=>edit({start:parseTime(e.target.value)})}/></label>
-    <label>Kết thúc<input type="time" required value={hhmm(w.end)} onChange={e=>edit({end:parseTime(e.target.value)})}/></label>
-    <label><input type="checkbox" checked={w.free} onChange={e=>edit({free:e.target.checked})}/> Miễn phí</label>
-    <button type="button" onClick={()=>set({...cfg,windows:windows.filter((_,j)=>i!==j)})}>Xóa khung giờ</button>
-   </div>
-  })}
-  <button type="button" disabled={windows.length>=60} onClick={()=>set({...cfg,windows:[...windows,{owner:0,room:'',weekday:0,start:540,end:555,free:false}]})}>＋ Thêm khung giờ</button>
- </div>
- <button disabled={busy} className="lplay-go">Lưu cấu hình</button>
- </form>
 }
 
 const gameSources={native:'Lumi',desktop:'Lumi Agent',html:'Tệp HTML',web:'Liên kết HTTPS'};
