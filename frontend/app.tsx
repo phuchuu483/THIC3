@@ -55,7 +55,7 @@ import {
   icon,
   button,
   actionIcon,
-  fullNameInput,emailInput,
+  fullName,fullNameInput,emailInput,
   titleName,
   fmtPercent,
   fmtTime,
@@ -63,7 +63,6 @@ import {
   dayKey,
   monthKey,
   cssActive,
-  checked,
   resultMetric,
   input,
   passwordInput,
@@ -1938,29 +1937,36 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
     );
   } else {
     const item = state.adminData.users.find((x) => x.id === id);
+    const field=(symbol:string,control:ReactNode)=>item
+      ? <div className="ue-control">{icon(symbol)}{control}</div> : control;
     fields = (
       <>
-        {item && <div className="user-dates">
-          <div>Hoạt động {activityLabel(item)}</div>
-          <div>Ngày tạo <b>{fmtDate(item.created)}</b></div>
+        {item && <div className="ue-profile">
+          <MemberAvatar owner={item.id} src={item.avatar || (item.role==='admin'?'/assets/admin-profile-avatar.png':'/assets/hv-avatar.png')}/>
+          <div><strong>{fullName(item)||item.username}</strong>
+            <div className="ue-status"><b>{item.role==='admin'?'Quản trị viên':'Học sinh'}</b>{activityLabel(item)}</div>
+          </div>
+          <div className="ue-date">{softIcon('calendar')}<span>Ngày tạo<b>{fmtDate(item.created)}</b></span></div>
         </div>}
-        {item && <BalanceEditor id={item.id}/>}
-        {fullNameInput(item)}
-        {emailInput(item?.email)}
-        {input('Tài khoản', 'username', item?.username, 'text', {
-          required: true,
-          maxLength: 48,
-          autoComplete: 'off',
-        })}
-        <label>
-          Vai trò
-          <select name="role" defaultValue={item?.role}>
-            <option value="user">Học sinh</option>
-            <option value="admin">Quản trị viên</option>
-          </select>
-        </label>
-        {passwordInput(item ? 'Mật khẩu mới' : 'Mật khẩu', 'password', !item)}
-        {passwordInput('Nhập lại mật khẩu', 'confirm', !item)}
+        <div className={item?'ue-fields':'ue-create'}>
+          {field('user',fullNameInput(item))}
+          {field('mail',emailInput(item?.email))}
+          {field('group',input('Tài khoản', 'username', item?.username, 'text', {
+            required: true,
+            maxLength: 48,
+            autoComplete: 'off',
+          }))}
+          {field('shield',<label>
+            Vai trò
+            <select name="role" defaultValue={item?.role}>
+              <option value="user">Học sinh</option>
+              <option value="admin">Quản trị viên</option>
+            </select>
+          </label>)}
+          {field('locked',passwordInput(item ? 'Mật khẩu mới' : 'Mật khẩu', 'password', !item))}
+          {field('locked',passwordInput('Nhập lại mật khẩu', 'confirm', !item))}
+          {item && <><small>Để trống nếu không đổi mật khẩu.</small><BalanceEditor id={item.id}/></>}
+        </div>
         {!item&&<fieldset>
           <legend>Số dư ban đầu</legend>
           <div className="balance-fields">
@@ -1969,6 +1975,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
           </div>
           <small className="muted">Để trống sẽ tính là 0. Số dư ban đầu không cộng vào xếp hạng.</small>
         </fieldset>}
+        {item ? <UserGrants user={item} courses={state.adminData.courses}/> :
         <fieldset>
           <legend>Quyền truy cập môn học</legend>
           <label className="check grant-all">
@@ -1983,25 +1990,27 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
                     type="checkbox"
                     name="grants"
                     defaultValue={c.id}
-                    {...checked(item?.grants.includes(c.id))}
                   />{' '}
                   {courseLabel(c)}
                 </label>
               )),
             ) || <p>Chưa có môn học.</p>}
           </div>
-        </fieldset>
+        </fieldset>}
       </>
     );
   }
+  const editingUser=tab==='users' && !!item;
   openModal(
-    questionCopy?'Sao chép câu hỏi':copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
-    <form data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
+    editingUser ? <>{softIcon('edit')}Chỉnh sửa người dùng</> : questionCopy?'Sao chép câu hỏi':copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
+    <form className={editingUser?'ue-form':undefined} data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
         <p className="form-error" aria-live="polite"></p>
       </div>
-      {editFooter()}
+      {editingUser ? <div className="dialog-footer">{button('Hủy','close-modal')}
+        <button type="submit" className="button primary">✓　Lưu thay đổi</button>
+      </div> : editFooter()}
     </form>,
     { type: 'edit', wide:tab==='questions' },
   );
@@ -2056,7 +2065,8 @@ function BalanceEditor({id}: {id:number}) {
         setPermit(null);
         setError('');
       }}/>
-      Điều chỉnh điểm, xu và Streak
+      <span className="ue-rewards" aria-hidden="true"><img src="/assets/hook-star.png" alt=""/><img src="/assets/hv-coins.png" alt=""/><img src="/assets/streak-flame.png" alt=""/></span>
+      Điều chỉnh điểm, xu và chuỗi học
     </label>
     {enabled && <>
       <p className="balance-caution">Điều này có thể làm mất đi tính công bằng của học sinh, cân nhắc kĩ nhé</p>
@@ -2081,6 +2091,38 @@ function BalanceEditor({id}: {id:number}) {
       {permit && <small>Nhập số mới rồi bấm Lưu trong vòng 5 phút. Bỏ chọn để hủy điều chỉnh.</small>}
     </>}
   </fieldset>;
+}
+function UserGrants({user,courses}:{user:AdminUser;courses:AdminData['courses']}) {
+  const [query,setQuery]=useState('');
+  const [page,setPage]=useState(0);
+  const normalize=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
+  const term=normalize(query);
+  const results=courses.filter(course=>normalize(courseLabel(course)).includes(term));
+  const visible=new Set(results.slice(page*4,page*4+4).map(c=>c.id));
+  const pages=Math.ceil(results.length/4);
+  return <section className="ue-access" aria-label="Quyền truy cập môn học">
+    <h3>{softIcon('shield')}Quyền truy cập môn học</h3>
+    <label className="check grant-all" title="Áp dụng cho tất cả môn, kể cả các trang khác">
+      <input type="checkbox" id="grant-all"/> Chọn tất cả
+      <small aria-live="polite" id="grant-total"/>
+    </label>
+    {courses.length>4 && <div className="ue-search">
+      <input type="search" aria-label="Tìm môn học" placeholder="Tìm môn học hoặc ngành" value={query}
+        onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}}
+        onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
+      <button className="icon-button" type="button" aria-label="Trang môn trước" disabled={!page} onClick={()=>setPage(page-1)}>{icon('left')}</button>
+      <span aria-live="polite">{pages?page+1:0}/{pages}</span>
+      <button className="icon-button" type="button" aria-label="Trang môn sau" disabled={page+1>=pages} onClick={()=>setPage(page+1)}>{icon('right')}</button>
+    </div>}
+    {/* Keep every checkbox mounted so FormData and syncGrants include other pages. */}
+    {courses.map(c=><label key={c.id} className="ue-course" hidden={!visible.has(c.id)}>
+      {visible.has(c.id)&&<CourseLogo course={c}/>}
+      <span><small>{c.majorName}</small>{c.name}</span>
+      <input type="checkbox" name="grants" value={c.id} defaultChecked={user.grants.includes(c.id)}/>
+    </label>)}
+    {user.role==='admin'&&<small>Quản trị viên luôn có quyền truy cập tất cả môn học.</small>}
+    {!results.length&&<p>{courses.length?'Không tìm thấy môn học.':'Chưa có môn học.'}</p>}
+  </section>;
 }
 function syncGrants(form:HTMLFormElement,selectAll?:boolean) {
   const master=form.querySelector<HTMLInputElement>('#grant-all')!;

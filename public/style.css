@@ -7968,3 +7968,91 @@ body.admin-theme .pc-value:has(small) input[type=number]{padding-right:2.8em;app
  .pc-grid .lp-fields label{gap:3px}
  .pc-grid .pc-sample .pc-winter{min-height:78px}
 }
+
+/* Lumi — edit an existing account only */
+.ue-create {display:contents}
+.admin-theme dialog:has(.ue-form) {
+ --ue-gap:clamp(10px,1.8vh,20px); --ue-control:clamp(38px,5.4vh,48px);
+ width:min(95vw,1230px); max-width:96vw; max-height:96dvh;
+ border:1px solid #fff; border-radius:22px; color:#161e47;
+ background:linear-gradient(115deg,#fff,#f4f6ff); box-shadow:0 24px 80px #15295942;
+}
+dialog:has(.ue-form)::backdrop {background:#25396465;backdrop-filter:blur(5px)}
+.admin-theme dialog:has(.ue-form) :is(.dialog-head,.dialog-footer) {background:#f8f9ff;padding:var(--ue-gap) 2%;z-index:4}
+.admin-theme dialog:has(.ue-form) h2 {display:flex;align-items:center;gap:12px;font-size:clamp(19px,2vw,28px);margin:0}
+.ue-form .modal-fields {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--ue-gap);padding:var(--ue-gap) 2%}
+.ue-form :is(.ue-profile,.form-error) {grid-column:1/-1}
+.ue-form .form-error:empty {display:none}
+.ue-profile,.ue-status,.ue-date,.ue-access h3,.ue-search,.ue-rewards {display:flex;align-items:center;gap:10px}
+.ue-profile {
+ background:radial-gradient(ellipse at 85% 155%,#a2cdfb80 0 39%,transparent 40%),radial-gradient(ellipse at 32% 125%,#c4baff60 0 40%,transparent 41%),linear-gradient(115deg,#dce2ff,#f1edff 55%,#daf0ff);
+ border-radius:18px;padding:var(--ue-gap) 2%;gap:18px;overflow-wrap:anywhere
+}
+.ue-profile .lumi-worn {width:clamp(62px,10vh,96px);height:auto;aspect-ratio:1;flex:none;border-radius:50%;box-shadow:0 4px 10px #425a9d35,0 0 0 3px white}
+.ue-profile strong {font-size:clamp(20px,2vw,29px)}
+.ue-date {margin-left:auto;padding-left:3%;border-left:1px solid #b6c1eb;flex:none}
+.ue-date b {display:block;margin-top:3px}
+.ue-status {margin-top:6px;font-size:14px;flex-wrap:wrap}
+.ue-status b,.ue-access .grant-all small,.ue-status .online {background:#e6deff;color:#5535c5;border-radius:30px;padding:4px 12px}
+.ue-status .online {background:#d2fae8;color:#126744}
+.ue-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ue-gap);align-content:space-between;min-width:0}
+.ue-fields>small {grid-column:1/-1;color:#505e81;margin-top:-5px}
+.ue-control {position:relative;min-width:0}
+.ue-control>label {display:grid;gap:5px;font-weight:700;grid-template-columns:minmax(0,1fr)}
+.ue-control>svg {position:absolute;left:11px;bottom:calc(var(--ue-control)/2 - 10px);width:20px;height:20px;z-index:1;color:#6546ec;pointer-events:none}
+.admin-theme .ue-form .ue-control :is(input:not([type=checkbox]),select) {padding-left:39px}
+.ue-access>small {font-size:12px;color:#51587d}
+.admin-theme .ue-form :is(input:not([type=checkbox]),select) {
+ width:100%;min-width:0;height:var(--ue-control);min-height:0;padding-block:4px;border-radius:10px;border:1px solid #bfcced;background-color:#eff3ff;color:#19234c;font-size:15px
+}
+.ue-form :focus-visible {outline:3px solid #7966fa;outline-offset:2px}
+.ue-form .balance-editor,.ue-access {min-width:0;margin:0;border:0;background:linear-gradient(125deg,#eef1ff,#e7e4ff);padding:var(--ue-gap);border-radius:16px}
+.ue-form .balance-editor>.check {display:flex;flex-wrap:nowrap;gap:10px;align-items:center}
+.ue-rewards {gap:3px;flex:none}
+.ue-rewards img {width:26px;height:28px;object-fit:contain}
+.admin-theme .ue-form .balance-editor input[type=checkbox] {appearance:none;order:2;margin:0 0 0 auto;flex:none;width:46px;height:26px;min-height:0;border-radius:30px;background:#aab6cf;border:none;padding:3px;cursor:pointer}
+.ue-form .balance-editor input[type=checkbox]::before {content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 2px 4px #27375944}
+.admin-theme .ue-form .balance-editor input:checked {background:#6242ee}
+.ue-form .balance-editor input:checked::before {transform:translateX(20px)}
+.ue-access {display:flex;flex-direction:column;gap:8px}
+.ue-access h3 {font-size:clamp(18px,1.55vw,23px);margin:0}
+.ue-access .grant-all {padding:0;border:0;cursor:pointer}
+.ue-access .grant-all small {margin-left:auto;font-size:14px;background:#dcd4ff}
+.ue-access input[type=checkbox] {width:20px;height:20px;flex:none;accent-color:#6040ed;cursor:pointer}
+.ue-access .ue-course {display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;background:white;border:1px solid #cbd4fb;border-radius:12px;cursor:pointer;font-weight:700;flex:1;overflow-wrap:anywhere}
+.ue-access:not(:has(.ue-course:nth-of-type(5))) .ue-course {flex:none}
+.ue-access .ue-course[hidden] {display:none}
+.ue-access .ue-course:hover {border-color:#8164fc;background:#f9f8ff}
+.ue-course small {display:block;color:#52628c;font-weight:500;font-size:13px}
+.ue-course .course-logo,.ue-course .course-logo img {width:40px;height:40px;object-fit:contain}
+.ue-search {gap:4px}
+.ue-search .icon-button {flex:none}
+.ue-form .dialog-footer button {min-width:110px;border-radius:11px;padding-inline:22px}
+.ue-form .dialog-footer .quiet {color:#5635d5;background:white;border:1px solid #826af2}
+.ue-form .dialog-footer .primary {background:linear-gradient(#835bff,#4b2be1);color:white}
+@media(max-height:740px) and (min-width:901px){
+ .admin-theme dialog:has(.ue-form) {--ue-gap:8px;--ue-control:35px;font-size:14px}
+ .ue-profile .lumi-worn {width:56px}
+ .ue-access {gap:5px}
+ .ue-access .ue-course {padding:4px 9px}
+ .ue-form .dialog-footer button {min-height:36px;padding-block:5px}
+}
+@media(max-width:900px){
+ .ue-form .modal-fields {grid-template-columns:minmax(0,1fr)}
+ .ue-profile {flex-wrap:wrap;gap:10px}
+ .ue-date {margin:0;border:0;padding:0}
+}
+@media(max-width:560px){
+ .ue-fields {grid-template-columns:minmax(0,1fr)}
+ .ue-form .dialog-footer button {min-width:0;padding-inline:12px}
+ .ue-profile .lumi-worn {width:52px}
+ .ue-rewards,.ue-access h3 .lumi-icon {display:none}
+ .ue-access .ue-course {grid-template-columns:32px minmax(0,1fr) auto;padding:7px}
+ .ue-course .course-logo,.ue-course .course-logo img {width:32px;height:32px}
+ .ue-form .balance-fields {grid-template-columns:1fr}
+}
+@media(min-width:901px) and (max-height:640px) {
+ .ue-access:has(.ue-search) .ue-course {padding-block:2px}
+ .ue-access:has(.ue-search) .course-logo,.ue-access:has(.ue-search) .course-logo img {width:34px;height:34px}
+ .ue-access:has(.ue-search) {gap:4px}
+}
