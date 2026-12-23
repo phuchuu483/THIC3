@@ -4,12 +4,12 @@ import {existsSync,readFileSync} from 'node:fs';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import {onLocalApiReady} from './api.mjs';
 
+const file=path=>new URL(path,import.meta.url);
+if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
 let runtime;
 onLocalApiReady(api=>{runtime=api});
 const {handleRequest}=await import('./server.mjs');
 const {get,run,query,userOf,expireAll,transact}=runtime;
-const file=path=>new URL(path,import.meta.url);
-if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
 const seed=readFileSync(file('./cloud/arcade.sql'),'utf8');
 transact(()=>run(seed));
 if(existsSync(file('./.env.alerts')))process.loadEnvFile(file('./.env.alerts'));
@@ -42,10 +42,24 @@ function serve(req,res){
  res.end(req.method==='HEAD'?undefined:body);
 }
 const host=process.env.HOST||'127.0.0.1';
-const server=createServer(async(req,res)=>{
+const respond=async(req,res)=>{
  try{await serve(req,res)}
  catch(error){console.error(error);if(!res.headersSent)res.writeHead(500);res.end()}
-});
+};
+const server=createServer(respond);
+if(host==='127.0.0.1'&&Number(process.env.PORT||3000)===3000&&process.env.LOCALAPPDATA&&existsSync(process.env.LOCALAPPDATA+'/LumiLanPilot/pilot.json')){
+ // Only the explicitly configured pilot PC serves the student LAN endpoint.
+ const {startLan}=await import('./classroom-windows/Lan/listener.mjs');
+ const {configurePlayTrial}=await import('./classroom.mjs');
+ try{
+  const config=JSON.parse(readFileSync(process.env.LOCALAPPDATA+'/LumiLanPilot/pilot.json','utf8'));
+  if(config.project===process.cwd()&&config.playTrial?.until>Date.now()){
+   configurePlayTrial(config.playTrial);
+   console.log('Lumi Play local trial until',new Date(config.playTrial.until).toLocaleString('vi-VN'));
+  }
+ }catch{console.warn('Lumi Play trial disabled')}
+ startLan(respond);
+}
 server.listen(Number(process.env.PORT||3000),host,()=>console.log('Lumi: http://'+host+':'+server.address().port));
 setInterval(()=>{
  try{

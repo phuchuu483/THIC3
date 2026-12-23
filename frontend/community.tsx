@@ -207,7 +207,7 @@ tab===1?<>{!data.items.length&&'Chưa có bài đăng hoặc báo cáo.'}
  <label>Từ cần chặn, cách nhau bằng dấu phẩy<textarea value={cfg.words} maxLength={500} onChange={e=>C({...cfg,words:e.target.value})}/></label><button className="lu-main" onClick={()=>send('config',{cfg})}>Lưu cài đặt</button></>}
  </section>
 }
-type Messenger={peer:number,unread:number,drafts:Map<number,string>,teacher:ReactNode,remember:(id:number)=>void};
+type Messenger={peer:number,unread:number,friendUnread:Record<number,number>,drafts:Map<number,string>,teacher:ReactNode,remember:(id:number)=>void};
 type ChatOptions={messenger?:Messenger,onMessage?:(id:number)=>void};
 export function Community({api,admin=false,attempt,messenger,onMessage}:{api:Api,admin?:boolean,attempt?:number}&ChatOptions){
  const path='/community'+(admin?'?admin=1':'');
@@ -259,17 +259,16 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
  const [threadOpen,showThreadPane]=useState(!messenger||!!peer||!matchMedia('(max-width:760px)').matches);
  const current=useRef(peer);
  const [unread,setUnread]=useState(messenger?.unread??0);
+ const [counts,setCounts]=useState(messenger?.friendUnread??{});
  useEffect(()=>{
   if(!messenger)return;
-  const sync=(e:Event)=>setUnread((e as CustomEvent<number>).detail);
+  const sync=(e:Event)=>{
+   const {supportUnread,friendUnread}=(e as CustomEvent<{supportUnread:number;friendUnread:Record<number,number>}>).detail;
+   setUnread(supportUnread);setCounts(friendUnread);
+  };
   window.addEventListener('lumi-support-count',sync);
   return ()=>window.removeEventListener('lumi-support-count',sync);
  },[messenger]);
- const readKey=(id:number)=>'lumi:seen:'+me+':'+data.room+':'+id;
- function isNew(id:number,last?:Entry){
-  if(!last||last.author!==id)return false;
-  try{return last.stamp>Number(localStorage.getItem(readKey(id)))}catch{return false}
- }
  const previews=useRef(new Map<number,Entry>());
  useEffect(()=>{
   if(!messenger)return;
@@ -304,12 +303,14 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
    const recent=rows.filter(m=>!m.hidden).at(-1);
    if(recent)previews.current.set(peer,recent);
    else previews.current.delete(peer);
-   if(recent&&!document.hidden){
-    try{localStorage.setItem(readKey(peer),String(recent.stamp))}catch{}
-   }
+   const received=rows.filter(m=>!m.hidden&&m.author===peer).at(-1);
    const el=log.current;
    const bottom=force||!el||el.scrollHeight-el.clientHeight-el.scrollTop<70;
    chatVersion.current=rows.map(x=>x.id+':'+x.hidden).join(',');Z(rows);if(bottom)requestAnimationFrame(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight});
+   if(received&&counts[peer]&&!document.hidden&&el?.isConnected){
+    void api('/community','POST',{action:'readChat',target:peer,through:received.id})
+     .then(()=>window.dispatchEvent(new Event('chat-unread-refresh'))).catch(()=>{chatVersion.current=''});
+   }
   }catch(e){if(n===serial.current){selectThread(0);E((e as Error).message);void load()}}
  }
  useEffect(()=>{
@@ -317,8 +318,10 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
   if(buddy?.relation!=='friend'){selectThread(0);return}
   void messages(true);
   const timer=setInterval(()=>{if(!document.hidden)void messages()},7000);
-  return ()=>{serial.current++;clearInterval(timer)}
- },[peer,buddy?.relation,threadOpen]);
+  const resume=()=>{if(!document.hidden)void messages(true)};
+  document.addEventListener('visibilitychange',resume);
+  return ()=>{serial.current++;clearInterval(timer);document.removeEventListener('visibilitychange',resume)}
+ },[peer,buddy?.relation,threadOpen,counts[peer]]);
  const search=<input type="search" placeholder="Tìm bạn trong lớp…" value={q} onChange={e=>Q(e.target.value)}/>;
  const roomName=data.room.replace(/^lớp\s+/iu,'');
  const who=(p:Person)=><button className="lu-who" onClick={()=>open(p,'Hồ sơ')}>{avatar(p.id)}<span>{p.name} <RankTag level={p.level}/><small>{p.status?statuses[p.status]:p.hello||'Lớp '+roomName}</small></span></button>;
@@ -376,7 +379,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
      const last=latest(p.id);
      return <button className="lu-who" key={p.id} aria-pressed={peer===p.id} onClick={()=>selectThread(p.id)}>
       {avatar(p.id)}<span>{p.name} <RankTag level={p.level}/><small>{last?.body||statuses[p.status!]}</small></span>
-      {isNew(p.id,last)&&<b className="lumi-unread">Mới</b>}
+      {counts[p.id]>0&&<b className="lumi-unread" aria-label={counts[p.id]+" tin chưa đọc"}>{counts[p.id]>99?"99+":counts[p.id]}</b>}
       <i data-active={p.status==='online'||p.status==='study'} title={statuses[p.status!]}/>
      </button>
     })}

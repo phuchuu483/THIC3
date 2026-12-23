@@ -3,6 +3,17 @@ export const equippedAvatar = '(SELECT p.image FROM student_rewards sr JOIN shop
 export const eventPrefix='HV-event:';
 export const onlineSql = 'active=1 AND seen>? AND EXISTS (SELECT 1 FROM sessions WHERE user=users.id AND expires>?)';
 
+// Only delivered messages between active classmates who are still friends.
+export const friendCountsSQL=`(SELECT json_group_object(author,n) FROM (
+ SELECT p.author,COUNT(*) n FROM club_marks m
+ JOIN club_posts p ON p.id=m.post AND p.peer=m.owner AND p.hidden=0 AND p.kind='chat'
+ JOIN club_people viewer ON viewer.id=m.owner AND viewer.room=p.room
+ JOIN club_people sender ON sender.id=p.author AND sender.room=p.room
+ JOIN users authorUser ON authorUser.id=p.author AND authorUser.active=1
+ JOIN club_links l ON l.room=p.room AND l.a=min(p.author,p.peer) AND l.b=max(p.author,p.peer) AND l.state='friend'
+ WHERE m.owner=u.id AND m.kind='unread' GROUP BY p.author ORDER BY p.author
+))`;
+
 // Plans share the same SQL and response formatting on SQLite and D1.
 // Only explicitly matched read-only routes bypass the transactional adapter.
 function matchesRead(url){
@@ -104,6 +115,10 @@ function* read(url,user,fail,chatRoute,pending){
  }
  if (path==='/api/chat/unread' || path==='/api/admin/chat-unread') {
   const admin=path==='/api/admin/chat-unread';
+  if(!admin&&url.searchParams.has('friends')){
+   const row=yield* get(`SELECT (SELECT COUNT(*) FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=u.id AND m.reply=1) unread,${friendCountsSQL} friends FROM users u WHERE u.id=?`,user.id);
+   return {unread:row.unread,friends:JSON.parse(row.friends)};
+  }
   return yield* get('SELECT COUNT(*) AS unread FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=? AND m.reply=?',user.id,Number(!admin));
  }
 
@@ -176,8 +191,9 @@ export async function directRead(db,key,url,fail){
  const pending=path==='/api/admin/training-notes';
  const notices=path==='/api/notices'&&!url.searchParams.has('list');
  if(counter||pending||notices){
+  const friends=counter&&!admin&&url.searchParams.has('friends');
   const fields=counter
-   ? '(SELECT COUNT(*) FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=u.id AND m.reply=?) AS unread'
+   ? '(SELECT COUNT(*) FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=u.id AND m.reply=?) AS unread'+(friends?', '+friendCountsSQL+' AS friends':'')
    : pending ? 'CASE WHEN u.role=\'admin\' THEN (SELECT COUNT(*) FROM training_notes WHERE reply IS NULL) END AS pending'
    : '(SELECT COUNT(*) FROM user_notices WHERE recipient=u.id AND seen=0) AS unread,(SELECT MAX(id) FROM user_notices WHERE recipient=u.id AND seen=0) AS through';
   const row=await db.prepare(`SELECT u.role,${fields} FROM sessions s JOIN users u ON s.user=u.id
@@ -185,6 +201,7 @@ export async function directRead(db,key,url,fail){
   if(!row)fail(401,'Phiên đăng nhập đã kết thúc.');
   if(admin&&row.role!=='admin')fail(403,'Trang này dành cho Admin.');
   if(notices)return {unread:row.unread,through:row.through,items:[],more:false};
+  if(friends)return {unread:row.unread,friends:JSON.parse(row.friends)};
   return pending?{pending:row.pending}:{unread:row.unread};
  }
  if(session){

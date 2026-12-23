@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>WinExe</OutputType>
+  <AssemblyName>LumiAgent</AssemblyName>
+  <TargetFramework>net8.0-windows</TargetFramework>
+  <UseWindowsForms>true</UseWindowsForms>
+  <Nullable>enable</Nullable>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <PlatformTarget>x64</PlatformTarget>
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="../Relay.cs" Link="Relay.cs" />
+  <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+ </ItemGroup>
+ <Target Name="WinFormsOnly" BeforeTargets="ResolveAssemblyReferences">
+  <ItemGroup><Reference Remove="@(Reference)" Condition="'%(Filename)'=='Microsoft.Web.WebView2.Wpf'" /></ItemGroup>
+ </Target>
+</Project>

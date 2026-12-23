@@ -2,6 +2,27 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkChat } from "./guardian-chat.mjs";
 
+test('Guardian retries a recent rejected context once without losing the decision',async t=>{
+ const original=globalThis.fetch;
+ t.after(()=>{globalThis.fetch=original});
+ const env={GUARDIAN_MODE:'enforce',GUARDIAN_URL:'https://guardian-lms-api.mkhoi3241.workers.dev',LMS_KEY:'a'.repeat(64)};
+ const input={content:'Test',sender:0,turns:[{id:1,sender:1,text:'Hello',at:Date.now()}]};
+ const sends=[];
+ globalThis.fetch=async(_,options)=>{
+  sends.push(options);
+  if(sends.length!==2)return new Response(null,{status:400});
+  return Response.json({message_id:JSON.parse(options.body).message_id,allowed:false,action:'BLOCK',shadow:false});
+ };
+ const run=()=>checkChat({},env,input,status=>{throw Error(String(status))});
+ assert.equal((await run()).hold,true);
+ assert.equal(sends.length,2);
+ assert.equal(sends[0].body,sends[1].body);
+ assert.equal(sends[0].signal,sends[1].signal);
+ input.turns[0].at=Date.now()-10000;
+ await assert.rejects(run(),/503/);
+ assert.equal(sends.length,3);
+});
+
 test("Guardian adapter validates response, retry, mode and minimal payload", async (t) => {
   const original = globalThis.fetch;
   t.after(() => {

@@ -1,3 +1,5 @@
+import {pilotProof,inPlayTrial} from './classroom.mjs';
+import {portalName} from './play-embed.mjs';
 import {randomUUID} from 'node:crypto';
 
 const initial={
@@ -9,7 +11,7 @@ const exam="ended IS NULL AND mode IN ('testing','mock') AND (deadline IS NULL O
 const students=" FROM users u LEFT JOIN club_people c ON c.id=u.id WHERE u.role='user' AND u.active=1";
 const audience=" AND (?='' OR c.room=?) AND (?=0 OR u.id=?)";
 
-export function lumiPlay({get,query,run,fail,digest},user,time,data,params){
+export function lumiPlay({get,query,run,fail,digest,proof},user,time,data,params){
  const owner=user.id, admin=user.role==='admin'&&params.get('admin')==='1';
  const check=(ok,msg='Dữ liệu không hợp lệ.')=>{if(!ok)fail(400,msg)};
  const integer=(v,min,max)=>{check(Number.isSafeInteger(v)&&v>=min&&v<=max,'Giá trị phải từ '+min+' đến '+max+'.');return v};
@@ -63,7 +65,8 @@ export function lumiPlay({get,query,run,fail,digest},user,time,data,params){
     let url;
     try{url=new URL(data.url)}catch{fail(400,'Liên kết không hợp lệ.')}
     check(url.protocol==='https:'&&!url.username&&!url.password&&url.href.length<=1000,'Cần đường dẫn nhúng HTTPS.');
-    game.kind='web';game.url=url.href;
+    check(!portalName(url.href)||data.desktop===true,'Trang chủ này chặn nhúng. Hãy dùng đường dẫn nhúng chính thức của trò chơi.');
+    game.kind=portalName(url.href)?'desktop':'web';game.url=game.kind==='desktop'?url.origin+'/':url.href;
    }
    cfg.games.push(game);save();
   }else if(['edit','remove'].includes(action)){
@@ -75,6 +78,8 @@ export function lumiPlay({get,query,run,fail,digest},user,time,data,params){
     run('DELETE FROM play_assets WHERE id=?',game.id);
    }else{
     check(typeof data.active==='boolean');
+    if(data.desktop===true&&portalName(game.url))game.kind='desktop';
+    check(!data.active||game.kind==='desktop'||!portalName(game.url),'Trang chủ này chặn nhúng. Hãy dùng đường dẫn nhúng chính thức của trò chơi.');
     game.active=data.active;game.room=room;
    }
    save();
@@ -84,29 +89,36 @@ export function lumiPlay({get,query,run,fail,digest},user,time,data,params){
  if(user.role!=='user'&&user.role!=='admin')fail(403,'Không có quyền chơi.');
  const room=get('SELECT room FROM club_people WHERE id=?',owner)?.room??'';
  const testing=!!get('SELECT 1 FROM attempts WHERE user=? AND '+exam,owner,time);
- const blocked=!cfg.enabled||cfg.locked.includes(room)?'Giáo viên đã khóa giờ giải lao.':testing?'Hãy nộp bài kiểm tra trước khi chơi.':'';
+
  const day=Math.floor((time+25200000)/86400000)*86400000-25200000;
+ const station=proof&&get('SELECT id,secret,until_ms FROM play_stations WHERE owner=? AND until_ms>?',owner,time);
+ const paired=station&&[time,time-15000].some(t=>proof===pilotProof(station.secret,t))?station:null;
+ const trial=inPlayTrial(paired,owner,time);
+ if(trial)Object.assign(cfg,{prices:[0,0,0],lessons:0,cooldown:0,count:20,limit:180});
+ const blocked=!cfg.enabled||cfg.locked.includes(room)?'Giáo viên đã khóa giờ giải lao.':testing&&!trial?'Hãy nộp bài kiểm tra trước khi chơi.':'';
+ const available=g=>g.active&&(!g.room||g.room===room)&&(g.kind==='desktop'?paired&&portalName(g.url):!portalName(g.url));
+ const device=(trial?'trial:':'')+digest(user.sessionKey+':'+params.get('tab'));
  if(!data&&params.has('heartbeat')){
-  const s=get('SELECT game,expires FROM play_sessions WHERE owner=? AND id=? AND device=? AND '+active,owner,params.get('heartbeat'),digest(user.sessionKey+':'+params.get('tab')),time);
-  if(!blocked&&s&&s.game===params.get('game')&&cfg.games.some(g=>g.active&&g.id===s.game&&(!g.room||g.room===room)))
+  const s=get('SELECT game,expires FROM play_sessions WHERE owner=? AND id=? AND device=? AND '+active,owner,params.get('heartbeat'),device,time);
+  if(!blocked&&s&&s.game===params.get('game')&&cfg.games.some(g=>available(g)&&g.id===s.game))
    return {alive:true,time,expires:s.expires};
  }
- const usage=get('SELECT count(*) n,coalesce(sum(minutes),0) total FROM play_sessions WHERE owner=? AND started>=?',owner,day)??{total:0,n:0};
+ const usage=get("SELECT count(*) n,coalesce(sum(minutes),0) total FROM play_sessions WHERE owner=? AND started>=? AND device NOT LIKE 'trial:%'",owner,day)??{total:0,n:0};
  const last=get('SELECT *,coalesce(stopped,expires) ended FROM play_sessions WHERE owner=? ORDER BY started DESC,rowid DESC LIMIT 1',owner);
  const live=last&&last.ended>time;
  const token=params.get('tab')||'';
  check(/^[a-zA-Z0-9-]{8,64}$/.test(token));
- const device=digest(user.sessionKey+':'+token);
- const mine=live&&last.device===device;
- const games=cfg.games.filter(g=>g.active&&(!g.room||g.room===room));
+
+ const mine=live&&(last.device===device||(trial&&last.device===device.slice(6)));
+ const games=cfg.games.filter(available);
  const credit=get('SELECT minutes FROM play_credit WHERE owner=?',owner)?.minutes??0;
  const balance=get('SELECT amount FROM coin_balance WHERE owner=?',owner)?.amount??0;
  const passed=get('SELECT count(*) n FROM attempts WHERE user=? AND ended>=? AND percent>=?',owner,day,cfg.score)?.n??0;
- const next=(last?.ended??0)+cfg.cooldown*minute;
+ const next=(last?.device?.startsWith('trial:')?0:last?.ended??0)+cfg.cooldown*minute;
  const reason=blocked||(!games.length?'Chưa có trò chơi được duyệt.':live&&!mine?'Đang chơi trên thiết bị hoặc tab khác.':!live&&usage.n>=cfg.count?'Đã hết lượt hôm nay.':!live&&usage.total+5>cfg.limit?'Đã hết thời gian hôm nay.':!live&&next>time?'Có thể chơi lại sau '+Math.ceil((next-time)/minute)+' phút.':!live&&passed<cfg.lessons?'Hôm nay cần hoàn thành '+cfg.lessons+' bài đạt ít nhất '+cfg.score+'% ('+passed+'/'+cfg.lessons+').':'');
  if(!data){
   const session=mine&&!blocked?{id:last.id,expires:last.expires,game:last.game}:null;
-  return {time,reason,balance,credit,prices:cfg.prices,left:Math.max(0,cfg.limit-usage.total),remaining:Math.max(0,cfg.count-usage.n),session,
+  return {time,reason,balance,credit:trial?0:credit,prices:cfg.prices,left:Math.max(0,cfg.limit-usage.total),remaining:Math.max(0,cfg.count-usage.n),session,
    games:games.map(({url,...g})=>session&&session.game===g.id?{...g,url,html:g.kind==='html'?get('SELECT body FROM play_assets WHERE id=?',g.id)?.body:undefined}:g)};
  }
  if(action==='end'&&mine&&last.id===data.id){
@@ -115,9 +127,11 @@ export function lumiPlay({get,query,run,fail,digest},user,time,data,params){
  }
  check(!reason,reason);
  const game=games.find(g=>g.id===data.game);
- check(game,'Trò chơi đã đóng.');
+ check(game,'Trò chơi đã đóng hoặc chưa gán máy cho học sinh.');
+ if(game.kind==='desktop'&&action==='buy')check(paired.until_ms>=time+data.minutes*minute,'Thời gian gán máy không đủ. Hãy nhờ giáo viên gia hạn.');
  if(action==='switch'){
   check(mine&&last.id===data.id,'Phiên đã kết thúc.');
+  if(game.kind==='desktop')run('INSERT OR REPLACE INTO play_windows(id,station) VALUES(?,?)',last.id,paired.id);
   run('UPDATE play_sessions SET game=?,title=? WHERE id=?',game.id,game.title,last.id);
  }else{
   check(action==='buy'&&!live,'Đã có phiên chơi.');
@@ -127,14 +141,18 @@ export function lumiPlay({get,query,run,fail,digest},user,time,data,params){
   const price=gift?0:cfg.prices[index];
   check(price===data.price,'Giá đã thay đổi, hãy chọn lại.');
   const id=randomUUID();
-  if(gift){
+  if(trial){
+   check(!gift,'Vé thử miễn phí, hãy chọn số phút.');
+  }else if(gift){
    check(credit>=m,'Không đủ phút được tặng.');
    run('UPDATE play_credit SET minutes=minutes-? WHERE owner=?',m,owner);
   }else{
    check(balance>=price,'Chưa đủ xu.');
    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',owner,'play:'+id,'Lumi Play · '+m+' phút',-price,time);
   }
-  run('INSERT INTO play_sessions(id,owner,device,started,expires,minutes,price,game,title) VALUES(?,?,?,?,?,?,?,?,?)',id,owner,device,time,time+m*minute,m,price,game.id,game.title);
+  run('INSERT INTO play_sessions(id,owner,device,started,expires,minutes,price,game,title) VALUES(?,?,?,?,?,?,?,?,?)',id,owner,device,time,trial?Math.min(paired.until_ms,time+m*minute):time+m*minute,m,price,game.id,game.title);
+  if(game.kind==='desktop')run('INSERT INTO play_windows(id,station) VALUES(?,?)',id,paired.id);
+  run('INSERT INTO play_login(id,login) VALUES(?,?)',id,user.sessionKey);
  }
  return {ok:true};
 }

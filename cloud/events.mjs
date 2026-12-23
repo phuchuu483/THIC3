@@ -1,5 +1,7 @@
+import {friendCountsSQL} from './reads.mjs';
 // Scope the chat lookup to the current inbox. Never join every message to the session.
 export const eventSQL=`SELECT u.id,u.chat_allowed,
+ ${friendCountsSQL} AS friends,
  (SELECT COUNT(*) FROM chat_unread WHERE viewer=u.id) AS unread,
  CASE WHEN u.role='admin' THEN (SELECT MAX(id) FROM chat_messages)
  ELSE (SELECT MAX(id) FROM chat_messages WHERE owner=u.id) END AS last,
@@ -20,6 +22,7 @@ export function changes(previous,row){
  if(row.sent!==previous.sent || row.last!==previous.last || row.total!==previous.total || row.chat_allowed!==previous.chat_allowed)
   events.push(row.last>previous.last && row.total-previous.total===row.last-previous.last?'changed':'reset');
  else if(row.unread!==previous.unread)events.push('read');
+ if(row.friends!==previous.friends)events.push('friend-chat');
  if(row.notices!==previous.notices)events.push('notice');
  if(row.attempts!==previous.attempts)events.push('submission');
  if(row.notes!==previous.notes)events.push('training-notes');

@@ -1,6 +1,18 @@
 import {useEffect,useState,useRef} from 'react';
+import {portalName} from '../play-embed.mjs';
+import {Stations} from './stations';
 import {Arena,Overlay,art,clock,mins,type PlayApi,type Game,type Panel} from './play';
-const tabs=['Trò chơi','Cấu hình','Giám sát','Lịch sử'];
+function PortalNotice({url}:{url?:string}){
+ const name=portalName(url);
+ if(!name)return null;
+ return <section className="lplay-box" role="status">
+  <h3>{name} không cho phép nhúng trang chủ vào Lumi</h3>
+  <p>Thêm vào kho và duyệt để mở trực tiếp bằng Lumi Agent trên Windows. Chỉ học sinh dùng ứng dụng trên máy được gán mới thấy trò này.</p>
+  <a href={url} target="_blank" rel="noopener noreferrer">Mở {name} trong tab riêng ↗</a>
+  <small>Tab này dành cho giáo viên kiểm tra và nằm ngoài đồng hồ Lumi Play.</small>
+ </section>
+}
+const tabs=['Trò chơi','Cấu hình','Giám sát','Lịch sử','Phòng máy'];
 const labels={limit:'Tối đa phút/ngày',count:'Số lượt/ngày',cooldown:'Nghỉ giữa hai lượt (phút)',score:'Điểm tối thiểu (%)',lessons:'Số bài đạt điểm trong ngày'};
 export function PlayAdmin({api}:{api:PlayApi}){
  const [tab,choose]=useState(0),[d,set]=useState<Panel>(),[busy,wait]=useState(false),[msg,note]=useState(''),[room,filter]=useState(''),[preview,view]=useState<Game>(),[html,upload]=useState(''),[url,link]=useState('');
@@ -31,9 +43,14 @@ export function PlayAdmin({api}:{api:PlayApi}){
   {tab===0&&<>
    <form className="lplay-box" onSubmit={async e=>{
     e.preventDefault();const f=e.currentTarget,values=Object.fromEntries(new FormData(f).entries());
-    if(await save({action:'add',...values,url,html,cover})){f.reset();image('');upload('');link('');note('Đã thêm trò chơi ở trạng thái tắt. Xem thử trước khi bật.')}
+    if(await save({action:'add',...values,url,html,cover,desktop:!!portalName(url)})){f.reset();image('');upload('');link('');note('Đã thêm trò chơi ở trạng thái tắt. Xem thử trước khi bật.')}
    }}>
-    <h3>Thêm trò chơi</h3><small>Chỉ dùng nội dung được phép phân phối. Kiểm tra quảng cáo, liên kết, độ tuổi và khả năng chạy trong khung trước khi duyệt.</small>
+    <h3>Thêm trò chơi</h3>
+    <div className="lplay-row">Mở bằng Lumi Agent
+    {['https://poki.com/','https://www.crazygames.com/'].map(site=><button type="button" key={site} disabled={!!html} onClick={e=>{
+     link(site);const input=e.currentTarget.form?.elements.namedItem('title') as HTMLInputElement;
+     if(input)input.value=portalName(site);
+    }}>{portalName(site)}</button>)}</div><small>Chỉ dùng nội dung được phép phân phối. Kiểm tra quảng cáo, liên kết, độ tuổi và khả năng chạy trong khung trước khi duyệt.</small>
     <div className="lplay-grid">
     <label>Tên trò chơi<input required name="title" maxLength={60}/></label>
     <label>Ảnh trò chơi (tùy chọn)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{
@@ -60,16 +77,18 @@ export function PlayAdmin({api}:{api:PlayApi}){
      if(f)upload(await f.text())
     }}/></label></div>
     <div className="lplay-row"><button type="button" disabled={!html&&!url.startsWith('https://')} onClick={()=>view(draft)}>Xem thử</button>
-    <button className="lplay-go" disabled={busy}>Thêm vào kho</button></div>
+    <button className="lplay-go" disabled={busy}>{portalName(url)?'Thêm cho Windows':'Thêm vào kho'}</button></div>
+    <PortalNotice url={url}/>
    </form>
    {cfg.games.map(g=><div className="lplay-row lplay-box" key={g.id}>
     <b>{art(g)} {g.title}<small>{g.url||({html:'Tệp HTML',native:'Lumi'}[g.kind])}</small></b>
     <select aria-label={'Lớp của '+g.title} value={g.room} disabled={busy} onChange={e=>save({action:'edit',game:g.id,active:g.active,room:e.target.value})}>{rooms}</select>
     <button onClick={async()=>{try{view(g.kind==='html'?{...g,...await api<{html:string}>(path+'&asset='+g.id)}:g)}catch(e){note((e as Error).message)}}}>Xem thử</button>
-    <button disabled={busy} aria-pressed={g.active} onClick={()=>save({action:'edit',game:g.id,active:!g.active,room:g.room},g.active?undefined:'Duyệt và mở trò chơi này?')}>{g.active?'Đang bật':'Đang tắt'}</button>
+    <button disabled={busy} aria-pressed={g.active} onClick={()=>save({action:'edit',game:g.id,desktop:!!portalName(g.url),active:!g.active,room:g.room},g.active?undefined:'Duyệt và mở trò chơi này?')}>{g.active?'Đang bật':portalName(g.url)?'Duyệt cho Windows':'Đang tắt'}</button>
+    {portalName(g.url)&&<strong>Lumi Agent · Windows</strong>}
     {g.kind!=='native'&&<button disabled={busy} onClick={()=>save({action:'remove',game:g.id},'Xóa trò chơi này?')}>Xóa</button>}
    </div>)}
-   {preview&&<Overlay full close={()=>view(undefined)}><header className="lplay-row"><b>{preview.title}</b><button onClick={()=>view(undefined)}>Đóng xem thử</button></header><Arena game={preview}/></Overlay>}
+   {preview&&<Overlay full close={()=>view(undefined)}><header className="lplay-row"><b>{preview.title}</b><button onClick={()=>view(undefined)}>Đóng xem thử</button></header>{portalName(preview.url)?<div className="lplay-pad"><PortalNotice url={preview.url}/></div>:<Arena game={preview}/>}</Overlay>}
   </>}
   {tab===1&&<form className="lplay-box" onSubmit={e=>{
    e.preventDefault();const form=new FormData(e.currentTarget);
@@ -80,7 +99,8 @@ export function PlayAdmin({api}:{api:PlayApi}){
    <div className="lplay-grid">{Object.entries(labels).map(([k,v])=><label key={k}>{v}<input type="number" name={k} min={k==='limit'?5:k==='count'?1:0} max={({limit:180,count:20,cooldown:240,score:100,lessons:20})[k]} required defaultValue={cfg[k as keyof typeof labels]}/></label>)}</div>
    <button disabled={busy} className="lplay-go">Lưu cấu hình</button>
   </form>}
-  {tab>=2&&<div className="lplay-row"><select aria-label="Lọc theo lớp" value={room} onChange={e=>filter(e.target.value)}>{rooms}</select>
+  {tab===4&&<Stations api={api} people={d.people}/>}
+  {(tab===2||tab===3)&&<div className="lplay-row"><select aria-label="Lọc theo lớp" value={room} onChange={e=>filter(e.target.value)}>{rooms}</select>
   {tab===2&&<>
    <button disabled={busy} onClick={()=>save({action:'lock',room,lock:!locked},locked?'Mở lại giờ chơi?':'Khóa và dừng các phiên trong phạm vi này?')}>{locked?'Mở khóa':'Khóa giải trí'}</button>
    <button disabled={busy} onClick={()=>save({action:'gift',room},'Tặng 5 phút cho '+people.length+' học sinh?')}>🎁 Tặng 5 phút</button>

@@ -165,6 +165,7 @@ export async function handleRequest(req,res) {
   if (isAPI) {
    res.setHeader('Cache-Control','no-store');
    const user=userOf(req);
+   if(req.lumiStudentLan&&user?.role==='admin')fail(403,'Kênh LAN chỉ dành cho học sinh.');
    if (url.pathname==='/api/chat/events' && req.method==='GET') {
     if (!user) fail(401,'Bạn cần đăng nhập.');
     return listenToChat(res,user);

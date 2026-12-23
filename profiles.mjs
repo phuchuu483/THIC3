@@ -3,6 +3,9 @@ import {randomUUID} from 'node:crypto';
 import {communityTables} from './community.mjs';
 import {progressionTables} from './progression.mjs';
 export const profileTables={
+ play_stations:'id TEXT PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE NOT NULL,secret TEXT UNIQUE NOT NULL,owner INTEGER UNIQUE REFERENCES users(id) ON DELETE SET NULL,until_ms INTEGER NOT NULL DEFAULT 0',
+ play_windows:'id TEXT PRIMARY KEY REFERENCES play_sessions(id) ON DELETE CASCADE,station TEXT REFERENCES play_stations(id) ON DELETE CASCADE',
+ play_login:'id TEXT PRIMARY KEY REFERENCES play_sessions(id) ON DELETE CASCADE,login TEXT NOT NULL',
  play_config:'id INTEGER PRIMARY KEY,body TEXT NOT NULL',
  play_assets:'id TEXT PRIMARY KEY,body TEXT NOT NULL',
  play_credit:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,minutes INTEGER NOT NULL',
@@ -15,6 +18,7 @@ export const profileTables={
  lumi_logins:'id INTEGER PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,device TEXT,stamp INTEGER,fingerprint TEXT'
 };
 export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')').concat([
+ 'CREATE TABLE IF NOT EXISTS station_pulse(id TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,stamp INTEGER NOT NULL)',
  'CREATE INDEX IF NOT EXISTS play_owner ON play_sessions(owner,started DESC)',
  'CREATE INDEX IF NOT EXISTS play_expiry ON play_sessions(expires)',
  // Ephemeral activity is independent of profile revisions and study snapshots.

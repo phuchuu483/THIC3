@@ -69,3 +69,18 @@ test('Lumi Play • role, scope, HTML approval, exam, credit, revocation',()=>{
  assert.match(call(null,1,1).reason,/khóa/);
  assert.equal(call(null,0,1).history.length,1);
 });
+
+test('Lumi Play • chặn trang chủ Poki trước khi trừ xu, giữ URL nhúng riêng',()=>{
+ const {call,db,pass}=setup();
+ pass();
+ const url='https://poki.com/?ref=test';
+ assert.throws(()=>call({action:'add',url,title:'Poki'},0),/chặn nhúng/);
+ const {cfg}=call(null,0);
+ cfg.games.push({id:'old',url,kind:'web',active:true,title:'Cũ',room:''});
+ db.prepare('INSERT INTO play_config VALUES(1,?)').run(JSON.stringify(cfg));
+ assert.equal(call().games.some(g=>g.id==='old'),false);
+ assert.throws(()=>call({...buy,game:'old'}),/đóng/);
+ assert.equal(call().balance,100);
+ assert.throws(()=>call({action:'edit',game:'old',active:true},0),/chặn nhúng/);
+ call({action:'add',title:'Embed',url:'https://games.example/embed/123'},0);
+});

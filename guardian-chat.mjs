@@ -45,7 +45,7 @@ async function call(env, id, { content, sender, turns }) {
       !/^[a-f0-9]{64}$/.test(env.LMS_KEY || "")
     )
       return null;
-    const response = await fetch(url + "/api/v1/moderate/text", {
+    const options = {
       method: "POST",
       redirect: "manual",
       signal: AbortSignal.timeout(5000),
@@ -54,7 +54,19 @@ async function call(env, id, { content, sender, turns }) {
         Authorization: "Bearer " + env.LMS_KEY,
       },
       body: JSON.stringify({ message_id: id, content, sender, turns, window: turns.length ? "extended" : undefined }),
-    });
+    };
+    const send = () => fetch(url + "/api/v1/moderate/text", options);
+    let response = await send();
+    // A just-saved context turn can be rejected as too recent. Retry once
+    // within the original deadline, keeping the same message ID and context.
+    const latest = turns.at(-1)?.at;
+    if (response.status === 400 && Number.isFinite(latest) &&
+        Math.abs(Date.now() - latest) < 2000) {
+      await response.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      if (options.signal.aborted) return null;
+      response = await send();
+    }
     if (response.status !== 200) return null;
     const d = await response.json();
     if (

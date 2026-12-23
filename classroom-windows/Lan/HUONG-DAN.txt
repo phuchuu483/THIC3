@@ -1,0 +1,7 @@
+LUMI LAN • Máy học sinh 192.168.1.51 → laptop 192.168.1.163
+1. Giải nén gói vào máy học sinh. Chạy Ket-noi-Lumi.cmd trong tài khoản Windows GiaoVien hoặc tài khoản quản lý có quyền kết nối LAN. Không cần quyền admin. Chỉ dùng gói nhận trực tiếp từ giáo viên.
+2. Đợi dòng Da ket noi laptop. Nếu cổng 3000 bận, hãy dừng đúng ứng dụng máy chủ thử trên máy học sinh. Không tắt máy chủ trên laptop.
+3. Giữ cửa sổ trên. Trong cùng tài khoản quản lý, mở Lumi - Gateway trên máy học sinh. Nhấn Enter để chọn http://127.0.0.1:3000, nhập mã máy riêng do laptop cấp trên Admin → Lumi Play → Phòng máy. Không dùng chung mã của máy khác.
+4. Chọn Switch user sang HocSinh. Mở Lumi - Học sinh đã cài, địa chỉ http://127.0.0.1:3000. Giáo viên nhập cùng mã máy như ở bước 3. Không chạy Thu-tren-may-nay.cmd.
+5. Kiểm tra trạng thái Đã liên hệ trên laptop. Gán học sinh tương ứng để thử trò chơi.
+Giữ cả laptop và phiên giáo viên hoạt động. Không cài chứng chỉ vào Windows. Khi đổi IP hoặc hết hạn chứng chỉ cần cấu hình lại gói. Bản thử chỉ hỗ trợ máy đã chỉ định, không tự bật tường lửa trên máy học sinh.

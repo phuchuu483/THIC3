@@ -1,0 +1,15 @@
+LUMI CLASSROOM • HƯỚNG DẪN SAU CÀI ĐẶT
+
+Bản thử trên một máy, Windows 10/11 x64. Từ Start tìm "Lumi". Các ứng dụng quản trị chỉ dành cho GiaoVien và quản trị viên máy. Mật khẩu Windows khác mật khẩu website.
+
+1. Đăng nhập Windows bằng GiaoVien. Mở "Lumi - May chu thu". Giữ cửa sổ này mở. Lưu riêng mật khẩu admin được tạo lần đầu. Dữ liệu thử ở %LOCALAPPDATA%\LumiClassroomTest trong tài khoản chạy máy chủ. Nếu dùng máy chủ HTTPS của trường đã có API Phòng máy thì bỏ qua máy chủ thử.
+
+2. Đăng nhập http://127.0.0.1:3000 bằng admin. Tạo học sinh thử và cấp môn học. Vào Lumi Play để duyệt trò chơi, cấu hình vé và tặng phút. Vào Phòng máy, đăng ký và lưu mã máy, gán học sinh. Không chia sẻ mã với học sinh. Mỗi máy thử cục bộ có dữ liệu độc lập.
+
+3. Mở "Lumi - Gateway". Enter để dùng máy chủ trên cùng máy hoặc nhập địa chỉ HTTPS của trường. Dán mã máy và đợi cổng 18765 sẵn sàng. Giữ phiên Windows của giáo viên. Nhấn Ctrl+Alt+Delete, chọn Switch user, đăng nhập HocSinh. Không đăng xuất giáo viên.
+
+4. Mở "Lumi - Hoc sinh" từ desktop hoặc Start. Giáo viên nhập đúng máy chủ và mã máy. Đăng nhập Lumi bằng tài khoản học sinh. Sau đó vào Lumi Play để thử vé.
+
+5. Cài đặt không tự bật tường lửa, không gỡ NetSupport, không thêm dịch vụ nền. Để kiểm tra quy tắc theo tài khoản, đọc PHONG-MAY.md trong thư mục cài. Trong gói này StudentNetwork.ps1 được đặt trong thư mục Teacher. Chỉ chạy bởi IT trên máy thử có đường khôi phục.
+
+6. Khi cần gỡ ứng dụng, dừng thử tường lửa và xác nhận đã gỡ quy tắc trước. Thu hồi mã máy trên Lumi, đóng ứng dụng, máy chủ và Gateway. Quản trị viên gỡ riêng thư mục Lumi Classroom Pilot trong Program Files và các lối tắt Lumi tương ứng. Không xóa tài khoản hoặc dữ liệu nếu chưa sao lưu. Các runtime dùng chung có thể còn được ứng dụng khác sử dụng.

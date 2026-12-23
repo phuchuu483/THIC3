@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {directRead,rankingQuery} from './cloud/reads.mjs';
 import {changes,eventSQL} from './cloud/events.mjs';
+import {communityTables} from './community.mjs';
 import {fail} from './api.mjs';
 
 function fixture(t){
@@ -33,6 +34,7 @@ function fixture(t){
   INSERT INTO chat_unread VALUES(6,2),(1,1);
   INSERT INTO user_notices VALUES(1,6,0,0),(2,2,0,0);
  `);
+ for(const [name,columns] of Object.entries(communityTables))db.exec(`CREATE TABLE ${name} (${columns})`);
  for(let id=2;id<=7;id++){
   db.prepare("INSERT INTO users VALUES(?,'user','test','C','D','',?,0,1)").run(id,id===7?0:1);
   db.prepare('INSERT INTO grants VALUES(?,1)').run(id);
@@ -48,6 +50,24 @@ function fixture(t){
  }};
  return {db,sql,read:(path,key='me')=>directRead(remote,key,new URL('https://example.org/api/'+path),fail)};
 }
+
+test('Friend badge counts only delivered messages from current friends and emits updates',async t=>{
+ const {db,read}=fixture(t);
+ const snapshot=()=>db.prepare(eventSQL).get('me',Date.now());
+ const before=snapshot();
+ db.exec(`INSERT INTO club_people(id,room) VALUES(2,'A'),(3,'A'),(4,'A'),(6,'A');
+ INSERT INTO club_links(room,a,b,state) VALUES('A',2,6,'friend'),('A',3,6,'friend'),('A',4,6,'block');
+ INSERT INTO club_posts(id,room,author,peer,kind,hidden) VALUES
+ ('a','A',2,6,'chat',0),('b','A',2,6,'chat',0),('c','A',3,6,'chat',0),
+ ('d','A',4,6,'chat',0),('e','A',2,6,'chat',2),('f','A',6,2,'chat',0);
+ INSERT INTO club_marks SELECT peer,id,'unread' FROM club_posts;`);
+ const after=snapshot();
+ assert.deepEqual(changes(before,after),['friend-chat']);
+ assert.deepEqual(await read('chat/unread?friends=1'),{unread:1,friends:{2:2,3:1}});
+ db.exec("DELETE FROM club_marks WHERE post IN ('a','b')");
+ assert.deepEqual(await read('chat/unread?friends=1'),{unread:1,friends:{3:1}});
+ assert.deepEqual(changes(after,snapshot()),['friend-chat']);
+});
 
 test('Direct reads authenticate and scope chat and notices without a snapshot',async t=>{
  const {read,sql}=fixture(t);

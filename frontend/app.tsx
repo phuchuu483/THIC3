@@ -887,6 +887,14 @@ function UserNoticeBell(){
 function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating: boolean; tab?:boolean }) {
   const [unread, setUnread] = useState(0);
   const lastUnread=useRef<number|undefined>(undefined);
+  const position=useChatPosition('lumi.chat.'+state.user?.id+'.'+(admin?'admin':'study'));
+  const navButton=useRef<HTMLButtonElement>(null);
+  function shake(){
+    if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||position.current?.hasAttribute('data-dragging'))return;
+    for(const el of [position.current?.querySelector('button'),navButton.current?.querySelector('svg')]){
+      el?.animate?.([0,-14,13,-11,9,-6,4,0].map(deg=>({rotate:deg+'deg'})),{duration:600,easing:'ease-out'});
+    }
+  }
   useEffect(()=>{
     if(!admin)return;
     function inbox(){if(!dialog.open)void openChat().catch(e=>flash(errorMessage(e),true));}
@@ -910,19 +918,23 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
     let request = 0;
     const update = async () => {
       const current = ++request;
-      const result = await api<{ unread: number }>(admin ? '/admin/chat-unread' : '/chat/unread');
+      const result = await api<{unread:number;friends?:Record<number,number>}>(admin?'/admin/chat-unread':'/chat/unread?friends=1');
       if (current !== request)return;
       if(admin){
         syncChatBadge(result.unread);
         if(lastUnread.current!==undefined&&result.unread>lastUnread.current&&!dialog.open&&!document.hidden)
           flash('Hộp thư có '+result.unread+' tin nhắn chưa đọc từ học sinh.');
-        lastUnread.current=result.unread;
+
       }
       if(!admin){
         supportUnread=result.unread;
-        window.dispatchEvent(new CustomEvent('lumi-support-count',{detail:supportUnread}));
+        friendUnread=result.friends??{};
+        window.dispatchEvent(new CustomEvent('lumi-support-count',{detail:{supportUnread,friendUnread}}));
       }
-      setUnread(result.unread);
+      const total=result.unread+Object.values(result.friends??{}).reduce((a,b)=>a+b,0);
+      if(lastUnread.current!==undefined&&total>lastUnread.current)shake();
+      lastUnread.current=total;
+      setUnread(total);
     };
     const updateCount = () => { void update().catch(() => {}); };
     const sync = (reset: boolean) => {
@@ -947,6 +959,10 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
       };
       events.onmessage = (event) => {
         inFlight.clear();
+        if(event.data==='friend-chat'||event.data==='friend-read'){
+          if(!admin)updateCount();
+          return;
+        }
         if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
         if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
         if(event.data==='submission'){invalidateReports();refreshSubmissions();return;}
@@ -974,9 +990,8 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
   const total=unread+(pending??0);
   const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
     (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
-  const position=useChatPosition('lumi.chat.'+state.user?.id+'.'+(admin?'admin':'study'));
   return <>
-  {tab&&<button className="port-inbox" data-action="chat" aria-haspopup="dialog" aria-label={description}>
+  {tab&&<button ref={navButton} className="port-inbox" data-action="chat" aria-haspopup="dialog" aria-label={description}>
     {icon('chat')}Tin nhắn{total>0&&<span aria-hidden>{total>99?'99+':total}</span>}
   </button>}
   <div ref={position} className={'chat-control' + (total ? ' has-unread' : '')}>
@@ -1225,6 +1240,7 @@ const friendDrafts=new Map<number,string>();
 const chatDrafts=new Map<string,{body:string;note?:number}>();
 const chatKey=()=>state.user?.id+':'+state.course?.id;
 let lastPeer=0,supportUnread=0;
+let friendUnread:Record<number,number>={};
 function TeacherThread(){
   useEffect(()=>{void refreshChat(true).catch(e=>flash(errorMessage(e),true))},[]);
   return <section className="lumi-teacher">
@@ -1252,7 +1268,7 @@ function openChat(owner?: { id: number; name: string }, notes=false, peer=lastPe
         </SparkChat>,{type:'chat',compactChat:true,sparkChat:true});
     }else{
       openModal(<>{icon('chat')} Tin nhắn</>,
-        <Community api={api} messenger={{peer,unread:supportUnread,drafts:friendDrafts,teacher:<TeacherThread/>,remember:id=>{lastPeer=id}}}/>,
+        <Community api={api} messenger={{peer,unread:supportUnread,friendUnread,drafts:friendDrafts,teacher:<TeacherThread/>,remember:id=>{lastPeer=id}}}/>,
         {type:'chat',compactChat:true,sparkChat:true});
       setChatFestival(undefined);
       return Promise.resolve();
@@ -2522,7 +2538,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'sound':
       return toggleSound();
     case 'logout':
-      chatDrafts.clear();friendDrafts.clear();lastPeer=0;supportUnread=0;
+      chatDrafts.clear();friendDrafts.clear();lastPeer=0;supportUnread=0;friendUnread={};
       await api('/logout', 'POST', {});
       syncChatBadge(0);
       location.replace('/');

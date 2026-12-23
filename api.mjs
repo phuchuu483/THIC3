@@ -2,6 +2,7 @@ import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
 import {lumiPlay} from './lumi-play.mjs';
+import {stationAdmin,stationRead} from './classroom.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
@@ -648,6 +649,8 @@ function restoreMistakes(owner,course,wrong){
 async function api(req,res,url,user,data) {
  const path=url.pathname;
  const method=req.method;
+ if(path==='/api/station/policy'&&method==='GET')
+  return stationRead({rows:query,write:run,fail},now(),req.headers.authorization);
  if (path==='/api/login' && method==='POST') {
   const address=req.socket.remoteAddress;
   const limit=failures.get(address);
@@ -655,6 +658,7 @@ async function api(req,res,url,user,data) {
   const name=required(data.username,'Tên đăng nhập',48);
   const raw=typeof data.password==='string' && data.password.length<=128 ? data.password : '';
   const account=await get('SELECT * FROM users WHERE username=?',name);
+  if(req.lumiStudentLan&&account?.role==='admin')fail(403,'Kênh LAN chỉ dành cho học sinh.');
   if (!await matches(raw,account?.password||dummyPassword)||!account) {
    if (!limit || limit.until<=now()) failures.set(address,{until:now()+60_000,count:1});
    else limit.count++;
@@ -682,7 +686,7 @@ async function api(req,res,url,user,data) {
   if(plan)return localRead(plan,query);
  }
  if(path==='/api/play' && ['GET','POST'].includes(method)){
-  const handle=()=>lumiPlay({get,query,run,fail,digest},user,now(),method==='GET'?null:data,url.searchParams);
+  const handle=()=>lumiPlay({get,query,run,fail,digest,proof:req.headers['x-lumi-pilot']},user,now(),method==='GET'?null:data,url.searchParams);
   return method==='GET'?handle():transact(handle);
  }
  if(path==='/api/honors'&&method==='POST'){
@@ -941,6 +945,10 @@ async function api(req,res,url,user,data) {
  }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(path==='/api/admin/stations'){
+   if(method==='GET')return stationRead({rows:query,write:run,fail},now(),null,true);
+   if(method==='POST')return transact(()=>stationAdmin({get,run,fail},data,now()));
+  }
   if(path==='/api/admin/progression/report'&&method==='GET')return wallet.learning.admin();
   if(path==='/api/admin/progression'&&method==='GET')return wallet.learning.settings();
   if(path==='/api/admin/progression'&&method==='PUT'){

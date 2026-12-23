@@ -1,4 +1,5 @@
 import {chatEvents} from '../../cloud/events.mjs';
+import {stationRead} from '../../classroom.mjs';
 import {directRead} from '../../cloud/reads.mjs';
 import {mediaRoute} from '../../cloud/media.mjs';
 import {fastApi} from '../../cloud/fast-api.mjs';
@@ -37,6 +38,15 @@ export async function onRequest(context) {
   if (write && ((origin && origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site')) fail(403,'Yêu cầu ngoài website bị từ chối.');
   const cookie=request.headers.get('Cookie')||'';
   const token=/(?:^|;\s*)study_session=([0-9a-f]{64})(?:;|$)/.exec(cookie)?.[1];
+  if(method==='GET'&&(url.pathname==='/api/station/policy'||url.pathname==='/api/admin/stations')){
+   const admin=url.pathname==='/api/admin/stations';
+   const time=Date.now();
+   if(admin&&(!token||!await env.DB.prepare("SELECT 1 FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1 AND u.role='admin'").bind(createHash('sha256').update(token).digest('hex'),time).first()))fail(403,'Chỉ dành cho quản trị viên.');
+   await ensureProfiles(env.DB);
+   const value=await stationRead({fail,rows:async(sql,...args)=>(await env.DB.prepare(sql).bind(...args).all()).results,
+    write:(sql,...args)=>env.DB.prepare(sql).bind(...args).run()},time,request.headers.get('Authorization'),admin);
+   return Response.json(value,{headers});
+  }
   if (!token && url.pathname!=='/api/login') {
    if (url.pathname==='/api/session' && method==='GET') return Response.json({user:null},{headers});
    fail(401,'Bạn cần đăng nhập.');
@@ -93,7 +103,7 @@ export async function onRequest(context) {
    const saved=await saveProgress(env.DB,Number(progress[1]),createHash('sha256').update(token).digest('hex'),data);
    if (saved) return Response.json(saved,{headers});
   }
-  const req={method,headers:{cookie,'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
+  const req={method,headers:{cookie,'x-lumi-pilot':request.headers.get('X-Lumi-Pilot'),'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
   let message,checkMail=false;
   if(url.pathname==='/api/honors'||url.pathname==='/api/student-rewards'||url.pathname.startsWith('/api/attempts')||url.pathname==='/api/community'||url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
   if(url.pathname==='/api/play')await ensureProfiles(env.DB);

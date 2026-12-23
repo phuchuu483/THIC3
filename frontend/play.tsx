@@ -32,6 +32,7 @@ export function Arena({game}:{game:Game}){
    const t=setTimeout(()=>show(opened.slice(0,-2)),650);return ()=>clearTimeout(t)
   }
  },[opened,cards,pairs]);
+ if(game.kind==='desktop')return <div className="lplay-pad"><h2>{game.title}</h2><p>Trò chơi mở trong cửa sổ Lumi Agent. Thời gian vẫn chạy khi bạn quay lại đây.</p></div>;
  if(game.kind!=='native')return <iframe title={game.title} src="/arcade/play.html" onLoad={e=>e.currentTarget.contentWindow?.postMessage({html:game.html,url:game.url},location.origin)}/>;
  const wait=pairs&&opened.length>0&&opened.length%2===0&&cards[opened.at(-1)!]!==cards[opened.at(-2)!];
  return <div className="lplay-arena">
@@ -91,6 +92,11 @@ export function Play({api,onFinish}:{api:PlayApi;onFinish:()=>void}){
  const games=info?.games??[];
  const picked=games.find(g=>g.id===choice)??games[0];
  const active=games.find(g=>g.id===session?.game);
+ useEffect(()=>{
+  if(!session||active?.kind!=='desktop'||locked)return;
+  const bridge=(window as Window & {chrome?:{webview?:{postMessage:(message:string)=>void}}}).chrome?.webview;
+  bridge?.postMessage('play:'+session.id+':'+active.id);
+ },[session?.id,active?.kind,active?.id,locked]);
  const playing=!!session&&left>0&&tick-stamp.current<12000;
  useEffect(()=>{
   if(!session||!navigator.locks)return;
@@ -110,7 +116,7 @@ export function Play({api,onFinish}:{api:PlayApi;onFinish:()=>void}){
   {playing&&!locked?<Overlay full close={()=>toggle(!open)}>
    <header className="lplay-row"><strong>🎮 {active?.title||'Lumi Play'}</strong>
     <b className="lplay-time" data-warn={left<=120000}>{left<=30000?'Sắp hết giờ! ':left<=120000?'Còn dưới 2 phút ':''}{clock(left+999)}</b>
-    <button onClick={()=>toggle(!open)}>{open?'Quay lại':'Đổi trò'}</button><button disabled={busy} onClick={end}>Kết thúc</button></header>
+    <button onClick={()=>toggle(!open)}>{open?'Quay lại':'Đổi trò'}</button><button data-lumi-end disabled={busy} onClick={end}>Kết thúc</button></header>
    {msg&&<small role="alert">{msg}</small>}
    {open||!active?<div className="lplay-pad"><h2>Chọn trò chơi</h2><div className="lplay-grid">{games.map(g=><button key={g.id} disabled={busy} onClick={()=>send({action:'switch',id:session.id,game:g.id})}>{art(g)} {g.title}</button>)}</div></div>:<Arena key={active.id} game={active}/>}
   </Overlay>:open&&<Overlay close={()=>toggle(false)}>

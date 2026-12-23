@@ -1,0 +1,69 @@
+// Run after building the web client and the Debug Windows project. No real accounts.
+import {createServer} from 'node:http';
+import {connect} from 'node:net';
+import {once} from 'node:events';
+import {spawn} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+process.env.STUDY_DB=':memory:';
+process.env.HOST='127.0.0.1';
+const password=process.env.STUDY_ADMIN_PASSWORD=crypto.randomUUID();
+let db;
+(await import('../api.mjs')).onLocalApiReady(x=>{db=x});
+const {handleRequest}=await import('../server.mjs');
+let key;
+const server=createServer((req,res)=>{
+ if(req.url==='/test/stop'&&key&&req.headers.authorization==='LumiDesktop '+key){
+  if(process.argv.includes('--expire'))db.run('UPDATE play_sessions SET expires=?',Date.now()+5000);
+  else db.run('UPDATE play_sessions SET stopped=?',Date.now());
+  return res.end();
+ }
+ return handleRequest(req,res);
+}).listen(0,'127.0.0.1');
+await once(server,'listening');
+let gateway;
+try{
+ const port=server.address().port;
+ async function call(path,body,cookie){
+  const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{headers:{cookie:cookie||'','content-type':'application/json'},method:body?'POST':'GET',body:JSON.stringify(body)});
+  if(!r.ok)throw Error(await r.text());
+  return path==='login'?r.headers.get('set-cookie').split(';')[0]:r.json();
+ }
+ const admin=await call('login',{username:'admin',password});
+ const {courses}=await call('admin/data',undefined,admin);
+ const course=courses[0].id;
+ const {id}=await call('admin/users',{username:'student',role:'user',first:'Test',last:'An',password,confirm:password,active:true,grants:[course]},admin);
+ const cookie=await call('login',{username:'student',password});
+ const station=body=>call('admin/stations',body,admin);
+ key=(await station({action:'add',name:'Test'})).secret;
+ await station({action:'assign',owner:id,id:(await station())[0].id});
+ const play=body=>call('play?admin=1',body,admin);
+ await play({action:'settings',prices:[50,100,150],count:2,limit:30,score:80,lessons:0,cooldown:0});
+ for(const [title,url] of [['Poki','https://poki.com/'],['CrazyGames','https://www.crazygames.com/']]){
+  await play({action:'add',title,url,desktop:true});
+  await play({action:'edit',game:(await play()).cfg.games.at(-1).id,active:true});
+ }
+ db.run('UPDATE coin_balance SET amount=200 WHERE owner=?',id);
+ const root=new URL('Desktop/bin/Debug/net8.0-windows/win-x64/',import.meta.url);
+ if(process.argv.includes('--gateway')){
+  const exe=new URL('Gateway/bin/Debug/net8.0-windows/LumiGateway.exe',import.meta.url);
+  gateway=spawn(fileURLToPath(exe),[],{windowsHide:true,env:{...process.env,LUMI_GATEWAY_TEST:'1',LUMI_TEST_KEY:key,LUMI_TEST_PORT:String(port)}});
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Gateway timeout')),8000);
+   gateway.stdout.on('data',data=>{console.log(data.toString());if(data.toString().includes('127.0.0.1:18765')){clearTimeout(timer);resolve()}});
+  });
+ }
+ if(gateway){
+  const probe=connect(18765,'127.0.0.1');
+  try{
+   probe.write('CONNECT unapproved.invalid:443 HTTP/1.1\r\n\r\n');
+   const [response]=await once(probe,'data',{signal:AbortSignal.timeout(3000)});
+   if(!response.toString().includes('403 Forbidden'))throw Error('Expected 403');
+   console.log('Gateway denied unapproved destination');
+  }finally{probe.destroy()}
+ }
+ const child=spawn(fileURLToPath(new URL('LumiAgent.exe',root)),gateway?['--classroom']:process.argv.includes('--local-pilot')?['--local-pilot']:[],{windowsHide:true,env:{...process.env,LUMI_LOCAL_TEST:'1',LUMI_TEST_MODE:process.argv.includes('--expire')?'Expiry':'Teacher stop',LUMI_TEST_KEY:key,LUMI_TEST_PORT:String(port),LUMI_TEST_COOKIE:cookie.split('=')[1],LUMI_TEST_USER:String(id),LUMI_TEST_COURSE:String(course)}});
+ const [code]=await once(child,'exit');
+ console.log(await readFile(new URL('integration.txt',root),'utf8'));
+ if(code||db.get('SELECT amount FROM coin_balance WHERE owner=?',id).amount!==150)throw Error('Check failed');
+}finally{gateway?.kill();server.close()}

@@ -33,6 +33,12 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  const text=(s,n)=>{check(typeof s==='string'&&s.trim()&&s.length<=n);return s.trim()};
  const cfg=JSON.parse(get('SELECT data FROM club_config WHERE id=1')?.data||'{"enabled":true,"bot":true,"strict":false,"review":false,"gifts":false,"words":""}');
  const write=(sql,...args)=>run(sql,...args);
+ const updateUnread=(recipient,id,visible)=>{
+  if(!recipient)return;
+  if(visible)write("INSERT OR IGNORE INTO club_marks VALUES(?,?,'unread')",recipient,id);
+  else write("DELETE FROM club_marks WHERE owner=? AND post=? AND kind='unread'",recipient,id);
+  notifyChat(new Set([recipient]),'friend-chat');
+ };
  const one=(id)=>get('SELECT * FROM club_posts WHERE id=?',id);
  const online=()=>new Set(query(...onlineCommunity(t)).map(p=>p.id));
  const invitePrefix=eventPrefix+'{"kind":"friend","sender":';
@@ -84,7 +90,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
    const p=one(text(d.id,60));check(p);
    if(act==='pin'){check(!p.peer&&!p.root&&!p.hidden);write('UPDATE club_posts SET pinned=1-pinned WHERE id=?',p.id)}
    else if(act==='resolve')write('UPDATE club_flags SET closed=1 WHERE post=?',p.id);
-   else {check(p.hidden!==3&&['hide','approve'].includes(act));write('UPDATE club_posts SET hidden=? WHERE id=?',act==='hide'?1:0,p.id);write('UPDATE club_flags SET closed=1 WHERE post=?',p.id)}
+   else {check(p.hidden!==3&&['hide','approve'].includes(act));write('UPDATE club_posts SET hidden=? WHERE id=?',act==='hide'?1:0,p.id);if(p.peer&&(p.hidden||act==='hide'))updateUnread(p.peer,p.id,act==='approve');write('UPDATE club_flags SET closed=1 WHERE post=?',p.id)}
   }
   return {ok:true};
  }
@@ -165,6 +171,15 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
    products:cfg.gifts?query('SELECT id,title,coalesce(sale,original) price FROM shop_products WHERE active=1 AND archived=0 AND stock>0 AND coalesce(sale,original) BETWEEN 1 AND 100'):[],
    results:query('SELECT a.id,c.name,a.percent,a.mode,a.lesson FROM attempts a JOIN courses c ON c.id=a.course WHERE a.user=? AND a.ended IS NOT NULL ORDER BY a.ended DESC LIMIT 10',me)};
  }
+ if(act==='readChat'){
+  const through=one(text(d.through,60));
+  check(through&&through.kind==='chat'&&through.author===peer&&through.peer===me&&view(through),'Tin nhắn không còn khả dụng.',403);
+  write(`DELETE FROM club_marks WHERE owner=? AND kind='unread' AND post IN (
+   SELECT id FROM club_posts WHERE room=? AND author=? AND peer=? AND hidden=0 AND kind='chat'
+   AND (stamp,id)<=(?,?))`,me,room,peer,me,through.stamp,through.id);
+  notifyChat(new Set([me]),'friend-read');
+  return {};
+ }
  if(act==='status'){
   check(['online','study','offline'].includes(d.status));write('UPDATE club_people SET status=? WHERE id=?',d.status,me);return {};
  }
@@ -220,7 +235,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  }
  if(['like','save','helpful','delete'].includes(act)){
   const p=one(text(d.id,60));check(view(p),'Nội dung không còn khả dụng.',403);
-  if(act==='delete'){check(p.author===me);write('UPDATE club_posts SET hidden=3 WHERE id=? OR root=? OR parent=?',p.id,p.id,p.id);return {}}
+  if(act==='delete'){check(p.author===me);write('UPDATE club_posts SET hidden=3 WHERE id=? OR root=? OR parent=?',p.id,p.id,p.id);updateUnread(p.peer,p.id,false);return {}}
   check(!p.peer);
   if(act==='helpful'){
    check(p.root&&one(p.root)?.author===me&&p.author!==me&&!p.helpful);
@@ -291,6 +306,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
    const author=item.sender===input.sender?me:peer;
    const recipient=author===me?peer:me;
    write("UPDATE club_posts SET hidden=1 WHERE id=? AND room=? AND author=? AND peer=? AND kind='chat' AND hidden=0",item.post,room,author,recipient);
+   updateUnread(recipient,item.post,false);
    write('INSERT OR IGNORE INTO club_flags VALUES(?,?,?,?,?,0)',randomUUID(),item.post,null,('Guardian · Thu hồi · '+item.reason).slice(0,160),t);
   }
  }
@@ -301,6 +317,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  const hidden=threat?1:decision?.hold?(decision.action==='REVIEW'?2:1):photo||(!admin&&cfg.review&&act!=='chat')?2:0;
  write('INSERT INTO club_posts(id,room,author,peer,root,parent,kind,body,photo,bot,stamp,hidden,course) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
   id,room,me,act==='chat'?peer:null,root?.id||null,root&&d.parent||null,kind,body,photo,bot,t,hidden,course);
+ if(act==='chat'&&!hidden)updateUnread(peer,id,true);
  if(decision?.hold||decision?.action==='SUPPORT'){
   write('INSERT INTO club_flags VALUES(?,?,?,?,?,0)',randomUUID(),id,me,'Guardian · '+decision.action,t);
   return {id,recalled,notice:recallNotice+(decision.action==='SUPPORT'?'Hãy liên hệ người lớn tin cậy để được hỗ trợ.':hidden===2?'Guardian đang chờ giáo viên duyệt.':'Guardian đã giữ tin nhắn để giáo viên kiểm tra.')};
