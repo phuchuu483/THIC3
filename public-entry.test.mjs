@@ -17,3 +17,13 @@ test('Lumi loads one consistent build without merge markers',()=>{
  assert.equal(chunks.length,1);
  assert.ok(existsSync(file(chunks[0][1]))&&read('app.js').includes(chunks[0][1]));
 });
+
+test('the active admin bundle includes live submission tracking',()=>{
+ const read=name=>readFileSync(new URL('./public/'+name,import.meta.url),'utf8');
+ const panel=read('app.js').match(/import\(["']\.\/(chunks\/admin-panels-[\w-]+\.js)["']\)/);
+ assert.ok(panel,'Missing admin panel import');
+ const admin=read(panel[1]);
+ for(const label of ['Vừa chuyển bài','Đang theo dõi','/admin/submissions?history=1']){
+  assert.ok(admin.includes(label),'Rebuild admin panel to include '+label);
+ }
+});
