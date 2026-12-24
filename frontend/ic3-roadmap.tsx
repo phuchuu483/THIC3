@@ -86,8 +86,9 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
               </section>
             </div>
           </dialog>);
+  const christmas=skin(home.ui?.theme?.scene)==='christmas';
   if(phone)return <div className="ph-study study-hub">
-    {coursePicker}
+    {!christmas&&coursePicker}
     <section className="ph-progress">
       {home.ui?.theme&&<span className="ph-mascot"><Companion theme={home.ui.theme}/></span>}
       <h1>Lộ trình học <small>{home.bank} câu hỏi</small></h1>
@@ -124,15 +125,18 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
     {!visible.length&&<p>{total?'Không tìm thấy bài phù hợp.':'Khóa học này chưa có bài học đang mở.'}</p>}
     {lessonReader}
   </div>;
-  return <div className="study-hub">
-    <header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1>{coursePicker}</header>
+  return <div className="study-hub" data-noel-road={christmas||undefined}>
+    {christmas?<header className="snow-course">
+      <div><h1>{course.name}</h1><strong>{total} bài học · {home.bank} câu hỏi</strong></div>
+      <Companion theme={home.ui?.theme}/>
+    </header>:<header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1>{coursePicker}</header>}
     <div className={'roadmap'+(level3?' spark-road':'')}>
       <section ref={path} className="road-path" aria-label="Lộ trình học">
-        <header><h2>Lộ trình học</h2>{level3?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>
-        {level3&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
+        <header><h2>Lộ trình học</h2>{level3&&!christmas?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>
+        {level3&&!christmas&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
         {total>0&&<div className="road-meter"><progress max={total} value={done} aria-label="Bài đã hoàn thành"/>{fmtPercent(done*100/total)}</div>}
         {total>0&&<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Tìm bài học" aria-label="Tìm bài học"/>}
-        {showPractice&&total>0&&<h3>Tiến độ bài tập</h3>}
+        {showPractice&&!christmas&&total>0&&<h3>Tiến độ bài tập</h3>}
         <ol>{visible.map(l=>{
           const active=ongoing.find(a=>a.lesson===l.number&&l.pending.includes(a.mode)&&flags[a.mode]!==false);
           const progress=active?.total?100*active.answered/active.total:null;
@@ -156,14 +160,17 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       </section>
       <section className="road-detail" id="road-detail" ref={detail} tabIndex={-1} aria-label="Chi tiết bài học">
         <button className="road-return" onClick={()=>path.current?.scrollIntoView({block:'start'})}>{icon('left')} Lộ trình học</button>
-        <div className="road-banner" aria-live="polite"><Companion theme={home.ui?.theme??null}><Ic3Art name="banner"/></Companion>
+        {christmas?<header className="snow-lesson" aria-live="polite">
+          <h2>{current?label(current)+(!topic(current)&&current.firstSlot?' · Câu '+current.firstSlot+'–'+current.lastSlot:''):total?'Tìm bài học':'Chưa có bài học'}</h2>
+          {current&&<b>{current.count} câu hỏi</b>}
+        </header>:<div className="road-banner" aria-live="polite"><Companion theme={home.ui?.theme??null}><Ic3Art name="banner"/></Companion>
           <div>{current&&<b>Bài {current.number}</b>}
             <h2>{current?topic(current)??(level3&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot:current.count+' câu hỏi'):total?'Tìm bài học':'Chọn khóa học khác'}</h2>
             {level3&&current&&<span className="road-range">
               {topic(current)&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot+' · ':''}{current.count} câu hỏi
             </span>}
           </div>
-        </div>
+        </div>}
         {current&&<>
           <button className="road-action" onClick={()=>reader.current?.showModal()}>
             <Ic3Art name="book"/><b>Bài học</b><span>{current.completed?'Xem lại':'Xem bài'} {icon('right')}</span>

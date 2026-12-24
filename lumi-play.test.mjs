@@ -89,6 +89,9 @@ test('Lumi Play • hoàn xu theo thời gian, chống hoàn trùng, giữ xếp
  const panel=lumiPlay(ops,{id:0,role:'admin'},now+180000,null,new URLSearchParams('admin=1&stats=1'));
  assert.equal(panel.stats[0].cost,12);
  assert.equal(panel.stats[0].minutes,2);
+ assert.equal(panel.usage.length,1);
+ assert.equal(panel.usage[0].n,1);
+ assert.equal(panel.usage[0].hour,new Date(now+7*3600000).getUTCHours());
 });
 test('Lumi Play • hoàn toàn bộ do lỗi chỉ dành cho giáo viên',()=>{
  const {call,finish}=school();

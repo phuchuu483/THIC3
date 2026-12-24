@@ -1,9 +1,11 @@
+import {usePlayPage} from './play-pages';
+import {Overlay,clock} from './play';
 import {useEffect,useRef,useState} from 'react';
 import type {PlayApi,Panel} from './play';
 type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null};
 type Pending={id:string;name:string;ip:string;code:string};
 const path='/admin/stations';
-export function Stations({api,people}:{api:PlayApi;people:Panel['people']}){
+export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel['people']}){
  const [rows,list]=useState<Station[]>([]),[secret,show]=useState(''),[busy,wait]=useState(false),[error,report]=useState('');
  const code=useRef<HTMLInputElement>(null);
  const [pending,queue]=useState<Pending[]>([]),[search,find]=useState('');
@@ -35,11 +37,50 @@ export function Stations({api,people}:{api:PlayApi;people:Panel['people']}){
   }catch(e){alert((e as Error).message)}
   finally{wait(false)}
  }
+ const [selected,choose]=useState(''),[modal,open]=useState(''),[room,scope]=useState('');
+ const group=(s:Station)=>s.name.includes('·')?s.name.split('·')[0].trim():'Chưa phân phòng';
+ const owners=new Map(people.map(p=>[p.id,p]));
+ const matches=rows.filter(s=>(!room||group(s)===room)&&(s.name+' '+(owners.get(s.owner??0)?.name??'')).toLowerCase().includes(search.trim().toLowerCase()));
+ const {visible,pager}=usePlayPage(matches,'máy',JSON.stringify([room,search]),6);
+ const approvals=usePlayPage(pending,'máy','',4);
+ const s=visible.find(r=>r.id===selected)??visible[0];
+ const person=owners.get(s?.owner??0);
+ const status=(r:Station)=>!r.online?'Ngoại tuyến':r.testing?'Kiểm tra':r.host||owners.get(r.owner??0)?.game?'Đang chơi':'Trực tuyến';
+ const close=()=>{if(!busy&&!secret)open('')};
  return <>
-  <div className="lplay-box">
-   <h3>Phòng máy · Lumi Học sinh</h3>
-   <small>Máy tự động nhận học sinh khi mua vé trong ứng dụng. Máy gán thủ công vẫn dùng phiên 60 phút. Ứng dụng chỉ quản lý cửa sổ của mình.</small>
-   {pending.length>0&&<section><h3>Chờ duyệt · {pending.length}</h3>
+  <section className="lp-panel lp-tools">
+   <input aria-label="Tìm máy" placeholder="Tìm máy hoặc học sinh" value={search} onChange={e=>find(e.target.value)}/>
+   <select aria-label="Phòng" value={room} onChange={e=>scope(e.target.value)}><option value="">Tất cả phòng</option>
+    {[...new Set(rows.map(group))].map(r=><option key={r}>{r}</option>)}</select>
+   <button className="lplay-go" onClick={()=>open('add')}>+ Đăng ký máy</button>
+   {!!pending.length&&<button onClick={()=>open('pending')}>Chờ duyệt ({pending.length})</button>}
+    <button type="button" disabled={busy||!rows.length} onClick={()=>confirm('Chuyển tất cả máy về chế độ chỉ Lumi?')&&send('lockAll')}>Chỉ Lumi cho tất cả máy</button>
+    <button type="button" disabled={busy||!rows.some(s=>s.automatic===0)} onClick={()=>confirm('Cho phép mua vé lại trên tất cả máy tự động đã khóa?')&&send('resumeAll')}>Mở lại máy tự động</button>
+  </section>
+  <div className="lp-stations">
+   <section className="lp-panel"><h2>{room||'Phòng máy'} · {matches.length} máy</h2>
+    <small role="status">{error||matches.filter(r=>r.online).length+' máy vừa liên hệ · Quyền do máy chủ cấp'}</small>
+    <div className="lp-grid">{visible.map(r=><button key={r.id} aria-pressed={r.id===s?.id} onClick={()=>choose(r.id)}>
+     <span data-status={status(r)}>{status(r)==='Đang chơi'?'🎮':'🖥️'}</span><b>{r.name}<small data-status={status(r)}>● {status(r)}</small></b>
+    </button>)}</div>{pager}
+   </section>
+   <aside className="lp-panel">{s?<><h2>{s.name}</h2><b>{status(s)} · {s.automatic===1?'Tự động':s.automatic===0?'Đã khóa':'Thủ công'}</b>
+    <p>{person?person.name+' · '+person.room:'Chưa có học sinh'}</p>
+    {s.owner&&<small>Gán đến {new Date(s.until).toLocaleTimeString('vi')}</small>}
+    <strong>{s.host?'Lumi + '+s.host:s.testing?'Kiểm tra · Chỉ Lumi':'Chỉ Lumi'}</strong>
+    {person?.game&&<div>{person.game} · Còn {clock(person.expires-time)}<progress value={Math.max(0,person.expires-time)} max={Math.max(1,person.expires-person.started)}/></div>}
+    <div className="lplay-row">
+     {s.automatic!==1&&<button disabled={busy} onClick={()=>send('auto',{id:s.id})}>Bật tự động</button>}
+     <button disabled={busy||(!s.owner&&!s.automatic)} onClick={()=>send('lock',{id:s.id})}>Chỉ Lumi</button>
+     <button onClick={()=>open(s.id)}>Gán thủ công và quản lý mã</button>
+    </div></>:<p>Chưa có máy phù hợp.</p>}</aside>
+  </div>
+  {modal&&<Overlay close={close}><div className="ps-popup">
+   {secret?<div role="status"><b>Mã máy chỉ hiển thị một lần</b><small>Nhập riêng trong Lumi Agent. Không gửi cho học sinh.</small>
+    <input ref={code} aria-label="Mã máy" readOnly value={secret} onFocus={e=>e.target.select()}/>
+    <button type="button" className="lplay-go" onClick={copyCode}>Sao chép 64 ký tự</button>
+    <button onClick={()=>{show('');open('')}}>Đã lưu mã</button><small>{copied}</small></div>:modal==='pending'?<>
+    <h3>Chờ duyệt · {pending.length}</h3>
     <small>Đối chiếu tên máy, IP và mã hiển thị tại máy học sinh trước khi duyệt lần đầu.</small>
     <div className="lplay-row">
      <button type="button" disabled={busy} onClick={()=>select(pending.slice(0,60).map(p=>p.id))}>{pending.length>60?'Chọn 60 máy đầu':'Chọn tất cả'}</button>
@@ -48,40 +89,26 @@ export function Stations({api,people}:{api:PlayApi;people:Panel['people']}){
       if(confirm('Đã đối chiếu tên, IP và mã trên '+ids.length+' máy đã chọn?')&&await send('approveMany',{ids}))select([]);
      }}>Duyệt {ids.length} máy</button>
     </div>
-    {pending.map(p=><div key={p.id} className="lplay-row lplay-box"><label><input type="checkbox" style={{width:'auto'}} checked={ids.includes(p.id)} disabled={busy||ids.length>=60&&!ids.includes(p.id)} onChange={e=>select(e.target.checked?[...ids,p.id]:ids.filter(i=>i!==p.id))}/> <b>{p.name} · {p.ip}</b></label><code>{p.code}</code>
-     <button className="lplay-go" disabled={busy} onClick={()=>send('approve',{id:p.id})}>Duyệt máy</button></div>)}</section>}
+    {approvals.visible.map(p=><div key={p.id} className="lplay-row lplay-box"><label><input type="checkbox" style={{width:'auto'}} checked={ids.includes(p.id)} disabled={busy||ids.length>=60&&!ids.includes(p.id)} onChange={e=>select(e.target.checked?[...ids,p.id]:ids.filter(i=>i!==p.id))}/> <b>{p.name} · {p.ip}</b></label><code>{p.code}</code>
+     <button className="lplay-go" disabled={busy} onClick={()=>send('approve',{id:p.id})}>Duyệt máy</button></div>)}{approvals.pager}</>:modal==='add'?<>
+   <h3>Đăng ký máy</h3>
+   <small>Đặt tên theo mẫu Phòng A · Máy 01 để nhóm máy theo phòng. Máy tự động nhận học sinh khi mua vé trong ứng dụng.</small>
    <form className="lplay-row" onSubmit={async e=>{
     e.preventDefault();const form=e.currentTarget;
     if(await send('add',{name:new FormData(form).get('name')}))form.reset()
    }}>
     <input name="name" aria-label="Tên máy" placeholder="VD. Phòng A · Máy 01" required maxLength={48}/>
     <button className="lplay-go" disabled={busy||!!secret}>Đăng ký máy</button>
-    <button type="button" disabled={busy||!rows.length} onClick={()=>confirm('Chuyển tất cả máy về chế độ chỉ Lumi?')&&send('lockAll')}>Chỉ Lumi cho tất cả máy</button>
-    <button type="button" disabled={busy||!rows.some(s=>s.automatic===0)} onClick={()=>confirm('Cho phép mua vé lại trên tất cả máy tự động đã khóa?')&&send('resumeAll')}>Mở lại máy tự động</button>
-   </form>
-   {secret&&<div role="status"><b>Mã máy chỉ hiển thị một lần</b><small>Nhập riêng trong Lumi Agent. Không gửi cho học sinh.</small>
-    <input ref={code} aria-label="Mã máy" readOnly value={secret} onFocus={e=>e.target.select()}/>
-    <button type="button" className="lplay-go" onClick={copyCode}>Sao chép 64 ký tự</button>
-    <button onClick={()=>show('')}>Đã lưu mã</button><small>{copied}</small></div>}
-  </div>
-  <p role="status">{error||rows.filter(s=>s.online).length+' / '+rows.length+' máy vừa liên hệ · Quyền do máy chủ cấp'}</p>
-  <input aria-label="Tìm máy" placeholder="Tìm máy hoặc học sinh" value={search} onChange={e=>find(e.target.value)}/>
-  {rows.filter(s=>(s.name+' '+(people.find(p=>p.id===s.owner)?.name??'')).toLowerCase().includes(search.trim().toLowerCase())).map(s=><div className="lplay-box" key={s.id}>
-   <div className="lplay-row"><b>{s.name}<small>{s.online?'🟢 Đã liên hệ':'⚪ Chưa liên hệ hoặc ngoại tuyến'}</small></b>
-   <strong>{s.host?'Lumi + '+s.host:s.testing?'Kiểm tra · Chỉ Lumi':'Chỉ Lumi'}</strong></div>
-   <div className="lplay-row"><b>{s.automatic===1?'Tự động':s.automatic===0?'Đã khóa':'Thủ công'} · {people.find(p=>p.id===s.owner)?.name??'Chưa có học sinh'}</b>
-    {s.automatic!==1&&<button disabled={busy} onClick={()=>send('auto',{id:s.id})}>Bật tự động</button>}
-    <button type="button" disabled={busy||(!s.owner&&!s.automatic)} onClick={()=>send('lock',{id:s.id})}>Chỉ Lumi</button></div>
-   <details><summary>Gán thủ công và quản lý mã</summary><form className="lplay-row" key={s.owner??0} onSubmit={e=>{
-    e.preventDefault();void send('assign',{id:s.id,owner:Number(new FormData(e.currentTarget).get('owner'))})
+   </form></>:s&&s.id===modal?<><h3>{s.name}</h3><form className="lplay-row" key={s.owner??0} onSubmit={e=>{
+    e.preventDefault();void send('assign',{id:s.id,owner:Number(new FormData(e.currentTarget).get('owner'))}).then(ok=>{if(ok)open('')})
    }}>
     <select aria-label={'Học sinh tại '+s.name} required name="owner" defaultValue={s.owner??''}><option value="">Chọn học sinh</option>
     {people.map(p=><option key={p.id} value={p.id}>{p.name} · {p.room} #{p.id}</option>)}</select>
     <button disabled={busy}>Gán 60 phút</button>
     <button type="button" disabled={busy||!!secret} onClick={()=>confirm('Cấp lại mã cho '+s.name+'? Mã cũ sẽ mất hiệu lực ngay. Hãy kết nối lại Agent và Gateway bằng mã mới.')&&send('rotate',{id:s.id})}>Cấp lại mã</button>
     <button type="button" disabled={busy} onClick={()=>confirm('Thu hồi mã và xóa '+s.name+'?')&&send('remove',{id:s.id})}>Thu hồi mã</button>
-   </form></details>
-   {s.owner&&<small>Gán đến {new Date(s.until).toLocaleTimeString('vi')} · Quyền chơi phụ thuộc vào vé Lumi Play và trò chơi đang mở.</small>}
-  </div>)}
- </>;
+   </form></>:<p>Máy không còn trong danh sách.</p>}
+   {!secret&&<button disabled={busy} onClick={close}>Đóng</button>}
+  </div></Overlay>}
+ </>
 }

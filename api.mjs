@@ -1160,7 +1160,8 @@ async function api(req,res,url,user,data) {
      args.push(json(candidates.filter(row=>searchText(row.label).includes(term)).map(row=>row.id)));
     }
     const status=submissions?url.searchParams.get('status'):'done';
-    let source=' FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user WHERE '+where.join(' AND ');
+    const tables=' FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user';
+    let source=tables+' WHERE '+where.join(' AND ');
     const totals='SELECT COUNT(*) AS total,COUNT(a.ended) AS done'+source;
     if(submissions && status==='active')source+=' AND a.ended IS NULL';
     if(submissions && status==='done')source+=' AND a.ended IS NOT NULL';
@@ -1195,12 +1196,34 @@ async function api(req,res,url,user,data) {
     const sql=`SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,a.correct,a.percent,json_array_length(a.questions) AS size
       ${submissions?', '+progress+' AS answered':''}
       ${source} ORDER BY ${order},a.id DESC`;
+    if(submissions && url.searchParams.get('history')==='1'){
+     if(!owner)fail(400,'Chọn học sinh để xem lịch sử.');
+     // A learner can leave several attempts unfinished. Prefer an open study tab.
+     return query(`SELECT a.id,a.user,a.course AS courseId,c.name AS course,a.lesson,a.mode,a.started,a.ended,
+       json_array_length(a.questions) AS size,
+       CASE WHEN a.ended IS NULL THEN ${progress} ELSE NULL END AS answered,
+       ROW_NUMBER() OVER (PARTITION BY a.course,a.lesson ORDER BY a.started,a.id) AS turn,
+       t.reported
+       FROM attempts a JOIN courses c ON c.id=a.course
+       LEFT JOIN (SELECT t.attempt,MAX(t.reported) AS reported FROM live_study_tabs t
+        JOIN sessions s ON s.key=t.session_key WHERE s.user=? AND s.expires>? AND t.closed=0 AND t.reported>?
+        GROUP BY t.attempt) t ON t.attempt=a.id
+       WHERE a.user=? ORDER BY a.started DESC,a.id DESC`,owner,now(),now()-75000,owner);
+    }
     if(submissions && url.searchParams.get('export')==='1')return query(sql,...args);
     const rows=query(sql+' LIMIT ? OFFSET ?',...args,pageSize,current*pageSize);
     if (submissions) {
      const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
       ORDER BY c.name,c.id,a.lesson`);
-     return {rows,lessons,counts,page:current,pageSize,total};
+     const changes=url.searchParams.get('monitor')==='1'?query(`
+      SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,
+       b.lesson AS previous,b.id AS previousId
+      ${tables} JOIN attempts b ON b.id=(
+        SELECT p.id FROM attempts p WHERE p.user=a.user AND p.course=a.course AND p.id<a.id
+        ORDER BY p.id DESC LIMIT 1) WHERE ${where.join(' AND ')}
+      AND a.started>=? AND b.lesson IS NOT a.lesson
+      ORDER BY a.started DESC,a.id DESC LIMIT 5`,...args,now()-3600000):[];
+     return {rows,lessons,counts,changes,page:current,pageSize,total};
     }
     const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
       WHERE a.ended IS NOT NULL ORDER BY c.name,c.id,a.lesson`);
