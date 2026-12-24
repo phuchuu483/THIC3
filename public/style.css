@@ -5211,29 +5211,20 @@ body:has(.layout[data-festival]) .nc-lesson{--slot:25% 0%}
 /* IC3 Christmas. Dialogs outside the layout inherit only their own festival. */
 [data-festival=christmas],body:has(.layout[data-festival=christmas]) dialog.nc,
 .study-theme:has(.layout[data-festival=christmas])::before{
- --fest-room:url(/assets/opt-noel-room-web-a42ea073f44b.webp);
+ --fest-room:url(/assets/noel-village.webp);
 
  
  --fest-icons:url(/assets/opt-noel-ui-web-a5df4f241d84.webp);
  --fest-lessons:url(/assets/opt-noel-lessons-web-0ad11998bcab.webp);
  --fest-deep:#002f29;--fest-panel:#00473b;--fest-tile:#075749;--fest-hover:#126c58;
- --fest-shade:#001e1b80;--fest-border:#d5b668;--fest-light:#ffef95;--fest-text:#e0f8ed;
+ --fest-shade:#001e1b80;--fest-border:transparent;--fest-light:#ffef95;--fest-text:#e0f8ed;
  --fest-gold:#ffb507;--fest-selected:#305433;--fest-accent:#00634e;--fest-shine:#118363;
  --fest-glow:#ffd65466
 }
 .tp-hero[data-lab-night=christmas]{
- background:#00352a;border-color:#eacd7c;--ember:linear-gradient(#ffef95,#ffb507)
+ background:#00352a;border:0;--ember:linear-gradient(#ffef95,#ffb507)
 }
 .tp-demo:has([data-lab-night=christmas]) .tp-modes>div{background:#00473b!important;color:white}
-.noel-scene{
- position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
- background:linear-gradient(90deg,#00251ffa,#002a24df 29%,transparent 57%),url(/assets/opt-noel-room-web-a42ea073f44b.webp) right center/76% 100% no-repeat
-}
-.noel-cat{position:absolute;inset:2% 3% 0 auto;width:40%;background:url(/assets/opt-noel-lumi-web-7c90ec53b23a.webp) center bottom/contain no-repeat}
-@container(max-width:740px){
- .noel-scene{background-size:100% 100%,cover}
- .noel-cat{right:0;width:43%}
-}
 @media(prefers-reduced-motion:no-preference){
  .cover-motion[data-motion=christmas]:before{
   content:'';position:absolute;inset:0 0 0 30%;opacity:.8;
@@ -8323,3 +8314,98 @@ body.admin-theme .ps-settings .ps-unit input[type=number]{
  .ps-diff>div{padding:7px;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
  .ps-popup{gap:10px}
 }
+
+/* IC3 • Giáng sinh — dashboard and reusable Theme Studio hero */
+.study-theme:has(.layout[data-festival=christmas])::before{background:#faf2e8}
+.tp-hero[data-lab-night=christmas]{border:0;box-shadow:none}
+.noel-scene{
+ position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+ background:linear-gradient(90deg,#002e20 2%,#003222e8 20%,transparent 52%),
+ url(/assets/noel-village.webp) right center/86% 100% no-repeat
+}
+.noel-cat{position:absolute;inset:0 1% 0 auto;width:24%;background:url(/assets/noel-blue.webp) right bottom/contain no-repeat}
+@container(max-width:800px){
+ .noel-scene{background-size:100% 100%,auto 100%;background-position:center,68% center}
+ .noel-cat{width:36%}
+}
+@container(max-width:480px){
+ .noel-scene{background-image:linear-gradient(90deg,#002e20fa,#002e20cc 44%,transparent 80%),url(/assets/noel-village.webp)}
+ .noel-cat{width:42%;bottom:34px}
+}
+.study-theme .layout[data-festival=christmas]{
+ --paper:#faf2e8;--xmas-ink:#073726;--xmas-red:linear-gradient(#db160c,#ae0607);
+ --shadow:0 4px 12px #62370812;
+}
+.study-theme .layout[data-festival=christmas] :is(.wh-sidebar,.topbar){
+ background:#003821;border:0;box-shadow:none;border-radius:0
+}
+.study-theme .layout[data-festival=christmas] .topbar{margin-block:0}
+.study-theme .layout[data-festival=christmas] :is(.wh-settings,.ic3-identity .ic3-balance,.wh-header>span,.wh-header .hv-wallet,.topbar .admin-bell,.ic3-home .course-theme){
+ border:0;box-shadow:none;background:#003821
+}
+.study-theme .layout[data-festival=christmas] .wh-plant:has(img[src*="noel-lumi"]){
+ background:url(/assets/noel-deer.webp) center bottom/contain no-repeat
+}
+.study-theme .layout[data-festival=christmas] :is(.wh-sidebar .nav-entry.active,.ic3-home .wh-lessons .button){
+ background:var(--xmas-red);color:white;box-shadow:none;border:0
+}
+.study-theme .layout[data-festival=christmas] :is(.wh-sidebar .nav-entry.active,.ic3-home .wh-lessons .button[data-resume]){color:#fff17a}
+.study-theme .layout[data-festival=christmas] .ic3-home .tp-hero .button.wh-start{
+ background:linear-gradient(#ffe951,#ffba00);color:#002e20;border:0;box-shadow:none
+}
+.study-theme .layout[data-festival=christmas] .ic3-home :is(.wh-panel:not(.wh-stats),.tile,.wh-stats>div,.ic3-cards article,.ic3-products button,.wh-log>div,.ic3-empty,.hv-my-rank,.hv-missions li){
+ background:white;color:var(--xmas-ink);border:0;box-shadow:var(--shadow)
+}
+.study-theme .layout[data-festival=christmas] .ic3-home .ic3-dashboard .wh-panel{
+ background:#fffbf6
+}
+.study-theme .layout[data-festival=christmas] .ic3-home :is(.wh-panel,.wh-stats) :is(h2,h2 svg,header button,.ic3-exchange button,.ic3-shop button b,.wh-log span,.wh-log small,.wh-log p,.wh-log>div>b,.ic3-empty p,.ic3-cards b,.ic3-cards small,.ic3-meter span,.hv-missions small,.ic3-exchange p,.hv-task-check,.hv-missions li strong,.ic3-products strong,.ic3-products>p,.wh-stats>div strong){
+ color:var(--xmas-ink)
+}
+.layout[data-festival=christmas] .ic3-home .ic3-cards article>div:first-child{color:#087449}
+.layout[data-festival=christmas] .ic3-home .hv-podium li[data-rank] .computer-art{
+ background:#fff7e7 url(/assets/noel-blue.webp) 78% 0/124% auto no-repeat;outline:none
+}
+.layout[data-festival=christmas] .ic3-home .hv-podium li[data-rank="2"]{background:linear-gradient(white,#bec5ca)}
+.layout[data-festival=christmas] .ic3-home .wh-stats>div:before,
+.layout[data-festival=christmas] .ic3-home .ic3-cards article[data-lesson-art]:not([data-lesson-art="5"]):before{
+ background:url(/assets/noel-study.webp) var(--xmas-cell,0% 0%)/500% 200% no-repeat;mix-blend-mode:multiply
+}
+.layout[data-festival=christmas] .wh-stats>div[data-metric=book]{--xmas-cell:25% 0%}
+.layout[data-festival=christmas] .wh-stats>div[data-metric=badge-effort]{--xmas-cell:50% 0%}
+.layout[data-festival=christmas] .wh-stats>div[data-metric=badge-streak]{--xmas-cell:75% 0%}
+.layout[data-festival=christmas] .wh-stats>div[data-metric=clock]{--xmas-cell:100% 0%}
+.layout[data-festival=christmas] [data-lesson-art="0"]{--xmas-cell:0% 100%}
+.layout[data-festival=christmas] [data-lesson-art="1"]{--xmas-cell:25% 100%}
+.layout[data-festival=christmas] [data-lesson-art="2"]{--xmas-cell:50% 100%}
+.layout[data-festival=christmas] [data-lesson-art="3"]{--xmas-cell:75% 100%}
+.layout[data-festival=christmas] [data-lesson-art="4"]{--xmas-cell:100% 100%}
+/* Keep answer states and keyboard focus indicators distinct. */
+.study-theme .layout[data-festival=christmas] :is(.roadmap>section,.road-banner,.focus-stage .exercise,.focus-picker,.focus-picker .navigator,.stage:has(#user-history-results),.ic3-rewards .tile.card,#practice-notes),
+body:has(.layout[data-festival=christmas]) dialog.nc,
+#dialog.spark-chat[data-festival=christmas] .spark-desk>aside{
+ border:0;box-shadow:var(--shadow)
+}
+.study-theme .layout[data-festival=christmas] .ic3-home .wh-lessons .button[data-resume=true]{
+ background:var(--xmas-red);color:#fff17a
+}
+.study-theme .layout[data-festival=christmas] .ic3-home .extras :is(h2,.muted,.wrong-counts span,.wrong-counts b){color:var(--xmas-ink)}
+.study-theme .layout[data-festival=christmas] .wh-sidebar details[open]>summary:not(.active){background:#07553e}
+.study-theme .layout[data-festival=christmas] .ic3-home [data-utility] .button.soft{border:0}
+.layout[data-festival=christmas] .road-banner{
+ background:linear-gradient(90deg,#002e20 5%,#003222ed 40%,#00322222 80%),var(--fest-room) center/cover
+}
+.layout[data-festival=christmas] .roadmap .road-card:is([data-lesson-art="0"],[data-lesson-art="1"],[data-lesson-art="2"],[data-lesson-art="3"],[data-lesson-art="4"]):before{
+ background:white url(/assets/noel-study.webp) var(--xmas-cell,0% 100%)/500% 200% no-repeat;border-radius:16%
+}
+.layout[data-festival=christmas] .roadmap :is(.road-card,.road-action){border:0}
+.layout[data-festival=christmas] .roadmap .road-step[aria-pressed=true] .road-card{box-shadow:0 4px 12px #001e1b52}
+.layout[data-festival=christmas] .focus-stage .choice>b,
+.study-theme .layout[data-festival=christmas] .focus-head [data-action=submit]{border:0}
+.layout[data-festival=christmas] .lumi-game-center{--game-border:transparent;--game-card:#fff;--game-soft:#faf2e8}
+/* Keep user-selected portraits. The default Christmas companion has two asset variants. */
+img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"]){content:url(/assets/noel-blue.webp)}
+.layout[data-festival=christmas] .wh-plant>.course-companion:has(img[src*="noel-lumi"]){display:none}
+.layout[data-phone][data-scene="6"] .ph-hero .noel-cat{bottom:0;width:44%}
+.layout[data-phone][data-scene="6"] .ph-hero:after{--shade:#003821}
+.study-theme .layout[data-phone][data-scene="6"] .ph-hero button{background:#ffce26;color:#003821;border:0;box-shadow:none}
