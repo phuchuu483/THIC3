@@ -137,7 +137,7 @@ interface AttemptData extends Summary {
 }
 export type AttemptDataUnion = (AttemptData & OpenScore) | FinishedAttempt;
 import type {Receipt} from './journey';
-export type FinishedAttempt = AttemptData & FinalScore & { points: number;receipt?:Receipt;xp?:number;rate?:number; questions: (Question & { answer: number })[] };
+export type FinishedAttempt = AttemptData & FinalScore & { points: number;rewardPending?:boolean;receipt?:Receipt;xp?:number;rate?:number; questions: (Question & { answer: number })[] };
 export interface CompactProgress {
   compact: true;
   ended?: never;

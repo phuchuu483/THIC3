@@ -1,0 +1,7 @@
+# Copy to .env.sync for a dedicated test environment only
+STUDY_DB=D:/THIC3/data/sync-test.sqlite
+LUMI_SYNC_ORIGIN=
+LUMI_SYNC_KEY=
+LUMI_SYNC_IMPORT=0
+LUMI_SYNC_WALLET=0
+LUMI_SYNC_AUTOSTART=0

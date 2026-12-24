@@ -1523,7 +1523,7 @@ async function displayResult(a: FinishedAttempt) {
         {message}
         <img src={'/assets/' + String(pass ? 'passed' : 'retry') + '.webp'} alt={''} width="39" height="39" />
       </div>
-      {!a.receipt&&<p><strong>+{a.points.toLocaleString('vi-VN')} điểm</strong>
+      {!a.receipt&&!a.rewardPending&&<p><strong>+{a.points.toLocaleString('vi-VN')} điểm</strong>
         {a.correct === a.size && ' · Đúng toàn bộ, nhân đôi điểm và EXP'}
         {a.rate!=null&&a.rate<100&&' · Làm lại '+a.rate+'%'}{a.xp!=null&&' · +'+a.xp+' EXP'}
       </p>}<RewardSummary attempt={a}/>

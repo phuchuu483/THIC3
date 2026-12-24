@@ -1,4 +1,11 @@
 // A large matrix is a base-N number, one digit per row. Old snapshots use tuple lists.
+export function reviewKey(q){
+ const spec=q.interaction;
+ if(!spec)return JSON.stringify([q.body,q.image,[...q.options].sort(),q.options[q.answer]]);
+ const solution=decodeChoice(q,q.answer).map(i=>spec.labels[i]);
+ const pairs=spec.kind==='multi'?solution:spec.rows.map((row,i)=>JSON.stringify([row,solution[i]]));
+ return JSON.stringify([q.body,q.image,spec.kind,spec.limit,!!spec.distinct,[...spec.labels].sort(),pairs.sort()]);
+}
 export function choiceCount(q){
  const s=q.interaction;
  return s?.compact?s.labels.length**s.rows.length:q.options.length;

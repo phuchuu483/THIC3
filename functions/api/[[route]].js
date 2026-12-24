@@ -1,4 +1,6 @@
 import {chatEvents} from '../../cloud/events.mjs';
+import {authorize,exchange,reconcileCloud} from '../../storage/exchange.mjs';
+import {walletExchange} from '../../storage/wallet-sync.mjs';
 import {stationRead} from '../../classroom.mjs';
 import {directRead} from '../../cloud/reads.mjs';
 import {mediaRoute} from '../../cloud/media.mjs';
@@ -10,7 +12,7 @@ import { createApi, fail } from '../../api.mjs';
 import { withDatabase,ensureProfiles } from '../../cloud/database.mjs';
 import { saveProgress } from '../../cloud/attempt-progress.mjs';
 
-async function bodyOf(request) {
+async function bodyOf(request,limit=100000) {
  if (!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||'')) fail(415,'Yêu cầu cần dữ liệu JSON.');
  const reader=request.body?.getReader(), chunks=[];
  let size=0;
@@ -18,7 +20,7 @@ async function bodyOf(request) {
   const {value,done}=await reader.read();
   if (done) break;
   size+=value.byteLength;
-  if (size>100000) { await reader.cancel(); fail(413,'Dữ liệu quá lớn.'); }
+  if (size>limit) { await reader.cancel(); fail(413,'Dữ liệu quá lớn.'); }
   chunks.push(value);
  }
  try {
@@ -35,6 +37,20 @@ export async function onRequest(context) {
  try {
   const write=!['GET','HEAD'].includes(method);
   const origin=request.headers.get('Origin');
+  if(url.pathname==='/api/lumi-wallet'||url.pathname==='/api/lumi-sync'){
+   if(method!=='POST'||origin||!authorize(request.headers.get('Authorization'),env.LUMI_SYNC_KEY))
+    fail(403,'Đồng bộ chưa được cấp quyền.');
+   try{
+    if(url.pathname==='/api/lumi-wallet'){
+     if(env.LUMI_SYNC_IMPORT!=='1'||env.LUMI_SYNC_WALLET!=='1')fail(403,'Chưa bật đồng bộ ví.');
+     return Response.json(await walletExchange(env.DB,await bodyOf(request,1000000),withDatabase),{headers});
+    }
+    const result=await exchange(env.DB,await bodyOf(request,1000000));
+    if(env.LUMI_SYNC_IMPORT==='1')await reconcileCloud(env.DB);
+    return Response.json(result,{headers});
+   }
+   catch(e){if(e.status)throw e;fail(503,'Chưa thể đối soát dữ liệu đồng bộ.')}
+  }
   if (write && ((origin && origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site')) fail(403,'Yêu cầu ngoài website bị từ chối.');
   const cookie=request.headers.get('Cookie')||'';
   const token=/(?:^|;\s*)study_session=([0-9a-f]{64})(?:;|$)/.exec(cookie)?.[1];

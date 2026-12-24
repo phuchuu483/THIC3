@@ -8,7 +8,7 @@ import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} fr
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
-import {choiceCount,decodeChoice,encodeChoice,fixedColumns} from './answer-code.mjs';
+import {choiceCount,decodeChoice,encodeChoice,fixedColumns,reviewKey} from './answer-code.mjs';
 import {rewards} from './student-rewards.mjs';
 import {interactionReport,liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
 import { createHmac, createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
@@ -33,10 +33,24 @@ const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 import { subjectStudio } from './subject-ui.mjs';
 const failures = new Map();
 const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
+// Only used by the staging request queue. Never reuse a result across requests
+// or after a password change. Authorization and throttling stay in the login route.
+const pendingChecks=new WeakMap();
+export function prepareLogin(req,data,db){
+ const limit=failures.get(req.socket.remoteAddress);
+ if(limit?.until>Date.now()&&limit.count>=10)return;
+ const name=typeof data.username==='string'?data.username.trim():'';
+ if(!name||name.length>48)return;
+ const raw=typeof data.password==='string'&&data.password.length<=128?data.password:'';
+ const stored=db.prepare('SELECT password FROM users WHERE username=?').get(name)?.password||dummyPassword;
+ const check=matches(raw,stored);
+ check.catch(()=>{});
+ pendingChecks.set(req,{raw,stored,check});
+}
 // Optional, one-shot registration for the local launcher. Pages uses its own lifecycle.
 let localReady;
 export function onLocalApiReady(callback){localReady=callback}
-export function createApi({now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{}}) {
+export function createApi({now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{},mirrored=()=>false}) {
 const gifts=giftService({query,get,run,transact,fail});
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
 function rewardNotice(owner,kind,body){
@@ -130,13 +144,6 @@ function shuffleOptions(q,previous){
  if(answer<0)return q;
  return {...q,interaction:{...spec,labels:shuffled,rows:rowOrder.map(i=>spec.rows[i])},answer};
 }
-function reviewKey(q){
- const spec=q.interaction;
- if(!spec)return json([q.body,q.image,[...q.options].sort(),q.options[q.answer]]);
- const solution=decodeChoice(q,q.answer).map(i=>spec.labels[i]);
- const pairs=spec.kind==='multi'?solution:spec.rows.map((row,i)=>json([row,solution[i]]));
- return json([q.body,q.image,spec.kind,spec.limit,!!spec.distinct,[...spec.labels].sort(),pairs.sort()]);
-}
 function pruneDeletedQuestions() {
  run('DELETE FROM mistakes WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.id=mistakes.question)');
  const active=query(`SELECT * FROM attempts a WHERE ended IS NULL AND EXISTS (
@@ -187,7 +194,9 @@ function finish(candidate, time = now()) {
   if (a.ended) return a;
   const questions = parse(a.questions);
   const answers = parse(a.answers);
-  const baseline=wallet.learning.freeze(a.user);
+  const deferred=mirrored(a.user);
+  if(deferred)run('UPDATE lumi_mirrors SET writing=1 WHERE owner=?',a.user);
+  const baseline=deferred?{}:wallet.learning.freeze(a.user);
   baseline.newDay=!get('SELECT 1 FROM Streak WHERE owner=? AND day=?',a.user,Math.floor((Math.min(time,a.deadline??time)+25200000)/86400000));
   changed=true;
   const correct = questions.filter((q,i)=>answers[i] === q.answer).length;
@@ -210,6 +219,15 @@ function finish(candidate, time = now()) {
      LEFT JOIN questions q ON q.id=item.value->>'$.id' AND q.course=a.course
      WHERE a.id=? AND ans.value IS NOT (item.value->>'$.answer')
      ON CONFLICT(user,course,question) DO UPDATE SET lesson=excluded.lesson,snapshot=excluded.snapshot,choice=excluded.choice`,a.id);
+  }
+  if(deferred){
+   // Revert only the two legacy triggers inside this same submission transaction.
+   const legacy=get('SELECT points FROM attempt_points WHERE id=?',a.id)?.points;
+   if(legacy)for(const table of ['point_balance','rank_points'])
+    run('UPDATE '+table+' SET amount=amount-? WHERE owner=?',legacy,a.user);
+   if(baseline.newDay)run('DELETE FROM Streak WHERE owner=? AND day=?',a.user,Math.floor((Math.min(time,a.deadline??time)+25200000)/86400000));
+   run('UPDATE lumi_mirrors SET writing=0 WHERE owner=?',a.user);
+   return get('SELECT * FROM attempts WHERE id=?',a.id);
   }
   const captureRewards=wallet.learning.settle(a,correct,questions.length,answers.every(v=>v!==null),Math.min(time,a.deadline??time),baseline);
   wallet.awardBonuses(a.user,a.course);
@@ -236,7 +254,8 @@ function visibleAttempt(a) {
  );
  const earned=a.ended?get('SELECT points,xp,rate FROM learning_log WHERE attempt=?',a.id):null;
  const points=a.ended ? earned?.points??get('SELECT points FROM attempt_points WHERE id=?',a.id)?.points??0 : null;
- return { ...summary(a,questions.length), points,receipt:earned?JSON.parse(get('SELECT body FROM learning_receipts WHERE attempt=?',a.id)?.body??'null'):null,xp:earned?.xp,rate:earned?.rate, version:a.signature, deadline:a.deadline, serverTime:now(), answers, marks:parse(a.marks), position:a.position, questions };
+ const rewardPending=a.ended&&!earned&&mirrored(a.user)&&get('SELECT 1 FROM lumi_outbox WHERE attempt=? AND delivered IS NULL',a.id);
+ return { ...summary(a,questions.length), ...(rewardPending?{rewardPending:true}:{}),points:rewardPending?0:points,receipt:earned?JSON.parse(get('SELECT body FROM learning_receipts WHERE attempt=?',a.id)?.body??'null'):null,xp:earned?.xp,rate:earned?.rate, version:a.signature, deadline:a.deadline, serverTime:now(), answers, marks:parse(a.marks), position:a.position, questions };
 }
 function start(user,data) {
  const course = access(user,data.course);
@@ -662,7 +681,11 @@ async function api(req,res,url,user,data) {
   const raw=typeof data.password==='string' && data.password.length<=128 ? data.password : '';
   const account=await get('SELECT * FROM users WHERE username=?',name);
   if(req.lumiStudentLan&&account?.role==='admin')fail(403,'Kênh LAN chỉ dành cho học sinh.');
-  if (!await matches(raw,account?.password||dummyPassword)||!account) {
+  const ready=pendingChecks.get(req);
+  pendingChecks.delete(req);
+  const stored=account?.password||dummyPassword;
+  const verified=ready&&ready.stored===stored&&ready.raw===raw?ready.check:matches(raw,stored);
+  if (!await verified||!account) {
    if (!limit || limit.until<=now()) failures.set(address,{until:now()+60_000,count:1});
    else limit.count++;
    fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');

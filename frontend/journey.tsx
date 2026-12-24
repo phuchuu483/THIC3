@@ -68,6 +68,7 @@ export function MakeupCard({progress:m,course}:{progress?:Makeup|null;course?:nu
  </div>
 }
 export function RewardSummary({attempt:a}:{attempt:FinishedAttempt}){
+ if(a.rewardPending)return <p role="status">Đã lưu bài. Đang chờ máy chủ xác nhận phần thưởng. Em có thể xem lại trong Lịch sử.</p>;
  const r=a.receipt;
  if(!r)return null;
  const coins=r.prizes.reduce((sum,p)=>sum+p.amount,0);

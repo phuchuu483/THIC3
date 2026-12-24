@@ -7,6 +7,22 @@
     "node": ">=24.2"
   },
   "scripts": {
+    "sync:once": "node --env-file=.env.sync storage/worker.mjs once",
+    "sync:pair": "node --env-file=.env.sync storage/worker.mjs pair",
+    "sync:watch": "node --env-file=.env.sync storage/worker.mjs watch",
+    "storage:daily": "node --env-file=.env.storage storage/daily.mjs daily",
+    "storage:verify-db": "node --env-file=.env.storage storage/daily.mjs verify",
+    "storage:restore-db": "node --env-file=.env.storage storage/daily.mjs restore",
+    "storage:preview": "node storage/mirror.mjs preview",
+    "storage:audit": "node --env-file=.env.storage storage/media.mjs",
+    "storage:pg": "node storage/postgres.mjs",
+    "storage:pg:serve": "node storage/pg-server.mjs",
+    "storage:pg:test": "node --test storage-pg.test.mjs storage-migration.test.mjs",
+    "storage:pg:bench": "node storage/pg-bench.mjs",
+    "storage:enable": "node --env-file=.env.storage storage/media.mjs enable",
+    "storage:sync": "node --env-file=.env.storage storage/mirror.mjs sync",
+    "storage:restore": "node --env-file=.env.storage storage/mirror.mjs restore",
+    "storage:bench": "node storage/bench.mjs",
     "start": "node local-server.mjs",
     "dev": "node --watch local-server.mjs",
     "check": "node --test public-entry.test.mjs && node --check server.mjs && node --check local-server.mjs && node --check public/app.js && tsc --noEmit",
@@ -20,8 +36,10 @@
     "sql.js": "1.14.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "pg": "8.23.1",
     "postcss": "^8.5.34",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"

@@ -1,14 +1,20 @@
 // Local HTTP entry point. Reuse the study server's database, session and request handler.
 import {createServer} from 'node:http';
 import {existsSync,readFileSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import {onLocalApiReady} from './api.mjs';
+import {adminSync} from './storage/admin-sync.mjs';
+import {reconciliation} from './storage/reconciliation.mjs';
 
 const file=path=>new URL(path,import.meta.url);
 if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
 let runtime;
 onLocalApiReady(api=>{runtime=api});
-const {handleRequest}=await import('./server.mjs');
+const {handleRequest,localStorageContext}=await import('./server.mjs');
+const manageSync=adminSync(localStorageContext());
+const reviewData=reconciliation(localStorageContext());
 const {get,run,query,userOf,expireAll,transact}=runtime;
 const seed=readFileSync(file('./cloud/arcade.sql'),'utf8');
 transact(()=>run(seed));
@@ -17,8 +23,50 @@ const delivery={rows:query,write:(sql,...args)=>run(sql,...args).changes};
 runtime.queuePush=id=>void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
 
 const types={html:'text/html',css:'text/css',js:'text/javascript'};
-function serve(req,res){
+async function serve(req,res){
  const route=new URL(req.url,'http://local').pathname;
+ if(route==='/api/admin/storage/wallets'||route==='/api/admin/storage/reconcile'){
+  res.setHeader('Cache-Control','no-store');
+  const reply=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(body))};
+  const admin=userOf(req);
+  if(req.lumiStudentLan||!['127.0.0.1','::1'].includes(req.socket.remoteAddress)||admin?.role!=='admin'||
+     !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||'')||req.method!=='POST'||
+     req.headers.origin!=='http://'+req.headers.host||!/^application\/json(;|$)/i.test(req.headers['content-type']||''))
+   return reply(403,{error:'Chỉ dành cho admin trên máy giáo viên.'});
+  let body='';
+  for await(const chunk of req){body+=chunk;if(body.length>4096)return reply(413,{error:'Yêu cầu quá lớn.'})}
+  const manage=route.endsWith('/reconcile')?reviewData:manageSync;
+  try{return reply(200,await manage(JSON.parse(body),admin.id,()=>userOf(req)?.id===admin.id&&userOf(req)?.role==='admin'))}
+  catch(e){return reply(e.publicMessage?e.status:503,{error:e.publicMessage||'Không thể đồng bộ. Kiểm tra kết nối và cấu hình máy chủ.'})}
+ }
+ if(route==='/api/admin/storage/history'||route==='/api/admin/storage/sync'||route==='/api/admin/storage/stations'){
+  res.setHeader('Cache-Control','no-store');
+  if(req.method!=='GET'||req.lumiStudentLan||!['127.0.0.1','::1'].includes(req.socket.remoteAddress)||userOf(req)?.role!=='admin'){
+   res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Chỉ dành cho admin tại máy chủ.'}));
+  }
+  if(route==='/api/admin/storage/stations'){
+   const rows=query('SELECT m.name,p.stamp FROM play_stations m LEFT JOIN station_pulse p ON p.id=m.id ORDER BY m.name');
+   res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({now:Date.now(),rows}));
+  }
+  if(route==='/api/admin/storage/sync'){
+   const counts=get(`SELECT (SELECT count(*) FROM lumi_outbox WHERE delivered IS NULL) waiting,
+    (SELECT count(*) FROM lumi_inbox WHERE state='pending') pending,
+    (SELECT count(*) FROM lumi_inbox WHERE state NOT IN ('pending','accepted')) conflicts,
+    (SELECT count(*) FROM lumi_mirrors) wallets,
+    (SELECT count(*) FROM lumi_wallet_retry) walletErrors,
+    (SELECT max(delivered) FROM lumi_outbox) lastSent`);
+   res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(counts));
+  }
+  let rows=[];
+  if(process.env.LOCALAPPDATA)try{
+   const log=await readFile(join(process.env.LOCALAPPDATA,'LumiBackup','history.jsonl'),'utf8');
+   rows=log.trim().split('\n').filter(Boolean).slice(-7).reverse().map(line=>{
+    const {finished,database,media,telegram,archive,copied}=JSON.parse(line);
+    return {finished,database,media,telegram,copied,used:archive?.used,limit:archive?.limit};
+   });
+  }catch(e){if(e.code!=='ENOENT')throw e}
+  res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(rows));
+ }
  if(!route.startsWith('/arcade/'))return handleRequest(req,res);
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Cache-Control','private, no-store');

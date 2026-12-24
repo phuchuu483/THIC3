@@ -3,7 +3,10 @@ import {existsSync} from 'node:fs';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { createHash, randomBytes, scryptSync } from 'node:crypto';
+import { randomBytes, scryptSync } from 'node:crypto';
+import {sendFile} from './storage/local.mjs';
+import {configuredMedia} from './storage/media.mjs';
+const media=configuredMedia();
 import { createApi,fail } from './api.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -15,6 +18,7 @@ const defaultFile = fileURLToPath(new URL('data/study.sqlite', root));
 const file = process.env.STUDY_DB || defaultFile;
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
+export function localStorageContext(){return {db,file}}
 export function closeDatabase(){db.close();}
 const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replaceAll('đ','d');
 db.function('search_text',{deterministic:true},searchText);
@@ -56,6 +60,7 @@ function transact(action) {
 }
 
 for(const sql of profileSchema)db.exec(sql);
+db.exec(readFileSync(new URL('storage/exchange.sql',root),'utf8'));
 if (!get('SELECT id FROM users LIMIT 1')) {
  const custom = process.env.STUDY_ADMIN_PASSWORD;
  if (!localOnly && (!custom || custom.length < 12)) {
@@ -123,7 +128,8 @@ function flushMail(){
 function queuePush(id){
  if(import.meta.main)void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
 }
-const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({query,get,run,transact,notifyChat,queuePush,env:process.env,secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
+const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({query,get,run,transact,notifyChat,queuePush,env:process.env,
+ mirrored:id=>!!get('SELECT 1 FROM lumi_mirrors WHERE owner=?',id),secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
 if (get('SELECT 1 FROM question_id_watermark LIMIT 1')) transact(pruneDeletedQuestions);
 const chatListeners=new Map();
 function listenToChat(res,user) {
@@ -155,8 +161,8 @@ async function requestBody(req) {
   return body;
  } catch { fail(400,'Dữ liệu không hợp lệ.'); }
 }
-const mime={ woff2:'font/woff2',json:'application/json; charset=utf-8',webmanifest:'application/manifest+json',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',gif:'image/gif',svg:'image/svg+xml',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',png:'image/png',mp4:'video/mp4',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav' };
-export async function handleRequest(req,res) {
+const mime={ glb:'model/gltf-binary',woff2:'font/woff2',json:'application/json; charset=utf-8',webmanifest:'application/manifest+json',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',gif:'image/gif',svg:'image/svg+xml',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',png:'image/png',mp4:'video/mp4',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav' };
+export async function handleRequest(req,res,backend) {
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Referrer-Policy','same-origin');
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; media-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -165,16 +171,18 @@ export async function handleRequest(req,res) {
   const isAPI=url.pathname.startsWith('/api/');
   if (isAPI) {
    res.setHeader('Cache-Control','no-store');
-   const user=userOf(req);
+   const user=backend?null:userOf(req);
    if(req.lumiStudentLan&&user?.role==='admin')fail(403,'Kênh LAN chỉ dành cho học sinh.');
    if (url.pathname==='/api/chat/events' && req.method==='GET') {
+    if(backend)return await backend.listen(req,res);
     if (!user) fail(401,'Bạn cần đăng nhập.');
     return listenToChat(res,user);
    }
    const write=!['GET','HEAD'].includes(req.method);
    if (write && ((req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) || req.headers['sec-fetch-site']==='cross-site')) fail(403,'Yêu cầu ngoài website bị từ chối.');
    if (write && !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) fail(415,'Yêu cầu cần dữ liệu JSON.');
-   const result=await api(req,res,url,user,write?await requestBody(req):{});
+   const body=write?await requestBody(req):{};
+   const result=backend?await backend.request(req,res,url,body):await api(req,res,url,user,body);
    if(url.pathname.startsWith('/api/ui-image/')) {res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, max-age=3600'});return res.end(Buffer.from(result.png,'base64'));}
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
    return res.end(json(result));
@@ -182,28 +190,25 @@ export async function handleRequest(req,res) {
   if (!['GET','HEAD'].includes(req.method)) fail(405,'Phương thức không hỗ trợ.');
   const route=url.pathname;
   if (route==='/admin'||route.startsWith('/admin/')) {
-   const user=userOf(req);
+   const user=backend?await backend.user(req):userOf(req);
    if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':'/'}); return res.end(); }
   }
-  const staticPath=/^\/(?:chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav|woff2))$/.test(route)?route:null;
+  const staticPath=/^\/(?:chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav|glb|woff2))$/.test(route)?route:null;
   if (!staticPath && !['/','/index.html','/admin','/study'].includes(route) && !route.startsWith('/admin/')) fail(404,'Không tìm thấy trang.');
   const asset=staticPath || '/index.html';
   if(asset==='/ui-preview.html') res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
-  let buffer;
-  try { buffer=readFileSync(new URL('public'+asset,root)); }
-  catch { fail(404,'Không tìm thấy tài nguyên.'); }
   const immutable=asset.startsWith('/chunks/')||/^\/assets\/opt-[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(asset);
-  res.setHeader('Cache-Control',immutable?'public, max-age=31536000, immutable':
-    asset.startsWith('/assets/')?'public, max-age=3600':asset==='/version.json'?'no-store':'no-cache');
-  if(!immutable && asset!=='/version.json'){
-    const etag='"'+createHash('sha256').update(buffer).digest('hex')+'"';
-    res.setHeader('ETag',etag);
-    if(req.headers['if-none-match']===etag){res.writeHead(304);return res.end();}
+  const policy=immutable?'public, max-age=31536000, immutable':
+    asset.startsWith('/assets/')?'public, max-age=3600':asset==='/version.json'?'no-store':'no-cache';
+  try {return await sendFile(req,res,new URL('public'+asset,root),mime[asset.split('.').at(-1)],policy,asset.startsWith('/assets/')?media:undefined)}
+  catch(e){
+   if(res.headersSent||res.destroyed)return res.destroy();
+   if(e.code==='ENOENT')fail(404,'Không tìm thấy tài nguyên.');
+   throw e;
   }
-  res.writeHead(200,{'Content-Type':mime[asset.split('.').at(-1)],'Content-Length':buffer.length});
-  return res.end(req.method==='HEAD' ? undefined:buffer);
  } catch (error) {
-  if (!error.status) console.error(error);
+  if(error.message==='LUMI_CENTRAL_WALLET')error={status:409,message:'Ví này được quản lý trên web Lumi. Hãy mở trang web chính để giao dịch.'};
+  if (!error.status) console.error(backend?'PostgreSQL request failed '+(error.code||error.name):error);
   res.writeHead(error.status||500,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   return res.end(json({error:error.status?error.message:'Có lỗi trên máy chủ. Vui lòng thử lại.'}));
  }

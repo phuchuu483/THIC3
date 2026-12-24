@@ -86,7 +86,9 @@ export async function withDatabase(remote, action, {expectWrite=false}={}) {
     return query('SELECT changes() AS changes,last_insert_rowid() AS lastInsertRowid')[0];
    }
    let result;
-   try { result=await action({query, get:(sql,...args)=>query(sql,...args)[0], run, transact:callback=>callback()}); }
+   // Sync receipts live only in D1. Commit them atomically with the guarded wallet writes.
+   const remoteWrite=(sql,...args)=>writes.push(remote.prepare(sql).bind(...args));
+   try { result=await action({query, get:(sql,...args)=>query(sql,...args)[0], run, remoteWrite, transact:callback=>callback()}); }
    catch (error) {
     if (checkOnReturn && attempt<3 && entry.revision!==(await remote.prepare(revisionSQL).first()).revision) continue;
     throw error;

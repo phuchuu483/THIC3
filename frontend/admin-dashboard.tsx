@@ -1,4 +1,7 @@
 import {MediaPicker} from './media-picker';
+import {WalletManager} from './admin-wallets';
+import {Reconciliation} from './admin-reconciliation';
+import {RecoveryPanel} from './admin-recovery';
 import {currentBuild} from './updates';
 import {softIcon} from './admin-icons';
 import {useEffect, useState} from 'react';
@@ -85,7 +88,45 @@ const shortcuts=[
   ['users','addUser','Tạo tài khoản'],['submissions','search','Xem bài làm']
 ] as const;
 
+type StorageRow={finished:string;database:string;media:string;telegram:string;copied?:number;used?:number;limit?:number};
+function StorageHistory({api}:{api:RewardApi}){
+ const [opened,setOpened]=useState(false);
+ const [sync,setSync]=useState<{waiting:number;pending:number;conflicts:number;lastSent:number|null;wallets:number;walletErrors:number}>();
+ const [rows,setRows]=useState<StorageRow[]>([]);
+ const [message,setMessage]=useState('');
+ async function load(){
+  setMessage('Đang đọc nhật ký…');
+  try{
+   const [result,counts]=await Promise.all([api<StorageRow[]>('/admin/storage/history'),api<NonNullable<typeof sync>>('/admin/storage/sync')]);
+   setSync(counts);
+   setRows(result);setMessage(result.length?'':'Chưa có lượt chạy hằng ngày.');
+  }catch{setMessage('Chưa đọc được nhật ký trên máy giáo viên.')}
+ }
+ const labels:Record<string,string>={verified:'Đã kiểm tra',sent:'Đã gửi',failed:'Có lỗi',off:'Đang tắt'};
+ return <details className="dash-panel" style={{gridColumn:'1 / -1'}} onToggle={e=>{setOpened(e.currentTarget.open);if(e.currentTarget.open)void load()}}>
+  <summary style={{cursor:'pointer',fontWeight:700}}>Đồng bộ bài làm và sao lưu</summary>
+  {sync&&<article style={{paddingBlock:12}}>
+   <strong>Hàng đợi tại trường</strong>
+   <div>Ví đã ghép · {sync.wallets}　 Ví cần kiểm tra · {sync.walletErrors}</div>
+   <div>Chờ gửi · {sync.waiting}　 Chờ đối chiếu · {sync.pending}　 Cần kiểm tra · {sync.conflicts}</div>
+   <small>{sync.lastSent?'Host nhận bài gần nhất lúc '+new Date(sync.lastSent).toLocaleString('vi-VN'):'Chưa có xác nhận nhận bài từ host.'}</small>
+  </article>}
+  {opened&&sync&&<RecoveryPanel api={api}/>}
+  {sync&&<WalletManager api={api} refresh={load}/>}
+  <strong>Sao lưu · 7 lượt gần nhất</strong>
+  <p>Trạng thái tệp trên laptop. Kiểm tra riêng tiến trình tải lên trong Google Drive.</p>
+  <button type="button" onClick={load}>Làm mới</button>
+  <p role="status">{message}</p>
+  {rows.map(r=><article key={r.finished} style={{paddingBlock:12,borderTop:'1px solid #aac3da'}}>
+   <strong>{new Date(r.finished).toLocaleString('vi-VN')}</strong>
+   <div>Tài nguyên · {labels[r.media]} {r.copied!=null&&'('+r.copied+' tệp mới)'}</div>
+   <div>SQLite · {labels[r.database]} · Telegram · {labels[r.telegram]}</div>
+   {r.limit&&r.used&&<label>Kho sao lưu · {(r.used/1e6).toFixed(1)} / {r.limit/1e6} MB <progress value={r.used} max={r.limit}/></label>}
+  </article>)}
+ </details>;
+}
 export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
+  const [review,setReview]=useState(false);
   const [days,setDays]=useState(7);
   const activity=usePanel<Overview>(api,'/admin/dashboard',activityEvents);
   const inbox=usePanel<Thread[]>(api,'/admin/chats',messageEvents);
@@ -95,6 +136,8 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
     ['courses','book','Môn học',data.courses.length],['questions','question','Câu hỏi',data.questions.length],
     ['users','group','Tài khoản',data.users.length],['online','signal','Đang online',state.presence.online]
   ] as const;
+  const teacher=['127.0.0.1','localhost'].includes(location.hostname);
+  if(teacher&&review)return <Reconciliation api={api} back={()=>setReview(false)}/>;
   return <section className="dashboard" aria-label="Trang chủ quản trị">
     <div className="dash-stats">{stats.map(([tab,symbol,label,count])=>
       <button key={tab} data-action="admin-tab" data-tab={tab}>
@@ -149,6 +192,11 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
           </button>;
         })}
     </section>
+    {teacher&&<section className="dash-panel rc-entry">
+      <div><strong>Đối soát dữ liệu</strong><small>So sánh tài khoản, bài làm và ví giữa D1 và máy trường.</small></div>
+      <button type="button" onClick={()=>setReview(true)}>Mở đối soát →</button>
+    </section>}
+    {teacher&&<StorageHistory api={api}/>}
     <div className="lumi-build"><span>Lumi · Bản {currentBuild}</span>
       <button type="button" onClick={()=>window.dispatchEvent(new Event('lumi-check'))}>Kiểm tra cập nhật</button>
     </div>
