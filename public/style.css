@@ -8638,3 +8638,77 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 #dialog.spark-chat[data-festival=christmas] .lumi-messages .lu-log>.lu-mine small{color:#e0f8eb}
 #dialog.spark-chat[data-festival=christmas] .lumi-messages .lu .lu-editor textarea{background:white;color:var(--snow-ink)}
 #dialog.spark-chat[data-festival=christmas] .lumi-messages :focus-visible{outline:3px solid #dc8900;outline-offset:1px}
+
+/* Christmas IC3 study page. Keep the lesson reader, phone accordion and other skins independent. */
+.study-hub[data-noel-road]{padding-top:1dvh;gap:clamp(8px,1.4dvh,16px)}
+.snow-course{
+ display:flex;align-items:center;justify-content:space-between;isolation:isolate;
+ padding:0 5%;height:clamp(92px,min(17cqw,23dvh),240px);border-radius:20px;
+ background:var(--snow-banner);box-shadow:var(--snow-shadow);color:#ffe278;
+ font-size:clamp(16px,min(2cqw,2.9dvh),30px);overflow:hidden
+}
+.study-theme .layout[data-festival=christmas] .study-hub .snow-course h1{
+ margin:0 0 .16em;font-size:clamp(23px,min(4cqw,5.8dvh),60px);line-height:1.1;color:white;letter-spacing:-.035em;text-shadow:0 2px 8px #00281c
+}
+.snow-course .course-companion{height:100%;max-width:32%;align-self:end}
+.snow-course .course-companion .tp-face{position:static;width:100%;height:100%;object-fit:contain;object-position:bottom}
+[data-noel-road] .roadmap{
+ --pad:clamp(10px,1.8dvh,22px);--gap:clamp(6px,1.2dvh,14px);
+ font-size:clamp(14px,min(1.52cqw,2.1dvh),22px);gap:var(--pad)
+}
+[data-noel-road] .roadmap>section{padding:var(--pad)}
+[data-noel-road] .roadmap header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+[data-noel-road] .roadmap header h2{font-size:1.48em}
+[data-noel-road] .roadmap header b{border-radius:2em;padding:.3em .65em;font-size:.95em;white-space:nowrap}
+[data-noel-road] .road-path>.road-meter{margin-top:.34em}
+.study-theme .layout[data-festival=christmas] [data-noel-road] .road-path input[type=search]{
+ margin:var(--gap) 0 0;padding:.4em .9em;min-height:32px;height:2.15em;font-size:1em;border-radius:2em
+}
+[data-noel-road] .road-path ol{--space:clamp(4px,1dvh,12px);--dot:2.05em;margin-top:var(--gap)}
+[data-noel-road] .road-path .road-card{
+ --thumb-height:2em;min-height:2.65em;gap:.55em;padding:clamp(3px,calc(1.8dvh - 8px),10px) .65em;border-radius:12px
+}
+[data-noel-road] .road-card .practice-meter{margin-top:.06em;font-size:.78em}
+[data-noel-road] .road-meter progress{height:.65em}
+[data-noel-road] .road-step[aria-pressed=true] .road-card{outline:2px solid #ffc137}
+[data-noel-road] #road-detail{
+ position:static;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-rows:auto;grid-auto-rows:auto
+}
+[data-noel-road] #road-detail :is(header,.road-goal,.road-return){grid-column:1/-1;align-self:center}
+[data-noel-road] #road-detail .road-action{
+ display:grid;grid-template-columns:35% minmax(0,1fr);grid-template-rows:auto auto;
+ align-content:center;gap:.45em .55em;min-width:0;min-height:7.2em;padding:.65em;
+ background:linear-gradient(125deg,#f0fbf2,#d8f3dd);box-shadow:inset 0 0 0 1px #1457320b;
+ color:#073823;transition:filter .15s
+}
+[data-noel-road] #road-detail .road-action[data-mode=training]{background:linear-gradient(125deg,#fff2e7,#ffdfcc)}
+[data-noel-road] #road-detail .road-action[data-mode=testing]{background:linear-gradient(125deg,#fff8dd,#ffe9ab)}
+[data-noel-road] #road-detail .road-action[data-action=history]{background:linear-gradient(125deg,#effaff,#cceefc)}
+[data-noel-road] #road-detail .road-action:hover{filter:brightness(.97)}
+[data-noel-road] #road-detail .road-action:before{grid-row:1/3;width:100%;mix-blend-mode:multiply}
+[data-noel-road] #road-detail .road-action>b{font-size:1.21em}
+[data-noel-road] #road-detail .road-action small{font-size:.72em;font-weight:600}
+[data-noel-road] #road-detail .road-action .practice-meter{font-size:.68em;margin-top:.4em}
+[data-noel-road] #road-detail .road-action>span:last-child{
+ grid-column:2;justify-content:center;background:#ffffffb8;color:#10442d;border-radius:2em;
+ padding:.42em .25em;box-shadow:0 2px 4px #23412c1c;white-space:nowrap
+}
+[data-noel-road] #road-detail .road-action>span.road-primary{background:var(--snow-red);color:white}
+[data-noel-road] #road-detail .road-goal{font-size:.9em}
+@container(min-width:851px){
+ [data-noel-road] .roadmap{grid-template-columns:minmax(0,43fr) minmax(0,57fr);align-items:stretch}
+ [data-noel-road] #road-detail{grid-template-rows:auto 1fr 1fr auto}
+ [data-noel-road] .road-path:has(li:nth-child(7)) + #road-detail{position:sticky;align-self:start}
+}
+@container(max-width:540px){
+ [data-noel-road] #road-detail{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
+ [data-noel-road] #road-detail .road-action{grid-template-columns:20% 1fr}
+}
+
+[data-noel-road] .road-path header h2:before{content:'🗺️';margin-right:.3em}
+[data-noel-road] .snow-lesson h2:before{content:'🎄';margin-right:.3em}
+[data-noel-road] #road-detail .road-action{position:relative}
+[data-noel-road] #road-detail .road-action:after{
+ content:'❄';position:absolute;right:.28em;top:.1em;color:#157e6a30;font-size:1.45em;pointer-events:none
+}

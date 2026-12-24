@@ -25,7 +25,7 @@ test('IC3 opens on Home with a visible sidebar even on narrow displays',async()=
   const {takePosition}=await server.ssrLoadModule('/frontend/reload-position.ts');
   state.user={id:1};
   state.course={id:4};
-  globalThis.sessionStorage={getItem:()=>JSON.stringify({user:1,course:4,admin:false,desktop:true,collapsed:true,folded:[],page:'lessons'}),removeItem(){}};
+  globalThis.sessionStorage={getItem:()=>JSON.stringify({user:1,course:4,admin:false,desktop:true,collapsed:true,folded:[],controls:{},page:'lessons'}),removeItem(){}};
   const original=performance.getEntriesByType;
   try{
     performance.getEntriesByType=()=>[{type:'reload'}];
@@ -52,4 +52,21 @@ test('Testing keeps pass threshold, review permission and perfect score bonus',(
   assert.match(perfect,/nhân đôi điểm/);
   assert.match(perfect,/boo-spell/);
   assert.doesNotMatch(perfect,/review-attempt/);
+});
+
+test('Christmas IC3 shows a course banner, real lesson totals and actions without the course switcher',async()=>{
+  const {Ic3Roadmap}=await server.ssrLoadModule('/frontend/ic3-roadmap.tsx');
+  const render=(scene,flags={})=>renderToStaticMarkup(createElement(Ic3Roadmap,{
+    coursePicker:createElement('button',null,'Đổi khóa học'),
+    home:{course:{name:'IC3 Spark Level 3',id:1},bank:9,ui:{enabled:true,theme:{scene,mascot:0},flags},
+      lessons:[{number:1,firstSlot:1,lastSlot:9,count:9,practiceAnswered:4,pending:['training']}]}
+  }));
+  const html=render(6);
+  assert.match(html,/1 bài học · 9 câu hỏi/);
+  assert.match(html,/Bài 1 · Câu 1–9/);
+  assert.match(html,/4\/9 câu đã làm/);
+  assert.match(html,/Tiếp tục/);
+  assert.doesNotMatch(html,/Đổi khóa học/);
+  assert.doesNotMatch(render(6,{testing:false}),/data-mode="testing"/);
+  assert.match(render(7),/Đổi khóa học/);
 });
