@@ -8511,3 +8511,130 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .tp .noel-demo .noel-shop .noel-goods button b{color:white}
 .layout[data-festival=christmas] .ic3-home .noel-shelf h2{color:white}
 .layout[data-festival=christmas] .ic3-dashboard .hv-missions .xp-open{color:#07482e}
+
+/* Christmas is data-scene 6 on phones. The messenger is mounted outside .layout. */
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]),#dialog.spark-chat[data-festival=christmas]{
+ --snow-ink:#083929;--snow-muted:#3e6051;--snow-paper:#faf2e8;--snow-soft:#edf6ef;
+ --snow-green:#006044;--snow-red:linear-gradient(#da2116,#ae070a);--snow-gold:linear-gradient(#ffe87b,#ffc128);
+ --snow-shadow:0 4px 13px #53371d14;
+ --snow-banner:linear-gradient(90deg,#003323 4%,#003a2aeb 32%,#003a2914 79%),url(/assets/noel-village.webp) center/cover
+}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]):is([data-study-page=lessons],[data-study-page=profile],[data-study-page=community],[data-study-page=shop])>.content{
+ background:var(--snow-paper);color:var(--snow-ink)
+}
+.study-theme .layout[data-festival=christmas] .sidebar.learn-sidebar nav :is(.learn-trigger,.nav-entry:not(.learn-course)).active{
+ background:var(--snow-red);color:#fff;box-shadow:none
+}
+.layout[data-festival=christmas] .wh-sidebar .learn-list .learn-course:before{display:none}
+.study-theme .layout[data-festival=christmas] .sidebar.learn-sidebar .learn-list .learn-course[aria-current]{
+ background:#fff1c4;color:var(--snow-ink);box-shadow:none
+}
+.layout[data-festival=christmas] .sidebar.learn-sidebar .learn-label small{color:#075a41}
+.layout[data-festival=christmas] .wh-sidebar [data-action=personal-profile].nav-entry:before,
+.layout[data-festival=christmas] .wh-sidebar [data-action=community].nav-entry:before{display:none}
+.layout[data-festival=christmas] .wh-sidebar :is([data-action=personal-profile],[data-action=community]).nav-entry svg{display:block;color:#ffda69}
+.layout[data-phone][data-scene="6"] .ph-nav button[aria-current]{color:var(--snow-green);background:var(--snow-soft)}
+.layout[data-phone][data-scene="6"] .ph-study :is(.ph-lesson,.ph-course){background:white;color:var(--snow-ink);border:none;box-shadow:var(--snow-shadow)}
+
+/* Lesson reader and exam controls keep their own state colors. */
+.study-theme .layout[data-festival=christmas] .study-hub{
+ --ink:var(--snow-ink);--forest:var(--snow-ink);--muted:var(--snow-muted);--gold:#885200;
+ --field:#eff6ef;--card:white;--line:#dbe8dc;color:var(--snow-ink)
+}
+.study-theme .layout[data-festival=christmas] .study-hub .hub-hero h1{color:var(--snow-ink);text-shadow:none}
+.study-theme .layout[data-festival=christmas] .study-hub .hub-hero>.button{background:var(--snow-green);color:white;border:none}
+.study-theme .layout[data-festival=christmas] .study-hub .roadmap>section{
+ background:white;color:var(--snow-ink);box-shadow:var(--snow-shadow);border:0
+}
+.layout[data-festival=christmas] .study-hub .roadmap :is(.road-path h3,header b,.road-dot,.road-goal,.road-outline){background:var(--snow-soft);color:var(--snow-ink);border:0}
+.layout[data-festival=christmas] .study-hub .roadmap .road-dot[data-done=true]{background:var(--snow-green);color:white}
+.layout[data-festival=christmas] .study-hub .road-path li:not(:last-child):before{background:#dbece1}
+.study-theme .layout[data-festival=christmas] .study-hub .road-path input[type=search]{
+ color-scheme:light;color:var(--snow-ink);background:var(--snow-soft);border-color:transparent
+}
+.layout[data-festival=christmas] .study-hub .road-path input::placeholder{color:var(--snow-muted)}
+.layout[data-festival=christmas] .study-hub .roadmap :is(.road-action,.road-card,.road-action[data-mode=training]){
+ background:#fffbf5;box-shadow:var(--snow-shadow);color:var(--snow-ink)
+}
+.layout[data-festival=christmas] .study-hub .roadmap :is(.road-action:hover,.road-step:hover .road-card){background:var(--snow-soft)}
+.study-theme .layout[data-festival=christmas] .study-hub .roadmap .road-step[aria-pressed=true] :is(.road-dot,.road-card){
+ background:#fff0c3;color:#473009;outline:none;box-shadow:var(--snow-shadow)
+}
+.study-theme .layout[data-festival=christmas] .study-hub .roadmap .road-step[aria-pressed=true] .road-dot{background:var(--snow-red);color:white}
+.layout[data-festival=christmas] .study-hub .roadmap :is(.road-action small,.road-card small,.road-meter,.road-count>span,.road-action>span:last-child,.practice-meter){color:var(--snow-muted)}
+.layout[data-festival=christmas] .study-hub .roadmap progress{background:#e0e9e2;accent-color:#e9a704}
+.layout[data-festival=christmas] .study-hub .roadmap progress::-webkit-progress-bar{background:#e0e9e2}
+.layout[data-festival=christmas] .study-hub .roadmap progress::-webkit-progress-value{background:var(--snow-gold)}
+.layout[data-festival=christmas] .study-hub .roadmap .practice-meter[data-full=true] progress::-webkit-progress-value{background:var(--snow-green)}
+.study-theme .layout[data-festival=christmas] .study-hub .road-detail .road-action>span.road-primary{background:var(--snow-red);color:white;border:none;box-shadow:none}
+.study-theme .layout[data-festival=christmas] .study-hub .road-banner :is(h2,.road-range){color:white}
+.layout[data-festival=christmas] .study-hub .road-banner b{background:var(--snow-gold);color:var(--snow-ink)}
+
+/* Keep the learner's own cover, avatar and unlocked frames. */
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .lp.pf-page{
+ --ink:var(--snow-ink);--green-2:var(--snow-green);--edge:0;--lift:var(--snow-shadow);color:var(--ink)
+}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page header:before{
+ background:linear-gradient(90deg,#003322f7,#004533df 45%,#00322414 90%)
+}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page header :is(h2,.pf-xp,.pf-xp b,.lp-tags){color:white;text-shadow:0 1px 3px #002a24}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page :is(.lp-tags b,.pf-edit){background:var(--snow-gold);color:var(--snow-ink);text-shadow:none}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page :is(.lp-primary,.lp-parts button[aria-pressed=true],.lp-photo i){background:var(--snow-green);color:white;box-shadow:none}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page nav button[aria-pressed=true]{color:var(--snow-green);background:var(--snow-soft);border-color:var(--snow-green)}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page :is(.pf-cards h3 button,.pf-stats b,.pf-course){color:var(--snow-green)}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page :is(.pf-unlock,.pf-body input){background:#fff9ec;color:var(--snow-ink);border-color:#d6e7db}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .pf-page .pf-xp{--bar:var(--snow-gold)}
+
+/* Community and messaging */
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .lu .lu-hero{background:var(--snow-banner);color:white}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .lu .lu-hero :is(h1,p){color:white;text-shadow:0 1px 4px #00331c}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .lu .lu-card{border:0;background:white;box-shadow:var(--snow-shadow)}
+:is(.layout[data-festival=christmas],.layout[data-phone][data-scene="6"],#dialog.spark-chat[data-festival=christmas]) .lu{color:var(--snow-ink);accent-color:var(--snow-green)}
+:is(.layout[data-festival=christmas],.layout[data-phone][data-scene="6"],#dialog.spark-chat[data-festival=christmas]) .lu :is(.lu-tabs,.lu-tip,.lu-log,.lu-comment){background:var(--snow-soft);color:var(--snow-ink)}
+:is(.layout[data-festival=christmas],.layout[data-phone][data-scene="6"],#dialog.spark-chat[data-festival=christmas]) .lu :is(.lu-who,.lu-tabs button,.lu-tools button,.lu-more){color:var(--snow-green)}
+:is(.layout[data-festival=christmas],.layout[data-phone][data-scene="6"],#dialog.spark-chat[data-festival=christmas]) .lu :is(button.lu-main,button[aria-pressed=true],.lu-log>.lu-mine,.lu-bar .lu-tabs button[aria-pressed=true]){background:var(--snow-green);color:white;box-shadow:none}
+#dialog.spark-chat[data-festival=christmas] :is(.dialog-head,.spark-person){background:#003825;color:white}
+#dialog.spark-chat[data-festival=christmas] .spark-cover{background:var(--snow-banner)}
+#dialog.spark-chat[data-festival=christmas] :is(.lumi-messages,.spark-desk>section,.lumi-teacher,.chat-log){background:var(--snow-paper);color:var(--snow-ink)}
+#dialog.spark-chat[data-festival=christmas] .lumi-messages aside.lu{background:white;border:0}
+#dialog.spark-chat[data-festival=christmas] .lumi-messages :is(input[type=search],textarea){color:var(--snow-ink);background:white;border-color:#cadfd1}
+#dialog.spark-chat[data-festival=christmas] .lumi-messages :is(input,textarea)::placeholder{color:var(--snow-muted)}
+#dialog.spark-chat[data-festival=christmas] .lumi-messages .lumi-contacts .lu-who[aria-pressed=true]{background:var(--snow-green);color:white}
+#dialog.spark-chat[data-festival=christmas] .lumi-contacts .lu-who[aria-pressed=true] small{color:#e2f7e9}
+#dialog.spark-chat[data-festival=christmas] :is(.chat-panel,.lumi-thread,.lu-room){color:var(--snow-ink);background:var(--snow-paper)}
+#dialog.spark-chat[data-festival=christmas] .support-line:not(.outgoing)>div:not(:has(.spark-cat)){background:white;color:var(--snow-ink);box-shadow:var(--snow-shadow)}
+#dialog.spark-chat[data-festival=christmas] .support-line:not(.outgoing) time{color:var(--snow-muted)}
+#dialog.spark-chat[data-festival=christmas] .support-line.outgoing>div{background:var(--snow-green);color:white}
+#dialog.spark-chat[data-festival=christmas] .spark-pin{background:#fff0c3;color:var(--snow-ink)}
+#dialog.spark-chat[data-festival=christmas] .spark-pin :is(strong,button){color:var(--snow-green)}
+#dialog.spark-chat[data-festival=christmas] .chat-panel form:not([hidden]){background:white;color:var(--snow-ink)}
+#dialog.spark-chat[data-festival=christmas] .chat-panel form :is(textarea,.icon-button){color:var(--snow-ink)}
+#dialog.spark-chat[data-festival=christmas] .chat-panel textarea::placeholder{color:var(--snow-muted)}
+
+/* Redeem, balance and product views */
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store{
+ --c-primary:var(--snow-green);--c-primary-soft:var(--snow-soft);--c-text:var(--snow-ink);--c-card:white;--c-border:transparent;
+ --store-fill:var(--snow-green);--store-on:white;--store-panel:white;--store-price:#8e4804;--muted:var(--snow-muted);--shadow:var(--snow-shadow)
+}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store .shop-hero{background:var(--snow-banner);border:0;color:white}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store .shop-hero-art:has(.course-companion){background:none}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .shop-hero :is(h1,p,.spark-intro small){color:white;text-shadow:0 1px 4px #002817}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .shop-hero .shop-balance{background:#fff3c9;color:var(--snow-ink);border:0}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store :is(.tile,.shop-tabs,.product){background:white;color:var(--snow-ink);border:0;box-shadow:var(--snow-shadow)}
+.study-theme .layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store :is(.shop-tab[aria-pressed=true],.button.primary){color:white;background:var(--snow-green);border:0}
+.study-theme .layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store .product .button.primary{background:var(--snow-red)}
+.layout[data-phone][data-scene="6"] .ph-study .ph-progress{background:var(--snow-banner);color:white;border:0;border-radius:18px;padding-block:16px;padding-left:16px}
+.layout[data-phone][data-scene="6"] .ph-study .ph-progress :is(h1,p,small,div){color:white;text-shadow:0 1px 3px #003227}
+.layout[data-phone][data-scene="6"] .ph-study .ph-lesson[data-open=true]{background:#fff9e8}
+.layout[data-phone][data-scene="6"] .ph-study .ph-actions button:not([data-mode=training]){background:var(--snow-soft);color:var(--snow-green);border:0}
+.layout[data-phone][data-scene="6"] .ph-study .ph-actions button:not([data-mode=training]) svg{color:inherit}
+.study-theme .layout[data-phone][data-scene="6"] .ph-study .ph-actions button[data-mode=training]{background:var(--snow-red);color:white;border:0}
+.layout[data-phone][data-scene="6"] .ph-study .ph-meter{color:var(--snow-green)}
+.layout[data-phone][data-scene="6"] .ph-study .ph-lesson:not([data-complete=true]) progress::-webkit-progress-value{background:var(--snow-gold)}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .lu .lu-hero>button{background:var(--snow-gold);color:var(--snow-ink)}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .lu .lu-card{color:var(--snow-ink)}
+.layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .lu :is(input:not([type=checkbox],[type=file]),textarea,select){background:#fffdf9;border-color:#d8e6da;color:var(--snow-ink)}
+.layout[data-festival=christmas] .study-hub .roadmap .road-banner{background:var(--snow-banner);color:white}
+#dialog.spark-chat[data-festival=christmas] .lumi-messages .lu-log>.lu-mine small{color:#e0f8eb}
+#dialog.spark-chat[data-festival=christmas] .lumi-messages .lu .lu-editor textarea{background:white;color:var(--snow-ink)}
+#dialog.spark-chat[data-festival=christmas] .lumi-messages :focus-visible{outline:3px solid #dc8900;outline-offset:1px}

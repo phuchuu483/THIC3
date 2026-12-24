@@ -5,7 +5,7 @@ import {requestJSON} from './api-response';
 import {Profile} from './profile';
 import {MemberAvatar,useMemberTitle} from './frames';
 import {startUpdates} from './updates';
-import {festival,kit,skin} from './festival';
+import {kit,skin} from './festival';
 import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
 import {softIcon} from './admin-icons';
 import {studyPalette,StudyResult,studyNavigation} from './study-ui';
@@ -561,7 +561,7 @@ function Sidebar() {
     const learningActive=ic3?navigation.active:learning&&state.page!=='profile'&&state.page!=='community';
     const port=!ic3&&(state.page==='home'||state.page==='lessons'||state.page==='profile'||state.page==='community');
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
-      state.page==='shop'&&openGames?'games':state.page==='readback'?'history':state.page;
+      state.page==='shop'&&openGames&&!ic3?'games':state.page==='readback'?'history':state.page;
     const nav=(name:string)=>({className:'nav-entry'+(!ic3&&learning&&name==='home'?'':cssActive(active,name)),'aria-current':active===name?'page' as const:undefined});
     const jump=(id:string)=>perform(async()=>{
       if(matchMedia('(max-width:1050px)').matches)state.collapsed=true;
@@ -593,10 +593,8 @@ function Sidebar() {
         </>}
         {!ic3&&flags.games!==false&&<button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng · Lumi Play</button>}
         {ic3&&<button {...nav('shop')} data-action="rewards-shop">{icon('store')} Cửa hàng</button>}
-        {ic3&&flags.games!==false&&<button {...nav('games')} data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
-        {(!ic3||festival(state.home?.ui?.theme?.scene))&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
+        {!ic3&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
-        {ic3&&festival(state.home?.ui?.theme?.scene)&&<button className="nav-entry" data-action="chat">{icon('mail')} Hộp thư</button>}
       </nav>
       <div className="wh-plant" aria-hidden="true"><Companion>{ic3&&<Ic3Art name="laptop"/>}</Companion></div>
       <CourseSettings showCalendar={flags.calendar!==false}/>
@@ -1026,7 +1024,9 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const season=ic3?skin(home?.ui?.theme?.scene):undefined;
   const palette=studyPalette(season,home?.ui?.theme?.color);
   useEffect(()=>{
-    if(dialog.open && dialog.querySelector('.spark-desk'))setChatFestival(season);
+    if(!dialog.open)return;
+    if(dialog.querySelector('.spark-desk'))setChatFestival(season);
+    else if(dialog.querySelector('.lumi-messages'))setChatFestival(season==='christmas'?season:undefined);
   },[season]);
   // Refresh only presentation data. loadHome would discard the current attempt.
   useEffect(()=>{
@@ -1270,7 +1270,7 @@ function openChat(owner?: { id: number; name: string }, notes=false, peer=lastPe
       openModal(<>{icon('chat')} Tin nhắn</>,
         <Community api={api} messenger={{peer,unread:supportUnread,friendUnread,drafts:friendDrafts,teacher:<TeacherThread/>,remember:id=>{lastPeer=id}}}/>,
         {type:'chat',compactChat:true,sparkChat:true});
-      setChatFestival(undefined);
+      if(dialog.dataset.festival!=='christmas')setChatFestival(undefined);
       return Promise.resolve();
     }
   }
@@ -2563,6 +2563,14 @@ async function boot() {
   if (state.courses.length) return loadHome(state.courses[0].id);
   render();
 }
+// Only course selection navigates home. The lesson tab and explicit study actions stay in the roadmap.
+function selectsSparkHome(element:HTMLElement, id:number) {
+  const target=state.courses.find(course=>course.id===id);
+  if(!target||!/^IC3\s+(?:Spark\s+)?(?:Level|LV)\s*3$/i.test(target.name.trim()))return false;
+  return !!element.closest('.learn-course,.ic3-course-picker,.hv-subject,.pf-course') ||
+    (id!==state.course?.id&&!element.dataset.mode);
+}
+
 async function handleAction(action: string | undefined, element: HTMLElement) {
   const id = Number(element.dataset.id);
   const index = Number(element.dataset.index);
@@ -2688,6 +2696,13 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'lesson-tab':
     case 'course':
       if(element.closest('.lumi-messages'))dialog.close();
+      if(action==='course'&&selectsSparkHome(element,id)){
+        state.lessonMode='overview';
+        await loadHome(id,'home',true);
+        document.querySelector('.layout>.content')?.scrollTo(0,0);
+        window.scrollTo(0,0);
+        return;
+      }
       if(action==='course'&&element.closest('.port-mobile,.ph-nav')&&state.user&&logistics(state.courses.find(c=>c.id===id)))
         state.roadmapSelection=element.dataset.portLesson?{user:state.user.id,course:id,lesson:Number(element.dataset.portLesson)}:undefined;
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
