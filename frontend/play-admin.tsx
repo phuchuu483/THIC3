@@ -1,6 +1,8 @@
+import {usePlayPage} from './play-pages';
 import {useEffect,useState,useRef} from 'react';
 import {portalName} from '../play-embed.mjs';
-import {icon} from './shared';
+import {icon,state as appState} from './shared';
+import {thumbnail} from './thumbnails';
 import {Settings} from './play-settings';
 import {Stations} from './stations';
 import {Arena,Overlay,clock,type PlayApi,type Game,type Panel} from './play';
@@ -24,22 +26,31 @@ export function PlayAdmin({api}:{api:PlayApi}){
   try{const data=await api<Panel>(path+(tab===5?'&stats=1':''));if(n===seq.current)set(data)}
   catch(e){note((e as Error).message)}
  }
- useEffect(()=>{void load();if(tab===2){const i=setInterval(load,5000);return ()=>clearInterval(i)}},[tab]);
+ useEffect(()=>{void load();if(tab===2||tab===4){const i=setInterval(load,5000);return ()=>clearInterval(i)}},[tab]);
  async function save(data:object,question?:string){
   if(busy||question&&!confirm(question))return;
   wait(true);note('');
   try{await api(path,'POST',data);note('Đã cập nhật Lumi Play.');await load();return true}
   catch(e){note((e as Error).message)}finally{wait(false)}
  }
+ const [search,find]=useState(''),[game,pick]=useState(''),[status,state]=useState(''),[detail,details]=useState(false);
+ const term=normalizeGame(search);
+ const result=(h:Panel['history'][number])=>h.stopped?'Dừng sớm':h.expires>(d?.time??0)?'Đang chơi':'Hết giờ';
+ const matches=(p:{name:string;room:string})=>(!room||p.room===room)&&normalizeGame(p.name).includes(term);
+ const live=usePlayPage((d?.people??[]).filter(matches).sort((a,b)=>Number(!!b.game)-Number(!!a.game)),'học sinh',JSON.stringify([room,term]),4);
+ const past=usePlayPage((d?.history??[]).filter(h=>matches(h)&&(!game||game===h.title)&&(!status||status===result(h))),'phiên',JSON.stringify([room,term,game,status]));
+ const people=d?.people.filter(p=>!room||p.room===room)??[];
+ const students=new Map(people.map(p=>[p.id,p]));
+ const stats=d?.stats?.filter(s=>students.has(s.id))??[];
+ const scores=usePlayPage(stats,'học sinh',room);
  if(!d)return <p>{msg||'Đang tải Lumi Play…'}</p>;
  const cfg=d.cfg;
  const rooms=<><option value="">Tất cả các lớp</option>{d.rooms.map(r=><option key={r}>{r}</option>)}</>;
  const locked=room?cfg.locked.includes(room):!cfg.enabled;
- const people=d.people.filter(p=>!room||p.room===room);
- const students=new Map(people.map(p=>[p.id,p]));
- const stats=d.stats?.filter(s=>students.has(s.id))??[];
- return <section className="lplay lplay-admin">
-  <div className="pg-tabs">{tabs.map((name,i)=><button key={i} disabled={busy} aria-pressed={tab===i} onClick={()=>{choose(i);note('')}}>{i===0?<img src="/assets/play-pad.webp" alt=""/>:icon(['','gear','monitor','clock','layers','chart'][i])}{name}</button>)}</div>
+
+
+ return <section className="lplay lplay-admin" data-view={tab}>
+  <div className="pg-tabs">{tabs.map((name,i)=><button key={i} disabled={busy} aria-pressed={tab===i} onClick={()=>{choose(i);note('');find('')}}>{i===0?<img src="/assets/play-pad.webp" alt=""/>:icon(['','gear','monitor','clock','layers','chart'][i])}{name}</button>)}</div>
   {tab>1&&<p className="pg-message" role="status">{msg}</p>}
   {tab===0&&<>
    <GameLibrary games={cfg.games} rooms={d.rooms} busy={busy} save={save} note={note} msg={msg}
@@ -56,27 +67,89 @@ export function PlayAdmin({api}:{api:PlayApi}){
    {preview&&<Overlay full close={()=>view(undefined)}><header className="lplay-row"><b>{preview.title}</b><button onClick={()=>view(undefined)}>Đóng xem thử</button></header>{portalName(preview.url)?<div className="lplay-pad"><PortalNotice url={preview.url}/></div>:<Arena game={preview}/>}</Overlay>}
   </>}
   {tab===1&&<Settings key={JSON.stringify(cfg)} panel={d} busy={busy} save={save} message={msg} note={note}/>}
-  {tab===4&&<Stations api={api} people={d.people}/>}
-  {[2,3,5].includes(tab)&&<div className="lplay-row"><select aria-label="Lọc theo lớp" value={room} onChange={e=>filter(e.target.value)}>{rooms}</select>
-  {tab===2&&<>
-   <button disabled={busy} onClick={()=>save({action:'lock',room,lock:!locked},locked?'Mở lại giờ chơi?':'Khóa và dừng các phiên trong phạm vi này?')}>{locked?'Mở khóa':'Khóa giải trí'}</button>
-   <button disabled={busy} onClick={()=>save({action:'gift',room},'Tặng 5 phút cho '+people.length+' học sinh?')}>🎁 Tặng 5 phút</button>
-   <button disabled={busy} onClick={()=>save({action:'stop',room},'Dừng tất cả phiên đã chọn?')}>Dừng tất cả</button>
-  </>}</div>}
-  {tab===2&&<><p>{cfg.enabled?'Cập nhật mỗi 5 giây':'Đang khóa toàn hệ thống'} · {people.length} học sinh</p>
-   {people.map(p=><div className="lplay-row lplay-box" key={p.id}><b>{p.name}<small>{p.room}</small></b>
-   <span>{p.testing?'📝 Kiểm tra':p.game?'🎮 '+p.game+' · '+clock(p.expires-d.time):p.seen>d.time-60000?'🟢 Trực tuyến':'Ngoại tuyến'}</span>
-   {p.game?<button disabled={busy} onClick={()=>save({action:'stop',owner:p.id})}>Dừng</button>:<button disabled={busy} onClick={()=>save({action:'gift',owner:p.id},'Tặng '+p.name+' 5 phút?')}>+5 phút</button>}</div>)}</>}
-  {tab===3&&<><p>100 phiên gần nhất · Trò chơi cuối cùng của mỗi phiên</p>
-   {d.history.filter(h=>!room||room===h.room).map((h,i)=><div className="lplay-row lplay-box" key={i}>
-    <b>{h.name}<small>{new Date(h.started).toLocaleString('vi')}</small></b>
-    <span>{h.title} · {h.minutes} phút · {h.price} xu<small>{h.kind} {h.reason} {h.refund>0?'· Hoàn '+h.refund+' xu':''}</small></span><span>{h.stopped?'Dừng sớm':h.expires>d.time?'Đang chơi':'Hết giờ'} · {clock(Math.min(d.time,h.stopped||h.expires)-h.started)}</span>
-    {h.price>0&&!h.refund&&d.time-h.started<86400000&&<button disabled={busy} onClick={()=>save({action:'refund',id:h.id},'Xác nhận trò chơi lỗi? Dừng phiên và hoàn '+h.price+' xu cho '+h.name+'?')}>Hoàn xu do lỗi</button>}
-   </div>)}</>}
-  {tab===5&&<><p>Hôm nay · Giờ Việt Nam · Không tính lượt thử nghiệm</p>
-   <div className="lplay-grid">{([['done','Bài đã làm'],['plays','Lượt chơi'],['minutes','Phút đã chơi'],['cost','Xu đã chi sau hoàn'],['refunded','Xu đã hoàn']] as const).map(([key,name])=><div key={key} className="lplay-box"><small>{name}</small><strong>{Math.floor(stats.reduce((n,s)=>n+s[key],0))}</strong></div>)}</div>
-   {stats.map(s=><div className="lplay-box lplay-row" key={s.id}><b>{students.get(s.id)?.name}<small>{students.get(s.id)?.room}</small></b><span>{s.done} bài · {s.score==null?'Chưa có điểm':'Trung bình '+s.score+'%'}</span><span>{s.plays} lượt · {clock(s.minutes*60000)} · {s.cost} xu</span></div>)}</>}
+  {tab===4&&<Stations api={api} people={d.people} time={d.time}/>}
+  {[2,3,5].includes(tab)&&<section className="lp-panel">
+   <div className="lp-tools">
+    <select aria-label="Lọc theo lớp" value={room} onChange={e=>filter(e.target.value)}>{rooms}</select>
+    {tab!==5&&<input type="search" aria-label="Tìm học sinh" placeholder="Tìm học sinh…" value={search} onChange={e=>find(e.target.value)}/>}
+    {tab===2&&<>
+     <button disabled={busy} onClick={()=>save({action:'lock',room,lock:!locked},locked?'Mở lại giờ chơi?':'Khóa và dừng các phiên trong phạm vi này?')}>{locked?'Mở khóa':'Khóa giải trí'}</button>
+     <button disabled={busy} onClick={()=>save({action:'gift',room},'Tặng 5 phút cho '+people.length+' học sinh trong '+(room||'tất cả các lớp')+'?')}>🎁 Tặng 5 phút</button>
+     <button className="lp-stop" disabled={busy} onClick={()=>save({action:'stop',room},'Dừng tất cả phiên trong '+(room||'tất cả các lớp')+'?')}>Dừng tất cả</button>
+     <small>{cfg.enabled?'🟢 Cập nhật mỗi 5 giây':'Đang khóa toàn hệ thống'}</small>
+    </>}
+    {tab===3&&<>
+     <select aria-label="Trò chơi" value={game} onChange={e=>pick(e.target.value)}><option value="">Tất cả trò chơi</option>
+      {[...new Set(d.history.map(h=>h.title))].map(t=><option key={t}>{t}</option>)}</select>
+     <select aria-label="Trạng thái" value={status} onChange={e=>state(e.target.value)}><option value="">Trạng thái</option>
+      {['Đang chơi','Dừng sớm','Hết giờ'].map(t=><option key={t}>{t}</option>)}</select>
+     <small>100 phiên gần nhất · Trò chơi cuối mỗi phiên</small>
+    </>}
+    {tab===5&&<><b>Hôm nay · Giờ Việt Nam</b><small>Không tính lượt thử nghiệm</small>
+     <button onClick={()=>details(!detail)}>{detail?'Xem biểu đồ':'Theo học sinh'}</button></>}
+   </div>
+   {tab===2&&<>
+    <table><thead><tr>{['Học sinh','Lớp','Trạng thái','Trò chơi','Còn lại','Thao tác'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+    <tbody>{live.visible.map(p=>{
+     const left=Math.max(0,p.expires-d.time);
+     return <tr key={p.id}><td><Person name={p.name} id={p.id}/></td><td>{p.room||'—'}</td>
+      <td><span className="lp-tag" data-tone={p.testing?"amber":p.game?"green":p.seen>d.time-60000?"blue":"gray"}>{p.testing?'Kiểm tra':p.game?'Đang chơi':p.seen>d.time-60000?'Trực tuyến':'Ngoại tuyến'}</span></td>
+      <td>{p.game||'—'}</td><td>{p.game?<>{clock(left)}<progress value={left} max={Math.max(1,p.expires-p.started)}/></>:'—'}</td>
+      <td><button disabled={busy} title="Tặng vé cho lần chơi sau" onClick={()=>save({action:'gift',owner:p.id},'Tặng '+p.name+' vé 5 phút cho lần chơi sau?')}>+5 phút</button>
+       {p.game&&<button className="lp-stop" disabled={busy} onClick={()=>save({action:'stop',owner:p.id})}>Dừng</button>}</td></tr>
+    })}</tbody></table>{live.pager}
+   </>}
+   {tab===3&&<>
+    <table><thead><tr>{['Học sinh','Thời điểm','Trò chơi','Vé','Đã chơi','Chi phí','Trạng thái'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+    <tbody>{past.visible.map(h=><tr key={h.id}>
+     <td><Person name={h.name} id={h.owner}/></td><td>{new Date(h.started).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
+     <td>{h.title}</td><td title={h.kind}>{h.minutes} phút<small>{h.kind}</small></td><td>{clock(Math.min(d.time,h.stopped||h.expires)-h.started)}</td>
+     <td>{h.price} xu{h.refund>0&&<small>Hoàn {h.refund} xu</small>}</td>
+     <td><span className="lp-tag" data-tone={h.stopped?"amber":"green"} title={h.reason}>{result(h)}</span>
+      {h.price>0&&!h.refund&&d.time-h.started<86400000&&<button disabled={busy} onClick={()=>save({action:'refund',id:h.id},'Xác nhận trò chơi lỗi? Dừng phiên và hoàn '+h.price+' xu cho '+h.name+'?')}>Hoàn xu do lỗi</button>}</td>
+    </tr>)}</tbody></table>{past.pager}
+   </>}
+   {tab===5&&(detail?<><table><thead><tr>{['Học sinh','Lớp','Bài đã làm','Điểm TB','Lượt chơi','Thời gian','Xu đã chi'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+    <tbody>{scores.visible.map(s=><tr key={s.id}><td>{students.get(s.id)?.name}</td><td>{students.get(s.id)?.room}</td><td>{s.done}</td><td>{s.score==null?'—':s.score+'%'}</td><td>{s.plays}</td><td>{clock(s.minutes*60000)}</td><td>{s.cost}</td></tr>)}</tbody></table>{scores.pager}</>:
+    <Charts stats={stats} usage={(d.usage??[]).filter(u=>students.has(u.owner))}/>)}
+  </section>}
  </section>
+}
+
+function Person({name,id}:{name:string;id:number}){
+ const avatar=appState.adminData?.users.find(u=>u.id===id)?.avatar;
+ return <b className="lp-person">{avatar?<img src={thumbnail(avatar)} alt=""/>:<i>{name.trim().split(' ').at(-1)?.[0]}</i>}{name}</b>
+}
+function Charts({stats,usage}:Pick<Panel,'stats'|'usage'>){
+ const hours=Array<number>(24).fill(0), games=new Map<string,number>();
+ for(const u of usage){
+  hours[u.hour]+=u.n;
+  games.set(u.title,(games.get(u.title)??0)+u.n);
+ }
+ const ranked=[...games].sort((a,b)=>b[1]-a[1]);
+ const top=ranked.slice(0,4);
+ if(ranked.length>4)top.push(['Khác',ranked.slice(4).reduce((n,g)=>n+g[1],0)]);
+ const colors=['#853bfa','#20cebd','#ffb348','#5a97fa','#f187ac'];
+ const total=hours.reduce((a,b)=>a+b,0);
+ let end=0;
+ const gradient=top.map(([,n],i)=>{
+  const start=end;end+=100*n/total;
+  return colors[i]+' '+start+'% '+end+'%';
+ });
+ return <>
+  <div className="lp-metrics">{([['done','Bài đã làm','📋'],['plays','Lượt chơi','🎮'],['minutes','Phút đã chơi','⏱️'],['cost','Xu đã chi sau hoàn','🪙'],['refunded','Xu đã hoàn','↩️']] as const).map(([key,name,img])=>
+   <div key={key}><span>{img}</span><b>{name}<strong>{Math.floor(stats.reduce((n,s)=>n+s[key],0)).toLocaleString('vi-VN')}</strong></b></div>)}</div>
+  <div className="lp-charts">
+   <section><h2>Lượt chơi theo giờ</h2>
+    <div className="lp-hours">{hours.map((n,h)=><div key={h} title={h+'h · '+n+' lượt'}>
+     <b>{n||''}</b><i style={{height:70*n/Math.max(1,...hours)+'%'}}/><small>{h}</small></div>)}</div>
+   </section>
+   <section><h2>Trò chơi phổ biến</h2><div className="lp-split">
+    <div className="lp-ring" style={{background:total?'conic-gradient('+gradient.join(',')+')':'#e5eafb'}}><b>{total} lượt</b></div>
+    <div>{top.map(([name,n],i)=><p key={i} title={name} style={{borderLeft:'8px solid '+colors[i]}}>{name} · {n} lượt</p>)}{!total&&'Chưa có lượt chơi hôm nay.'}</div>
+   </div></section>
+  </div>
+ </>
 }
 
 const gameSources={native:'Lumi',desktop:'Lumi Agent',html:'Tệp HTML',web:'Liên kết HTTPS'};

@@ -11,8 +11,8 @@ type Info={time:number;reason:string;session:null|{id:string;expires:number;game
 type Config={games:Game[];prices:number[];limit:number;count:number;cooldown:number;lessons:number;score:number;enabled:boolean;locked:string[];
  progressive:boolean;mode:keyof typeof modes;discount:number;threshold:number;perfect:number;validDays:number;refund:boolean;milestones:number[];
  windows:{room:string;owner:number;weekday:number;start:number;end:number;free:boolean}[]};
-export type Panel={time:number;cfg:Config;rooms:string[];people:{id:number;name:string;room:string;seen:number;game:string;expires:number;testing:number}[];history:{id:string;refund:number;reason:string;kind:string;name:string;room:string;started:number;expires:number;stopped:number;title:string;price:number;minutes:number}[];
- stats:{id:number;done:number;score:number|null;minutes:number;cost:number;refunded:number;plays:number}[]};
+export type Panel={time:number;cfg:Config;rooms:string[];people:{id:number;name:string;room:string;seen:number;game:string;started:number;expires:number;testing:number}[];history:{id:string;owner:number;refund:number;reason:string;kind:string;name:string;room:string;started:number;expires:number;stopped:number;title:string;price:number;minutes:number}[];
+ usage:{owner:number;title:string;hour:number;n:number}[];stats:{id:number;done:number;score:number|null;minutes:number;cost:number;refunded:number;plays:number}[]};
 export const clock=(ms:number)=>Math.floor(Math.max(0,ms)/60000)+':'+new Date(Math.max(0,ms)).toISOString().slice(17,19);
 export const art=(g:Game)=>g.cover?<img className="lplay-cover" src={g.cover} alt=""/>:g.id==='pairs'?'🧩':g.id==='focus'?'🎯':g.kind==='html'?'🕹️':'🌐';
 export const mins=[5,10,15];

@@ -55,8 +55,9 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
    const people=query(`SELECT u.id,trim(u.last||' '||u.first) name,coalesce(c.room,'') room,u.seen,
     EXISTS(SELECT 1 FROM attempts WHERE user=u.id AND ${exam}) testing,
     (SELECT title FROM play_sessions WHERE owner=u.id AND ${active}) game,
-    (SELECT expires FROM play_sessions WHERE owner=u.id AND ${active}) expires${students} ORDER BY name`,time,time,time);
-   const history=query("SELECT s.id,s.title,s.started,s.expires,s.stopped,s.price,s.minutes,t.refund,t.reason,t.kind,trim(u.last||' '||u.first) name,c.room FROM play_sessions s JOIN users u ON u.id=s.owner LEFT JOIN play_tickets t ON t.id=s.id LEFT JOIN club_people c ON c.id=u.id ORDER BY s.started DESC LIMIT 100");
+    (SELECT started FROM play_sessions WHERE owner=u.id AND ${active}) started,
+    (SELECT expires FROM play_sessions WHERE owner=u.id AND ${active}) expires${students} ORDER BY name`,time,time,time,time);
+   const history=query("SELECT s.id,s.owner,s.title,s.started,s.expires,s.stopped,s.price,s.minutes,t.refund,t.reason,t.kind,trim(u.last||' '||u.first) name,c.room FROM play_sessions s JOIN users u ON u.id=s.owner LEFT JOIN play_tickets t ON t.id=s.id LEFT JOIN club_people c ON c.id=u.id ORDER BY s.started DESC LIMIT 100");
    const stats=params.has('stats')?query(`SELECT u.id,coalesce(a.done,0) done,a.score,coalesce(p.minutes,0) minutes,
     coalesce(p.cost,0) cost,coalesce(p.refunded,0) refunded,coalesce(p.plays,0) plays
     FROM users u LEFT JOIN (SELECT user,count(*) done,round(avg(percent),1) score FROM attempts WHERE ended>=? GROUP BY user) a ON a.user=u.id
@@ -64,7 +65,10 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
       sum(s.price-coalesce(t.refund,0)) cost,sum(coalesce(t.refund,0)) refunded
       FROM play_sessions s LEFT JOIN play_tickets t ON t.id=s.id WHERE s.started>=? AND s.device NOT LIKE 'trial:%' GROUP BY s.owner) p ON p.owner=u.id
     WHERE u.role='user' AND u.active=1 AND (a.done>0 OR p.plays>0)`,day,time,time,day):[];
-   return {cfg,time,people,history,stats,rooms:query("SELECT name FROM club_rooms UNION SELECT room FROM club_people WHERE room<>''").map(r=>r.name)};
+   const usage=params.has('stats')?query(`SELECT owner,title,CAST((started-?)/3600000 AS INTEGER) AS hour,count(*) AS n
+    FROM play_sessions WHERE started>=? AND started<=? AND device NOT LIKE 'trial:%'
+    GROUP BY owner,title,hour`,day,day,time):[];
+   return {cfg,time,people,history,stats,usage,rooms:query("SELECT name FROM club_rooms UNION SELECT room FROM club_people WHERE room<>''").map(r=>r.name)};
   }
   if(action==='settings'){
    check(Array.isArray(data.prices)&&data.prices.length===3);

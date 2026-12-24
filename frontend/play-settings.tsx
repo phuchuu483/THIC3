@@ -87,6 +87,7 @@ function SlotEditor({panel,slot,close,apply}:{panel:Panel;slot?:Slot;close:()=>v
 }
 
 export function Settings({panel,busy,save,message,note}:Props){
+ const [help,explain]=useState('');
  const [base,setBase]=useState<Policy>(panel.cfg);
  const [version,reset]=useState(0);
  const [slots,setSlots]=useState(panel.cfg.windows);
@@ -118,9 +119,9 @@ export function Settings({panel,busy,save,message,note}:Props){
  }}>
   <div className="ps-column">
    <section className="ps-prices">
-    <div className="ps-heading"><h2>{softIcon('ticket')}Giá vé</h2><b>IC3 &amp; Logistics</b>
+    <div className="ps-heading"><h2>{softIcon('ticket')}Giá vé<button type="button" className="lp-info" aria-label="Giải thích" onClick={()=>explain('Mẫu đổi giá, điều kiện và thưởng. Giữ nguyên lịch, chỉ áp dụng khi lưu.')}>ⓘ</button></h2><b>IC3 &amp; Logistics</b>
      <button type="button" onClick={()=>restore(true)}>Dùng mẫu 30 / 60 / 90 xu</button></div>
-    <small>Mẫu đổi giá, điều kiện và thưởng. Giữ nguyên lịch, chỉ áp dụng khi lưu.</small>
+
     <div className="ps-three">{mins.map((m,i)=><label key={m} className="ps-ticket">
      <strong>{icon('clock')}{m} phút</strong>
      <span className="ps-unit"><input type="number" name="price" required min={1} max={1000000} defaultValue={base.prices[i]}/>
@@ -128,18 +129,18 @@ export function Settings({panel,busy,save,message,note}:Props){
     </label>)}</div>
    </section>
    <section className="ps-conditions">
-    <h2>{softIcon('clipboard')}Điều kiện mua vé</h2>
+    <h2>{softIcon('clipboard')}Điều kiện mua vé<button type="button" className="lp-info" aria-label="Giải thích" onClick={()=>explain('Đặt số bài bằng 0 để bỏ điều kiện học. Khi tính theo 5 phút, vé 10 và 15 phút cần gấp 2 và 3 lần số bài. Bài đã dùng không tính lại trong ngày.')}>ⓘ</button></h2>
     <div className="ps-three">{keys.slice(0,5).map(field)}
      <label>Loại bài<select name="mode" defaultValue={base.mode}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
     </div>
     <div>{(['progressive','refund'] as const).map(k=><label key={k} className="ps-toggle">{switches[k]}
      <input type="checkbox" role="switch" name={k} defaultChecked={base[k]}/></label>)}</div>
-    <small>Đặt số bài bằng 0 để bỏ điều kiện học. Khi tính theo 5 phút, vé 10 và 15 phút cần gấp 2 và 3 lần số bài. Bài đã dùng không tính lại trong ngày.</small>
+
    </section>
   </div>
   <div className="ps-column">
    <section className="ps-bonuses">
-    <h2>{softIcon('gift')}Thưởng kiểm tra và chuỗi học</h2>
+    <h2>{softIcon('gift')}Thưởng kiểm tra và chuỗi học<button type="button" className="lp-info" aria-label="Giải thích" onClick={()=>explain('Đặt thưởng bằng 0 để tắt. Vé 100% hết hạn cuối ngày. Vé thưởng vẫn cần đủ bài và thời gian. Ưu đãi không cộng dồn.')}>ⓘ</button></h2>
     <div className="ps-two">{keys.slice(5).map(field)}</div>
     <h3><img src="/assets/streak-flame.png" alt=""/>Mốc chuỗi học</h3>
     <div className="ps-three">{days.map((n,i)=>{
@@ -150,7 +151,7 @@ export function Settings({panel,busy,save,message,note}:Props){
        {percent?'%':'phút'}</span>
      </label>
     })}</div>
-    <small>Đặt thưởng bằng 0 để tắt. Vé 100% hết hạn cuối ngày. Vé thưởng vẫn cần đủ bài và thời gian. Ưu đãi không cộng dồn.</small>
+
    </section>
    <section className="ps-schedule">
     <div className="ps-heading"><h2>{softIcon('calendar')}Lịch giải lao</h2><b>Giờ Việt Nam</b></div>
@@ -174,6 +175,7 @@ export function Settings({panel,busy,save,message,note}:Props){
    <button className="lplay-go" disabled={busy}>{icon('check')}Lưu cấu hình</button>
   </div>
  </form>
+ {help&&<Overlay close={()=>explain('')}><p>{help}</p><button onClick={()=>explain('')}>Đóng</button></Overlay>}
  {editing!==undefined&&<SlotEditor panel={panel} slot={slots[editing]} close={()=>edit(undefined)} apply={w=>{
   const next=slots.slice();next[editing]=w;setSlots(next);select(editing);edit(undefined);note('Lịch đã chỉnh trong bản nháp. Bấm Lưu cấu hình để áp dụng.');
  }}/>}
