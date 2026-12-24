@@ -1,3 +1,4 @@
+import {ChristmasMistakes,ChristmasSize} from './christmas';
 import {Companion} from './companion';
 import {festival} from './festival';
 import {CourseLogo} from './course-logo';
@@ -110,6 +111,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
   const ic3=!state.admin && isIc3Course(state.courses.find(c=>c.id===h.course.id)??h.course);
   const subject=(state.courses.find(c=>c.id===h.course.id)?.majorName??'')+' '+h.course.name;
   const warehouse=!state.admin&&!ic3&&logistics(state.courses.find(c=>c.id===h.course.id)??h.course);
+  const christmas=ic3&&!phone&&h.ui?.theme?.scene===6;
   const widgets: Record<string, ReactNode> = {
     hero: h.ui?.theme ? <div className="tp-demo">
       <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id} emblem={<CourseLogo course={h.course}/>}/>
@@ -152,7 +154,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
           </div>
         </CourseUtility>
         {ui?.flags.review !== false && <CourseUtility compact={warehouse} kind="review" title="Câu sai" summary={h.wrong.reduce((sum,w)=>sum+w.total,0)+' câu cần ôn'}>
-          {h.wrong.length ? (
+          {h.wrong.length ? christmas ? <ChristmasMistakes rows={h.wrong}/> : (
             <div className="wrong-counts">
               {renderList(
                 h.wrong.map((w) => (
@@ -174,7 +176,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
         {ui?.flags.mock !== false && <CourseUtility compact={warehouse} kind="exam" title="Thi Thử" summary={h.mockPending?'Đang làm':(h.course.mock_minutes??60)+' phút'}>
           <p>Thời gian làm bài: {h.course.mock_minutes ?? 60} phút</p>
           <p className="muted">{h.bank} câu đang mở trong ngân hàng</p>
-          {!h.mockPending && h.bank ? (
+          {!h.mockPending && h.bank ? christmas ? <ChristmasSize bank={h.bank}/> : (
             <label>
               Số câu thi thử
               <input
@@ -206,7 +208,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
     <HonorOffer course={h.course}/>
     <MakeupOffer course={ui?.flags.training===false?undefined:h.course.id}/>
     <CourseHome home={h} ic3={ic3} extras={widgets.extras} ranking={widgets.ranking}/>
-    {ic3&&!phone&&ui?.flags.wallet!==false&&<div className="ic3-rewards">
+    {ic3&&!phone&&!christmas&&ui?.flags.wallet!==false&&<div className="ic3-rewards">
       <Ic3RewardBlock part="exchange"/><Ic3RewardBlock part="shop"/>
     </div>}
   </>;

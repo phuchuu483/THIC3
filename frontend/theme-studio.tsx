@@ -1,3 +1,4 @@
+import {ChristmasPreview} from './christmas';
 import {MediaPicker} from './media-picker';
 import {kit} from './festival';
 import {softIcon} from './admin-icons';
@@ -182,13 +183,17 @@ export function ThemeEditor({data,set,major,course,switchTo,api,flash,majors,cou
       {['Xu','Tiến độ','Điểm','Thời gian'].map((label,i)=><span key={label}><i aria-hidden style={{backgroundPosition:['100% 33.333%','33.333% 0%','0% 66.667%','66.667% 66.667%'][i]}}/>{label}</span>)}
     </div>}
     <ThemeModules subject={subject} color={draft.color}/>
+    {theme.scene===6&&!port&&/tin học|IC3|THQT/i.test(subject+' '+title)&&
+      <ChristmasPreview portrait={<Mascot scene={6} mascot={theme.mascot}/>}/>}
   </div>;
   function grid(g:number){
     return <div className={'tp-grid tp-g'+g}>{items.filter(item=>item.group===g).map(({name,value})=>
       <button key={name} aria-pressed={(g<3?theme.scene:theme.mascot)===value}
         onClick={()=>change(g<3?{scene:value,auto:false}:{mascot:value})}>
-        {g<3?<Scene className="tp-thumb" scene={value}/>:<Mascot scene={theme.scene} mascot={value}/>}
-        <b>{name}</b>
+        {g<3&&value===6&&!port&&/tin học|IC3|THQT/i.test(subject+' '+title)
+          ?<span className="tp-thumb noel-thumb" aria-hidden="true"/>
+          :g<3?<Scene className="tp-thumb" scene={value}/>:<Mascot scene={theme.scene} mascot={value}/>}
+        <b>{g>=3&&value===0&&theme.scene===6?'Goku Blue':name}</b>
       </button>)}</div>;
   }
   return <fieldset className="tp" data-expanded={expanded} disabled={busy}>

@@ -8409,3 +8409,105 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .layout[data-phone][data-scene="6"] .ph-hero .noel-cat{bottom:0;width:44%}
 .layout[data-phone][data-scene="6"] .ph-hero:after{--shade:#003821}
 .study-theme .layout[data-phone][data-scene="6"] .ph-hero button{background:#ffce26;color:#003821;border:0;box-shadow:none}
+
+/* IC3 Christmas • learning dashboard and Theme Studio */
+.layout[data-festival=christmas] .ic3-home .ic3-dashboard{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch
+}
+.layout[data-festival=christmas] .ic3-dashboard :is(.ic3-main,.ic3-pair,.ic3-side){display:contents}
+.layout[data-festival=christmas] .ic3-dashboard .wh-lessons{grid-column:span 2}
+.layout[data-festival=christmas] .ic3-dashboard:not(:has(.wh-rank)) .wh-lessons,
+.layout[data-festival=christmas] .ic3-dashboard:not(:has(.wh-lessons)) .wh-rank{grid-column:1/-1}
+.layout[data-festival=christmas] .ic3-dashboard .wh-rank{order:-1;grid-column:3;grid-row:1}
+.layout[data-festival=christmas] .ic3-dashboard .wh-lessons{grid-row:1}
+.layout[data-festival=christmas] .ic3-dashboard .ic3-pair>.hv-missions:only-child{grid-column:auto}
+.layout[data-festival=christmas] .ic3-dashboard .wh-log{min-width:0}
+.study-theme .layout[data-festival=christmas] .ic3-dashboard :is(.hv-missions,.hv-awards,.wh-log,.hv-badges,.hv-missions header button,.hv-badges header button,.hv-missions h2,.hv-badges h2,.hv-missions .hv-task-check){
+ color:#073726
+}
+.study-theme .layout[data-festival=christmas] .ic3-dashboard :is(.hv-missions,.hv-awards,.wh-log){background:white;border:0;border-radius:18px;box-shadow:var(--shadow)}
+.layout[data-festival=christmas] .ic3-dashboard .hv-missions ul:before{display:none}
+.layout[data-festival=christmas] .ic3-dashboard .hv-missions ul{display:grid;gap:9px}
+.layout[data-festival=christmas] .ic3-dashboard .hv-missions h2:before{content:'📝 ';font-size:1.15em}
+.study-theme .layout[data-festival=christmas] .ic3-dashboard .hv-missions li strong{background:#fff1c9;color:#924500;border-radius:20px;padding:.22em .6em}
+.layout[data-festival=christmas] .ic3-dashboard .hv-missions li{border-radius:10px;padding:.6em;min-height:44px}
+.layout[data-festival=christmas] .ic3-dashboard .hv-missions li:has([aria-label="Đã hoàn thành"]){background:#ecfaed}
+.layout[data-festival=christmas] .ic3-dashboard .hv-badges{gap:18px;padding:var(--space,16px)}
+.layout[data-festival=christmas] .ic3-dashboard .hv-badge-grid li[data-badge]:before{width:min(90%,86px)}
+.layout[data-festival=christmas] .ic3-dashboard .hv-badge-grid li span:first-of-type{background:#006043;font-size:clamp(12px,1cqw,16px)}
+.layout[data-festival=christmas] .ic3-dashboard .wh-log>div{min-height:0;margin-top:5px;padding:.46em;border-radius:10px}
+.layout[data-festival=christmas] .ic3-dashboard .wh-log>p{margin:.25em 0}
+.layout[data-festival=christmas] .ic3-dashboard .wh-log small{display:block;font-size:.82em}
+.layout[data-festival=christmas] .ic3-home .extras{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.study-theme .layout[data-festival=christmas] .ic3-home .extras .utility{padding:clamp(14px,1.4cqw,22px);gap:12px;border-radius:18px;min-width:0}
+.layout[data-festival=christmas] .ic3-home .extras .utility h2{display:flex;align-items:center;margin:0;font-size:clamp(18px,1.6cqw,25px)}
+.layout[data-festival=christmas] .ic3-home .extras .utility h2:before{width:clamp(38px,4cqw,64px)}
+.layout[data-festival=christmas] .ic3-home .extras .lesson-checks{gap:1em;margin-block:.5em}
+.layout[data-festival=christmas] .ic3-home .extras .check{font-size:1em;font-weight:650}
+.noel-mistakes{width:100%;display:grid;gap:7px;font-size:.91em}
+.noel-mistakes>div{display:grid;grid-template-columns:auto 1fr 4.5em;align-items:center;gap:.7em;font-weight:650}
+.noel-mistakes b{text-align:right}
+.noel-mistakes i{display:block;background:#e6e9e8;border-radius:10px;height:.65em}
+.noel-mistakes i i{background:linear-gradient(#ef372e,#b5040e)}
+.noel-size{display:grid;gap:6px;font-weight:700}
+.noel-size>div{display:flex;align-items:center;gap:8px;padding:4px;background:#f0f6f2;border-radius:12px}
+.noel-size button{width:38px;height:38px;background:#006342;color:white;border:0;font-size:22px;border-radius:10px;cursor:pointer}
+.noel-size #mock-size{width:5em;font-size:1.1em;font-weight:bold;text-align:center;background:white;border:none;margin:0;appearance:textfield}
+.noel-size input::-webkit-inner-spin-button{appearance:none}
+.study-theme .layout[data-festival=christmas] .extras .utility .button{min-height:40px;margin:0;border:0;border-radius:12px;box-shadow:none;background:#eff6ee;color:#063f29}
+.study-theme .layout[data-festival=christmas] .extras .utility .button.primary{background:#006047;color:white;margin-top:auto}
+.study-theme .layout[data-festival=christmas] .extras [data-utility=exam] .button.primary{background:var(--xmas-red)}
+.noel-shelf{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.45fr);border-radius:20px;overflow:hidden;background:linear-gradient(110deg,#005039ed,#002d24f5),url(/assets/noel-village.webp) center/cover;color:white}
+.noel-shelf>section{display:grid;align-content:center;gap:12px;min-width:0;padding:clamp(14px,1.6cqw,26px)}
+.noel-shelf .noel-shop:only-child{grid-column:1/-1}
+.noel-shelf .noel-rules{background:#00362580}
+.noel-shelf section h2{font-size:clamp(17px,1.55cqw,25px);color:white;margin:0}
+.noel-rules>strong,.noel-shelf .noel-shop header button{background:linear-gradient(#ffe870,#ffbd21);color:#362700;padding:.55em .85em;text-align:center;font-weight:800;border:0;border-radius:12px}
+.noel-rules>strong{font-size:1.22em}
+.noel-rules>div{display:flex;justify-content:space-between;gap:6px;border-radius:10px;background:#fffaeb;color:#063323;padding:.55em .8em;font-weight:700}
+.noel-rules>div b{color:#914c00}
+.noel-rules small{color:#fff5df}
+.noel-shop header{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.noel-goods{display:grid;grid-template-columns:repeat(auto-fit,minmax(16%,1fr));gap:12px;align-items:center}
+.noel-portrait{align-self:end}
+.noel-portrait :is(.course-companion,.tp-face){display:block;width:100%;height:auto;max-height:210px;object-fit:contain;position:static}
+.noel-shelf .noel-goods button{background:transparent;display:grid;justify-items:center;gap:6px;color:white;border:0;padding:0;min-width:0;overflow-wrap:anywhere;font:inherit;font-size:clamp(12px,1.08cqw,18px)}
+.noel-goods button :is(i,img){display:block;width:min(100%,150px);aspect-ratio:1;object-fit:cover;border-radius:15px}
+.noel-goods button i{background:url(/assets/noel-games.webp) 0 0/200% 200%}
+.noel-goods i[data-cover="1"]{background-position:100% 0}
+.noel-goods i[data-cover="2"]{background-position:0 100%}
+.noel-goods i[data-cover="3"]{background-position:100% 100%}
+.noel-goods button span{color:#ffe799}
+.noel-shelf button:enabled{cursor:pointer}
+.noel-shelf button:enabled:hover{filter:brightness(1.14)}
+.noel-demo{background:#faf2e8;color:#073726;padding:10px;border-radius:16px;display:grid;gap:10px;min-width:0}
+.noel-demo .noel-shelf button:disabled{opacity:1;cursor:default}
+.noel-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:clamp(12px,1.6cqw,16px)}
+.noel-samples>div{padding:10px;background:white;border-radius:12px;box-shadow:0 3px 10px #5630130c}
+.noel-samples :is(p,.noel-mistakes){margin:7px 0 0}
+.tp .tp-grid button .noel-thumb{background:url(/assets/noel-blue.webp) right bottom/auto 94% no-repeat,url(/assets/noel-village.webp) center/cover}
+@container(max-width:930px){
+ .layout[data-festival=christmas] .ic3-home .ic3-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .layout[data-festival=christmas] .ic3-home .ic3-dashboard .wh-rank{grid-area:auto;order:0}
+ .noel-shelf{grid-template-columns:minmax(0,1fr)}
+ .noel-shelf .noel-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .noel-rules small{grid-column:1/-1}
+}
+@container(max-width:650px){
+ .layout[data-festival=christmas] .ic3-home .ic3-dashboard{grid-template-columns:minmax(0,1fr)}
+ .layout[data-festival=christmas] .ic3-home .ic3-dashboard .wh-lessons{grid-column:1/-1}
+ .noel-goods,.noel-samples{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .noel-portrait{grid-column:1/-1;max-width:118px;margin:auto}
+ .noel-shelf .noel-rules{grid-template-columns:minmax(0,1fr)}
+}
+@container(max-width:420px){.noel-samples{grid-template-columns:minmax(0,1fr)}}
+.noel-count{font-size:.9em;color:#065532;background:#e5f4de;padding:.2em .55em;border-radius:2em}
+.noel-shelf .noel-shop .noel-goods button:disabled{opacity:1}
+.noel-shelf .noel-goods:has(p){grid-template-columns:1fr 1fr 1fr}
+.noel-shelf .noel-goods:has(p) p{grid-column:2/-1}
+.noel-shelf .noel-goods:has(p) .noel-portrait{grid-column:1}
+.layout[data-festival=christmas] .ic3-dashboard .wh-log{grid-column:auto}
+.tp .noel-demo .noel-shop .noel-goods button{border:none;background:transparent;color:white;box-shadow:none;padding:0}
+.tp .noel-demo .noel-shop .noel-goods button b{color:white}
+.layout[data-festival=christmas] .ic3-home .noel-shelf h2{color:white}
+.layout[data-festival=christmas] .ic3-dashboard .hv-missions .xp-open{color:#07482e}

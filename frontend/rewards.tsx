@@ -267,12 +267,15 @@ export function MissionList(){
   </details>
  </dialog>,document.body)}</>;
 }
-export function DailyMissions({compact=false}={}){
+export function DailyMissions({compact=false,christmas=false}={}){
  const w=useContext(Context);
  const tasks=w?.data?.missions?.items;
- return <section className="tile hv-board hv-missions"><header><h2><img alt="" src={thumbnail(art('mission.png'))}/> Nhiệm vụ ngày</h2><MissionList/></header>
+ const visible=tasks&&(compact?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')).slice(0,3):tasks);
+ return <section className="tile hv-board hv-missions"><header><h2><img alt="" src={thumbnail(art('mission.png'))}/> {christmas?'Nhiệm vụ hôm nay':'Nhiệm vụ ngày'}</h2>
+ {christmas&&visible&&<b className="noel-count">{visible.filter(m=>m.current>=m.target).length}/{visible.length}</b>}
+ <MissionList/></header>
  {w?.data&&<p className="study-streak">🔥 Chuỗi học {w.data.streak.current} ngày · Kỷ lục {w.data.streak.best} ngày</p>}
- {tasks?<><ul>{(compact?[...tasks].sort((a,b)=>Number(b.id==='minutes')-Number(a.id==='minutes')).slice(0,3):tasks).map(m=><li key={m.id} title={m.current+'/'+m.target+' '+m.unit}>
+ {visible?<><ul>{visible.map(m=><li key={m.id} title={m.current+'/'+m.target+' '+m.unit}>
   <span className="hv-task-check" aria-label={m.current>=m.target?'Đã hoàn thành':'Chưa hoàn thành'}>{m.current>=m.target?'☑':'☐'}</span>
   <div><b>{m.title}</b><progress value={m.current} max={m.target} aria-label={m.title}/><small>{m.current}/{m.target} {m.unit}</small></div>
   <strong>+{m.reward} xu{m.xp>0&&<small> · {m.xp} EXP</small>}</strong></li>)}</ul><small>Tính chung các môn trong ngày. Thời gian học tính từ các lượt làm bài đã kết thúc.</small></>:<Load/>}</section>;

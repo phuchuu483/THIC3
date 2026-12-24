@@ -1,3 +1,4 @@
+import {ChristmasShelf} from './christmas';
 import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {festival} from './festival';
@@ -144,6 +145,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
   const products=(wallet?.products??[]).filter(p=>p.active&&!p.archived&&(p.kind!=='game'||flags.games!==false))
     .sort((a,b)=>Number(b.kind==='game')-Number(a.kind==='game')).slice(0,4);
   const attempts=number(h.stats.attempts??h.stats.count)+' lần';
+  const christmas=ic3&&theme?.scene===6;
   const shopLink=<button data-action="rewards-shop">Vào cửa hàng →</button>;
   return <div data-show-theme={showTheme} className={ic3?'course-home ic3-home':'course-home wh-home'}>
     <div className="course-cover">
@@ -182,15 +184,15 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
           })}</div>
         </section>}
         <div className="ic3-pair">
-          {flags.points!==false&&flags.wallet!==false&&<section className="wh-panel ic3-exchange">
+          {!christmas&&flags.points!==false&&flags.wallet!==false&&<section className="wh-panel ic3-exchange">
             <h2><img alt="" src={thumbnail('/assets/hv-coins.png')}/>Điểm → Xu</h2>
             <p>Nhận điểm khi làm bài kiểm tra và thi thử. Đổi điểm tại cửa hàng để mở khóa vật phẩm.</p>
             <strong>10 điểm = 1 xu</strong>
             <button data-action="rewards-shop">Đổi điểm tại cửa hàng →</button>
           </section>}
-          {flags.daily!==false&&<DailyMissions compact/>}
+          {flags.daily!==false&&<DailyMissions compact christmas={christmas}/>}
         </div>
-        {flags.wallet!==false&&<section className="wh-panel ic3-shop">
+        {!christmas&&flags.wallet!==false&&<section className="wh-panel ic3-shop">
           <header><h2>{icon('store')} {flags.games===false?'Vật phẩm':'Trò chơi và vật phẩm'}</h2>{shopLink}</header>
           <div className="ic3-products">
             <Companion theme={theme??null}><img loading="lazy" decoding="async" src={thumbnail('/assets/hv-shop-cat.png')} alt=""/></Companion>
@@ -249,6 +251,8 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
       </section>
     </div>}
     {has('extras')&&extras}
+    {christmas&&flags.wallet!==false&&<ChristmasShelf items={products} loading={!wallet}
+      points={flags.points!==false} games={flags.games!==false} portrait={<Companion theme={theme}/>}/>}
     {ui?.widgets.includes('ranking')&&ranking}
     {!ic3&&!(theme&&showTheme)&&<div className="ocean-shore" aria-hidden="true">
       <svg className="ocean-school" viewBox="0 0 192 60" focusable="false">
