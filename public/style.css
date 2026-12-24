@@ -8834,3 +8834,59 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
   & .exercise-footer{background:#fffaf2;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
  }
 }
+
+/* Quản lý bài làm */
+.monitor {--violet:#7024d8; color:#171c40}
+.monitor .tile {background:linear-gradient(130deg,#fff,#f2f7ff);border:1px solid #fff;border-radius:18px;box-shadow:0 5px 15px #3258871c}
+.monitor-tools,.monitor-extra,.monitor-tabs,.monitor-auto,.monitor-history,.monitor-person {display:flex;align-items:center;flex-wrap:wrap;gap:.65em}
+.monitor-tools select,.monitor-tools label,.monitor-extra>select {flex:1 1 13em;min-width:0}
+.monitor-tools label {position:relative}
+.monitor-tools label svg {position:absolute;left:.8em;top:50%;transform:translateY(-50%)}
+.monitor .monitor-tools input[type=search] {width:100%;padding-left:2.6em}
+.monitor-extra {margin-top:.7em}
+.monitor .exam-heading {border-bottom:1px solid #d5deeb;padding-bottom:.55em}
+.monitor-tabs button {border:0;background:transparent;font-weight:750;color:inherit;padding:.55em .6em;border-bottom:4px solid transparent}
+.monitor-tabs b,.monitor-history b,.monitor-mode {border-radius:1em;padding:.22em .65em;background:#e7ecf5;font-size:.87em}
+.monitor-tabs [aria-pressed=true] {color:var(--violet);border-color:currentColor}
+.monitor-tabs [aria-pressed=true] b {background:var(--violet);color:white}
+.monitor-auto {cursor:pointer;font-weight:600;font-size:.9em}
+.monitor .monitor-auto input {appearance:none;width:3em;min-height:0;height:1.7em;border-radius:2em;background:#8794ab;padding:.2em;cursor:pointer;border:0}
+.monitor-auto input::before {content:"";display:block;width:1.3em;height:1.3em;border-radius:50%;background:white}
+.monitor .monitor-auto input:checked {background:var(--violet)}
+.monitor-auto input:checked::before {transform:translateX(100%)}
+.monitor .exam-labels {background:#e7edf8}
+.monitor .exam-entry[data-selected=true] {background:#ece3ff;box-shadow:inset 4px 0 var(--violet)}
+.monitor-mode {justify-self:start;color:#562199;background:#eadcff;font-weight:700}
+.monitor-mode.training {color:#124895;background:#cceaff}
+.monitor .exam-progress b {float:right;color:var(--violet)}
+.monitor progress::-webkit-progress-value {background:linear-gradient(90deg,#a05bfc,#7024d8)}
+.monitor progress::-moz-progress-bar {background:#7024d8}
+.monitor-person>div {flex:1 1 10em;min-width:0}
+.monitor .monitor-person small:first-of-type,.monitor-person .button,.monitor-changes b {color:#12632c;font-weight:700}
+.monitor-person .button {border:1px solid #218143;background:#effff6}
+.monitor-history {margin:1em 0;padding-top:1em;border-top:1px solid #dde3f1;font-weight:700}
+.monitor .monitor-history select {flex:1 1 9em;min-width:0;max-width:100%;border:1px solid var(--violet);color:#36176b}
+.monitor .submission-subject strong {margin-left:auto}
+.monitor .submission-detail .exam-open {width:100%}
+.monitor-changes {margin-top:1em}
+.monitor-changes h2 {font-size:1.17em;margin:0 0 .6em}
+.monitor-changes button {display:grid;align-items:center;grid-template-columns:2.4em 1fr auto auto;gap:.6em;text-align:left;width:100%;background:none;border:0;border-top:1px solid #dce5f1;color:inherit;padding:.8em .25em}
+.monitor-changes button:hover {background:#eaf6ff}
+.monitor-changes img {width:2.4em;height:2.4em;border-radius:50%}
+.monitor-changes b {background:#dcfbdc;padding:.22em .4em;border-radius:.6em}
+@container (min-width:516px){
+ .monitor .submission-grid {grid-template-columns:1.35em minmax(0,1.5fr) minmax(0,1fr) 5.6em minmax(5.7em,1fr) 5.2em 2em;gap:.38em}
+ .monitor .exam-row {grid-column:2/7}
+ .monitor .exam-row small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@container (max-width:420px){
+ .monitor-changes button {grid-template-columns:2.4em 1fr auto}
+ .monitor-changes button>small {grid-column:2/-1}
+}
+@media(max-width:740px){
+ .monitor-tools .button {flex:auto}
+ .monitor .exam-actions {flex-wrap:wrap}
+}
+.monitor-prev {color:#536175;font-size:.86em;font-weight:500}
+.monitor .submission-detail .submission-questions button[data-status="Đã chọn"] {background:#eadcff;color:#54139a;border-color:#d9bef8}
+.monitor .submission-detail .submission-questions button:is([data-status="Bỏ trống"],[data-status="Chưa chọn"]) {background:#e7ecf4;border-color:#dde3ed}
