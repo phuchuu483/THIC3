@@ -8639,7 +8639,6 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 #dialog.spark-chat[data-festival=christmas] .lumi-messages .lu .lu-editor textarea{background:white;color:var(--snow-ink)}
 #dialog.spark-chat[data-festival=christmas] .lumi-messages :focus-visible{outline:3px solid #dc8900;outline-offset:1px}
 
-<<<<<<< HEAD
 .wallet-manager{margin:14px 0;padding:clamp(10px,2vw,20px);border:1px solid #abc4ea;border-radius:16px;min-width:0;overflow-wrap:anywhere}
 .wallet-manager .wm-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
 .wallet-manager .wm-line>*{width:auto;max-width:100%;min-width:0}
@@ -8697,7 +8696,7 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .rc .rc-filters button{flex:1 1 42%;padding:.5em}
  .rc .rc-bar .rc-go{flex:auto}
 }
-=======
+
 /* Christmas IC3 study page. Keep the lesson reader, phone accordion and other skins independent. */
 .study-hub[data-noel-road]{padding-top:1dvh;gap:clamp(8px,1.4dvh,16px)}
 .snow-course{
@@ -9029,4 +9028,3 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .lp-grid button span{display:grid;place-items:center;width:1.75em;height:1.75em;background:#e3f4ff;border-radius:.4em;flex:none}
 .lp-grid span[data-status="Đang chơi"]{background:#e8dcff}
 .lplay-admin .lp-panel td small{font-size:.8em}
->>>>>>> 39ce621f28eb962ad160ea3e609b255f25002f04
