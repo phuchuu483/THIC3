@@ -39,7 +39,7 @@ export function DuoSettings({user,close}:{user:number, close:()=>void}) {
   const {mode,save} = useMode(user)
   return <>
     <button type="button" role="switch" aria-checked={mode!=='off'} onClick={()=>save(mode==='off'?'roam':'off')}>
-      Goku và Vegeta <span aria-hidden="true"/>
+      Goku, Vegeta, Vegeto và Black Goku <span aria-hidden="true"/>
     </button>
     {mode!=='off' && <button type="button" role="switch" aria-checked={mode==='fight'} onClick={()=>save(mode==='fight'?'roam':'fight')}>
       Tự động chiến đấu <span aria-hidden="true"/>
@@ -77,6 +77,10 @@ function animate(root:HTMLDivElement,fights:boolean) {
   ctx.imageSmoothingEnabled=false
   const events = new AbortController()
   const options = {signal:events.signal}
+  // Keep the extra pair lazy and share the portal's lifetime and preferences.
+  void import('./home-rivals.js')
+    .then(({mountRivals}) => mountRivals(root,fights,events.signal,overControl))
+    .catch(error => { if (!events.signal.aborted) console.warn('Không tải được Vegeto và Black Goku',error) })
   let width=0, height=0, size=0, arena=0, top=0, bottom=0, edge=0, center=0, floor=0
   let now=0, last=0, timer=0, ready=false, busy=false, due=random(15000,30000)
   let phase:'free'|'meet'|'duel'|'rest'='free'
