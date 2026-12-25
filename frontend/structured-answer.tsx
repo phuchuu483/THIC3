@@ -2,6 +2,8 @@ import {decodeChoice,encodeChoice,fixedColumns} from '../answer-code.mjs';
 import {icon} from './shared';
 import {useEffect,useId,useRef,useState} from 'react';
 import type {Question} from './types';
+import {hasPeripheralChoices,PeripheralChoices,QuestionImage} from './device-choices';
+import {isDevicePuzzle,MatchingPuzzle} from './matching-puzzle';
 
 export function answerText(q:Question,index:number | null | undefined){
  if(index==null) return 'Chưa trả lời';
@@ -87,12 +89,23 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  function change(row:number,value:number){
   const next=multi?(draft.includes(value)?draft.filter(v=>v!==value):[...draft,value].sort((a,b)=>a-b)):
    spec.rows.map((_,i)=>i===row?value:draft[i]??-1);
+  save(next);
+ }
+ function save(next:number[]){
   setDraft(next);
   if(owner){const saved=drafts.get(owner)??new Map<number,number[]>(); saved.set(q.id,next); drafts.set(owner,saved);}
   const choice=encodeChoice(q,next);
   if(!editing && (choice>=0 || selected!=null)) onAnswer?.(choice>=0?choice:null);
  }
+ if(!editing&&isDevicePuzzle(q))return <div className="structured-answer">
+   <MatchingPuzzle rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
+ </div>;
+ if(!editing&&hasPeripheralChoices(q))return <div className="structured-answer">
+   {!locked&&<small className="muted" aria-live="polite">Đã chọn {values.length}/2 hình</small>}
+   <PeripheralChoices labels={spec.labels} values={values} expected={expected} locked={locked} toggle={i=>change(0,i)}/>
+ </div>;
  return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':wide?' matrix-answer matrix-wide':spec.kind==='matrix'?' matrix-answer':'')}>
+ {!editing&&<QuestionImage q={q}/>}
  {multi&&!locked&&<small className="muted">Chọn {spec.limit} câu · Đã chọn {values.length}/{spec.limit}</small>}
  {multi ? spec.labels.map((label,i)=><div className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
  disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>

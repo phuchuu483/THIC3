@@ -64,7 +64,6 @@ export function TrainingNotes({api,course,lesson,position,questionCount,portMobi
  const [busy,setBusy]=useState(false);
  const [status,setStatus]=useState('');
  const [saved,setSaved]=useState(()=>Object.keys(drafts).length>0);
- const [expanded,setExpanded]=useState(true);
  const inline=position!==undefined;
  const direct=inline&&questionCount!==undefined;
  const current=inline?String(position+1):'general';
@@ -108,12 +107,11 @@ export function TrainingNotes({api,course,lesson,position,questionCount,portMobi
  return <section className={'training-notes'+(inline?'':' tn-modal')} aria-label="Ghi chú Training"
     id={direct?'practice-notes':undefined}>
   {inline&&<div className="tn-heading">
-   {direct?<button type="button" className="note-toggle" aria-expanded={expanded} aria-controls="note-content"
-     title={expanded?'Thu gọn ghi chú':'Mở ghi chú'} onClick={()=>setExpanded(v=>!v)}>
-     {icon('edit')}<strong>Ghi chú</strong><span className="tn-current" aria-live="polite">{label(current)}</span>{icon('chevron')}
-   </button>:<><strong>{icon('edit')} Ghi chú · Bài {lesson}</strong>
+   {direct?<div className="note-title">
+     {icon('edit')}<strong>Ghi chú</strong><span className="tn-current" aria-live="polite">{label(current)}</span>
+   </div>:<><strong>{icon('edit')} Ghi chú · Bài {lesson}</strong>
    <span className="tn-current" aria-live="polite">{label(current)}</span></>}</div>}
-  <div id={direct?'note-content':undefined} className="tn-content" hidden={!expanded}>
+  <div id={direct?'note-content':undefined} className="tn-content">
   {(inline||Object.keys(drafts).length||data?.length)?<>
    {field(current)}
    {others.length>0&&<details className="tn-other" key={"other-"+current}>

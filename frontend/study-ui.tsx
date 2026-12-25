@@ -21,7 +21,7 @@ export function StudyResult({attempt:a,course,theme,review}:{
 }){
   const testing=a.mode==='testing';
   const pass=a.percent>=90;
-  const retry=testing&&!pass;
+  const retry=!pass;
   const canReview=testing&&review&&a.wrong>0;
   const season=skin(theme?.scene);
   const style={...studyPalette(season,theme?.color),'--score':fmtPercent(a.percent)} as CSSProperties;
@@ -34,8 +34,8 @@ export function StudyResult({attempt:a,course,theme,review}:{
       {season==='halloween'&&<Spell percent={a.percent}/>}
       <strong className="spark-score">{fmtPercent(a.percent)}</strong>
       <div>
-        <h3><Companion theme={theme}><img src={retry?'/assets/retry.webp':'/assets/passed.webp'} alt=""/></Companion>
-          {testing?(pass?'Đã qua bài':'Chưa đạt'):'Đã luyện tập xong'}</h3>
+        <h3><Companion theme={!testing&&retry?null:theme}><img src={retry?'/assets/retry.webp':'/assets/passed.webp'} alt=""/></Companion>
+          {retry?'Chưa đạt':testing?'Đã qua bài':'Đã luyện tập xong'}</h3>
         {testing?<>{!a.receipt&&!a.rewardPending&&<b>+{a.points.toLocaleString('vi-VN')} điểm</b>}
           {!a.rewardPending&&a.correct===a.size&&<p>Đúng toàn bộ, nhân đôi điểm và EXP</p>}
           {retry&&<p>Cần đạt 90% để qua bài.</p>}</>:
@@ -49,7 +49,7 @@ export function StudyResult({attempt:a,course,theme,review}:{
       {resultMetric('Thời gian',fmtTime(a.duration))}
     </div>
     <RewardSummary attempt={a}/>
-    <footer className="result-actions"><button className="quiet" data-action="community" data-id={a.id}>Chia sẻ với lớp</button>
+    <footer className="result-actions">
       {button('Đóng','close-modal',{kind:canReview?'quiet':'primary'})}
       {canReview&&button('Ôn lại '+a.wrong+' câu sai','review-attempt',{kind:'primary',attrs:{'data-id':a.id}})}
     </footer>

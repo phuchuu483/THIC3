@@ -2,7 +2,7 @@ import {thumbnail} from './thumbnails';
 import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
 import {StructuredAnswer,answerText} from './structured-answer';
-import {DeviceChoices,hasDeviceChoices} from './device-choices';
+import {DeviceChoices,hasDeviceChoices,QuestionImage} from './device-choices';
 import {downloadResults} from './submission-export';
 import { useEffect, useRef, useState } from 'react';
 import { fmtTime, fmtPercent, icon } from './shared';
@@ -441,7 +441,7 @@ function SubmissionDetail({row,api,refresh,controls,expanded,expand,close}:Detai
               <button className="icon-button" aria-label="Câu sau" disabled={safeIndex+1>=data.size} onClick={()=>setIndex(safeIndex+1)}>{icon('right')}</button>
             </div>
           </div>
-          <p>{q.body}</p>{q.image&&!hasDeviceChoices(q)&&<img className="question-image" loading="lazy" decoding="async" src={q.image} alt="Hình minh họa câu hỏi"/>}
+          <p>{q.body}</p>{!q.interaction&&!hasDeviceChoices(q)&&<QuestionImage q={q}/>}
           {hasDeviceChoices(q)?<DeviceChoices q={q} selected={choice} correct={done?q.answer:undefined} locked/>:
            q.interaction?<StructuredAnswer key={q.id} q={q} selected={choice} correct={done?q.answer:undefined} locked/>:
            <ol type="A">{q.options.map((option,i)=><li key={i} className={i===choice?'picked':''}>{option}{i===choice?' ✓ Đã chọn':''}</li>)}</ol>}

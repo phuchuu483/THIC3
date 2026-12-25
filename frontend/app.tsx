@@ -1548,14 +1548,10 @@ async function displayResult(a: FinishedAttempt) {
 function warnSubmit() {
   if (!state.attempt) return;
   const missing = state.attempt.answers.flatMap((answer,i) => answer === null ? [i] : []);
-  if (!missing.length) {
-    if(!isIc3Course(state.courses.find(c=>c.id===state.course?.id)))return submit();
-    state.warning=true;
-    return openModal('Xác nhận nộp bài',<div className="warning">
-      <p>Bạn đã trả lời đủ {state.attempt.size} câu. Bạn muốn nộp bài ngay?</p>
-      <div className="result-actions">{button('Kiểm tra lại','cancel-submit')}{button('Nộp bài','confirm-submit',{kind:'primary'})}</div>
-    </div>,{close:'cancel-submit',type:'warning'});
-  }
+  if (!missing.length) return submit();
+  // The dialog lives outside the themed lesson layout.
+  const submitButton=app.querySelector('.focus-head [data-action="submit"]');
+  const theme=submitButton && getComputedStyle(submitButton);
   state.warning = true;
   openModal(
     'Bạn chưa làm hết bài',
@@ -1572,7 +1568,9 @@ function warnSubmit() {
       <p>Nếu tiếp tục nộp, các câu bỏ trống hoặc chưa trả lời đủ sẽ được tính sai.</p>
       <div className="result-actions">
         {button('Quay lại làm bài', 'cancel-submit')}
-        {button('Tiếp tục nộp', 'confirm-submit', { kind: 'primary' })}
+        <button type="button" className="button primary" data-action="confirm-submit"
+          style={theme?{color:theme.color,backgroundColor:theme.backgroundColor,backgroundImage:theme.backgroundImage,
+            borderColor:theme.borderColor,boxShadow:theme.boxShadow}:undefined}>Tiếp tục nộp</button>
       </div>
     </div>,
     { close: 'cancel-submit', type: 'warning' },

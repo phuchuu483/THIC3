@@ -443,10 +443,7 @@ try {
       await cmd('Page.reload');
       await ready("!!document.querySelector('[data-action=submit]')");
       await click('[data-action=submit]');
-      if(course===spark.id){
-       await ready("!!document.querySelector('[data-action=confirm-submit]')");
-       await click('[data-action=confirm-submit]');
-      }
+      assert.ok(await js("!document.querySelector('#dialog[open] [data-action=confirm-submit]')"));
       await ready("!!document.querySelector('.journey-up[open]')");
       assert.ok(await js("document.querySelector('.journey-up').contains(document.activeElement)"));
       await click('.journey-up .primary');
@@ -815,15 +812,13 @@ try {
   };
   assert.ok(await js("!document.querySelector('.focus-picker .training-notes') && document.querySelector('#practice-notes textarea').offsetWidth>0"));
   await typeDraft('Em muốn xem thêm ví dụ cho câu này.');
-  await click('.note-toggle');
-  await ready("!document.querySelector('#practice-notes textarea').offsetWidth");
-  await click('.note-toggle');
+  assert.ok(await js("!document.querySelector('#practice-notes .note-toggle') && !!document.querySelector('#practice-notes .note-title')"));
   await ready("document.querySelector('#practice-notes textarea').offsetWidth>0");
   assert.ok(await js("!document.querySelector('.sidebar,.topbar,.chat-control')"));
-  await click('.focus-list');
+  assert.ok(await js("document.querySelector('.attempt-side .navigator').getBoundingClientRect().bottom<=document.querySelector('#practice-notes').getBoundingClientRect().top"));
   await capture('ic3-questions');
   await click('.number-key[data-index="1"]');
-  await ready("!document.querySelector('.focus-picker').open && document.querySelector('.exercise header b').textContent.includes('2 /')");
+  await ready("document.querySelector('.exercise header b').textContent.includes('2 /')");
   await click('[data-action=bookmark]');
   assert.equal(await js("document.querySelector('#practice-notes textarea').value"),'');
   await typeDraft('Em cần giải thích thêm phần này.');

@@ -1,6 +1,7 @@
+import {isDevicePuzzle} from './matching-puzzle';
 import {ChristmasMistakes,ChristmasSize} from './christmas';
 import {Companion} from './companion';
-import {DeviceChoices,hasDeviceChoices} from './device-choices';
+import {DeviceChoices,hasDeviceChoices,QuestionImage} from './device-choices';
 import {festival} from './festival';
 import {CourseLogo} from './course-logo';
 import {ThemeHero,ThemeModules} from './theme-art';
@@ -44,7 +45,7 @@ import {
   pendingMarks,
 } from './shared';
 function sourceNote(source?:string) {
-  return source && !/^GS6_SPARK_LV3_TRAINING_/i.test(source) ? <small>{source}</small> : null;
+  return source && !/^GS6_SPARK_LV[13]_TRAINING_/i.test(source) ? <small>{source}</small> : null;
 }
 function greeting() {
   const hour = new Date().getHours();
@@ -519,7 +520,7 @@ export function choices(
   if(q.interaction) return <StructuredAnswer preview={!action} key={action+q.id} q={q} owner={owner} onAnswer={onAnswer} selected={selected} correct={feedback?.answer} locked={locked||Boolean(feedback)}/>;
   return (
     <div key={q.id} className="choices" role="group" aria-label="Câu trả lời">
-      {q.image && <img className="question-image" src={q.image} alt="Hình minh họa câu hỏi"/>}
+      <QuestionImage q={q}/>
       {renderList(
         q.options.map((option, i) => {
           const css = feedback
@@ -671,7 +672,7 @@ function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
     </section>
   );
 }
-function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)=>void,picker?:React.RefObject<HTMLDialogElement|null>,phone=false,portTitle?:string) {
+function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)=>void,picker?:React.RefObject<HTMLDialogElement|null>,phone=false,portTitle?:string,side=false) {
   const q = a.questions[a.position];
   const isMarked = (i: number) => pendingMarks.get(i) ?? a.marks.includes(i);
   const answers = a.answers.slice();
@@ -700,7 +701,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
           attrs: { 'aria-pressed': isMarked(a.position) },
         })}
       </header>
-      <h2 tabIndex={-1}>{q.body ?? ''}</h2>
+      <h2 tabIndex={-1}>{isDevicePuzzle(q)?'Kéo thẻ định nghĩa vào ô phù hợp hoặc chạm vào thẻ rồi chọn ô để ghép.':q.body ?? ''}</h2>
       {choices(q, chosen, feedback, 'choose', training && chosen !== null,onAnswer,a)}
       {feedback ? feedbackBox(feedback) : ''}
       <div className="exercise-footer">
@@ -710,13 +711,12 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
         })}
         {directNotes&&<button className="button note-jump" onClick={()=>{
           const panel=document.getElementById('practice-notes');
-          panel?.querySelector<HTMLButtonElement>('[aria-expanded=false].note-toggle')?.click();
           requestAnimationFrame(()=>{
             panel?.querySelector('textarea')?.focus({preventScroll:true});
             panel?.scrollIntoView({block:'start'});
           });
         }}>{icon('edit')} Ghi chú</button>}
-        {picker&&<button className="button focus-list" aria-haspopup="dialog" onClick={()=>picker.current?.showModal()}>
+        {picker&&!side&&<button className="button focus-list" aria-haspopup="dialog" onClick={()=>picker.current?.showModal()}>
           {icon('squares')} {phone?'Danh sách':'Danh sách câu hỏi'}
         </button>}
         {picker&&last?button('Nộp bài','submit',{kind:'primary'}):button(picker?'Câu tiếp':'Câu tiếp theo', 'position', {
@@ -735,7 +735,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
       : '';
   const navigator = (
     <section className="navigator">
-      {picker?<header><h3>Danh sách câu hỏi</h3><button className="button" aria-label="Đóng" onClick={()=>picker.current?.close()}>{icon('cross')}</button></header>:<h3>Danh sách câu hỏi</h3>}
+      {picker&&!side?<header><h3>Danh sách câu hỏi</h3><button className="button" aria-label="Đóng" onClick={()=>picker.current?.close()}>{icon('cross')}</button></header>:<h3>Danh sách câu hỏi</h3>}
       {isIc3Course(state.courses.find(c=>c.id===state.course?.id))&&<><details className="exam-shortcuts"><summary>Phím tắt</summary><p>← hoặc ↑ để về câu trước. → hoặc ↓ để sang câu tiếp theo.</p></details>
         <label className="check ic3-mark-filter"><input type="checkbox"/> Chỉ xem câu đã đánh dấu</label></>}
       <div className="number-grid">
@@ -771,14 +771,14 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
         </b>
         {button('Nộp bài', 'submit', { kind: 'primary' })}
       </div>
-      {!directNotes&&notes}
+      {!directNotes&&!side&&notes}
     </section>
   );
   return (
-    <div className={directNotes?'exam-grid practice-grid':'exam-grid'}>
+    <div className={'exam-grid'+(directNotes?' practice-grid':'')+(side?' side-questions':'')}>
       {questions}
-      {directNotes&&notes}
-      {picker?<dialog className="focus-picker" aria-label="Danh sách câu hỏi" ref={picker}
+      {!side&&directNotes&&notes}
+      {side?<aside className="attempt-side">{navigator}{notes}</aside>:picker?<dialog className="focus-picker" aria-label="Danh sách câu hỏi" ref={picker}
         onClick={event=>{
           if(event.target===event.currentTarget||(event.target instanceof Element&&event.target.closest('[data-action=position],[data-action=submit]')))event.currentTarget.close();
         }}>{navigator}</dialog>:navigator}
@@ -801,6 +801,13 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
   const ic3=isIc3Course(course);
   const port=phone&&!ic3&&logistics(course);
   const focus=ic3||port;
+  const [wide,setWide]=useState(()=>matchMedia('(min-width:961px)').matches);
+  useLayoutEffect(()=>{
+    const media=matchMedia('(min-width:961px)');
+    const resize=()=>setWide(media.matches);
+    media.addEventListener?.('change',resize);
+    return ()=>media.removeEventListener?.('change',resize);
+  },[]);
   const [full,setFull]=useState(Boolean(document.fullscreenElement));
   const [blocked,setBlocked]=useState(false);
   useLayoutEffect(()=>{
@@ -846,7 +853,7 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
         </div>
         {a.deadline?timerMarkup():null}
       </div>:<div className="focus-progress">{progress(answered,a.size)}<b>{answered}/{a.size}{!phone&&' câu đã làm'}</b></div>}
-      {attemptContent(a,api,onAnswer,picker,phone,port?topic||'Bài '+a.lesson:undefined)}
+      {attemptContent(a,api,onAnswer,picker,phone,port?topic||'Bài '+a.lesson:undefined,ic3&&wide)}
     </section>;
   }
   const title =

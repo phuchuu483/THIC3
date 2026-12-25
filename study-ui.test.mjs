@@ -41,10 +41,15 @@ function result(mode,correct,review=true,theme={color:'#2266ff'}){
 test('Training uses course colors and avoids exam rewards and pass criteria',()=>{
   const view=result('training',7);
   for(const label of ['Training','70%','7 / 10','01:05','--study-accent:#2266ff','close-modal'])assert.ok(view.includes(label),label);
-  assert.doesNotMatch(view,/điểm|review-attempt|Chưa đạt/);
+  assert.doesNotMatch(view,/điểm|review-attempt|Chia sẻ với lớp|data-action="community"/);
+  assert.match(view,/Chưa đạt/);
+  assert.match(result('training',8,true,{scene:6,mascot:2}),/retry.webp/);
+  assert.match(result('training',9),/Đã luyện tập xong/);
+  assert.doesNotMatch(result('training',9),/Chưa đạt|retry.webp/);
 });
 test('Testing keeps pass threshold, review permission and perfect score bonus',()=>{
   assert.match(result('testing',8),/Chưa đạt/);
+  assert.doesNotMatch(result('testing',8),/Chia sẻ với lớp|data-action="community"/);
   assert.match(result('testing',9),/Đã qua bài/);
   assert.match(result('testing',9),/review-attempt.*data-id="42"/);
   assert.doesNotMatch(result('testing',8,false),/review-attempt/);
@@ -62,6 +67,9 @@ test('Christmas IC3 shows a course banner, real lesson totals and actions withou
       lessons:[{number:1,firstSlot:1,lastSlot:9,count:9,practiceAnswered:4,pending:['training']}]}
   }));
   const html=render(6);
+  assert.match(html,/<b>Ghi chú<\/b>/);
+  for(const label of ['Training','Testing','Lịch sử làm bài','Đạt từ 90% Testing để hoàn thành bài học.'])
+    assert.ok(html.includes(label),label);
   assert.match(html,/1 bài học · 9 câu hỏi/);
   assert.match(html,/Bài 1 · Câu 1–9/);
   assert.match(html,/4\/9 câu đã làm/);
@@ -69,4 +77,51 @@ test('Christmas IC3 shows a course banner, real lesson totals and actions withou
   assert.doesNotMatch(html,/Đổi khóa học/);
   assert.doesNotMatch(render(6,{testing:false}),/data-mode="testing"/);
   assert.match(render(7),/Đổi khóa học/);
+});
+
+test('Spark LV1 matching handles swaps, incomplete answers, grading and the question sidebar',async()=>{
+  const {Attempt}=await server.ssrLoadModule('/frontend/student.tsx');
+  const {pairDefinition}=await server.ssrLoadModule('/frontend/matching-puzzle.tsx');
+  const {encodeChoice}=await import('./answer-code.mjs');
+  const rows=['Phần cứng (Hardware)','Chương trình (Program)','Công nghệ di động (Mobile)','Thiết bị (Device)'];
+  const labels=['Chỉ dẫn','Thiết bị','Bộ phận hữu hình','Di động'];
+  const q={id:12,body:'Ghép nối',interaction:{kind:'select',distinct:true,rows,labels},
+    options:['2,0,3,1','0,2,3,1'],answer:0,explanation:'Đã ghép đủ.'};
+  let values=[-1,-1,-1,-1];
+  for(const [i,v] of [[1,2],[0,0],[2,3],[0,2]]){
+    values=pairDefinition(values,i,v);
+    assert.equal(encodeChoice(q,values),-1);
+  }
+  assert.deepEqual(values,[2,0,3,-1]);
+  assert.deepEqual(pairDefinition(values,0,-1),[-1,0,3,-1]);
+  const correct=encodeChoice(q,pairDefinition(values,3,1));
+  assert.equal(correct,0);
+  const course={id:5,name:'IC3 Spark Level 1',size:30};
+  const attempt={id:1,mode:'training',course:5,lesson:1,size:30,position:11,
+    questions:Array.from({length:30},(_,i)=>({...q,id:i+1})),answers:Array(30).fill(null),marks:[]};
+  Object.assign(state,{course,courses:[course],home:{course,ui:{flags:{}}},attempt,user:{id:1}});
+  const view=()=>renderToStaticMarkup(createElement(Attempt));
+  const initial=view();
+  assert.match(initial,/attempt-side.*navigator.*id="practice-notes"/s);
+  assert.match(initial,/class="note-title"/);
+  assert.doesNotMatch(initial,/note-toggle|Thu gọn ghi chú/);
+  assert.doesNotMatch(initial,/focus-list|puzzle-slot right/);
+  assert.equal(initial.match(/class="number-key /g)?.length,30);
+  assert.equal(initial.match(/class="puzzle-card"/g)?.length,4);
+  attempt.answers[11]=correct;
+  assert.equal(view().match(/puzzle-slot filled right/g)?.length,4);
+  assert.doesNotMatch(view(),/Kết quả đúng/);
+  attempt.answers[11]=1;
+  assert.equal(view().match(/puzzle-slot filled wrong/g)?.length,2);
+  assert.match(view(),/Em chọn.*Kết quả đúng/s);
+  assert.equal(view().match(/class="puzzle-solution"/g)?.length,4);
+  attempt.mode='testing';
+  delete q.answer;
+  assert.doesNotMatch(view(),/practice-notes|filled wrong|filled right|puzzle-solution/);
+  const media=globalThis.matchMedia;
+  try{
+    globalThis.matchMedia=()=>({matches:false});
+    assert.match(view(),/focus-list/);
+    assert.doesNotMatch(view(),/attempt-side/);
+  }finally{globalThis.matchMedia=media}
 });
