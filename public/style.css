@@ -9177,7 +9177,10 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  color:white;background:var(--device-color);border-radius:1em;
 }
 .device-previous {top:auto;bottom:6%;background:#825006}
+<<<<<<< HEAD
 
+=======
+>>>>>>> 31105e53f06be7b2f4ba88554172dfd6da38013b
 /* Điểm & cấp độ · Kinh tế */
 .learn-policy:has(.pc-economy){max-width:none;--gap:1.65dvh;--space:1.2dvh;--pad:clamp(10px,1.9dvh,22px)}
 .learn-policy:has(.pc-economy) nav{padding:.95dvh}
@@ -9273,6 +9276,7 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .eco-line img{height:28px}
 }
 
+<<<<<<< HEAD
 .question-image.laptop-example {display:block;width:min(100%,48dvh,480px);margin:auto;border-radius:5% / 10%}
 
 /* Structured answers normally shrink buttons to their text. Picture buttons fill their grid cells. */
@@ -9399,3 +9403,9 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .puzzle-card>span {display:none}
  .puzzle-head {font-size:13px}
 }
+=======
+/* Student home companions. All navigation and course controls stay clickable. */
+.home-duo{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden;contain:strict}
+.home-duo canvas{position:absolute;left:0;top:0;height:auto;image-rendering:pixelated;pointer-events:none}
+.home-duo [hidden],.home-duo[hidden]{display:none!important}
+>>>>>>> 31105e53f06be7b2f4ba88554172dfd6da38013b
