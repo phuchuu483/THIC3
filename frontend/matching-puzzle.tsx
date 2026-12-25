@@ -29,7 +29,8 @@ export function pairDefinition(values:number[],row:number,value:number){
   return next;
 }
 
-export function MatchingPuzzle({rows,labels,values,expected,locked,save}:{
+export function MatchingPuzzle({rows,labels,values,expected,locked,save,level3=false}:{
+  level3?:boolean;
   rows:string[];labels:string[];values:number[];expected:number[];locked?:boolean;save:(values:number[])=>void;
 }){
   const [active,setActive]=useState(-1);
@@ -37,6 +38,10 @@ export function MatchingPuzzle({rows,labels,values,expected,locked,save}:{
   const count=values.filter(i=>i>=0).length;
   const compare=locked && expected.some((answer,i)=>answer!==values[i]);
   const available=labels.map((_,i)=>i).filter(i=>!values.includes(i));
+  const steps=level3&&rows.every(row=>/^Bước \d+$/.test(row));
+  const rowOrder=rows.map((_,i)=>i);
+  // Show steps chronologically while saving the indices from the shuffled attempt.
+  if(steps)rowOrder.sort((a,b)=>rows[a].localeCompare(rows[b],'vi',{numeric:true}));
   function place(row:number,value:number){
     if(locked)return;
     setActive(-1);
@@ -54,23 +59,25 @@ export function MatchingPuzzle({rows,labels,values,expected,locked,save}:{
       onDragEnd:()=>{setOver(-1);setActive(-1)},
     };
   }
-  return <div className="matching-puzzle">
+  return <div className={'matching-puzzle'+(level3?' level3-puzzle':'')}>
+    {level3&&!locked&&<p className="match-hint">Kéo thẻ vào ô phù hợp hoặc chạm vào thẻ rồi chọn ô để ghép.</p>}
     <div className={'puzzle-board'+(locked?' graded':'')}>
       <div className={'puzzle-pairs'+(compare?' compare':'')}>
-        <b className="puzzle-head">Thuật ngữ</b>
-        <b className="puzzle-head">{compare?'Em chọn':locked?'Kết quả':'Nơi thả định nghĩa'}</b>
+        <b className="puzzle-head">{level3?steps?'Thứ tự':'Nội dung':'Thuật ngữ'}</b>
+        <b className="puzzle-head">{compare?'Em chọn':locked?'Kết quả':level3?'Nơi thả thẻ':'Nơi thả định nghĩa'}</b>
         {compare&&<b className="puzzle-head puzzle-key">Kết quả đúng</b>}
-        {rows.map((row,i)=>{
+        {rowOrder.map((i,position)=>{
+          const row=rows[i];
           const value=values[i], right=expected[i], graded=right!==undefined;
-          const parts=row.split(' (');
+          const parts=level3?[row]:row.split(' (');
           return <div className="puzzle-pair" key={row}
             onDragOver={e=>{if(!locked&&active>=0){e.preventDefault();setOver(i)}}}
             onDrop={e=>{
               e.preventDefault();
               if(active>=0&&e.dataTransfer.getData('application/x-lumi-definition')===String(active))place(i,active);
             }}>
-            <div className="puzzle-term"><span aria-hidden="true">{symbols[row]}</span>
-              <div>{parts[0]}<small>({parts[1]}</small></div>
+            <div className="puzzle-term"><span aria-hidden="true">{level3?position+1:symbols[row]}</span>
+              <div>{parts[0]}{parts[1]&&<small>({parts[1]}</small>}</div>
             </div>
             <button type="button" {...drag(value)} disabled={locked}
               className={'puzzle-slot'+(value>=0?' filled':'')+(over===i?' over':'')+(graded?(right===value?' right':' wrong'):'')}
@@ -84,7 +91,7 @@ export function MatchingPuzzle({rows,labels,values,expected,locked,save}:{
         })}
       </div>
       {!locked&&<div className="puzzle-bank">
-        <b className="puzzle-head">Thẻ định nghĩa</b>
+        <b className="puzzle-head">{level3?steps?'Các bước':'Thẻ đáp án':'Thẻ định nghĩa'}</b>
         {available.map(value=><button key={value} type="button" {...drag(value)}
           className="puzzle-card" aria-pressed={active===value}
           onClick={()=>setActive(active===value?-1:value)}>

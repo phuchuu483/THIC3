@@ -6,13 +6,56 @@ const close=['Mũi tên quay lại','Dấu sao','Dấu × ở góc trên bên ph
 const browserNames=['Bookmark/Favorite','Thanh tiêu đề (Title bar)','Thanh địa chỉ (Address bar)','Thẻ trình duyệt (Tab)'];
 const files=['Một trang web (A web page)','Một tài liệu (A document)','Một trang tính (A spreadsheet)','Một bài trình chiếu (A presentation)'];
 const positions=(n:number)=>Array.from('ABCDE'.slice(0,n),l=>'Vị trí '+l);
+const browser3=['Thanh địa chỉ của trình duyệt','Ô tìm kiếm giữa trang','Nút đăng nhập','Thanh thẻ đang mở'];
+const reactions=['😂 Mặt cười ra nước mắt','😠 Mặt giận dữ','🙏 Chắp tay','👍 Giơ ngón cái'];
+const level2:Record<string,string[]>={
+  "pets": [
+    "Thú cưng được yêu thích",
+    "Đoạn giới thiệu về thú cưng",
+    "Loài vật được nuôi làm thú cưng phổ biến nhất ở Mỹ",
+    "Danh sách các loài vật",
+    "Ghi chú về từng loài"
+  ],
+  "puppies": [
+    "Chó nằm trên thảm",
+    "Hai chú chó nhảy bắt đĩa",
+    "Chó con ngủ",
+    "Chó đứng cạnh đàn cừu"
+  ],
+  "bakery": [
+    "Máy ảnh",
+    "Bánh kem",
+    "Bóng bay",
+    "Hộp quà"
+  ],
+  "menu": [
+    "Ba cách đặt hàng",
+    "Thực đơn tiệm bánh"
+  ],
+  "office": [
+    "Edge",
+    "Word",
+    "Excel",
+    "PowerPoint",
+    "Mail",
+    "Calendar"
+  ]
+};
 const diagrams:Record<string,string[]>={
+  ...level2,browser3,reactions,
   '215':positions(4),'216':close,'220':positions(4),'221':browserNames,'230':keys,'302':keys,
   '304':files,'319':positions(4),'325':positions(4),'328':positions(3),'329':positions(5)
 };
 
 export function diagramId(q:Question){
-  const id=q.image?.match(/^\/assets\/spark-level1-(\d+)\.(?:png|jpg)$/)?.[1];
+  if(!q.interaction){
+    for(const [key,labels] of Object.entries(level2)){
+      if(labels.length===q.options.length&&labels.every(label=>q.options.includes(label)))return key;
+    }
+  }
+  const id=q.image==='/assets/spark-level3-browser.jpg'?'browser3':
+    q.body?.startsWith('Em nên gửi Emoji nào')?'reactions':
+    q.image?.match(/^\/assets\/spark-level1-(\d+)\.(?:png|jpg)$/)?.[1];
   if(!id||q.interaction)return;
   const names=diagrams[id];
   if(names?.length===q.options.length&&names.every(n=>q.options.includes(n)))return id;
@@ -36,6 +79,30 @@ export function Diagram({id,q,selected,correct,previous,locked,action,onAnswer}:
       {status&&<span className="lv-check" aria-hidden="true">{status==='incorrect'?'×':'✓'}</span>}
       {previous===index&&<small className="lv-old">Lần trước</small>}
     </button>;
+  }
+  function level2Scene(){
+    const menu=['Bánh quy','Bánh vòng','Cupcake','Bánh táo','Bông lan'].map((item,i)=>
+      <span key={item}>•　{item}<strong> ${5*(i+1)}</strong></span>);
+    if(id==='puppies')return <div className="lv-options lv-puppies">{q.options.map(label=>{
+      const i=names.indexOf(label);
+      return target(i,<span className="lv-emoji" style={{backgroundPosition:(i%2?'right':'left')+' '+(i<2?'top':'bottom')}}/>);
+    })}</div>;
+    if(id==='pets')return <div className="lv-paper">
+      {target(0,<strong>Thú cưng được yêu thích</strong>)}
+      {target(1,'Chó là một trong những thú cưng được yêu thích nhất ở Mỹ. Chúng thông minh, trung thành và thích chơi đùa cùng chủ. Nhiều gia đình cũng nuôi mèo, cá hoặc các loài vật khác.')}
+      {target(2,<b>{names[2]}</b>)}
+      {target(3,'1. Chó　 2. Mèo　 3. Cá　 4. Bò sát　 5. Các loài khác')}
+      {target(4,<span>• Chó rất thích vận động.<br/>• Mèo thích nằm sưởi nắng.<br/>• Cá cần được chăm sóc trong bể.</span>)}
+    </div>;
+    if(id==='bakery')return <div className="lv-bakery">
+      <b>Doe’s Bakery</b>
+      {target(0,'📷')}<div>{menu}</div>{target(1,'🎂')}{target(2,'🎈')}{target(3,'🎁')}
+    </div>;
+    if(id==='menu')return <div className="lv-lists">
+      {target(0,<><b>Ba cách đặt hàng</b><span>1.　Trực tuyến</span><span>2.　Qua điện thoại</span><span>3.　Tại cửa hàng</span></>)}
+      {target(1,<><b>Tiệm bánh Doe’s Bakery</b>{menu}</>)}
+    </div>;
+    return <div className="lv-apps">{names.map((name,i)=>target(i,<><b>{['e','W','X','P','✉','31'][i]}</b>{name}</>))}</div>;
   }
   function keyboard(){
     const row=(letters:string)=>Array.from(letters,c=><span key={c}>{c}</span>);
@@ -93,8 +160,27 @@ export function Diagram({id,q,selected,correct,previous,locked,action,onAnswer}:
       })}</div>
     </div>;
   }
+  function addressWindow(){
+    return <div className="lv-window lv-browser3">
+      <div className="lv-tabs"><span className="lv-dots">● ● ●</span>
+        {target(3,'🌐　Google　×','lv-tab')}<span>＋</span><span className="lv-flex"/>—　□　×</div>
+      <div className="lv-nav"><span>←　→</span><span>↻</span>
+        {target(0,<><span>⌕</span><span className="lv-flex"/>☆</>,'lv-address')}<span>⋮</span>
+      </div>
+      <div className="lv-account">Gmail　 Hình ảnh　 ⠿ {target(2,'Đăng nhập')}</div>
+      <div className="lv-page">
+        <strong aria-label="Google">{Array.from('Google',(c,i)=><span key={i}>{c}</span>)}</strong>
+        {target(1,<><span>⌕</span><span>🎙</span></>,'lv-search')}
+      </div>
+    </div>;
+  }
   return <div className="lv-scene" role="group" aria-label="Chọn trực tiếp trên hình">
-    {names===keys?keyboard():names===files?fileTypes():id==='325'?
+    {level2[id]?level2Scene():names===browser3?addressWindow():names===reactions?
+      <div className="lv-options lv-reactions">{q.options.map(label=>{
+        const i=reactions.indexOf(label);
+        return target(i,<span className="lv-emoji" style={{backgroundPosition:(i%2?'right':'left')+' '+(i<2?'top':'bottom')}}/>);
+      })}</div>:
+      names===keys?keyboard():names===files?fileTypes():id==='325'?
       <div className="lv-options lv-fonts">{['Dear Miss Dung','DEAR MISS DUNG','Dear Miss Dung','Dear Miss Dung'].map((t,i)=>
         target(i,<span>{t}</span>,'font-'+i,['Chữ thường nét rõ','Chữ in hoa trang trí','Chữ viết tay','Chữ nghiêng đậm'][i]))}</div>:
       id.startsWith('3')?mail():browser()}

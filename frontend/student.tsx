@@ -45,7 +45,7 @@ import {
   pendingMarks,
 } from './shared';
 function sourceNote(source?:string) {
-  return source && !/^GS6_SPARK_LV[13]_TRAINING_/i.test(source) ? <small>{source}</small> : null;
+  return source && !/^GS6_SPARK_LV[123]_TRAINING_/i.test(source) ? <small>{source}</small> : null;
 }
 function greeting() {
   const hour = new Date().getHours();

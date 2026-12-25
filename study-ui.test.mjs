@@ -150,3 +150,41 @@ test('LV1 lessons 2–4 use shuffled diagram indices without revealing Testing a
   }
   assert.equal(diagrams,11);
 });
+
+for(const level of [2,3])test('Spark LV'+level+' keeps Testing keys hidden for visual, matching and ordering questions',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const bank=JSON.parse(readFileSync(new URL('./data/ic3-spark-level-'+level+'.json',import.meta.url))).flat();
+  const {choices}=await server.ssrLoadModule('/frontend/student.tsx');
+  const previous=state.course;
+  state.course={id:4+level,name:'IC3 Spark Level '+level};
+  let diagrams=0,puzzles=0,matrices=0;
+  try{
+    for(const [i,item] of bank.entries()){
+      const {body,image,kind,labels,rows=[],solution}=item;
+      const distinct=kind==='select'&&rows.length===labels.length&&new Set(solution).size===rows.length;
+      const q={id:i+1,body,image,options:kind?[solution.join(',')]:labels.slice().reverse(),
+        interaction:kind?{kind,labels,rows,distinct,limit:item.limit}:undefined};
+      const html=renderToStaticMarkup(choices(q,null,null,'choose'));
+      assert.doesNotMatch(html,/puzzle-solution|lv-check|lv-target (correct|incorrect)|answer-mark is-right/);
+      if(distinct){
+        puzzles++;
+        assert.equal(html.match(/class="puzzle-card"/g)?.length,rows.length);
+        assert.match(html,/level3-puzzle/);
+      }else if(kind==='matrix'){
+        matrices++;
+        if(['Có/Không','Đúng/Sai'].includes(labels.join('/'))){
+          assert.equal(html.match(/role="radio"/g)?.length,2*rows.length);
+          assert.match(html,/binary-answer/);
+          assert.ok(html.indexOf('>'+labels[0]+'</th>')<html.indexOf('>'+labels[1]+'</th>'));
+        }else assert.equal(html.match(/class="lv-decision"/g)?.length,rows.length);
+      }else if((level===2?[45,49,52,53,54]:[27,110]).includes(i+1)){
+        diagrams++;
+        assert.equal(html.match(/class="lv-target/g)?.length,labels.length);
+        const answer=q.options.indexOf(labels[solution[0]]);
+        assert.match(renderToStaticMarkup(choices(q,answer,{answer},'read-only',true)),
+          new RegExp('class="lv-target[^"]* correct"[^>]*data-index="'+answer+'"'));
+      }else assert.doesNotMatch(html,/level3-puzzle|lv-browser3|lv-reactions/);
+    }
+    assert.deepEqual([diagrams,puzzles,matrices],level===2?[5,13,33]:[2,24,39]);
+  }finally{state.course=previous}
+});

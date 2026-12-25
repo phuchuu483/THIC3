@@ -1,5 +1,5 @@
 import {decodeChoice,encodeChoice,fixedColumns} from '../answer-code.mjs';
-import {icon} from './shared';
+import {icon,state} from './shared';
 import {useEffect,useId,useRef,useState} from 'react';
 import type {Question} from './types';
 import {hasPeripheralChoices,PeripheralChoices,QuestionImage} from './device-choices';
@@ -84,7 +84,8 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  const values=locked&&!preview?decode(selected):draft;
  const expected=decode(correct);
  const index=editing?encodeChoice(q,values):-1;
- const columns=fixedColumns(spec)??spec.labels.map((_,i)=>i);
+ const binary=fixedColumns(spec);
+ const columns=binary??spec.labels.map((_,i)=>i);
  const wide=spec.kind==='matrix'&&columns.length>2;
  function change(row:number,value:number){
   const next=multi?(draft.includes(value)?draft.filter(v=>v!==value):[...draft,value].sort((a,b)=>a-b)):
@@ -97,10 +98,11 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
   const choice=encodeChoice(q,next);
   if(!editing && (choice>=0 || selected!=null)) onAnswer?.(choice>=0?choice:null);
  }
- if(!editing&&q.image==='/assets/spark-level1-206.png'&&spec.kind==='matrix')return <div className="lv-scene">
+ const sparkAdvanced=/^IC3 Spark Level [23]$/i.test(state.course?.name??'')||/^GS6_SPARK_LV[23]_/i.test(q.source??'');
+ const ad=q.image==='/assets/spark-level1-206.png';
+ if(!editing&&sparkAdvanced&&!binary&&!q.image&&spec.labels.length===2&&spec.kind==='matrix')return <div className="lv-scene structured-answer">
    <div className="lv-window lv-popup">
-     <div className="lv-tabs">🎮　Get your Free Game!<span className="lv-flex"/>×</div>
-     <div className="lv-ad" aria-hidden="true"><span>Your email address</span><span>Create a password</span><u>Get More Free Games!!!</u></div>
+     <div className="lv-tabs">Chọn một đáp án cho mỗi dòng<span className="lv-flex"/><small>{values.filter(v=>v>=0).length}/{spec.rows.length}</small></div>
      {spec.rows.map((row,i)=><div className="lv-decision" key={row} role="group" aria-label={row}>
        <span>{row}</span>
        {columns.map(j=>{
@@ -112,15 +114,17 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
      </div>)}
    </div>
  </div>;
- if(!editing&&isDevicePuzzle(q))return <div className="structured-answer">
-   <MatchingPuzzle rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
+ const cardMatch=sparkAdvanced&&spec.kind==='select'&&spec.distinct&&spec.labels.length===spec.rows.length;
+ if(!editing&&(cardMatch||isDevicePuzzle(q)))return <div className="structured-answer">
+   <MatchingPuzzle level3={cardMatch} rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
  </div>;
  if(!editing&&hasPeripheralChoices(q))return <div className="structured-answer">
    {!locked&&<small className="muted" aria-live="polite">Đã chọn {values.length}/2 hình</small>}
    <PeripheralChoices labels={spec.labels} values={values} expected={expected} locked={locked} toggle={i=>change(0,i)}/>
  </div>;
- return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':wide?' matrix-answer matrix-wide':spec.kind==='matrix'?' matrix-answer':'')}>
- {!editing&&<QuestionImage q={q}/>}
+ return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':binary?' matrix-answer binary-answer':wide?' matrix-answer matrix-wide':spec.kind==='matrix'?' matrix-answer':'')}>
+ {!editing&&(ad?<div className="lv-scene"><div className="lv-window lv-popup"><div className="lv-tabs">🎮　Get your Free Game!<span className="lv-flex"/>×</div>
+     <div className="lv-ad" aria-hidden="true"><span>Your email address</span><span>Create a password</span><u>Get More Free Games!!!</u></div></div></div>:<QuestionImage q={q}/>)}
  {multi&&!locked&&<small className="muted">Chọn {spec.limit} câu · Đã chọn {values.length}/{spec.limit}</small>}
  {multi ? spec.labels.map((label,i)=><div className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
  disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>
