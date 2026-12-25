@@ -9154,7 +9154,6 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .lp-grid button small{white-space:normal}
 }
 
-<<<<<<< HEAD
 /* IC3 Spark LV1: the four pictures are the answer controls. */
 .device-choices {
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
@@ -9184,7 +9183,6 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  color:white;background:var(--device-color);border-radius:1em;
 }
 .device-previous {top:auto;bottom:6%;background:#825006}
-=======
 /* Điểm & cấp độ · Kinh tế */
 .learn-policy:has(.pc-economy){max-width:none;--gap:1.65dvh;--space:1.2dvh;--pad:clamp(10px,1.9dvh,22px)}
 .learn-policy:has(.pc-economy) nav{padding:.95dvh}
@@ -9279,4 +9277,8 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .eco-line{font-size:12px}
  .eco-line img{height:28px}
 }
->>>>>>> 1d2703b8857b527aef8c84390dbafbda03e1771b
+
+/* Student home companions. All navigation and course controls stay clickable. */
+.home-duo{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden;contain:strict}
+.home-duo canvas{position:absolute;left:0;top:0;height:auto;image-rendering:pixelated;pointer-events:none}
+.home-duo [hidden],.home-duo[hidden]{display:none!important}

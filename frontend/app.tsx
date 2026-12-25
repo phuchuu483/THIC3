@@ -87,6 +87,7 @@ import { useChatPosition } from './chat-position';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
 import {NoticeCenter} from './notice-center';
+import {HomeDuo,DuoSettings} from "./home-duo";
 // Load feature modules before rendering their synchronous dialogs and restoring scroll.
 let adminPanels:typeof import('./admin-panels');
 let gameShop:typeof import('./game-shop');
@@ -419,6 +420,7 @@ function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compa
             <button data-action="sound" role="switch" aria-checked={state.sound}>
               {icon('audio')} Nhạc nền <span aria-hidden="true"/>
             </button>
+            {!state.admin&&state.page==="home"&&state.user&&<DuoSettings key={state.user.id} user={state.user.id} close={()=>panel.current?.close()}/>}
             {presenceMarkup()}
             <button data-action="logout">{icon('logout')} Đăng xuất</button>
           </div>
@@ -1117,6 +1119,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           id="main-content"
           key={state.admin ? state.adminTab : state.page + ':' + (state.course?.id ?? '')}
         >
+          {!state.admin&&page==="home"&&state.user&&<HomeDuo key={state.user.id} user={state.user.id}/>}
           {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Cửa hàng · Lumi Play</button>}
           {!state.admin&&page==='home'&&course&&shopAvailable()&&<SavingsGoal home/>}
           {children}
