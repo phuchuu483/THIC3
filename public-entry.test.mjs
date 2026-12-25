@@ -27,3 +27,13 @@ test('the active admin bundle includes live submission tracking',()=>{
   assert.ok(admin.includes(label),'Rebuild admin panel to include '+label);
  }
 });
+
+test('the served Lumi Play admin panel and stylesheet include the same dashboard views',()=>{
+ const read=name=>readFileSync(new URL('./public/'+name,import.meta.url),'utf8');
+ const path=read('app.js').match(/import\(["']\.\/(chunks\/admin-panels-[\w-]+\.js)["']\)/)?.[1];
+ assert.ok(path,'Missing admin panel import');
+ const panel=read(path),css=read('style.css');
+ for(const marker of ['ps-conditions','lp-person','lp-tag','lp-pc','lp-ring','lp-manage']){
+  assert.ok(panel.includes(marker)&&css.includes('.'+marker),'Missing Lumi Play UI in current build: '+marker);
+ }
+});

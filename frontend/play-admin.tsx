@@ -1,8 +1,9 @@
 import {usePlayPage} from './play-pages';
 import {useEffect,useState,useRef} from 'react';
 import {portalName} from '../play-embed.mjs';
-import {icon,state as appState} from './shared';
-import {thumbnail} from './thumbnails';
+import {icon} from './shared';
+import {softIcon} from './admin-icons';
+import {Person,PlaySearch,playClock} from './play-person';
 import {Settings} from './play-settings';
 import {Stations} from './stations';
 import {Arena,Overlay,clock,type PlayApi,type Game,type Panel} from './play';
@@ -71,11 +72,11 @@ export function PlayAdmin({api}:{api:PlayApi}){
   {[2,3,5].includes(tab)&&<section className="lp-panel">
    <div className="lp-tools">
     <select aria-label="Lọc theo lớp" value={room} onChange={e=>filter(e.target.value)}>{rooms}</select>
-    {tab!==5&&<input type="search" aria-label="Tìm học sinh" placeholder="Tìm học sinh…" value={search} onChange={e=>find(e.target.value)}/>}
+    {tab!==5&&<PlaySearch label="Tìm học sinh" value={search} find={find}/>}
     {tab===2&&<>
      <button disabled={busy} onClick={()=>save({action:'lock',room,lock:!locked},locked?'Mở lại giờ chơi?':'Khóa và dừng các phiên trong phạm vi này?')}>{locked?'Mở khóa':'Khóa giải trí'}</button>
      <button disabled={busy} onClick={()=>save({action:'gift',room},'Tặng 5 phút cho '+people.length+' học sinh trong '+(room||'tất cả các lớp')+'?')}>🎁 Tặng 5 phút</button>
-     <button className="lp-stop" disabled={busy} onClick={()=>save({action:'stop',room},'Dừng tất cả phiên trong '+(room||'tất cả các lớp')+'?')}>Dừng tất cả</button>
+     <button disabled={busy} onClick={()=>save({action:'stop',room},'Dừng tất cả phiên trong '+(room||'tất cả các lớp')+'?')}>Dừng tất cả</button>
      <small>{cfg.enabled?'🟢 Cập nhật mỗi 5 giây':'Đang khóa toàn hệ thống'}</small>
     </>}
     {tab===3&&<>
@@ -83,18 +84,18 @@ export function PlayAdmin({api}:{api:PlayApi}){
       {[...new Set(d.history.map(h=>h.title))].map(t=><option key={t}>{t}</option>)}</select>
      <select aria-label="Trạng thái" value={status} onChange={e=>state(e.target.value)}><option value="">Trạng thái</option>
       {['Đang chơi','Dừng sớm','Hết giờ'].map(t=><option key={t}>{t}</option>)}</select>
-     <small>100 phiên gần nhất · Trò chơi cuối mỗi phiên</small>
+     <small className="lp-chip" title="Trò chơi cuối mỗi phiên">100 phiên gần nhất</small>
     </>}
-    {tab===5&&<><b>Hôm nay · Giờ Việt Nam</b><small>Không tính lượt thử nghiệm</small>
+    {tab===5&&<><span className="lp-chip">{icon("calendar")} Hôm nay</span><span className="lp-chip">{icon("clock")} Giờ Việt Nam</span><span className="lp-chip">Không tính lượt thử nghiệm</span>
      <button onClick={()=>details(!detail)}>{detail?'Xem biểu đồ':'Theo học sinh'}</button></>}
    </div>
    {tab===2&&<>
     <table><thead><tr>{['Học sinh','Lớp','Trạng thái','Trò chơi','Còn lại','Thao tác'].map(t=><th key={t}>{t}</th>)}</tr></thead>
     <tbody>{live.visible.map(p=>{
      const left=Math.max(0,p.expires-d.time);
-     return <tr key={p.id}><td><Person name={p.name} id={p.id}/></td><td>{p.room||'—'}</td>
-      <td><span className="lp-tag" data-tone={p.testing?"amber":p.game?"green":p.seen>d.time-60000?"blue":"gray"}>{p.testing?'Kiểm tra':p.game?'Đang chơi':p.seen>d.time-60000?'Trực tuyến':'Ngoại tuyến'}</span></td>
-      <td>{p.game||'—'}</td><td>{p.game?<>{clock(left)}<progress value={left} max={Math.max(1,p.expires-p.started)}/></>:'—'}</td>
+     return <tr key={p.id}><td><Person name={p.name} id={p.id}/></td><td><span className="lp-chip">{p.room||'—'}</span></td>
+      <td><span className="lp-tag" data-tone={p.testing?"amber":p.game?"green":p.seen>d.time-60000?"blue":"gray"}>{p.testing?icon('edit'):p.game?<img src="/assets/play-pad.webp" alt=""/>:icon(p.seen>d.time-60000?'signal':'signalOff')}{p.testing?'Kiểm tra':p.game?'Đang chơi':p.seen>d.time-60000?'Trực tuyến':'Ngoại tuyến'}</span></td>
+      <td>{p.game||'—'}</td><td>{p.game?<>{playClock(left)}<progress value={left} max={Math.max(1,p.expires-p.started)}/></>:'—'}</td>
       <td><button disabled={busy} title="Tặng vé cho lần chơi sau" onClick={()=>save({action:'gift',owner:p.id},'Tặng '+p.name+' vé 5 phút cho lần chơi sau?')}>+5 phút</button>
        {p.game&&<button className="lp-stop" disabled={busy} onClick={()=>save({action:'stop',owner:p.id})}>Dừng</button>}</td></tr>
     })}</tbody></table>{live.pager}
@@ -103,9 +104,9 @@ export function PlayAdmin({api}:{api:PlayApi}){
     <table><thead><tr>{['Học sinh','Thời điểm','Trò chơi','Vé','Đã chơi','Chi phí','Trạng thái'].map(t=><th key={t}>{t}</th>)}</tr></thead>
     <tbody>{past.visible.map(h=><tr key={h.id}>
      <td><Person name={h.name} id={h.owner}/></td><td>{new Date(h.started).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
-     <td>{h.title}</td><td title={h.kind}>{h.minutes} phút<small>{h.kind}</small></td><td>{clock(Math.min(d.time,h.stopped||h.expires)-h.started)}</td>
+     <td>{h.title}</td><td title={h.kind}><span className="lp-chip">{h.minutes} phút</span></td><td>{playClock(Math.min(d.time,h.stopped||h.expires)-h.started)}</td>
      <td>{h.price} xu{h.refund>0&&<small>Hoàn {h.refund} xu</small>}</td>
-     <td><span className="lp-tag" data-tone={h.stopped?"amber":"green"} title={h.reason}>{result(h)}</span>
+     <td><span className="lp-tag" data-tone={h.stopped?"amber":"green"} title={h.reason}>{icon(result(h)==='Hết giờ'?'check':'clock')}{result(h)}</span>
       {h.price>0&&!h.refund&&d.time-h.started<86400000&&<button disabled={busy} onClick={()=>save({action:'refund',id:h.id},'Xác nhận trò chơi lỗi? Dừng phiên và hoàn '+h.price+' xu cho '+h.name+'?')}>Hoàn xu do lỗi</button>}</td>
     </tr>)}</tbody></table>{past.pager}
    </>}
@@ -116,10 +117,6 @@ export function PlayAdmin({api}:{api:PlayApi}){
  </section>
 }
 
-function Person({name,id}:{name:string;id:number}){
- const avatar=appState.adminData?.users.find(u=>u.id===id)?.avatar;
- return <b className="lp-person">{avatar?<img src={thumbnail(avatar)} alt=""/>:<i>{name.trim().split(' ').at(-1)?.[0]}</i>}{name}</b>
-}
 function Charts({stats,usage}:Pick<Panel,'stats'|'usage'>){
  const hours=Array<number>(24).fill(0), games=new Map<string,number>();
  for(const u of usage){
@@ -131,22 +128,33 @@ function Charts({stats,usage}:Pick<Panel,'stats'|'usage'>){
  if(ranked.length>4)top.push(['Khác',ranked.slice(4).reduce((n,g)=>n+g[1],0)]);
  const colors=['#853bfa','#20cebd','#ffb348','#5a97fa','#f187ac'];
  const total=hours.reduce((a,b)=>a+b,0);
+ const step=Math.max(1,Math.ceil(Math.max(...hours)/5));
+ const buckets=hours.map((n,h)=>({n,h})).filter(b=>b.n>0);
  let end=0;
+ const labels:{angle:number;value:string}[]=[];
  const gradient=top.map(([,n],i)=>{
   const start=end;end+=100*n/total;
+  if(n/total>=.16)labels.push({angle:(start+end)*Math.PI/100,value:Number((100*n/total).toFixed(1))+'%'});
   return colors[i]+' '+start+'% '+end+'%';
  });
  return <>
-  <div className="lp-metrics">{([['done','Bài đã làm','📋'],['plays','Lượt chơi','🎮'],['minutes','Phút đã chơi','⏱️'],['cost','Xu đã chi sau hoàn','🪙'],['refunded','Xu đã hoàn','↩️']] as const).map(([key,name,img])=>
-   <div key={key}><span>{img}</span><b>{name}<strong>{Math.floor(stats.reduce((n,s)=>n+s[key],0)).toLocaleString('vi-VN')}</strong></b></div>)}</div>
+  <div className="lp-metrics">{([['done','Bài đã làm'],['plays','Lượt chơi'],['minutes','Phút đã chơi'],['cost','Xu đã chi sau hoàn'],['refunded','Xu đã hoàn']] as const).map(([key,name])=>
+   <div key={key}><span>{key==='done'?softIcon('clipboard'):<img alt="" src={'/assets/'+(key==='plays'?'play-pad.webp':key==='minutes'?'hv-clock.png':'hv-coins.png')}/>}</span>
+    <b>{name}<strong>{Math.floor(stats.reduce((n,s)=>n+s[key],0)).toLocaleString('vi-VN')}</strong></b></div>)}</div>
   <div className="lp-charts">
-   <section><h2>Lượt chơi theo giờ</h2>
-    <div className="lp-hours">{hours.map((n,h)=><div key={h} title={h+'h · '+n+' lượt'}>
-     <b>{n||''}</b><i style={{height:70*n/Math.max(1,...hours)+'%'}}/><small>{h}</small></div>)}</div>
+   <section><h2>{softIcon('chart')} Lượt chơi theo giờ</h2>
+    {total?<div className="lp-hours">
+     {[0,1,2,3,4,5].map(t=><span key={t} style={{bottom:t*20+'%'}}>{step*t}</span>)}
+     {buckets.map(({n,h})=><div key={h} title={h+'h · '+n+' lượt'}>
+      <i style={{height:20*n/step+'%'}}><b>{n}</b></i><small>{String(h).padStart(2,'0')}{buckets.length<14?'h':''}</small></div>)}</div>:
+      <p className="lp-empty">Chưa có lượt chơi hôm nay.</p>}
    </section>
-   <section><h2>Trò chơi phổ biến</h2><div className="lp-split">
-    <div className="lp-ring" style={{background:total?'conic-gradient('+gradient.join(',')+')':'#e5eafb'}}><b>{total} lượt</b></div>
-    <div>{top.map(([name,n],i)=><p key={i} title={name} style={{borderLeft:'8px solid '+colors[i]}}>{name} · {n} lượt</p>)}{!total&&'Chưa có lượt chơi hôm nay.'}</div>
+   <section><h2><img src="/assets/play-pad.webp" alt=""/> Trò chơi phổ biến</h2><div className="lp-split">
+    <div className="lp-ring" style={{background:total?'conic-gradient('+gradient.join(',')+')':'#e5eafb'}}>
+     <b>{total}<small>lượt</small></b>
+     {labels.map(l=><span key={l.angle} style={{left:50+39*Math.sin(l.angle)+'%',top:50-39*Math.cos(l.angle)+'%'}}>{l.value}</span>)}
+    </div>
+    <div>{top.map(([name,n],i)=><p key={i} title={name}><i style={{background:colors[i]}}/><b>{name}</b> {n} lượt</p>)}{!total&&'Chưa có lượt chơi hôm nay.'}</div>
    </div></section>
   </div>
  </>

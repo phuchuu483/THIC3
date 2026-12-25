@@ -8,15 +8,15 @@ type Slot=Config['windows'][number];
 type Policy=Omit<Config,'games'|'enabled'|'locked'>;
 type Props={panel:Panel;busy:boolean;save:(data:object)=>Promise<unknown>;message:string;note:(text:string)=>void};
 const fields={
- limit:['Thời gian tối đa/ngày','phút',5,180],
+ limit:['Thời gian/ngày','phút',5,180],
  count:['Số lượt/ngày','lượt',1,20],
- cooldown:['Nghỉ giữa hai lượt','phút',0,240],
+ cooldown:['Nghỉ giữa lượt','phút',0,240],
  score:['Điểm tối thiểu','%',0,100],
  lessons:['Số bài đạt/ngày','bài',0,20],
  threshold:['Kiểm tra từ','%',0,100],
  discount:['Giảm giá','%',0,100],
  perfect:['Vé khi đạt 100%','phút/ngày',0,15],
- validDays:['Hạn ưu đãi chuỗi','ngày',1,90],
+ validDays:['Hạn ưu đãi','ngày',1,90],
 } as const;
 const keys=Object.keys(fields) as (keyof typeof fields)[];
 const switches={progressive:'Tính bài khác nhau theo mỗi 5 phút',refund:'Hoàn xu theo thời gian còn lại khi giáo viên dừng'};
@@ -133,7 +133,8 @@ export function Settings({panel,busy,save,message,note}:Props){
     <div className="ps-three">{keys.slice(0,5).map(field)}
      <label>Loại bài<select name="mode" defaultValue={base.mode}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
     </div>
-    <div>{(['progressive','refund'] as const).map(k=><label key={k} className="ps-toggle">{switches[k]}
+    <div>{(['progressive','refund'] as const).map(k=><label key={k} className="ps-toggle"><span>{k==='progressive'?'Tính bài theo mỗi 5 phút':'Hoàn xu khi giáo viên dừng'}
+     <button type="button" className="lp-info" aria-label={switches[k]} onClick={()=>explain(switches[k])}>ⓘ</button></span>
      <input type="checkbox" role="switch" name={k} defaultChecked={base[k]}/></label>)}</div>
 
    </section>
@@ -142,7 +143,7 @@ export function Settings({panel,busy,save,message,note}:Props){
    <section className="ps-bonuses">
     <h2>{softIcon('gift')}Thưởng kiểm tra và chuỗi học<button type="button" className="lp-info" aria-label="Giải thích" onClick={()=>explain('Đặt thưởng bằng 0 để tắt. Vé 100% hết hạn cuối ngày. Vé thưởng vẫn cần đủ bài và thời gian. Ưu đãi không cộng dồn.')}>ⓘ</button></h2>
     <div className="ps-two">{keys.slice(5).map(field)}</div>
-    <h3><img src="/assets/streak-flame.png" alt=""/>Mốc chuỗi học</h3>
+    <h3><img src="/assets/streak-flame.png" alt=""/>Mốc chuỗi học<button type="button" className="lp-info" aria-label="Mốc chuỗi học" onClick={()=>explain('Đặt thưởng bằng 0 để tắt. Ưu đãi không cộng dồn.')}>ⓘ</button></h3>
     <div className="ps-three">{days.map((n,i)=>{
      const percent=isDiscount(i);
      return <label key={n} className="ps-mark">{n} ngày
@@ -154,7 +155,7 @@ export function Settings({panel,busy,save,message,note}:Props){
 
    </section>
    <section className="ps-schedule">
-    <div className="ps-heading"><h2>{softIcon('calendar')}Lịch giải lao</h2><b>Giờ Việt Nam</b></div>
+    <div className="ps-heading"><h2>{softIcon('calendar')}Lịch giải lao</h2><b>Giờ Việt Nam</b><button type="button" className="lp-info" aria-label="Lịch giải lao" onClick={()=>explain('Nếu chưa có lịch, học sinh có thể mua vé cả ngày.')}>ⓘ</button></div>
     {slot?<div className="ps-slot">
      <button type="button" aria-label="Sửa khung giờ" onClick={()=>edit(index)}>{icon('edit')}{slotLabel(slot,panel)}</button>
      <button type="button" aria-label="Xóa khung giờ" onClick={()=>{
