@@ -106,7 +106,7 @@ function snapshot(row, size) {
  return { id:row.id, body:row.body, ...unpackOptions(row.options), answer:row.answer, explanation:row.explanation, source:row.source, lesson:Math.ceil(row.slot/size) };
 }
 const signatureFor = items => digest(json(items.map(q=>q.id)));
-const sparkLevel3 = course => /^IC3 Spark Level 3$/i.test(course.name);
+const usesSparkPractice = course => /^IC3 Spark Level [13]$/i.test(course.name);
 function shuffle(items) {
  for (let i=items.length-1;i>0;i--) {
   const j=randomInt(i+1);
@@ -262,7 +262,7 @@ function start(user,data) {
  studio.requireFeature(course.id,data.mode);
  if (!['training','testing','mock'].includes(data.mode)) fail(400,'Chế độ làm bài không hợp lệ.');
  const lesson = data.mode === 'mock' ? null : count(data.lesson,1,100000,'Số bài');
- const scopedPractice=data.mode==='training' && sparkLevel3(course);
+ const scopedPractice=data.mode==='training' && usesSparkPractice(course);
  const resume=(signature=null)=>get(`SELECT * FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ?
   AND ended IS NULL AND (? IS NULL OR signature=?) ORDER BY id DESC LIMIT 1`,user.id,course.id,data.mode,lesson,signature,signature);
  if(!scopedPractice){
@@ -314,7 +314,7 @@ function skillHome(user, course) {
  expireDue(user,course);
  const items=query('SELECT id,slot,CAST((slot+?-1)/? AS INTEGER) AS lesson FROM questions WHERE course=? AND active=1 ORDER BY slot',course.size,course.size,course.id);
  // Count each practiced question once, even after retries or changes to lesson size.
- const practiced=sparkLevel3(course)?new Set(query(`
+ const practiced=usesSparkPractice(course)?new Set(query(`
   SELECT DISTINCT item.value->>'$.id' AS id FROM attempts a JOIN json_each(a.questions) item
   WHERE a.user=? AND a.course=? AND a.mode='training'
   AND json_extract(a.answers,'$['||item.key||']') IS NOT NULL

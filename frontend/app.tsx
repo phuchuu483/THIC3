@@ -3179,7 +3179,7 @@ document.addEventListener('keydown', (event) => {
     attemptPage &&
     state.attempt?.mode !== 'mock' &&
     event.key === 'Enter' &&
-    !event.target.closest?.('.sidebar,.topbar,.chat-control,.structured-answer,.choice,.training-notes,.focus-stage button')
+    !event.target.closest?.('.sidebar,.topbar,.chat-control,.structured-answer,.choice,.device-choice,.training-notes,.focus-stage button')
   ) {
     event.preventDefault();
     if (!event.repeat)

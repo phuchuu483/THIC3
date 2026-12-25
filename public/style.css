@@ -9153,3 +9153,33 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .lp-pages{padding:0}
  .lp-grid button small{white-space:normal}
 }
+
+/* IC3 Spark LV1: the four pictures are the answer controls. */
+.device-choices {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:clamp(6px,1vw,14px);width:min(100%,94dvh);margin-inline:auto;
+}
+.device-choices .device-choice {
+ position:relative;display:block;padding:0;border:0;min-width:0;overflow:hidden;
+ background:#fff9e9;border-radius:5% / 10%;opacity:1;
+ cursor:pointer;touch-action:manipulation;
+}
+.device-choice img {display:block;width:100%;height:auto;pointer-events:none}
+.device-choice:disabled {cursor:default}
+.device-choice:focus-visible {outline:3px solid #215bc1;outline-offset:2px}
+.device-choice::before {
+ content:"";position:absolute;inset:0;border-radius:inherit;
+ box-shadow:inset 0 0 0 4px var(--device-color,transparent);pointer-events:none;
+}
+@media (hover:hover) {
+ .device-choice:enabled:hover:not(.picked) {--device-color:#139482}
+}
+.device-choice.picked {--device-color:#1859b7}
+.device-choice.correct {--device-color:#067345}
+.device-choice.incorrect {--device-color:#b42324}
+.device-status,.device-previous {
+ position:absolute;right:3%;top:6%;padding:.25em .55em;
+ font:bold clamp(11px,1.15vw,16px)/1.3 system-ui,sans-serif;
+ color:white;background:var(--device-color);border-radius:1em;
+}
+.device-previous {top:auto;bottom:6%;background:#825006}

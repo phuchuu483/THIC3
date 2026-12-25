@@ -57,9 +57,9 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
   const reader=useRef<HTMLDialogElement>(null);
   const detail=useRef<HTMLElement>(null);
   const path=useRef<HTMLElement>(null);
-  const level3=/^IC3 Spark Level 3$/i.test(course.name);
-  const spark=level3&&course.size===42;
-  const showPractice=level3&&flags.training!==false;
+  const sparkPractice=/^IC3 Spark Level [13]$/i.test(course.name);
+  const spark=/^IC3 Spark Level 3$/i.test(course.name)&&course.size===42;
+  const showPractice=sparkPractice&&flags.training!==false;
   const topic=(l:Lesson)=>spark?sparkTopics[l.number-1]:undefined;
   const label=(l:Lesson)=>'Bài '+l.number+(topic(l)?' · '+topic(l):'');
   const visible=lessons.filter(l=>label(l).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')));
@@ -130,10 +130,10 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       <div><h1>{course.name}</h1><strong>{total} bài học · {home.bank} câu hỏi</strong></div>
       <Companion theme={home.ui?.theme}/>
     </header>:<header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1>{coursePicker}</header>}
-    <div className={'roadmap'+(level3?' spark-road':'')}>
+    <div className={'roadmap'+(sparkPractice?' spark-road':'')}>
       <section ref={path} className="road-path" aria-label="Lộ trình học">
-        <header><h2>Lộ trình học</h2>{level3&&!christmas?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>
-        {level3&&!christmas&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
+        <header><h2>Lộ trình học</h2>{sparkPractice&&!christmas?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>
+        {sparkPractice&&!christmas&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
         {total>0&&<div className="road-meter"><progress max={total} value={done} aria-label="Bài đã hoàn thành"/>{fmtPercent(done*100/total)}</div>}
         {total>0&&<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Tìm bài học" aria-label="Tìm bài học"/>}
         {showPractice&&!christmas&&total>0&&<h3>Tiến độ bài tập</h3>}
@@ -144,7 +144,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
             <button className="road-step" data-lesson={l.number} aria-pressed={current===l} aria-controls="road-detail" onClick={()=>choose(l)}>
               <span className="road-dot" data-done={l.completed}>{l.completed?icon('check'):l.number}</span>
               <span className="road-card" data-lesson-art={(l.number-1)%6} data-done={l.completed}>
-                <Ic3Art name={level3?sparkArt[(l.number-1)%sparkArt.length]:illustrations[(l.number-1)%illustrations.length]}/>
+                <Ic3Art name={sparkPractice?sparkArt[(l.number-1)%sparkArt.length]:illustrations[(l.number-1)%illustrations.length]}/>
                 {showPractice?<span>
                   <span className="road-count"><b>Bài {l.number}</b><span>{l.practiceAnswered??0}/{l.count} câu</span></span>
                   <PracticeMeter lesson={l}/>
@@ -165,8 +165,8 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
           {current&&<b>{current.count} câu hỏi</b>}
         </header>:<div className="road-banner" aria-live="polite"><Companion theme={home.ui?.theme??null}><Ic3Art name="banner"/></Companion>
           <div>{current&&<b>Bài {current.number}</b>}
-            <h2>{current?topic(current)??(level3&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot:current.count+' câu hỏi'):total?'Tìm bài học':'Chọn khóa học khác'}</h2>
-            {level3&&current&&<span className="road-range">
+            <h2>{current?topic(current)??(sparkPractice&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot:current.count+' câu hỏi'):total?'Tìm bài học':'Chọn khóa học khác'}</h2>
+            {sparkPractice&&current&&<span className="road-range">
               {topic(current)&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot+' · ':''}{current.count} câu hỏi
             </span>}
           </div>
@@ -191,7 +191,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
           <button className="road-action" data-action="history" data-lesson={current.number}>
             <span className="road-symbol">{icon('history')}</span><b>Lịch sử<small>{current.tested?'Cao nhất '+fmtPercent(current.best):'Bài kiểm tra'}</small></b><span>Xem chi tiết {icon('right')}</span>
           </button>
-          {level3&&flags.testing!==false&&<div className="road-goal"><Ic3Art name="medal"/>Đạt từ 90% bài kiểm tra để hoàn thành bài học.</div>}
+          {sparkPractice&&flags.testing!==false&&<div className="road-goal"><Ic3Art name="medal"/>Đạt từ 90% bài kiểm tra để hoàn thành bài học.</div>}
           {lessonReader}
         </>}
       </section>

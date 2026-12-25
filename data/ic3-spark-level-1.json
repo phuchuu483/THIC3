@@ -1,0 +1,1423 @@
+[
+  [
+    {
+      "body": "Bạn hãy cho biết, hình ảnh nào sau đây là hình ảnh của một chiếc Laptop?",
+      "labels": [
+        "Trên bên trái",
+        "Trên bên phải",
+        "Dưới bên trái",
+        "Dưới bên phải"
+      ],
+      "solution": [
+        1
+      ],
+      "image": "/assets/spark-level1-101.jpg",
+      "explanation": "Máy ở góc trên bên phải có màn hình gập liền với bàn phím, đặc điểm của laptop."
+    },
+    {
+      "body": "Bạn hãy cho biết phần mềm nào sau đây là hệ điều hành?",
+      "labels": [
+        "Google",
+        "Microsoft Windows",
+        "Apple iPad",
+        "Microsoft Word"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Windows quản lý phần cứng và giúp các ứng dụng hoạt động."
+    },
+    {
+      "body": "Bạn hãy cho biết, loại phần cứng (Hardware) nào gửi dữ liệu đến máy tính?",
+      "labels": [
+        "Xuất (Output)",
+        "Nhập (Input)",
+        "Lưu trữ (Storage)",
+        "Màn hình (Monitor)"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Bàn phím và chuột là thiết bị nhập vì chúng gửi thao tác của em vào máy tính."
+    },
+    {
+      "body": "Bạn cần kết nối máy tính bảng với Internet. Bạn nên sử dụng phương tiện gì dưới đây?",
+      "labels": [
+        "Wi-Fi",
+        "A printer cable",
+        "A monitor cable",
+        "Bluetooth"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Wi-Fi giúp máy tính bảng kết nối mạng không cần dây."
+    },
+    {
+      "body": "Bạn hãy cho biết, phần mềm nào dưới đây là phần mềm ứng dụng?",
+      "labels": [
+        "iOS",
+        "Microsoft Word",
+        "Flash drive",
+        "Windows"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Word là ứng dụng giúp em soạn thảo văn bản."
+    },
+    {
+      "body": "Hình ảnh này cho biết loại thiết bị máy tính nào?",
+      "labels": [
+        "Máy tính xách tay (Laptop computer)",
+        "Máy tính bảng (Tablet)",
+        "Máy tính để bàn (Desktop computer)",
+        "Điện thoại thông minh (Smartphone)"
+      ],
+      "solution": [
+        0
+      ],
+      "image": "/assets/spark-level1-106.png",
+      "explanation": "Màn hình và bàn phím gắn liền, có thể gập lại để mang đi."
+    },
+    {
+      "body": "Máy tính để bàn có thể sử dụng loại thiết bị nào để kết nối Internet?",
+      "labels": [
+        "Thiết bị Wi-Fi (A Wi-Fi Device)",
+        "Một thiết bị hiển thị (A Display Device)",
+        "Một thiết bị đa phương tiện (A Media Device)",
+        "Một thiết bị lưu trữ (A Storage Device)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Bộ thu Wi-Fi giúp máy tính để bàn kết nối mạng không dây."
+    },
+    {
+      "body": "Bạn đang học trực tuyến tại thư viện công cộng. Bạn cần sạc pin máy tính xách tay để hoàn thành công việc của mình. Một người lạ đang sạc điện thoại di động của họ ở ổ cắm gần nhất. Bạn nên làm gì để vừa sạc pin máy tính và vừa tiếp tục làm việc?",
+      "labels": [
+        "Di chuyển đến khu vực có sẵn một ổ cắm để sạc pin máy tính và tiếp tục buổi học",
+        "Rút phích cắm của điện thoại di động để bạn có thể sử dụng ổ cắm gần đó",
+        "Sử dụng dây nối dài kéo dài khắp thư viện để bạn không phải thay đổi chỗ ngồi",
+        "Học cho đến khi hết pin máy tính xách tay để bạn không làm phiền bất cứ ai"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Đổi chỗ giúp em sạc máy mà không làm gián đoạn việc của người khác."
+    },
+    {
+      "body": "Bạn hãy cho biết, hai thiết bị nào sau đây là thiết bị ngoại vi? (Chọn 2)",
+      "labels": [
+        "Trên bên trái",
+        "Trên bên phải",
+        "Dưới bên trái",
+        "Dưới bên phải"
+      ],
+      "solution": [
+        2,
+        3
+      ],
+      "kind": "multi",
+      "limit": 2,
+      "image": "/assets/spark-level1-109.jpg",
+      "explanation": "Chuột và bàn phím ở hàng dưới giúp em điều khiển máy và nhập dữ liệu."
+    },
+    {
+      "body": "Thuật ngữ cho phần mềm chạy trên điện thoại hoặc máy tính bảng là gì?",
+      "labels": [
+        "App (Ứng dụng)",
+        "Program (Chương trình)",
+        "Icon (Biểu tượng)",
+        "Widget (Tiện ích)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "App là cách gọi ngắn của ứng dụng trên điện thoại hoặc máy tính bảng."
+    },
+    {
+      "body": "Hãy phân loại từng mục là phần cứng hay phần mềm.",
+      "labels": [
+        "Phần cứng",
+        "Phần mềm"
+      ],
+      "solution": [
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Máy in (Printer)",
+        "Cơ sở dữ liệu (Database)",
+        "Chuột (Mouse)",
+        "Bàn phím (Keyboard)",
+        "Thư điện tử (Email)"
+      ],
+      "explanation": "Máy in, chuột và bàn phím là các vật em có thể chạm vào. Trong bảng này, cơ sở dữ liệu và email thuộc nhóm phần mềm."
+    },
+    {
+      "body": "Chọn định nghĩa phù hợp với từng thuật ngữ về máy tính và công nghệ di động.",
+      "labels": [
+        "Hướng dẫn mà máy tính làm theo",
+        "Các bộ phận của máy tính mà bạn có thể chạm vào",
+        "Thiết bị được phát minh cho một mục đích cụ thể",
+        "Công nghệ đi đến nơi người dùng đến"
+      ],
+      "solution": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "kind": "select",
+      "rows": [
+        "Chương trình (Program)",
+        "Phần cứng (Hardware)",
+        "Thiết bị (Device)",
+        "Công nghệ di động (Mobile)"
+      ],
+      "explanation": "Chương trình chứa chỉ dẫn. Phần cứng là các bộ phận hữu hình. Thiết bị có công dụng cụ thể, còn công nghệ di động có thể mang theo."
+    },
+    {
+      "body": "Thiết bị nào có bàn di chuột tích hợp để trỏ và nhấp?",
+      "labels": [
+        "Laptop computer",
+        "Desktop computer",
+        "Tablet",
+        "Smartphone"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Bàn di chuột nằm ngay dưới bàn phím của nhiều máy tính xách tay."
+    },
+    {
+      "body": "An cần sạc điện thoại vào ban đêm để có thể sử dụng nó vào sáng hôm sau. Đâu là nơi an toàn để An giữ điện thoại của mình trong khi đang sạc?",
+      "labels": [
+        "Trên bàn làm việc của An",
+        "Dưới gối nằm của An",
+        "Trên kệ trong phòng tắm",
+        "Trên sàn nhà"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Mặt bàn khô, thoáng giúp điện thoại tỏa nhiệt khi sạc."
+    },
+    {
+      "body": "Bạn muốn tìm một trò chơi được cài đặt trên máy tính của mình. Trên thanh tác vụ được hiển thị, bạn nên nhấp vào đâu để tìm trò chơi?",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C",
+        "Vị trí D",
+        "Vị trí E",
+        "Vị trí F",
+        "Vị trí G"
+      ],
+      "solution": [
+        0
+      ],
+      "image": "/assets/spark-level1-115.jpg",
+      "explanation": "Nút Start ở vị trí A mở danh sách ứng dụng đã cài trên máy."
+    },
+    {
+      "body": "Thiết bị đầu vào (Input device) nào sau đây được tích hợp vào điện thoại thông minh?",
+      "labels": [
+        "Màn hình cảm ứng (Touchscreen)",
+        "Bàn di chuột (Touchpad)",
+        "Tai nghe (Earbuds)",
+        "Bộ sạc pin (Charger)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Màn hình cảm ứng nhận các thao tác chạm và vuốt của em."
+    },
+    {
+      "body": "Phát biểu nào sau đây là đúng về một phần mềm ứng dụng trên máy tính để bàn?",
+      "labels": [
+        "Phần mềm phải được cài đặt trên máy tính của bạn trước khi bạn có thể khởi chạy nó",
+        "Máy tính của bạn phải được kết nối với internet để chạy nó",
+        "Phần mềm không yêu cầu bất kỳ dung lượng lưu trữ nào trên máy tính của bạn",
+        "Bạn có thể đăng nhập vào nó từ bất kỳ thiết bị nào"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Với ứng dụng cần cài đặt, máy tính cần có các tệp của ứng dụng trước khi chạy."
+    },
+    {
+      "body": "Bạn cần sử dụng máy tính bảng (Tablet) của mình trong giờ học để tham gia vào các bài học. Bạn nhận thấy rằng thời lượng pin của máy tính bảng đang trở nên yếu. Bộ sạc của bạn không hoạt động. Bạn nên làm gì để tiếp tục tham gia trên máy tính bảng của mình?",
+      "labels": [
+        "Bí mật chuyển đổi bộ sạc với bạn bè trong giờ giải lao",
+        "Hãy để máy tính bảng của bạn tắt nguồn và không tham gia vào bài học",
+        "Buộc bộ sạc điện thoại vào máy tính bảng của bạn ngay cả khi chúng không tương thích",
+        "Hãy cho giáo viên của bạn biết rằng bộ sạc của bạn không hoạt động"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Báo với giáo viên để được hỗ trợ tìm bộ sạc phù hợp hoặc thiết bị thay thế."
+    },
+    {
+      "body": "Tùy chọn nào sau đây là ví dụ về thiết bị đầu vào được tích hợp sẵn trên máy tính?",
+      "labels": [
+        "Màn hình cảm ứng (Touchscreen)",
+        "Chuột (Mouse)",
+        "Tai nghe (Headphones)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Màn hình cảm ứng có thể nhận lệnh trực tiếp từ ngón tay."
+    },
+    {
+      "body": "Tùy chọn nào sau đây là một tập tin (File)?",
+      "labels": [
+        "Một thư mục ảnh từ một chuyến đi thực địa",
+        "Tài liệu chứa danh sách bài tập cần làm của bạn",
+        "Buổi phát trực tiếp sự kiện thể thao",
+        "Một liên kết đến trang web trường học của bạn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Danh sách bài tập được lưu trong một tài liệu. Tài liệu đó là một tệp."
+    },
+    {
+      "body": "Bạn sẽ tìm thấy lệnh đóng (Close) trên thẻ (Tab) nào sau đây?",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C",
+        "Vị trí D",
+        "Vị trí E"
+      ],
+      "solution": [
+        0
+      ],
+      "image": "/assets/spark-level1-121.jpg",
+      "explanation": "Thẻ File ở vị trí A chứa các lệnh quản lý tài liệu, trong đó có Close."
+    },
+    {
+      "body": "Máy tính để bàn có thể sử dụng loại thiết bị nào để kết nối internet?",
+      "labels": [
+        "Một thiết bị wifi (A wifi device)",
+        "Một thiết bị hiển thị (A display device)",
+        "Một thiết bị đa phương tiện (A media device)",
+        "Một thiết bị lưu trữ (A storage device)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Thiết bị Wi-Fi cho phép máy tính nhận tín hiệu từ bộ phát mạng."
+    },
+    {
+      "body": "Thuật ngữ cho thời gian bạn dành để làm những việc như: • Xem một chương trình truyền hình với gia đình của bạn • Chơi trò chơi điện tử trên bảng điều khiển • Gửi tin nhắn văn bản từ điện thoại thông minh • Nghiên cứu một cái gì đó trên máy tính",
+      "labels": [
+        "Cân bằng truyền thông (Media balance)",
+        "Thời gian tập trung (Focus time)",
+        "Thời gian sử dụng thiết bị (Screen time)",
+        "Tương tác trực tuyến (Online interaction)"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Thời gian xem tivi, chơi trò chơi hay học trên màn hình đều tính vào thời gian sử dụng thiết bị."
+    },
+    {
+      "body": "Đối với mỗi phát biểu về việc vận chuyển máy tính xách tay, hãy chọn Đúng hoặc Sai.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "solution": [
+        1,
+        0,
+        0
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Máy tính xách tay có thể được giữ trong xe một cách an toàn.",
+        "Máy tính xách tay được vận chuyển an toàn trong túi đựng máy tính xách tay.",
+        "Máy tính xách tay có thể bị hỏng nếu tiếp xúc với nhiệt độ khắc nghiệt."
+      ],
+      "explanation": "Dùng túi bảo vệ khi di chuyển. Xe đỗ lâu có thể quá nóng hoặc quá lạnh, gây hỏng máy."
+    },
+    {
+      "body": "Một học sinh mới cần đặt mật khẩu cho trang web quản lý bài tập của trường. Bạn ấy định dùng từ orange. Em nên gợi ý gì để mật khẩu khó đoán hơn?",
+      "labels": [
+        "Tạo mật khẩu ngắn để dễ nhớ",
+        "Chia sẻ mật khẩu với bạn trong trường hợp họ quên nó",
+        "Sử dụng tên thú cưng của họ làm mật khẩu",
+        "Sử dụng số và ký hiệu trong mật khẩu"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Một mật khẩu dài, riêng biệt và khó đoán sẽ tốt hơn một từ quen thuộc như orange. Có thể kết hợp số và ký hiệu."
+    },
+    {
+      "body": "Phần thông tin nào là an toàn để chia sẻ trực tuyến?",
+      "labels": [
+        "Địa điểm yêu thích của bạn",
+        "Màu sắc yêu thích của bạn",
+        "Tên trường của bạn",
+        "Công viên ưa thích của bạn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Màu yêu thích là sở thích chung, ít tiết lộ thông tin nhận dạng hoặc nơi em sống."
+    },
+    {
+      "body": "Đối với mỗi mật khẩu, hãy chọn Mạnh nếu mật khẩu mạnh hoặc Yếu nếu mật khẩu yếu.",
+      "labels": [
+        "Mạnh",
+        "Yếu"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "kind": "matrix",
+      "rows": [
+        "W3*ud28x",
+        "1234567890",
+        "ILoveC@ndy2"
+      ],
+      "explanation": "Trong các ví dụ này, dãy số liên tiếp dễ đoán nhất. Khi tự đặt mật khẩu, hãy dùng cụm từ dài và riêng biệt."
+    },
+    {
+      "body": "Bạn nhận được một email từ cửa hàng yêu thích của mình nói rằng bạn đã giành được 1000 đô la. Bạn có thể nhập thông tin của mình vào biểu mẫu trực tuyến để nhận tiền. Điều gì sẽ khiến bạn quan tâm về email này?",
+      "labels": [
+        "Email có thể là từ một kẻ lừa đảo đang cố gắng thu thập thông tin cá nhân của bạn",
+        "Cửa hàng có thể đã nhầm lẫn vì bạn không nhớ đã tham gia cuộc thi",
+        "Tiền ở dạng thẻ quà tặng chỉ có thể được sử dụng tại một địa điểm",
+        "Cửa hàng có thể muốn bạn tham gia vào một chiến dịch quảng cáo"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Thư báo trúng thưởng bất ngờ có thể dụ em nhập thông tin cá nhân vào trang giả."
+    },
+    {
+      "body": "Bạn nên làm gì nếu bạn bị người lạ có hành vi trực tuyến tục tĩu không phù hợp?",
+      "labels": [
+        "Nói với cha mẹ hoặc giáo viên của bạn",
+        "Nói với người lạ rằng bạn không thích hành vi của họ",
+        "Trò chuyện với người lạ để giữ họ trực tuyến",
+        "Yêu cầu người lạ dừng hành vi"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Người lớn đáng tin cậy có thể giúp em chặn và báo cáo hành vi xấu."
+    },
+    {
+      "body": "Nhóm nào thích hợp cho bạn bè trực tuyến?",
+      "labels": [
+        "Những người bạn gặp khi chơi trò chơi trực tuyến",
+        "Những người bạn biết trong cuộc sống thực",
+        "Những người thực hiện giao hàng đến nhà bạn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Em dễ xác nhận danh tính của những người đã quen ngoài đời."
+    }
+  ],
+  [
+    {
+      "body": "Ai đó bạn gặp trực tuyến, yêu cầu bạn cung cấp tên và địa chỉ của bạn để họ gửi cho bạn lời mời dự tiệc sinh nhật. Bạn nên làm gì?",
+      "labels": [
+        "Từ chối cung cấp tên hoặc địa chỉ của bạn",
+        "Cung cấp tên và địa chỉ của bạn",
+        "Cung cấp tên của bạn nhưng không cho biết địa chỉ của bạn",
+        "Đề nghị gặp họ tại bữa tiệc"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Đừng cho người lạ biết nơi em sống, kể cả khi họ hứa gửi quà hoặc thiệp mời."
+    },
+    {
+      "body": "Thông tin cá nhân nào bạn Không nên chia sẻ trực tuyến?",
+      "labels": [
+        "Tên",
+        "Tuổi",
+        "Địa chỉ",
+        "Lớp"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Địa chỉ nhà có thể giúp người khác tìm ra nơi em sống."
+    },
+    {
+      "body": "Hãy xem xét những gì bạn biết về bản chất công khai và lâu dài của nội dung trực tuyến. Nội dung nào Không an toàn để chia sẻ trực tuyến?",
+      "labels": [
+        "Vị trí GPS của công viên bên cạnh ngôi nhà của bạn",
+        "Một bức ảnh về bữa tối ngon miệng của bạn",
+        "Danh sách những cuốn sách yêu thích của bạn",
+        "Một bức ảnh về dự án nghệ thuật hoàn toàn tuyệt vời của bạn"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Vị trí GPS gần nhà có thể tiết lộ khu vực em sinh sống."
+    },
+    {
+      "body": "Lưng mẹ bạn đau khi bà ngồi vào bàn làm việc để sử dụng máy tính. Mẹ yêu cầu bạn cho lời khuyên về cách có tư thế tốt. Bạn nên nói gì với mẹ?",
+      "labels": [
+        "Nâng màn hình máy tính lên trên tầm mắt để phải ngước nhìn lên nó",
+        "Nghiêng về phía màn hình máy tính",
+        "Bắt chéo chân và ngả người ra sau",
+        "Ngồi thẳng lưng và chân phẳng trên sàn nhà"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Khi ngồi thẳng và đặt chân vững trên sàn, cơ thể được nâng đỡ tốt hơn."
+    },
+    {
+      "body": "Khi nào thì có thể nói chuyện với người lạ trực tuyến?",
+      "labels": [
+        "Không bao giờ",
+        "Bất cứ lúc nào",
+        "Ban ngày",
+        "Cuối tuần"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Em nên tránh trò chuyện riêng với người lạ và hỏi người lớn khi có lời mời lạ."
+    },
+    {
+      "body": "Bạn đang truy cập Internet và cửa sổ hiển thị bên dưới bật lên. Bạn cần quyết định những gì bạn có thể làm một cách an toàn. Đối với mỗi hành động, hãy chọn Có nếu bạn nên làm điều đó hoặc Không nếu bạn không nên làm điều đó.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "solution": [
+        1,
+        1,
+        1
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Nhập địa chỉ email và mật khẩu thông thường của bạn.",
+        "Đồng ý với các điều khoản và điều kiện.",
+        "Nhấp vào Get More Free Games!!! để nhận thêm game miễn phí."
+      ],
+      "image": "/assets/spark-level1-206.png",
+      "explanation": "Cửa sổ lạ có thể dụ em cung cấp mật khẩu. Hãy đóng lại và báo người lớn."
+    },
+    {
+      "body": "Bạn có một máy tính, một màn hình và một bàn phím trong phòng của bạn. Tại sao bạn nên che bàn phím khi bạn không sử dụng nó?",
+      "labels": [
+        "Để bảo vệ bàn phím khỏi nhiệt độ lạnh",
+        "Để bảo vệ bàn phím khỏi bụi",
+        "Để bảo vệ bàn phím khỏi ánh sáng mặt trời",
+        "Để bảo vệ bàn phím khỏi nhiệt độ ấm áp"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Tấm che giúp hạn chế bụi lọt vào các khe giữa phím."
+    },
+    {
+      "body": "Các tư thế tốt khi sử dụng máy tính là gì? Chọn Có hoặc Không cho mỗi tư thế dưới đây.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "solution": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Giữ chân trên sàn",
+        "Cúi người về phía trước để xem màn hình",
+        "Bắt chéo chân dưới bàn làm việc",
+        "Thư giãn vai của bạn"
+      ],
+      "explanation": "Đặt chân trên sàn và thả lỏng vai. Tránh cúi sát màn hình hoặc bắt chéo chân lâu."
+    },
+    {
+      "body": "Ai trong số những người này là bạn an toàn nhất để có trên mạng?",
+      "labels": [
+        "Một người lạ gửi tin nhắn trực tiếp trên mạng xã hội yêu cầu số điện thoại của bạn",
+        "Một người mà bạn đi học với người đó và chơi trò chơi trực tuyến vào cuối tuần",
+        "Ai đó gửi email cho bạn nói rằng bạn đã giành được giải thưởng và cần gửi lại thông tin cá nhân"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Bạn học mà em đã gặp ngoài đời dễ xác minh danh tính hơn người chỉ quen trên mạng."
+    },
+    {
+      "body": "Cách an toàn nhất để sạc thiết bị di động là gì?",
+      "labels": [
+        "Đặt thiết bị trên sàn và cắm cáp sạc của một thiết bị khác",
+        "Đặt thiết bị di động bên ngoài trong ngày và sạc nó dưới ánh nắng trực tiếp",
+        "Đặt ở nơi an toàn gần ổ cắm và cắm cáp sạc đi kèm với thiết bị"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Dùng cáp phù hợp và đặt thiết bị ở nơi khô thoáng, gần ổ cắm để dây không vướng lối đi."
+    },
+    {
+      "body": "Những yếu tố nào sau đây làm cho thiết bị có thể bị hỏng? (Chọn tất cả các đáp án đúng)",
+      "labels": [
+        "Ngón tay (Fingers)",
+        "Cọ vệ sinh",
+        "Thực phẩm (Food)",
+        "Mưa (Rain)"
+      ],
+      "solution": [
+        0,
+        2,
+        3
+      ],
+      "kind": "multi",
+      "limit": 3,
+      "explanation": "Tay bẩn, thức ăn và nước mưa có thể làm bẩn hoặc hỏng thiết bị. Hãy dùng dụng cụ vệ sinh phù hợp."
+    },
+    {
+      "body": "Bạn gặp một người trong phòng trò chuyện chơi game trực tuyến. Họ yêu cầu bạn cung cấp địa chỉ nhà của bạn. Bạn nên kết luận điều gì từ yêu cầu của họ?",
+      "labels": [
+        "Họ muốn gửi cho bạn một cái gì đó",
+        "Họ không phải là một người bạn trực tuyến thích hợp",
+        "Họ muốn đến thăm bạn",
+        "Họ tò mò về nơi bạn sống"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Đòi địa chỉ nhà khi vừa quen qua trò chơi là dấu hiệu em cần cảnh giác."
+    },
+    {
+      "body": "Thông tin nào Không nên được chia sẻ trực tuyến? (Chọn 3)",
+      "labels": [
+        "Tuổi (Age)",
+        "Ngày sinh (Birthdate)",
+        "Bài hát em yêu thích (Favourite song)",
+        "Địa chỉ nhà (Home address)"
+      ],
+      "solution": [
+        0,
+        1,
+        3
+      ],
+      "kind": "multi",
+      "limit": 3,
+      "explanation": "Tuổi, ngày sinh và địa chỉ nhà là thông tin cá nhân cần giữ riêng tư."
+    },
+    {
+      "body": "Bạn gửi ảnh của bạn và gia đình của bạn cho một người bạn cùng lớp. Bạn cùng lớp đăng ảnh lên mạng xã hội của họ. Bạn có thể làm gì để xóa ảnh vĩnh viễn khỏi internet?",
+      "labels": [
+        "Gửi yêu cầu hỗ trợ đến dịch vụ khách hàng của ứng dụng truyền thông xã hội",
+        "Đột nhập vào máy tính của bạn cùng lớp và cố gắng xóa các bức ảnh",
+        "Bạn không thể xóa ảnh mãi mãi, vì internet là công khai và vĩnh viễn",
+        "Bảo bạn cùng lớp của bạn gỡ ảnh xuống nếu không bạn sẽ không còn là bạn của họ nữa"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Ngay cả khi bài đăng đã bị gỡ, người khác vẫn có thể giữ bản sao của bức ảnh."
+    },
+    {
+      "body": "Trong cửa sổ trình duyệt được hiển thị, bạn nên nhấp hoặc nhấn vào đâu để truy cập các trang khác của trang Web Net PC?",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C",
+        "Vị trí D"
+      ],
+      "solution": [
+        3
+      ],
+      "image": "/assets/spark-level1-215.jpg",
+      "explanation": "Vùng D là thanh điều hướng với các liên kết Home, About, Search, Store và Contact."
+    },
+    {
+      "body": "Bạn cần đóng (Close) cửa sổ trình duyệt hiển thị. Bạn nên nhấp hoặc nhấn vào biểu tượng nào?",
+      "labels": [
+        "Mũi tên quay lại",
+        "Dấu sao",
+        "Dấu × ở góc trên bên phải",
+        "Dấu + bên cạnh thẻ"
+      ],
+      "solution": [
+        2
+      ],
+      "image": "/assets/spark-level1-216.jpg",
+      "explanation": "Dấu × ở góc trên bên phải dùng để đóng cửa sổ."
+    },
+    {
+      "body": "Bằng cách sử dụng tính năng Bookmarks/Favorites của trình duyệt web, bạn có thể lưu gì?",
+      "labels": [
+        "Liên kết trang web (Webpage links)",
+        "Cookie trang web (Webpage cookies)",
+        "Hình ảnh trang web (Webpage images)",
+        "Cài đặt trang web (Webpage settings)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Dấu trang lưu đường dẫn để em mở lại trang web sau này."
+    },
+    {
+      "body": "Bạn thường tìm thấy điều gì trong ứng dụng máy tính để bàn và trên các trang web?",
+      "labels": [
+        "Nút đặt hàng",
+        "Giỏ hàng",
+        "Thanh địa chỉ",
+        "Đoạn văn bản"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Đoạn văn bản có thể xuất hiện trong cả ứng dụng và trang web."
+    },
+    {
+      "body": "Nhi thích đọc các bài báo trực tuyến. Cô ấy chỉ muốn đọc các bài báo dựa trên sự thật, không phải ý kiến. Câu hỏi nào có thể giúp Nhi xác định các bài báo dựa trên thực tế?",
+      "labels": [
+        "Kiểu phông chữ nào đã được sử dụng?",
+        "Ai đã viết bài báo?",
+        "Bài viết dài bao nhiêu?",
+        "Bài viết có hình ảnh không?"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Biết tác giả giúp em xem họ có chuyên môn gì. Em cũng cần kiểm tra các bằng chứng trong bài."
+    },
+    {
+      "body": "Bạn cần truy cập một trang web khác. Trên trang web được hiển thị, bạn nên nhập URL mới vào đâu?",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C",
+        "Vị trí D"
+      ],
+      "solution": [
+        1
+      ],
+      "image": "/assets/spark-level1-220.jpg",
+      "explanation": "Thanh địa chỉ ở vị trí B là nơi em nhập URL để đến trang khác."
+    },
+    {
+      "body": "Tên của khu vực ở đầu cửa sổ trình duyệt hiển thị URL trang web được gọi là?",
+      "labels": [
+        "Bookmark/Favorite",
+        "Thanh tiêu đề (Title bar)",
+        "Thanh địa chỉ (Address bar)",
+        "Thẻ trình duyệt (Tab)"
+      ],
+      "solution": [
+        2
+      ],
+      "image": "/assets/spark-level1-221.jpg",
+      "explanation": "Khung được đánh dấu hiển thị địa chỉ của trang đang mở."
+    },
+    {
+      "body": "Bạn hãy cho biết, công cụ nào của trình duyệt cho phép truy cập vào các trang web yêu thích?",
+      "labels": [
+        "Back",
+        "Settings",
+        "Home",
+        "Bookmarks"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Bookmarks tập hợp các liên kết em đã lưu để truy cập nhanh."
+    },
+    {
+      "body": "Ghép mỗi thuật ngữ về Internet với định nghĩa phù hợp.",
+      "labels": [
+        "Phần mềm bạn sử dụng để xem mọi thứ trên internet",
+        "Một tài liệu với văn bản và hình ảnh mà bạn nhìn thấy và đọc trên internet",
+        "Phần mềm bạn sử dụng để tìm mọi thứ trên internet"
+      ],
+      "solution": [
+        0,
+        1,
+        2
+      ],
+      "kind": "select",
+      "rows": [
+        "Trình duyệt web (Web browser)",
+        "Trang web (Web page)",
+        "Công cụ tìm kiếm (Search engine)"
+      ],
+      "explanation": "Trình duyệt mở trang web. Trang web chứa nội dung, còn công cụ tìm kiếm giúp em tìm nội dung đó."
+    },
+    {
+      "body": "Bạn đang tìm kiếm một nơi để đi với các bạn cùng lớp. Bạn đọc một bài đánh giá trực tuyến cho một nhà hàng nghe có vẻ tốt. Bạn không chắc liệu có nên tin vào tuyên bố của người đánh giá hay không. Đối với mỗi tuyên bố, hãy chọn Thực tế hoặc Ý kiến.",
+      "labels": [
+        "Thực tế",
+        "Ý kiến"
+      ],
+      "solution": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Nhà hàng có một khu trò chơi điện tử thực sự thú vị.",
+        "Nhà hàng có các món tráng miệng ngon nhất.",
+        "Nhà hàng chỉ cách trường học một dãy nhà.",
+        "Nhà hàng có mười loại pizza khác nhau."
+      ],
+      "explanation": "“Thú vị” và “ngon nhất” là cảm nhận. Khoảng cách và số loại pizza là thông tin có thể kiểm tra."
+    },
+    {
+      "body": "Cách nhanh nhất để lưu trang web bạn đang xem để bạn có thể quay lại sau là gì?",
+      "labels": [
+        "Viết địa chỉ trang web trên một tờ giấy",
+        "Tạo dấu trang (Bookmark)",
+        "Lưu địa chỉ trang web trong một tập tin",
+        "Lưu trang web vào màn hình máy tính của bạn"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Tạo dấu trang giúp lưu ngay địa chỉ mà không cần chép lại."
+    },
+    {
+      "body": "Một giáo viên bảo học sinh của mình nghiên cứu một chủ đề trên máy tính bảng của họ trong 30 phút tiếp theo. Khi giáo viên hỏi một học sinh xem bạn ấy có thực hiện nghiên cứu hay không, bạn ấy nói có. Làm thế nào giáo viên có thể tìm ra liệu học sinh có nói sự thật hay không?",
+      "labels": [
+        "Bằng cách kiểm tra thời lượng pin còn lại của máy tính bảng",
+        "Bằng cách hỏi những học sinh khác ngồi gần trong thời gian nghiên cứu",
+        "Bằng cách kiểm tra lịch sử trình duyệt của học sinh",
+        "Bằng cách kiểm tra xem có bất kỳ thẻ trình duyệt nào được mở trên máy tính bảng hay không"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Lịch sử trình duyệt cho biết những trang đã được mở, giúp giáo viên đối chiếu với chủ đề nghiên cứu."
+    },
+    {
+      "body": "Bạn hãy cho biết, tùy chọn nào dưới đây cho phép truy cập và duyệt thông tin trên internet?",
+      "labels": [
+        "Client (Máy khách)",
+        "Server (Máy chủ)",
+        "Internet Explorer",
+        "Cloud Storage (Lưu trữ đám mây)"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Internet Explorer là một trình duyệt web, dùng để mở và xem các trang trên Internet."
+    },
+    {
+      "body": "Đối với mỗi hành động, hãy chọn Có nếu đó là ví dụ về định dạng văn bản hoặc Không nếu không.",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "kind": "matrix",
+      "rows": [
+        "In đậm văn bản",
+        "Xóa một phần của đoạn văn bản",
+        "Thay đổi kích cỡ và màu sắc của văn bản"
+      ],
+      "explanation": "In đậm, đổi cỡ và màu làm thay đổi hình thức chữ. Xóa chữ làm thay đổi nội dung."
+    },
+    {
+      "body": "Em hãy cho biết, tài liệu điện tử có đặc điểm gì?",
+      "labels": [
+        "Giúp bảo vệ môi trường bằng cách giảm lãng phí giấy",
+        "Phải luôn luôn được in",
+        "Là những tài liệu đã được in và phân phối",
+        "Không có điều nào ở trên"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Đọc và chia sẻ tài liệu điện tử giúp giảm số trang cần in."
+    },
+    {
+      "body": "Nhi đang viết một báo cáo trên máy tính của mình. Bạn ấy được yêu cầu thụt lề dòng đầu tiên của mỗi đoạn một nửa inch. Nhi nên nhấn phím nào để thụt lề chính xác dòng đầu tiên?",
+      "labels": [
+        "Tab",
+        "Caps Lock",
+        "Shift",
+        "Enter",
+        "Ctrl"
+      ],
+      "solution": [
+        0
+      ],
+      "image": "/assets/spark-level1-230.jpg",
+      "explanation": "Ở thiết lập mặc định của bài tập, phím Tab đưa dòng đầu vào một khoảng nửa inch."
+    }
+  ],
+  [
+    {
+      "body": "Bạn nên sử dụng ứng dụng nào để hiển thị ảnh, bản đồ và video từ kỳ nghỉ hè của mình cho các bạn trong lớp học của bạn xem?",
+      "labels": [
+        "Trang tính (Spreadsheet)",
+        "Bài trình chiếu (Slide Presentation)",
+        "Tài liệu (Document)",
+        "Áp phích (Poster)"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Bài trình chiếu cho phép em sắp xếp ảnh, bản đồ và video theo từng trang chiếu."
+    },
+    {
+      "body": "Nhi muốn tham gia một trang mạng xã hội mới nổi tiếng. Để đăng ký, cô ấy phải điền vào một biểu mẫu trực tuyến. Nhi nên giữ phím nào trong khi gõ để chỉ viết hoa chữ cái đầu tiên trong tên của cô ấy?",
+      "labels": [
+        "Tab",
+        "Caps Lock",
+        "Shift",
+        "Enter",
+        "Ctrl"
+      ],
+      "solution": [
+        2
+      ],
+      "image": "/assets/spark-level1-302.jpg",
+      "explanation": "Giữ Shift khi gõ chữ đầu rồi thả ra để gõ tiếp các chữ thường."
+    },
+    {
+      "body": "Em hãy cho biết, cần sử dụng phần mềm ứng dụng nào để tạo ra các chữ cái tiêu chuẩn thay vì sử dụng máy đánh chữ?",
+      "labels": [
+        "Một ứng dụng bảng tính",
+        "Một ứng dụng CAD",
+        "Một ứng dụng xử lý văn bản",
+        "Một ứng dụng trình chiếu"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Phần mềm xử lý văn bản cho phép em gõ, sửa và trình bày thư từ."
+    },
+    {
+      "body": "Em hãy cho biết, đây là loại tập tin gì?",
+      "labels": [
+        "Một trang web (A web page)",
+        "Một tài liệu (A document)",
+        "Một trang tính (A spreadsheet)",
+        "Một bài trình chiếu (A presentation)"
+      ],
+      "solution": [
+        1
+      ],
+      "image": "/assets/spark-level1-304.jpg",
+      "explanation": "Hình cho thấy một bức thư có lời chào, nội dung và chữ ký, thuộc dạng tài liệu văn bản."
+    },
+    {
+      "body": "Em hãy cho biết, tổ hợp phím nào sau đây được sử dụng để chọn tất cả văn bản trong cùng một tài liệu?",
+      "labels": [
+        "TAB + A",
+        "ALT + A",
+        "SHIFT + A",
+        "CTRL + A"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Ctrl + A chọn toàn bộ nội dung trong vùng soạn thảo."
+    },
+    {
+      "body": "Bạn đang tạo một áp phích trên máy tính. Bạn muốn thay đổi giao diện của các chữ cái và số trong tiêu đề áp phích. Bạn nên thay đổi điều gì?",
+      "labels": [
+        "Lề (The Margin)",
+        "Kích thước trang (The Page size)",
+        "Phông chữ (The Font)",
+        "Dãn cách đoạn văn (The Paragraph spacing)"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Phông chữ quyết định hình dáng của các chữ cái và chữ số."
+    },
+    {
+      "body": "Trolling là gì?",
+      "labels": [
+        "Chia sẻ thông tin cá nhân về ai đó mà không có sự cho phép của họ",
+        "Cố tình đăng lời khiêu khích để làm người khác tức giận",
+        "Đăng nhập vào trang cá nhân của người khác và mạo danh người đó",
+        "Cố tình bỏ ai đó ra ngoài"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Trolling là cố tình khiêu khích để làm người khác tức giận hoặc gây tranh cãi."
+    },
+    {
+      "body": "Tùy chọn nào sau đây là Đúng? (Chọn Có nếu đáp án đúng và Không nếu đáp án sai).",
+      "labels": [
+        "Có",
+        "Không"
+      ],
+      "solution": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Trực tuyến là mãi mãi.",
+        "Bạn có thể xóa vĩnh viễn các tin nhắn độc hại hoặc các bài đăng trên mạng xã hội khỏi Internet.",
+        "Thông tin cá nhân như địa chỉ và số điện thoại không nên được đăng trực tuyến.",
+        "Bạn nên gửi tin nhắn riêng cho bạn cùng lớp bằng mật khẩu của mình trong trường hợp bạn quên mật khẩu."
+      ],
+      "explanation": "Nội dung trên mạng có thể được lưu và chia sẻ lại. Hãy giữ kín mật khẩu, địa chỉ và số điện thoại."
+    },
+    {
+      "body": "Bạn nhập tên của mình vào một công cụ tìm kiếm. Kết quả tìm kiếm bao gồm các ảnh mà bạn đã xóa khỏi trang web nơi bạn đã đăng chúng. Điều này có nghĩa là gì?",
+      "labels": [
+        "Bạn cần làm mới trang kết quả tìm kiếm",
+        "Dữ liệu công cụ tìm kiếm đã không được cập nhật gần đây",
+        "Thông tin được đăng trực tuyến có thể được sao chép hoặc chia sẻ bởi những người khác",
+        "Chủ sở hữu trang web vẫn chưa xóa xong ảnh"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Người khác có thể đã tải hoặc chia sẻ ảnh trước khi em xóa bản gốc."
+    },
+    {
+      "body": "Tùy chọn nào đại diện cho một đặc điểm của công dân kỹ thuật số tốt?",
+      "labels": [
+        "Biết giả sử mọi thứ bạn đăng sẽ được người khác nhìn thấy và chia sẻ",
+        "Lan truyền tin đồn trên mạng xã hội",
+        "Sử dụng \"P@ssW0rd\" làm mật khẩu cho tất cả các tài khoản của bạn",
+        "Chia sẻ vị trí của bạn trên phương tiện truyền thông xã hội"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Hãy cân nhắc trước khi đăng vì người khác có thể nhìn thấy và chuyển tiếp nội dung."
+    },
+    {
+      "body": "Bạn thấy những bình luận ác ý trong một cuộc trò chuyện trong nhóm trực tuyến. Là một công dân tốt của thời đại kỷ nguyên số, bạn nên nói gì?",
+      "labels": [
+        "Chúng ta chỉ nên đăng những bình luận ác ý trong một cuộc trò chuyện riêng tư",
+        "Những bình luận này sẽ trực tuyến mãi mãi",
+        "Bình luận ác ý là OK nếu chúng bị xóa sau khi nhóm đọc chúng",
+        "Bạn có thể đăng những bình luận ác ý nếu người khác không nhìn thấy chúng"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Bình luận làm tổn thương người khác có thể được chụp lại và lan truyền rất lâu."
+    },
+    {
+      "body": "Đối với mỗi phát biểu về việc đăng thông tin trên internet, bạn hãy chọn đáp án Đúng hoặc Sai cho mỗi phát biểu dưới đây.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "solution": [
+        1,
+        1,
+        0
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Sẽ không ai nhìn thấy nội dung bạn đã đăng ngoại trừ những người theo dõi bạn.",
+        "Xóa một hình ảnh hoặc video khỏi phương tiện truyền thông xã hội sẽ xóa nó vĩnh viễn.",
+        "Những gì bạn đăng trên Internet có thể ảnh hưởng đến những gì mọi người nghĩ về bạn."
+      ],
+      "explanation": "Bài đăng có thể đến tay người ngoài nhóm theo dõi và ảnh hưởng đến cách mọi người nhìn nhận em."
+    },
+    {
+      "body": "Ai đó đã đăng một bình luận xấu tính trên mạng xã hội về bạn An. Bạn ấy đã xóa bình luận, nhưng cũng chính người đó đã viết những bình luận ác ý hơn. Người viết các bình luận đó được gọi là gì?",
+      "labels": [
+        "Một kẻ lừa đảo (A scammer)",
+        "Một hacker (A hacker)",
+        "Bắt nạt trên mạng (A cyberbully)",
+        "Một người mạo danh - lừa đảo (A catfish)"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Liên tục gửi bình luận ác ý để làm tổn thương người khác là hành vi bắt nạt trên mạng."
+    },
+    {
+      "body": "Khi ai đó sử dụng công nghệ để gây ác ý với người khác, việc họ đang làm được gọi là gì?",
+      "labels": [
+        "Là một người ngoài cuộc",
+        "Là một người hành động",
+        "Bắt nạt trên mạng (Cyberbullying)",
+        "Trolling"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Dùng công nghệ để đe dọa hoặc làm tổn thương người khác là bắt nạt trên mạng."
+    },
+    {
+      "body": "Hành động nào là một ví dụ về bắt nạt trên mạng?",
+      "labels": [
+        "Đăng tin nhắn ác ý về ai đó trên phương tiện truyền thông xã hội",
+        "Thích một bài đăng trên phương tiện truyền thông xã hội của một người bạn cùng lớp mà bạn không biết",
+        "Bị bỏ rơi khỏi cuộc trò chuyện vào bữa trưa",
+        "Tạo niềm vui cho một người bạn cùng lớp vào giờ ra chơi"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Tin nhắn ác ý công khai có thể làm người bị nhắc đến buồn và xấu hổ."
+    },
+    {
+      "body": "Bạn đang trò chuyện trực tuyến với một người bạn và một cuộc tranh cãi nảy sinh. Bạn nên làm gì?",
+      "labels": [
+        "Tìm bằng chứng để giành chiến thắng trong cuộc tranh luận",
+        "Rời khỏi cuộc trò chuyện",
+        "Nhờ một người bạn khác hỗ trợ bạn",
+        "Phớt lờ bạn bè của bạn cho đến khi họ ngừng nói chuyện"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Tạm rời cuộc trò chuyện giúp em bình tĩnh và tránh nói điều làm bạn buồn."
+    },
+    {
+      "body": "Quyền riêng tư kỹ thuật số là gì?",
+      "labels": [
+        "Sử dụng mật khẩu phức tạp",
+        "Trở thành bạn bè trực tuyến chỉ với những người bạn biết trong thế giới thực",
+        "Che camera trên máy tính xách tay khi không sử dụng",
+        "Bảo vệ thông tin được lưu trữ hoặc chia sẻ trực tuyến"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Quyền riêng tư giúp em kiểm soát ai được xem và sử dụng thông tin của mình."
+    },
+    {
+      "body": "Đối với mỗi phát biểu về tương tác kỹ thuật số, hãy chọn Đúng hoặc Sai.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "solution": [
+        1,
+        0,
+        1
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Thật an toàn khi chia sẻ tên đầy đủ và vị trí của bạn với bạn bè trực tuyến của bạn.",
+        "Một công dân kỹ thuật số tốt sẽ xin phép trước khi chia sẻ ảnh của người khác.",
+        "Bạn có thể đưa ra những nhận xét ác ý trực tuyến miễn là bạn không nói chúng trực tiếp."
+      ],
+      "explanation": "Giữ kín thông tin riêng, xin phép trước khi đăng ảnh và luôn nói lời tôn trọng người khác."
+    },
+    {
+      "body": "Bạn là đội trưởng của đội bóng đá. Bạn cần thay mặt đội bóng hỏi huấn luyện viên của mình một câu hỏi khẩn cấp. Bạn nên đặt URGENT ở đâu để đảm bảo rằng huấn luyện viên của bạn nhận được thông báo và mở email một cách nhanh chóng?",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C",
+        "Vị trí D"
+      ],
+      "solution": [
+        1
+      ],
+      "image": "/assets/spark-level1-319.jpg",
+      "explanation": "Dòng Subject ở vị trí B giúp người nhận thấy ngay mức độ khẩn cấp trước khi mở thư."
+    },
+    {
+      "body": "Nhi đã xây dựng một mô hình lớp học của mình như một bài tập về nhà. Bạn ấy muốn đưa nó cho anh của bạn ấy, người sống ở xa. Bạn ấy muốn chỉ cho anh ấy nơi bạn ấy ngồi và nói với anh ấy về giáo viên của bạn ấy và bạn bè của mình. Nhi nên thể hiện và nói với anh mình những điều này như thế nào?",
+      "labels": [
+        "Trong tin nhắn văn bản",
+        "Trong cuộc trò chuyện video",
+        "Trong thông điệp email",
+        "Trong một bài đăng trên mạng xã hội"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Cuộc gọi video giúp Nhi vừa chỉ vào mô hình vừa giải thích cho anh nghe."
+    },
+    {
+      "body": "Bạn đang nói chuyện với bạn bè trên thiết bị kỹ thuật số của mình. Với sự trợ giúp của camera tích hợp, bạn có thể chủ động nhìn thấy bạn bè của mình và bạn bè của bạn có thể nhìn thấy bạn. Bạn và bạn bè của bạn đang sử dụng hình thức giao tiếp kỹ thuật số nào?",
+      "labels": [
+        "Gọi điện thoại (Phone call)",
+        "Trò chuyện video (Video chat)",
+        "Gửi thư điện tử (Email)",
+        "Tin nhắn văn bản (Text message)"
+      ],
+      "solution": [
+        1
+      ],
+      "explanation": "Camera truyền hình ảnh trực tiếp để hai bên nhìn thấy nhau khi trò chuyện."
+    },
+    {
+      "body": "Bạn của bạn đã gửi một tin nhắn điện tử ngắn từ điện thoại của bạn ấy đến điện thoại của bạn. Tin nhắn chứa các chữ cái, số và biểu tượng cảm xúc. Bạn của bạn đã sử dụng hình thức giao tiếp kỹ thuật số nào?",
+      "labels": [
+        "Gọi điện thoại",
+        "Thông báo cập nhật",
+        "Tin nhắn văn bản",
+        "Trò chuyện Video"
+      ],
+      "solution": [
+        2
+      ],
+      "explanation": "Tin nhắn văn bản có thể chứa chữ, số và biểu tượng cảm xúc."
+    },
+    {
+      "body": "Ghép mỗi thành phần của email với định nghĩa phù hợp.",
+      "labels": [
+        "Nêu chủ đề của email bằng một vài từ",
+        "Nơi bạn nhập thông điệp thực sự bạn muốn gửi",
+        "Người nhận thư (Địa chỉ email bạn nhập vào trường To:)",
+        "Điều đầu tiên được đọc trong một cuộc giao tiếp. Có thể không chính thức hoặc trang trọng tùy thuộc vào đối tượng"
+      ],
+      "solution": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "kind": "select",
+      "rows": [
+        "Dòng chủ đề (Subject line)",
+        "Nội dung thư (Message Body)",
+        "Người nhận (Recipient)",
+        "Lời chào (Greeting)"
+      ],
+      "explanation": "Người nhận nằm ở ô To. Chủ đề tóm tắt thư, lời chào mở đầu và phần nội dung trình bày thông điệp."
+    },
+    {
+      "body": "Bạn hãy cho biết, điều gì sau đây là một lợi thế của việc sử dụng email thay vì tin nhắn tức thời?",
+      "labels": [
+        "Hỗ trợ biểu tượng cảm xúc (Emoticons)",
+        "Có thể đính kèm hình ảnh",
+        "Có thể chống lại virus",
+        "Người nhận không cần phải online ngay lúc email được gửi"
+      ],
+      "solution": [
+        3
+      ],
+      "explanation": "Email được lưu trong hộp thư để người nhận mở khi thuận tiện."
+    },
+    {
+      "body": "An cần gửi email cảm ơn đến giáo viên của mình nhưng bạn ấy không biết nên sử dụng phông chữ nào. Phông chữ nào thích hợp nhất cho thông báo này? Chọn mẫu chữ A, B, C hoặc D.",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C",
+        "Vị trí D"
+      ],
+      "solution": [
+        0
+      ],
+      "image": "/assets/spark-level1-325.png",
+      "explanation": "Mẫu A có nét chữ rõ ràng, dễ đọc và phù hợp với thư gửi giáo viên."
+    },
+    {
+      "body": "Hầu hết các thư và email đều có lời chào và lời kết thúc. Bạn hãy chọn cụm từ tương ứng đúng với thể loại câu phù hợp.",
+      "labels": [
+        "Câu kết thúc",
+        "Câu chào hỏi"
+      ],
+      "solution": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Những lời chúc tốt đẹp nhất (Best wishes),",
+        "Trân trọng (Sincerely yours),",
+        "Cô An thân mến (Dear Miss An),",
+        "Xin chào (Good morning),"
+      ],
+      "explanation": "Lời chào dùng để mở đầu thư. Lời chúc hoặc “Trân trọng” thường đặt ở cuối thư."
+    },
+    {
+      "body": "Bạn đang thực hiện một dự án nhóm về động vật. Bạn cần gửi hai bức ảnh và hai đoạn về thằn lằn cho bạn cùng lớp của bạn, người đang làm áp phích cho nhóm. Bạn nên gửi thông tin cho bạn cùng lớp của mình như thế nào?",
+      "labels": [
+        "Gửi bằng email",
+        "Gửi bằng tin nhắn văn bản",
+        "Trò chuyện video",
+        "Gửi bằng cách đăng trên phương tiện truyền thông xã hội"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Email có thể chứa các đoạn văn và đính kèm nhiều ảnh trong cùng một thư."
+    },
+    {
+      "body": "Bạn cần gửi một email cho giáo viên của bạn. Bạn nên đặt địa chỉ email của giáo viên ở đâu?",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C"
+      ],
+      "solution": [
+        0
+      ],
+      "image": "/assets/spark-level1-328.jpg",
+      "explanation": "Ô To ở vị trí A dành cho địa chỉ email của người nhận chính."
+    },
+    {
+      "body": "Rian đang gửi cho cô Dung một email. Bạn ấy biết có năm phần quan trọng cần đưa vào email. Lời chào là phần nào?",
+      "labels": [
+        "Vị trí A",
+        "Vị trí B",
+        "Vị trí C",
+        "Vị trí D",
+        "Vị trí E"
+      ],
+      "solution": [
+        2
+      ],
+      "image": "/assets/spark-level1-329.jpg",
+      "explanation": "“Dear Ms. Dung,” ở vị trí C là lời chào mở đầu thư."
+    },
+    {
+      "body": "Nhi đang gặp bạn mình sau giờ học để học nhóm. Vào cuối giờ học, giáo viên của Nhi yêu cầu bạn ấy ở lại vài phút để giúp dọn dẹp bàn học. Nhi sẽ đến muộn để gặp bạn mình. Cách nhanh nhất để Nhi nói với bạn mình rằng bạn ấy sẽ đến muộn vài phút là gì?",
+      "labels": [
+        "Gửi tin nhắn văn bản (Text message)",
+        "Gửi email",
+        "Trò chuyện video (Video chat)",
+        "Đăng trên phương tiện truyền thông xã hội (Post on social media)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Tin nhắn ngắn giúp bạn nhận thông báo nhanh mà không cần bắt máy."
+    },
+    {
+      "body": "Giáo viên của bạn gửi một email để nhắc nhở phụ huynh rằng sẽ có một bài kiểm tra vào ngày mai. Bạn muốn sắp xếp một buổi học nhóm trước khi đến lớp. Bạn nhắn tin cho một người bạn, gọi cho người khác và trò chuyện video với người bạn thứ ba để sắp xếp thời gian và địa điểm học nhóm. Quy trình nào đang được sử dụng để gửi và nhận thông tin?",
+      "labels": [
+        "Truyền thông kỹ thuật số (Digital communication)",
+        "Bắt nạt trên mạng (Cyberbullying)",
+        "Thời gian sử dụng thiết bị (Screen time)",
+        "Cộng tác (Collaboration)"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Email, tin nhắn và cuộc gọi video đều dùng thiết bị số để trao đổi thông tin."
+    },
+    {
+      "body": "Hoạt động nào là một ví dụ về sự hợp tác?",
+      "labels": [
+        "Làm việc trong một dự án nhóm với các bạn cùng lớp",
+        "Chạy một cuộc đua để đánh bại thời gian tốt nhất của bạn",
+        "Làm bài kiểm tra trong lớp học của bạn",
+        "Ăn trưa trong nhà ăn"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Cùng làm dự án đòi hỏi các bạn chia việc và phối hợp để hoàn thành sản phẩm."
+    },
+    {
+      "body": "Bạn và hai người bạn cùng lớp đang làm việc cùng nhau trong một dự án. Nhiệm vụ của bạn là tạo ra một áp phích với thông tin về cá mập. Bạn sẽ in ra những bức ảnh của cá mập. Một người bạn sẽ mua bảng áp phích và điểm đánh dấu và người kia sẽ lắp ráp áp phích. Mục tiêu chung của nhóm là gì?",
+      "labels": [
+        "Để tạo áp phích với thông tin về cá mập",
+        "Để hòa hợp với tư cách là một nhóm",
+        "Để thực hiện công việc nhanh nhất có thể",
+        "Để in gọn gàng trên bảng áp phích"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Mỗi người làm một phần khác nhau để cả nhóm có chung một áp phích về cá mập."
+    },
+    {
+      "body": "Đối với mỗi phát biểu về mục tiêu cộng tác, bạn hãy chọn Đúng hoặc Sai.",
+      "labels": [
+        "Đúng",
+        "Sai"
+      ],
+      "solution": [
+        0,
+        0,
+        1
+      ],
+      "kind": "matrix",
+      "rows": [
+        "Học sinh học hỏi từ ý tưởng của người khác.",
+        "Học sinh học cách giao tiếp với người khác.",
+        "Học sinh học được rằng cách tốt nhất để làm việc là làm việc một mình."
+      ],
+      "explanation": "Cộng tác giúp em học từ ý tưởng của bạn và tập giao tiếp khi làm việc chung."
+    },
+    {
+      "body": "Bạn đang nghiên cứu trực tuyến cho một bài tập về đại dương. Giáo viên của bạn đã hướng dẫn bạn bao gồm ít nhất ba sự kiện và không có ý kiến. Tùy chọn nào sau đây là một ý kiến?",
+      "labels": [
+        "Đại dương tối tăm và đáng sợ",
+        "Nhiều loại động vật sống trong đại dương",
+        "Cá sống trong đại dương",
+        "Đại dương luôn chuyển động"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "“Tối tăm và đáng sợ” thể hiện cảm nhận cá nhân về đại dương."
+    },
+    {
+      "body": "Kịch bản nào là một ví dụ về cộng tác kỹ thuật số?",
+      "labels": [
+        "Có một cuộc gọi video với nhóm học tập của bạn trước khi kiểm tra",
+        "Thảo luận về một cuốn sách với nhóm đọc của bạn",
+        "Đọc sách điện tử từ thư viện trực tuyến",
+        "Tạo bản trình bày cho lớp học của bạn"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Cuộc gọi video cho phép cả nhóm trao đổi và cùng ôn bài dù ở xa nhau."
+    },
+    {
+      "body": "Mục tiêu là gì?",
+      "labels": [
+        "Một kết quả mà bạn muốn đạt được",
+        "Thông tin an toàn để chia sẻ trực tuyến",
+        "Một thực tế đã được chứng minh",
+        "Thông tin mà bạn cho là đúng sự thật"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Mục tiêu mô tả kết quả em muốn đạt được sau khi thực hiện công việc."
+    },
+    {
+      "body": "Mục đích của sự cộng tác (Collaboration) là gì?",
+      "labels": [
+        "Làm việc với những người khác để hướng tới một mục tiêu chung",
+        "Làm việc chăm chỉ hơn các học sinh khác trong lớp",
+        "Làm việc một mình để hoàn thành nhiệm vụ",
+        "Trở thành học sinh nhanh nhất trong lớp"
+      ],
+      "solution": [
+        0
+      ],
+      "explanation": "Cộng tác là cùng chia sẻ công việc và phối hợp để đạt một mục tiêu chung."
+    }
+  ]
+]

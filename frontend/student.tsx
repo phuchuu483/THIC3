@@ -1,5 +1,6 @@
 import {ChristmasMistakes,ChristmasSize} from './christmas';
 import {Companion} from './companion';
+import {DeviceChoices,hasDeviceChoices} from './device-choices';
 import {festival} from './festival';
 import {CourseLogo} from './course-logo';
 import {ThemeHero,ThemeModules} from './theme-art';
@@ -513,10 +514,12 @@ export function choices(
   onAnswer?: (index:number|null)=>void,
   owner?:object,
 ) {
+  if(hasDeviceChoices(q)) return <DeviceChoices key={action+q.id} q={q} selected={selected}
+    correct={feedback?.answer} previous={feedback?.previous} action={action} locked={locked} onAnswer={onAnswer}/>;
   if(q.interaction) return <StructuredAnswer preview={!action} key={action+q.id} q={q} owner={owner} onAnswer={onAnswer} selected={selected} correct={feedback?.answer} locked={locked||Boolean(feedback)}/>;
   return (
     <div key={q.id} className="choices" role="group" aria-label="Câu trả lời">
-      {q.image && <img className="question-image" src={q.image} alt="Cửa sổ trình duyệt web"/>}
+      {q.image && <img className="question-image" src={q.image} alt="Hình minh họa câu hỏi"/>}
       {renderList(
         q.options.map((option, i) => {
           const css = feedback
