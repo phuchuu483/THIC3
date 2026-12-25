@@ -27,6 +27,12 @@ async function protect(value,save){
 export async function credentials(home){
  return parseTarget(await protect(await readFile(join(home,'pg-neon.dpapi'),'utf8'),false));
 }
+export async function stagingConfig(home){
+ const cfg=await credentials(home);
+ if(cfg.host!=='ep-calm-night-bi7u7as3.c-5.ap-southeast-1.aws.neon.tech'||cfg.database!=='neondb')
+  throw Error('Unexpected staging endpoint');
+ return {...cfg,ssl:{rejectUnauthorized:true},connectionTimeoutMillis:15000};
+}
 if(import.meta.main&&process.argv.includes('--check')){
  const sample='sample';
  console.log('Windows round trip',await protect(await protect(sample,true),false)===sample);

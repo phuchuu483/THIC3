@@ -10,6 +10,7 @@ import {backupDatabase,restoreDatabase} from './database.mjs';
 import {mkdtemp,writeFile,mkdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {stagingConfig} from './pg-credential.mjs';
 
 const mode=process.argv[2]??'memory';
 if(!['memory','neon'].includes(mode))throw Error('Expected memory or neon');
@@ -51,11 +52,16 @@ try{
  }
  if(mode==='neon'){
   step='connection';
-  const url=await readDirectUrl();
-  if(url.protocol!=='postgresql:'||!url.hostname.endsWith('.neon.tech')||url.search||url.hash||url.hostname.includes('-pooler.'))throw Error('Expected direct Neon URL');
+  let config;
+  if(process.argv[3]==='--protected')config=await stagingConfig(join(process.env.LOCALAPPDATA,'LumiBackup'));
+  else{
+   const url=await readDirectUrl();
+   if(url.protocol!=='postgresql:'||!url.hostname.endsWith('.neon.tech')||url.search||url.hash||url.hostname.includes('-pooler.'))throw Error('Expected direct Neon URL');
+   config={connectionString:url.href,ssl:{rejectUnauthorized:true},connectionTimeoutMillis:10000};
+  }
   const {Client}=await import('pg');
   connect=async()=>{
-   const client=new Client({connectionString:url.href,ssl:{rejectUnauthorized:true},connectionTimeoutMillis:10000});
+   const client=new Client(config);
    await client.connect();
    return client;
   };

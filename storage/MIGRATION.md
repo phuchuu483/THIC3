@@ -84,3 +84,11 @@ pg_dump chỉ đọc một database, không lưu vai trò toàn cụm hay quyề
 
 - npm run storage:pg:exercise kiểm tra 60 học sinh giả, khóa ngoại và trigger.
 - npm run storage:pg:verify -- "G:\My Drive\Lumi\LumiPG-v1\ten-tep.pgenc" kiểm tra lại một bản sao. Cơ sở dữ liệu tạm được dọn khi kết thúc. Không ghi vào Neon hoặc D1.
+
+## 7.6 · Kiểm tra trước khi chuyển dữ liệu
+
+- npm run storage:pg:pilot chỉ đếm các hồ sơ học sinh khớp hai nguồn, đã duyệt dùng D1 và còn đúng phiên bản.
+- npm run storage:pg:local-recovery dùng PostgreSQL tạm trên laptop, đọc lại quyết định trước khi commit, mã hóa và giải mã bản sao, khôi phục vào database khác và so sánh toàn bộ bản tóm tắt kể cả số bản ghi trùng. Không tải lên Drive hoặc Neon.
+- npm run storage:pg:bench -- neon --protected kiểm tra 60 tài khoản giả trong schema tạm và dọn schema sau khi chạy. Cần cấu hình DPAPI của máy giáo viên. Không chạy đồng thời với lịch sao lưu.
+
+Chế độ ghi thử chỉ dành cho lần chuyển đã được cho phép riêng. Giới hạn một học sinh và một lượt làm bài. Schema lumi_stage_76 chỉ lưu tóm tắt, không dùng để đăng nhập. Nếu bản hiện có khác thì dừng, không cập nhật hoặc xóa. Nếu bước sao lưu lỗi sau khi commit, bản thử vẫn tồn tại. Việc bỏ tên và ID không loại trừ khả năng nhận diện từ thời điểm và thành tích. Không dùng kết quả này để chuyển production.

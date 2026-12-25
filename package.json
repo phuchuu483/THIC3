@@ -13,6 +13,8 @@
     "storage:daily": "node --env-file=.env.storage storage/daily.mjs daily",
     "storage:pg:exercise": "node storage/pg-backup.mjs exercise",
     "storage:pg:verify": "node storage/pg-backup.mjs verify",
+    "storage:pg:pilot": "node storage/pilot76.mjs",
+    "storage:pg:local-recovery": "node storage/pilot76.mjs --local",
     "storage:verify-db": "node --env-file=.env.storage storage/daily.mjs verify",
     "storage:restore-db": "node --env-file=.env.storage storage/daily.mjs restore",
     "storage:preview": "node storage/mirror.mjs preview",

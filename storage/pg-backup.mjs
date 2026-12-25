@@ -89,12 +89,27 @@ async function restore(home,cfg,path){
  if(!Number.isSafeInteger(tables))throw Error('Invalid restore');
  return {tables,target};
 }
-export async function verifyPostgres({home,file}){
+export async function verifyPostgres({home,file,inspect}){
  return work(home,async dir=>{
   const path=join(dir,'restore.dump');
   await unseal(home,file,path);
-  return sandbox(home,dir,async cfg=>({tables:(await restore(home,cfg,path)).tables}));
+  return sandbox(home,dir,async cfg=>{
+   const {tables,target}=await restore(home,cfg,path);
+   if(inspect)await inspect(target);
+   return {tables};
+  });
  });
+}
+export async function exercisePilot(home,run){
+ return work(home,dir=>sandbox(home,dir,async cfg=>{
+  const inspect=await run(cfg);
+  const raw=join(dir,'pilot.dump'),archive=join(dir,'pilot.pgenc'),out=join(dir,'verify.dump');
+  await dump(home,cfg,raw);
+  await seal(home,raw,archive);
+  await unseal(home,archive,out);
+  const {target}=await restore(home,cfg,out);
+  return inspect(target);
+ }));
 }
 export async function exercise(home){
  return work(home,dir=>sandbox(home,dir,async cfg=>{
@@ -114,7 +129,7 @@ export async function exercise(home){
   return 60;
  }));
 }
-export async function backupPostgres({home,folder,limit=1000000000}){
+export async function backupPostgres({home,folder,limit=1000000000,inspect}){
  if(!Number.isSafeInteger(limit)||limit<1||!(await lstat(folder)).isDirectory())throw Error('Invalid backup settings');
  const cfg=await credentials(home);
  return work(home,async dir=>{
@@ -134,7 +149,7 @@ export async function backupPostgres({home,folder,limit=1000000000}){
   const file=join(root,name),part=file+'.part';
   await copyFile(sealed,part,constants.COPYFILE_EXCL);
   try{
-   const {tables}=await verifyPostgres({home,file:part});
+   const {tables}=await verifyPostgres({home,file:part,inspect});
    await rename(part,file);
    return {name,bytes,tables,used,limit};
   }finally{await unlink(part).catch(()=>{})}

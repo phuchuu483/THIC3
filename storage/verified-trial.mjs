@@ -24,7 +24,7 @@ export function trialPlan(rows){
 
 // Use fresh pseudonyms for each run. No account names, teacher notes, session
 // data, raw answers, source IDs or passwords are sent to the trial database.
-function payload(rows){
+export function payload(rows){
  const users=[],attempts=[];
  for(const row of rows){
   if(eligibility(row)!=='ready')continue;
