@@ -41,8 +41,8 @@ export function liveEvent(get,e,id,course,time){
    !(e.scope.startsWith('room:')&&e.scope==='room:'+get('SELECT room FROM club_people WHERE id=?',id)?.room))return null;
  return {name:e.name,end:Date.parse(e.end+'+07:00'),xp:e.xp,coins:e.coins,xpCap:e.xpCap,coinCap:e.coinCap};
 }
-export function economy(query,get,time){
- const today=localDay(time),start=(today-29)*day-25200000;
+export function economy(query,get,time,days=30){
+ const today=localDay(time),start=(today-days+1)*day-25200000;
  const flows=query(`SELECT CAST((created+25200000)/86400000 AS INTEGER) day,
   SUM(max(0,amount)) earned,SUM(max(0,-amount)) spent FROM student_rewards WHERE created>=? GROUP BY 1 ORDER BY 1`,start);
  const bands=query(`SELECT coalesce(e.level,min(100,1+CAST(r.amount/100 AS INTEGER))) level,count(*) n
@@ -51,9 +51,9 @@ export function economy(query,get,time){
  WHEN entry LIKE 'daily:%' OR entry LIKE 'weekly:%' OR entry LIKE 'monthly:%' THEN 'Nhiệm vụ'
  WHEN entry LIKE 'level:%' THEN 'Thăng cấp' WHEN entry LIKE 'earn:%' THEN 'Làm bài' ELSE 'Khác' END name,
  sum(amount) n FROM student_rewards WHERE created>=? AND amount>0 GROUP BY 1 ORDER BY 2 DESC`,today*day-25200000);
- return {flows,bands,source,today,total:get("SELECT coalesce(sum(c.amount),0) n FROM coin_balance c JOIN users u ON c.owner=u.id WHERE u.role='user'").n,
-  top:query("SELECT title name,count(*) n FROM student_rewards WHERE entry LIKE 'shop:%' AND amount<0 AND created>=? GROUP BY title ORDER BY n DESC LIMIT 5",start),
-  tasks:query("SELECT title name,count(*) n FROM student_rewards WHERE (entry LIKE 'daily:%' OR entry LIKE 'weekly:%' OR entry LIKE 'monthly:%') AND created>=? GROUP BY title ORDER BY n DESC LIMIT 6",start),
+ return {days,flows,bands,source,today,total:get("SELECT coalesce(sum(c.amount),0) n FROM coin_balance c JOIN users u ON c.owner=u.id WHERE u.role='user'").n,
+  top:query("SELECT title name,substr(min(entry),6) product,count(*) n FROM student_rewards WHERE entry LIKE 'shop:%' AND amount<0 AND created>=? GROUP BY title ORDER BY n DESC,title LIMIT 5",start),
+  tasks:query("SELECT title name,count(*) n FROM student_rewards WHERE (entry LIKE 'daily:%' OR entry LIKE 'weekly:%' OR entry LIKE 'monthly:%') AND created>=? GROUP BY title ORDER BY n DESC,title LIMIT 6",start),
   xp:get("SELECT coalesce(round(avg(coalesce(e.xp,r.amount))),0) n FROM rank_points r JOIN users u ON u.id=r.owner LEFT JOIN learner_xp e ON e.owner=r.owner WHERE u.role='user'").n,
   alerts:query("SELECT u.username name,sum(l.xp) n FROM learning_log l JOIN users u ON l.owner=u.id WHERE l.stamp>=? GROUP BY l.owner HAVING n>=3000 ORDER BY n DESC LIMIT 10",today*day-25200000)};
 }
