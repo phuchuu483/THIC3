@@ -76,7 +76,7 @@ test('Christmas IC3 shows a course banner, real lesson totals and actions withou
   assert.match(html,/Tiếp tục/);
   assert.doesNotMatch(html,/Đổi khóa học/);
   assert.doesNotMatch(render(6,{testing:false}),/data-mode="testing"/);
-  assert.match(render(7),/Đổi khóa học/);
+  assert.doesNotMatch(render(7),/Đổi khóa học/);
 });
 
 test('Spark LV1 matching handles swaps, incomplete answers, grading and the question sidebar',async()=>{
@@ -124,4 +124,29 @@ test('Spark LV1 matching handles swaps, incomplete answers, grading and the ques
     assert.match(view(),/focus-list/);
     assert.doesNotMatch(view(),/attempt-side/);
   }finally{globalThis.matchMedia=media}
+});
+
+test('LV1 lessons 2–4 use shuffled diagram indices without revealing Testing answers',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const bank=JSON.parse(readFileSync(new URL('./data/ic3-spark-level-1.json',import.meta.url))).flat();
+  const {choices}=await server.ssrLoadModule('/frontend/student.tsx');
+  const {isDevicePuzzle}=await server.ssrLoadModule('/frontend/matching-puzzle.tsx');
+  let diagrams=0;
+  for(const [i,item] of bank.entries()){
+    if(i<30)continue;
+    if(item.kind==='select'){
+      assert.ok(isDevicePuzzle({interaction:{kind:'select',distinct:true,rows:item.rows,labels:item.labels}}));
+    }
+    if(!item.image||item.kind)continue;
+    diagrams++;
+    const q={id:i+1,body:item.body,image:item.image,options:item.labels.slice().reverse()};
+    const answer=q.options.indexOf(item.labels[item.solution[0]]);
+    const view=renderToStaticMarkup(choices(q,answer,null,'choose'));
+    assert.equal((view.match(/class="lv-target/g)||[]).length,q.options.length);
+    assert.doesNotMatch(view,/lv-check[^>]*>×|class="lv-target[^"]*(incorrect|correct)/);
+    for(let n=0;n<q.options.length;n++)assert.ok(view.includes('data-index="'+n+'"'));
+    const graded=renderToStaticMarkup(choices(q,answer,{answer},'read-only',true));
+    assert.match(graded,new RegExp('class="lv-target[^"]* correct"[^>]*data-index="'+answer+'"'));
+  }
+  assert.equal(diagrams,11);
 });

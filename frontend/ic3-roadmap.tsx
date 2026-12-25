@@ -129,7 +129,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
     {christmas?<header className="snow-course">
       <div><h1>{course.name}</h1><strong>{total} bài học · {home.bank} câu hỏi</strong></div>
       <Companion theme={home.ui?.theme}/>
-    </header>:<header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1>{coursePicker}</header>}
+    </header>:<header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1></header>}
     <div className={'roadmap'+(sparkPractice?' spark-road':'')}>
       <section ref={path} className="road-path" aria-label="Lộ trình học">
         <header><h2>Lộ trình học</h2>{sparkPractice&&!christmas?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>

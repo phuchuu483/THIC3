@@ -9177,10 +9177,7 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  color:white;background:var(--device-color);border-radius:1em;
 }
 .device-previous {top:auto;bottom:6%;background:#825006}
-<<<<<<< HEAD
 
-=======
->>>>>>> 31105e53f06be7b2f4ba88554172dfd6da38013b
 /* Điểm & cấp độ · Kinh tế */
 .learn-policy:has(.pc-economy){max-width:none;--gap:1.65dvh;--space:1.2dvh;--pad:clamp(10px,1.9dvh,22px)}
 .learn-policy:has(.pc-economy) nav{padding:.95dvh}
@@ -9276,7 +9273,6 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .eco-line img{height:28px}
 }
 
-<<<<<<< HEAD
 .question-image.laptop-example {display:block;width:min(100%,48dvh,480px);margin:auto;border-radius:5% / 10%}
 
 /* Structured answers normally shrink buttons to their text. Picture buttons fill their grid cells. */
@@ -9403,9 +9399,96 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .puzzle-card>span {display:none}
  .puzzle-head {font-size:13px}
 }
-=======
 /* Student home companions. All navigation and course controls stay clickable. */
 .home-duo{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden;contain:strict}
 .home-duo canvas{position:absolute;left:0;top:0;height:auto;image-rendering:pixelated;pointer-events:none}
 .home-duo [hidden],.home-duo[hidden]{display:none!important}
->>>>>>> 31105e53f06be7b2f4ba88554172dfd6da38013b
+
+/* Spark: interactive browser, mail and keyboard illustrations */
+.lv-scene {container-type:inline-size;width:100%;min-width:0;color:#103652;font:500 16px/1.4 system-ui,sans-serif;text-align:left}
+.lv-scene * {box-sizing:border-box}
+.lv-scene button.lv-target {
+ position:relative;display:flex;align-items:center;justify-content:center;gap:.55em;
+ min-height:44px;min-width:0;padding:.5em .75em;border:2px solid #82c8ce;
+ border-radius:12px;background:#f8fffe;color:#103652;font:inherit;font-weight:600;
+ text-align:inherit;cursor:pointer;opacity:1;touch-action:manipulation;
+}
+.lv-scene button.lv-target:enabled:hover {background:#e2f2ff;border-color:#007aff}
+.lv-scene button.lv-target:focus-visible {outline:3px solid #0862bf;outline-offset:1px}
+.lv-scene button.lv-target:disabled {cursor:default}
+.lv-scene button.lv-target:is(.picked,.correct) {background:#dcf8e7;border-color:#28965d;color:#08532c}
+.lv-scene button.lv-target.incorrect {background:#ffe4dd;border-color:#c94132;color:#962219}
+.lv-tag,.lv-check,.lv-old {background:#144c76;color:white;display:grid;place-items:center;border-radius:50%;width:1.6em;height:1.6em;flex:none;font:bold 14px/1 system-ui}
+.lv-check,.lv-old {position:absolute;right:-4px;top:-7px;z-index:1;background:#087947}
+.incorrect>.lv-check {background:#ba251b}
+.lv-old {top:auto;bottom:-7px;width:auto;padding:4px 6px;font-size:11px;border-radius:8px;background:#84500b}
+.lv-window,.lv-keys,.lv-paper {
+ border:3px solid #173e5c;border-radius:18px;overflow:hidden;
+ background:#fff;box-shadow:0 4px #a3d7d6;margin:2px auto 7px;
+}
+.lv-window {max-width:800px;font-size:clamp(14px,2.4cqw,20px)}
+.lv-tabs,.lv-nav {display:flex;gap:10px;align-items:center;padding:10px 14px}
+.lv-tabs {background:#154c78;color:white;font-weight:650}
+.lv-tabs .lv-tab {background:#f9fdff;color:#173e5c;padding:.45em 1.25em;border-radius:10px}
+.lv-flex {flex:1}
+.lv-dots {font-size:12px;color:#7cecd2;white-space:nowrap}
+.lv-nav {background:#d7f0f8;border-bottom:2px solid #a0d2e2;font-size:1.12em}
+.lv-window .lv-icon {padding:4px 8px;min-width:44px;font-size:1.2em}
+.lv-window .lv-address {flex:1;background:white;color:#29516c;border-radius:9px;padding:.5em;font-size:.87em;justify-content:start}
+.lv-address.highlight {outline:3px solid #f0543e}
+.lv-page {background:#f6fbff;display:grid;justify-items:center;gap:18px;padding:clamp(18px,4cqw,44px) 8px}
+.lv-page strong {font-size:clamp(26px,5.3cqw,48px);color:#146db6;letter-spacing:-.04em}
+.lv-page em {color:#ec6b29;font-style:normal}
+.lv-page>span:not(.lv-search) {font-size:2em}
+.lv-page .lv-search {display:flex;width:68%;justify-content:space-between;align-items:center;height:45px;background:white;border:2px solid #8cc1d7;border-radius:30px;padding:0 18px;font-size:1.25em}
+.lv-window .lv-links {background:#fff6d3;border-color:#f4bb6b}
+.lv-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.lv-mail {display:grid;gap:10px;padding:14px;background:#f1faff}
+.lv-mail .lv-tabs {margin:-14px -14px 0}
+.lv-mail button.lv-target {justify-content:start;min-height:48px}
+.lv-mail button.lv-message {min-height:100px;align-items:flex-start}
+.lv-tools {color:#155895;padding:6px;font-weight:600}
+.lv-keys {padding:1.2cqw;background:#285977;display:grid;gap:.75cqw;font:bold 2.1cqw/1.2 system-ui}
+.lv-keys>div {display:flex;gap:.6cqw}
+.lv-keys>div>span,.lv-keys button.lv-target {
+ display:grid;place-items:center;flex:1;background:#e1f0f6;min-width:0;
+ border-radius:1cqw;min-height:6cqw;padding:0;box-shadow:0 .35cqw #0f3245
+}
+.lv-keys button.lv-target {flex:2.6;background:#fff7d7;border-color:#f9ba4d;min-height:max(44px,6cqw)}
+.lv-keys>div>.lv-space {flex:6}
+.lv-files {display:grid;grid-template-columns:1fr 1.55fr;align-items:center;gap:14px}
+.lv-paper {padding:2.3cqw;background:#fffefa;font-size:clamp(14px,1.92cqw,19px);border-radius:8px;line-height:1.5}
+.lv-paper strong,.lv-paper em {font-size:1.3em;color:#146db6}
+.lv-paper hr {border:0;border-top:3px solid #31bcb7}
+.lv-files .lv-options {padding:0;align-self:stretch}
+.lv-files button.lv-target {flex-direction:column;text-align:center;background:#fffbed;font-size:clamp(13px,1.96cqw,19px)}
+.lv-file-art {display:block;width:100%;aspect-ratio:2;background:url('/assets/spark-level1-file-types.png') no-repeat;background-size:200% 200%}
+.lv-fonts button.lv-target {padding:1.6em .5em;background:#fffdf6;font-size:clamp(16px,3cqw,32px)}
+.lv-fonts .font-0 span:first-of-type {font-family:Calibri,Arial,sans-serif;font-weight:400}
+.lv-fonts .font-1 span:first-of-type {font:bold .83em Georgia,serif}
+.lv-fonts .font-2 span:first-of-type {font:1em 'Segoe Print',cursive}
+.lv-fonts .font-3 span:first-of-type {font:italic bold 1.15em 'Brush Script MT',cursive}
+.lv-ad {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;background:#fff5cc;color:#704417;font-size:.85em}
+.lv-ad span {flex:1;min-width:115px;border-bottom:5px solid #f2c161;padding:.45em;background:#fff;border-radius:6px}
+.lv-decision {display:grid;grid-template-columns:1fr auto auto;align-items:center;padding:12px;gap:10px;border-top:1px solid #cae1ea}
+.lv-decision button {width:6em}
+@container (max-width:560px){
+ .lv-nav,.lv-tabs {gap:5px;padding:8px}
+ .lv-nav>span:not(.lv-address),.lv-dots {display:none}
+ .lv-window .lv-address {padding:4px}
+ .lv-window .lv-icon {min-width:40px;padding:3px;gap:4px}
+ .lv-window .lv-tab {padding:6px}
+ .lv-files {grid-template-columns:1fr}
+ .lv-paper {font-size:13px;padding:12px}
+ .lv-paper p {margin:4px 0}
+ .lv-fonts {grid-template-columns:1fr}
+ .lv-fonts button.lv-target {padding:.7em;font-size:19px}
+ .lv-decision {grid-template-columns:1fr 1fr;gap:6px}
+ .lv-decision span {grid-column:1/-1}
+ .lv-decision button {width:100%}
+ .lv-keys {font-size:clamp(9px,2.7cqw,14px);gap:5px}
+ .lv-keys button.lv-target {flex:3;font-size:12px}
+ .lv-keys>div>span {min-height:25px}
+ .lv-keys .lv-check {top:0;right:0;font-size:9px}
+ .lv-options {gap:6px;padding:7px}
+}

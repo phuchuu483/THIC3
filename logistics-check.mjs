@@ -734,8 +734,8 @@ try {
   await page('catalog');
   await click('.wh-sidebar nav [data-mode=overview]');
   await page('lessons');
-  await click('.hub-hero button');
-  await click('.spark-levels summary');
+  assert.ok(!await js("document.querySelector('.hub-hero [aria-label=\"Đổi khóa học\"]')"));
+  if(!await js("document.querySelector('.spark-levels').open"))await click('.spark-levels summary');
   await click('.spark-levels [data-id="'+spark.id+'"]');
   await ready(halloween?"!!document.querySelector('[data-halloween] .ic3-home .boo-cat')":"!!document.querySelector('.ic3-home .tp-view')");
   await ready("document.querySelector('.wh-stats').textContent.includes('0/4') && !!document.querySelector('.hv-badge-grid')");
@@ -777,10 +777,7 @@ try {
   await ready("!!document.querySelector('.road-reader[open]')");
   await capture('ic3-reader');
   await click('.road-reader header button');
-  await click('.hub-hero button');
-  await ready("!!document.querySelector('.ic3-course-picker[open]')");
-  await capture('ic3-course-picker');
-  await click('.ic3-course-picker header button');
+  assert.ok(!await js("document.querySelector('.hub-hero button')"));
   await click('.wh-sidebar [data-action=student-home]');
   await page('home');
   await resize(1586,992);

@@ -1,4 +1,5 @@
 import type {Question} from './types';
+import {Diagram,diagramId} from './spark-diagrams';
 
 const devices = [
   ['Trên bên trái', 'tablet', 'Màn hình ngang, viền xanh, có các biểu tượng cảm ứng'],
@@ -30,6 +31,7 @@ function toolbar(q:Question) {
 
 export function hasDeviceChoices(q: Question) {
   if(q.interaction)return false;
+  if(diagramId(q))return true;
   const bar=toolbar(q);
   if(bar)return q.options.length===bar.length && bar.every((_,i)=>q.options.includes('Vị trí '+letters[i]));
   return q.image === '/assets/spark-level1-101.jpg' &&
@@ -72,6 +74,8 @@ export function DeviceChoices({q, selected, correct, previous, action, locked, o
   locked?: boolean;
   onAnswer?: (index: number) => void;
 }) {
+  const id=diagramId(q);
+  if(id)return <Diagram {...{id,q,selected,correct,previous,action,locked,onAnswer}}/>;
   const bar=toolbar(q);
   const tiles=bar?bar.map((name,i)=>['Vị trí '+letters[i],letters[i],name] as const):devices;
   const regions=bar===tabs?tabRegions:taskRegions;

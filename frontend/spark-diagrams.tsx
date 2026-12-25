@@ -1,0 +1,102 @@
+import type {ReactNode} from 'react';
+import type {Question} from './types';
+
+const keys=['Tab','Caps Lock','Shift','Enter','Ctrl'];
+const close=['Mũi tên quay lại','Dấu sao','Dấu × ở góc trên bên phải','Dấu + bên cạnh thẻ'];
+const browserNames=['Bookmark/Favorite','Thanh tiêu đề (Title bar)','Thanh địa chỉ (Address bar)','Thẻ trình duyệt (Tab)'];
+const files=['Một trang web (A web page)','Một tài liệu (A document)','Một trang tính (A spreadsheet)','Một bài trình chiếu (A presentation)'];
+const positions=(n:number)=>Array.from('ABCDE'.slice(0,n),l=>'Vị trí '+l);
+const diagrams:Record<string,string[]>={
+  '215':positions(4),'216':close,'220':positions(4),'221':browserNames,'230':keys,'302':keys,
+  '304':files,'319':positions(4),'325':positions(4),'328':positions(3),'329':positions(5)
+};
+
+export function diagramId(q:Question){
+  const id=q.image?.match(/^\/assets\/spark-level1-(\d+)\.(?:png|jpg)$/)?.[1];
+  if(!id||q.interaction)return;
+  const names=diagrams[id];
+  if(names?.length===q.options.length&&names.every(n=>q.options.includes(n)))return id;
+}
+
+export function Diagram({id,q,selected,correct,previous,locked,action,onAnswer}:{
+  id:string;q:Question;selected?:number|null;correct?:number;previous?:number|null;
+  locked?:boolean;action?:string;onAnswer?:(i:number)=>void;
+}){
+  const names=diagrams[id];
+  function target(slot:number,content:ReactNode,extra='',description=''){
+    const label=names[slot],index=q.options.indexOf(label);
+    const picked=selected===index;
+    const status=correct==null?(picked?'picked':''):correct===index?'correct':picked?'incorrect':'';
+    return <button key={slot} type="button" className={'lv-target '+extra+' '+status}
+      aria-label={label+(description?' — '+description:'')+(status==='correct'?', đúng':status==='incorrect'?', sai':'')}
+      aria-pressed={picked} data-action={action||undefined} data-index={index}
+      disabled={locked||correct!=null} onClick={action?undefined:()=>onAnswer?.(index)}>
+      {label.startsWith('Vị trí ')&&<b className="lv-tag">{label.slice(-1)}</b>}
+      {content}
+      {status&&<span className="lv-check" aria-hidden="true">{status==='incorrect'?'×':'✓'}</span>}
+      {previous===index&&<small className="lv-old">Lần trước</small>}
+    </button>;
+  }
+  function keyboard(){
+    const row=(letters:string)=>Array.from(letters,c=><span key={c}>{c}</span>);
+    return <div className="lv-keys">
+      <div>{row('1234567890-=')}<span>⌫</span></div>
+      <div>{target(0,'Tab')}{row('QWERTYUIOP[]')}</div>
+      <div>{target(1,'Caps Lock')}{row('ASDFGHJKL')}{target(3,'Enter ↵')}</div>
+      <div>{target(2,'⇧ Shift')}{row('ZXCVBNM,./')}<span>↑</span></div>
+      <div>{target(4,'Ctrl')}<span>Fn</span><span>Alt</span><span className="lv-space">Space</span>{row('←↓→')}</div>
+    </div>;
+  }
+  function browser(){
+    const net=id==='215',url=id==='220',icons=id==='216',identify=id==='221';
+    const address=net?'http://netpc':'https://';
+    return <div className="lv-window">
+      <div className="lv-tabs">
+        <span className="lv-dots" aria-hidden="true">● ● ●</span>
+        {net||url?target(0,net?'Games':'New Tab','lv-tab'):<span className="lv-tab">New Tab</span>}
+        {icons?target(3,'+','lv-icon'):<span>＋</span>}
+        <span className="lv-flex"/>
+        {icons?target(2,'×','lv-icon'):<span>×</span>}
+      </div>
+      <div className="lv-nav">
+        {icons?target(0,'←','lv-icon'):<span>←</span>}
+        <span>↻</span>
+        {net||url?target(1,address,'lv-address'):<span className={'lv-address'+(identify?' highlight':'')}>{address}</span>}
+        {icons?target(1,'☆','lv-icon'):<span>☆</span>}
+        {net||url?target(2,'☰','lv-icon','Menu'):<span>☰</span>}
+      </div>
+      <div className="lv-page">
+        {net?<><strong>Net <em>PC</em></strong>{target(3,'Home · About · Search · Store · Contact','lv-links')}<span aria-hidden="true">🖥️  💿  📂</span></>:
+          <><strong>Search</strong>{url?target(3,'⌕','lv-search','Tìm kiếm'):<span className="lv-search">⌕</span>}</>}
+      </div>
+      {identify&&<div className="lv-options">{q.options.map(label=>target(names.indexOf(label),label))}</div>}
+    </div>;
+  }
+  function mail(){
+    return <div className="lv-window lv-mail">
+      <div className="lv-tabs">✉　New message<span className="lv-flex"/>—　×</div>
+      {id==='329'?['Dung.tt@school.com','Exercise 5','Dear Ms. Dung,','I would like to submit my exercise.','Thanks, Rian'].map((text,i)=>target(i,text)):
+        <>
+          {target(0,'To')}
+          {id==='328'?<>{target(1,'Cc')}<span>Add a subject</span>{target(2,'…','lv-message','Nội dung thư')}</>:
+            <>{target(1,'Subject')}{target(2,'…','','Dòng mở đầu')}{target(3,'…','lv-message','Phần nội dung')}</>}
+          <div className="lv-tools" aria-hidden="true">Send　 ▾　　 📎　　 <b>B</b>　　 <i>I</i>　　 <u>U</u></div>
+        </>}
+    </div>;
+  }
+  function fileTypes(){
+    return <div className="lv-files">
+      <div className="lv-paper" aria-label="Mẫu thư"><strong>Minh An</strong><hr/>Ngày 15 tháng 5<br/><br/>Kính gửi cô Dung,<p>Em gửi cô bài tập nhóm của chúng em. Em cảm ơn cô đã hướng dẫn cả nhóm.</p>Học sinh<br/><em>Minh An</em></div>
+      <div className="lv-options">{q.options.map(label=>{
+        const i=files.indexOf(label);
+        return target(i,<><span className="lv-file-art" style={{backgroundPosition:(i%2?'right':'left')+' '+(i<2?'top':'bottom')}}/>{label}</>);
+      })}</div>
+    </div>;
+  }
+  return <div className="lv-scene" role="group" aria-label="Chọn trực tiếp trên hình">
+    {names===keys?keyboard():names===files?fileTypes():id==='325'?
+      <div className="lv-options lv-fonts">{['Dear Miss Dung','DEAR MISS DUNG','Dear Miss Dung','Dear Miss Dung'].map((t,i)=>
+        target(i,<span>{t}</span>,'font-'+i,['Chữ thường nét rõ','Chữ in hoa trang trí','Chữ viết tay','Chữ nghiêng đậm'][i]))}</div>:
+      id.startsWith('3')?mail():browser()}
+  </div>;
+}

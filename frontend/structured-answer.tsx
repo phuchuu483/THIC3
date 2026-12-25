@@ -97,6 +97,21 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
   const choice=encodeChoice(q,next);
   if(!editing && (choice>=0 || selected!=null)) onAnswer?.(choice>=0?choice:null);
  }
+ if(!editing&&q.image==='/assets/spark-level1-206.png'&&spec.kind==='matrix')return <div className="lv-scene">
+   <div className="lv-window lv-popup">
+     <div className="lv-tabs">🎮　Get your Free Game!<span className="lv-flex"/>×</div>
+     <div className="lv-ad" aria-hidden="true"><span>Your email address</span><span>Create a password</span><u>Get More Free Games!!!</u></div>
+     {spec.rows.map((row,i)=><div className="lv-decision" key={row} role="group" aria-label={row}>
+       <span>{row}</span>
+       {columns.map(j=>{
+         const picked=values[i]===j;
+         const status=expected[i]==null?(picked?'picked':''):expected[i]===j?'correct':picked?'incorrect':'';
+         return <button key={j} type="button" className={'lv-target '+status} disabled={locked}
+           aria-pressed={picked} onClick={()=>change(i,j)}>{spec.labels[j]}{status==='correct'?' ✓':status==='incorrect'?' ×':''}</button>;
+       })}
+     </div>)}
+   </div>
+ </div>;
  if(!editing&&isDevicePuzzle(q))return <div className="structured-answer">
    <MatchingPuzzle rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
  </div>;

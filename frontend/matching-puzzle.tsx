@@ -6,11 +6,18 @@ const symbols:Record<string,string>={
   'Phần cứng (Hardware)':'⚙️',
   'Thiết bị (Device)':'🖨️',
   'Công nghệ di động (Mobile)':'📱',
+  'Trình duyệt web (Web browser)':'🌐',
+  'Trang web (Web page)':'📄',
+  'Công cụ tìm kiếm (Search engine)':'🔎',
+  'Dòng chủ đề (Subject line)':'🏷️',
+  'Nội dung thư (Message Body)':'📝',
+  'Người nhận (Recipient)':'📬',
+  'Lời chào (Greeting)':'👋',
 };
 
 export function isDevicePuzzle(q:Question){
   const spec=q.interaction;
-  return spec?.kind==='select' && spec.distinct && spec.rows.length===4 && spec.labels.length===4 &&
+  return spec?.kind==='select' && spec.distinct && [3,4].includes(spec.rows.length) && spec.labels.length===spec.rows.length &&
     spec.rows.every(row=>Object.hasOwn(symbols,row));
 }
 
