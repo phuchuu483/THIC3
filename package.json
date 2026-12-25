@@ -11,6 +11,8 @@
     "sync:pair": "node --env-file=.env.sync storage/worker.mjs pair",
     "sync:watch": "node --env-file=.env.sync storage/worker.mjs watch",
     "storage:daily": "node --env-file=.env.storage storage/daily.mjs daily",
+    "storage:pg:exercise": "node storage/pg-backup.mjs exercise",
+    "storage:pg:verify": "node storage/pg-backup.mjs verify",
     "storage:verify-db": "node --env-file=.env.storage storage/daily.mjs verify",
     "storage:restore-db": "node --env-file=.env.storage storage/daily.mjs restore",
     "storage:preview": "node storage/mirror.mjs preview",

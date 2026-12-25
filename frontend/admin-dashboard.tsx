@@ -88,7 +88,7 @@ const shortcuts=[
   ['users','addUser','Tạo tài khoản'],['submissions','search','Xem bài làm']
 ] as const;
 
-type StorageRow={finished:string;database:string;media:string;telegram:string;copied?:number;used?:number;limit?:number};
+type StorageRow={finished:string;database:string;media:string;telegram:string;copied?:number;used?:number;limit?:number;postgres?:string;pgTables?:number;pgBytes?:number};
 function StorageHistory({api}:{api:RewardApi}){
  const [opened,setOpened]=useState(false);
  const [sync,setSync]=useState<{waiting:number;pending:number;conflicts:number;lastSent:number|null;wallets:number;walletErrors:number}>();
@@ -121,6 +121,9 @@ function StorageHistory({api}:{api:RewardApi}){
    <strong>{new Date(r.finished).toLocaleString('vi-VN')}</strong>
    <div>Tài nguyên · {labels[r.media]} {r.copied!=null&&'('+r.copied+' tệp mới)'}</div>
    <div>SQLite · {labels[r.database]} · Telegram · {labels[r.telegram]}</div>
+   {r.postgres&&<div>Neon thử nghiệm · {r.postgres==='verified'
+    ?<>Đã khôi phục thử · {r.pgBytes?.toLocaleString('vi-VN')} byte · {r.pgTables===0?'Chưa có bảng ứng dụng':r.pgTables+' bảng'}</>
+    :labels[r.postgres]}</div>}
    {r.limit&&r.used&&<label>Kho sao lưu · {(r.used/1e6).toFixed(1)} / {r.limit/1e6} MB <progress value={r.used} max={r.limit}/></label>}
   </article>)}
  </details>;

@@ -101,7 +101,12 @@ export async function notify(env,result,send=fetch,log){
  const text=result?'Lumi · Đã kiểm tra '+result.files+' tệp trên máy. Đã chép '+result.copied+' tệp mới vào thư mục Drive. Chưa xác nhận tải lên đám mây.':'Lumi · Sao chép tài nguyên thất bại. Kiểm tra máy chủ phòng học.';
  const db=log?.database==='verified'?'\nĐã kiểm tra bản sao SQLite mã hóa trên máy.':log?.database==='failed'?'\nLỗi sao lưu SQLite. Kiểm tra máy chủ.':'';
  const warning=log?.archive?.used>=log?.archive?.limit*0.8?'\nKho sao lưu đã dùng từ 80% giới hạn đã đặt.':'';
- return telegram(env,text+db+warning,send);
+ const pg=log?.pgArchive;
+ const status=log?.postgres==='verified'
+  ?'\nNeon thử nghiệm · Đã khôi phục thử bản mã hóa ('+pg.bytes+' byte). '+(pg.tables===0?'Chưa có bảng ứng dụng.':pg.tables+' bảng.')+' Bản này không bao gồm D1 production.'
+  :log?.postgres==='failed'?'\nNeon thử nghiệm · Sao lưu hoặc khôi phục thất bại. Kiểm tra máy chủ.':'';
+ const quota=pg?.used>=pg?.limit*0.8?'\nKho PostgreSQL đã dùng từ 80% hạn mức.':'';
+ return telegram(env,text+db+warning+status+quota,send);
 }
 export async function telegram(env,text,send=fetch){
  if(env.LUMI_TELEGRAM_ENABLED!=='1')return false;

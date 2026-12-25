@@ -73,3 +73,14 @@ Chạy `npm.cmd run storage:pg:serve` rồi mở http://127.0.0.1:3100 trong c�
 PostgreSQL lưu bản ghi chính của bản thử. API đồng bộ của Node chạy câu lệnh SQLite trong bộ nhớ tạm, ghi các thay đổi trực tiếp theo thứ tự vào một giao dịch PostgreSQL và để trigger PostgreSQL xử lý phần phát sinh. Khi lỗi, giao dịch được hoàn tác và bộ nhớ tạm bị loại bỏ. Mỗi tiến trình giữ dữ liệu trong RAM, xử lý tuần tự và kiểm tra phiên bản bảng trước mỗi yêu cầu. Chỉ dùng một tiến trình thử. Theo dõi bộ nhớ, thời gian chờ khóa và độ trễ thực tế trước khi mở rộng.
 
 Đây là đường chạy riêng cho API của server.mjs, chưa thay Cloudflare Functions, local-server.mjs, tác vụ sao lưu SQLite hay worker đồng bộ. Cần đối chiếu schema và dữ liệu D1, thử giao dịch trên PostgreSQL độc lập, thử khôi phục và kiểm tra đầy đủ các tích hợp trước khi chuyển production. Giữ D1 cùng bản sao dự phòng trong suốt quá trình.
+
+## 7.5 · Sao lưu Neon tại máy giáo viên
+
+Lịch Lumi-Storage-Daily chạy lúc 17 giờ khi máy bật, tài khoản Windows đang đăng nhập và Google Drive đã kết nối. Đặt LUMI_PG_BACKUP=1 và LUMI_PG_LIMIT_BYTES=1000000000 trong .env.storage. Tắt riêng bằng LUMI_PG_BACKUP=0. Khi vượt hạn mức, tác vụ báo lỗi và giữ các bản cũ.
+
+Công cụ PostgreSQL 17 nằm trong %LOCALAPPDATA%\LumiBackup\tools17\pgsql. Lệnh node storage/pg-credential.mjs nhận chuỗi kết nối Neon qua đầu vào ẩn trên Windows và lưu bằng DPAPI cho tài khoản hiện tại. Không đưa chuỗi kết nối vào Git. Giữ thêm bản recovery.key ở nơi an toàn ngoại tuyến, tách khỏi Drive. Mất khóa sẽ không giải mã được bản cũ.
+
+pg_dump chỉ đọc một database, không lưu vai trò toàn cụm hay quyền ACL. Tệp .pgenc được mã hóa AES-256-GCM trước khi chép vào LumiPG-v1. Mỗi lượt đều phục hồi thử vào PostgreSQL tạm trên localhost trước khi công nhận bản sao. Xem trạng thái tải lên riêng trong Google Drive. Telegram chỉ nhận trạng thái và số liệu tổng hợp. Neon thử nghiệm trống không bảo vệ dữ liệu D1.
+
+- npm run storage:pg:exercise kiểm tra 60 học sinh giả, khóa ngoại và trigger.
+- npm run storage:pg:verify -- "G:\My Drive\Lumi\LumiPG-v1\ten-tep.pgenc" kiểm tra lại một bản sao. Cơ sở dữ liệu tạm được dọn khi kết thúc. Không ghi vào Neon hoặc D1.

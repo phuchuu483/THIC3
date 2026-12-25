@@ -1,5 +1,5 @@
 import {createCipheriv,createDecipheriv,randomBytes,randomUUID,hkdfSync} from 'node:crypto';
-import {createReadStream,createWriteStream,constants} from 'node:fs';
+import {createReadStream,createWriteStream,constants,existsSync} from 'node:fs';
 import {appendFile,copyFile,lstat,mkdir,mkdtemp,open,readFile,readdir,rename,rm,unlink,writeFile} from 'node:fs/promises';
 import {pipeline} from 'node:stream/promises';
 import {join,resolve} from 'node:path';
@@ -40,7 +40,10 @@ export async function unseal(home,file,target){
 }
 async function work(home,fn){
  const dir=await mkdtemp(join(home,'pg-work-'));
- try{return await fn(dir)}finally{await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:250})}
+ try{return await fn(dir)}finally{
+  if(existsSync(join(dir,'db','postmaster.pid')))throw Error('Temporary PostgreSQL shutdown not confirmed');
+  await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:250});
+ }
 }
 async function command(home,tool,args,config={}){
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^PG|TOKEN|PASSWORD|SECRET|DATABASE_URL|LUMI_/i.test(k)));

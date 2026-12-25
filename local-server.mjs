@@ -61,8 +61,9 @@ async function serve(req,res){
   if(process.env.LOCALAPPDATA)try{
    const log=await readFile(join(process.env.LOCALAPPDATA,'LumiBackup','history.jsonl'),'utf8');
    rows=log.trim().split('\n').filter(Boolean).slice(-7).reverse().map(line=>{
-    const {finished,database,media,telegram,archive,copied}=JSON.parse(line);
-    return {finished,database,media,telegram,copied,used:archive?.used,limit:archive?.limit};
+    const {finished,database,media,telegram,archive,copied,postgres,pgArchive}=JSON.parse(line);
+    return {finished,database,media,telegram,copied,used:archive?.used,limit:archive?.limit,
+     postgres,pgTables:pgArchive?.tables,pgBytes:pgArchive?.bytes};
    });
   }catch(e){if(e.code!=='ENOENT')throw e}
   res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(rows));

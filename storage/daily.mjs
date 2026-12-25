@@ -4,6 +4,7 @@ import {randomBytes} from 'node:crypto';
 import {appendFile,writeFile} from 'node:fs/promises';
 import {backupDatabase,restoreDatabase} from './database.mjs';
 import {mirror,notify} from './mirror.mjs';
+import {backupPostgres} from './pg-backup.mjs';
 
 const env=process.env;
 const home=join(env.LOCALAPPDATA,'LumiBackup');
@@ -23,6 +24,14 @@ if(mode==='init'){
    const result=await backupDatabase({home,folder,dbPath,limit:Number(env.LUMI_DB_LIMIT_BYTES||1000000000)});
    log.database='verified';log.archive=result;
   }catch(e){log.database='failed';console.error('Database:',e.message);process.exitCode=1}
+ }
+ if(env.LUMI_PG_BACKUP==='1'){
+  try{
+   log.pgArchive=await backupPostgres({home,folder,limit:Number(env.LUMI_PG_LIMIT_BYTES||1000000000)});
+   log.postgres='verified';
+  }catch(e){
+   log.postgres='failed';console.error('PostgreSQL:',e.message);process.exitCode=1;
+  }
  }
  let media;
  try{
