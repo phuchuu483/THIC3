@@ -272,7 +272,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    if(!['free','freeze','restore','shield'].includes(data.kind))fail(400,'Lựa chọn bảo vệ chuỗi không hợp lệ.');
    return transact(()=>protection({get,run,fail},owner,clock(),policy(get),data.kind,data));
   };
-  const admin=()=>({stats:economy(query,get,clock()),rooms:query('SELECT name FROM club_rooms ORDER BY name'),courses:query('SELECT id,name FROM courses'),majors:query('SELECT id,name FROM majors'),
+  const admin=(days=30)=>({stats:economy(query,get,clock(),days),rooms:query('SELECT name FROM club_rooms ORDER BY name'),courses:query('SELECT id,name FROM courses'),majors:query('SELECT id,name FROM majors'),
    history:query('SELECT * FROM learning_versions ORDER BY version DESC LIMIT 30').map(v=>({...v,body:JSON.parse(v.body)}))});
  const honor=(owner,course)=>transact(()=>claimHonor({get,query,run},owner,course,clock(),policy(get).honors));
  return {settings,freeze,experience,info,missions,settle,fix,rest,admin,honor};

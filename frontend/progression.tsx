@@ -14,8 +14,8 @@ const fields={
 type Field=keyof typeof fields;
 type Task={id:string;title:string;unit:string;period:'day'|'week'|'month';target:number;coins:number;xp:number;enabled:boolean};
 type EventConfig={name:string;enabled:boolean;start:string;end:string;scope:string;xp:number;coins:number;xpCap:number;coinCap:number};
-type Named={name:string;n:number};
-type Report={stats:{total:number;today:number;xp:number;flows:{day:number;earned:number;spent:number}[];bands:{level:number;n:number}[];source:Named[];top:Named[];tasks:Named[];alerts:Named[]};
+type Named={name:string;n:number;product?:string};
+type Report={stats:{days:number;total:number;today:number;xp:number;flows:{day:number;earned:number;spent:number}[];bands:{level:number;n:number}[];source:Named[];top:Named[];tasks:Named[];alerts:Named[]};
  rooms:{name:string}[];courses:{id:number;name:string}[];majors:{id:number;name:string}[];history:{actor:string;stamp:number;version:number;body:Rules}[]};
 type Rules=Record<Field,number>&{honors:HonorConfig;marks:{days:number;coins:number;xp:number;product:string}[];freezePrice:number;shieldPrice:number;restorePrice:number;event:EventConfig;version:number;costs:number[];tasks:Task[];gifts:{level:number;coins:number;product:string}[]};
 const url='/admin/progression';
@@ -281,7 +281,7 @@ export function Progression({api}:{api:Api}){
    </div>
    <button className="button" type="button" disabled={!(h.seconds>=3&&h.seconds<=120)} onClick={()=>showPreview(true)}>Xem thử popup</button>
    {preview&&<HonorPopup course="IC3 Spark Level 3" result={{...h,winners:[{id:-1,name:'Nguyễn Minh Anh',points:600},{id:-2,name:'Trần Gia Bảo',points:600}]}} close={()=>showPreview(false)}/>}
-  </section></div>:!reportData?<p>{status||'Đang tải…'}</p>:tab===5?<Economy data={reportData.stats}/>:
+  </section></div>:!reportData?<p>{status||'Đang tải…'}</p>:tab===5?<Economy data={reportData.stats} api={api} items={items}/>:
    <Versions history={reportData.history} current={saved||r} apply={body=>{update({...r,...body,version:r.version});select(0)}}/>}
   </fieldset>
   {tab!==5&&<footer><span role="status"><PolicyIcon index={16}/>{status||(dirty?'Có thay đổi chưa lưu':'Áp dụng cho tất cả môn học')}</span>
@@ -334,40 +334,91 @@ function Versions({history,current,apply}:{history:Report['history'];current:Rul
    <small className="pc-note">Chỉ áp dụng sau khi lưu cấu hình.</small></>:<p>Các phiên bản sẽ xuất hiện sau khi lưu cấu hình.</p>}</section>
  </div>;
 }
-function Economy({data:d}:{data:Report['stats']}){
- const [view,choose]=useState(0),[requested,go]=useState(0);
+const fmt=(n:number)=>n.toLocaleString('vi-VN');
+const dateLabel=(day:number)=>new Date(day*86400000).toLocaleDateString('en-GB',{timeZone:'UTC',day:'2-digit',month:'2-digit'});
+function Economy({data,api,items}:{data:Report['stats'];api:Api;items:Product[]}){
+ const [view,choose]=useState(1),[requested,go]=useState(0);
+ const [period,setPeriod]=useState(30),[alternate,setAlternate]=useState<Report['stats']>();
+ const [message,setMessage]=useState('');
+ const d=alternate??data;
+ const days=d.days??30;
+ useEffect(()=>{
+  let active=true;
+  setMessage('');
+  if(period===30){setAlternate(undefined);return}
+  api<Report>(url+'/report?days='+period).then(r=>{
+   if(active)setAlternate(r.stats);
+  }).catch(e=>{if(active)setMessage(error(e))});
+  return ()=>{active=false};
+ },[period,api]);
  const today=d.flows.find(f=>f.day===d.today);
- const peak=Math.max(1,...d.flows.flatMap(f=>[f.earned,f.spent]));
  const total=d.bands.reduce((sum,x)=>sum+x.n,0);
  const avg=d.bands.reduce((sum,x)=>sum+x.n*x.level,0)/Math.max(total,1);
- const art=[12,null,13,null,null,14];
- const stats=[d.total,today?.earned||0,today?.spent||0,d.xp,Number(avg.toFixed(1)),d.bands.find(x=>x.level===100)?.n??0];
+ const graduates=d.bands.find(x=>x.level===100)?.n??0;
  const levels=bands.map((name,i)=>({name:'Cấp '+name,n:d.bands.filter(b=>b.level>=[1,5,10,15,20,30,40,50,75][i]&&b.level<[5,10,15,20,30,40,50,75,100][i]).reduce((s,x)=>s+x.n,0)}));
- const rows=[d.source,d.top,d.tasks,levels,d.alerts][view];
+ levels.push({name:'Cấp 100',n:graduates});
+ const rows:Named[]=[d.source,d.top,d.tasks,levels,d.alerts][view];
  const page=Math.min(requested,Math.max(0,Math.ceil(rows.length/4)-1));
  const max=Math.max(1,...rows.map(x=>x.n));
+ const span=days===7?1:days/5;
+ const groups=Array.from({length:days/span},(_,i)=>{
+  const start=d.today-days+1+i*span,end=start+span-1;
+  const flows=d.flows.filter(f=>f.day>=start&&f.day<=end);
+  const first=dateLabel(start),last=dateLabel(end);
+  return {label:span===1?first:(first.slice(3)===last.slice(3)?first.slice(0,2):first)+'–'+last,
+   earned:flows.reduce((a,x)=>a+x.earned,0),spent:flows.reduce((a,x)=>a+x.spent,0)};
+ });
+ const earned=groups.reduce((s,g)=>s+g.earned,0),spent=groups.reduce((s,g)=>s+g.spent,0);
+ const step=Math.max(1,Math.ceil(Math.max(...groups.flatMap(g=>[g.earned,g.spent]))/4));
+ const unit=['xu','lượt','lượt','HS','EXP'][view];
  return <div className="pc-economy">
-  <div className="pc-stats">{['Số dư học sinh','Xu nhận hôm nay','Xu tiêu hôm nay','EXP trung bình','Cấp trung bình','Cấp 100'].map((name,i)=>
-   <section key={name}>{art[i]!==null?<Art i={art[i]}/>:<PolicyIcon index={[0,0,0,12,2,0][i]}/>}<div>{name}<strong>{stats[i].toLocaleString('vi-VN')}</strong></div></section>)}</div>
-  <div className="pc-grid">
-   <section><h2><PolicyIcon index={15}/>Giao dịch xu · 30 ngày</h2>
-    <div className="pc-key"><b>Xu nhận</b><b>Xu tiêu</b></div>
-    <div className="journey-chart">{Array.from({length:30},(_,i)=>{
-     const n=d.today-29+i,f=d.flows.find(x=>x.day===n);
-     const date=new Date(n*86400000).toLocaleDateString('vi-VN',{timeZone:'UTC',day:'2-digit',month:'2-digit'});
-     const label=date+' · Nhận '+(f?.earned||0)+' · Tiêu '+(f?.spent||0);
-     return <span key={n} title={label} aria-label={label} tabIndex={0}><i style={{height:100*(f?.earned||0)/peak+'%'}}/><i style={{height:100*(f?.spent||0)/peak+'%'}}/>
-      {[0,6,12,18,24,29].includes(i)&&<small>{date}</small>}</span>
-    })}</div>
-    <small>Gồm cả giao dịch tặng xu giữa người dùng.</small>
-   </section>
-   <section><h2>{['Nguồn xu hôm nay','Mua nhiều · 30 ngày','Nhiệm vụ · 30 ngày','Phân bố cấp','Từ 3.000 EXP hôm nay'][view]}</h2>
-    {!rows.length&&<p>Chưa có dữ liệu.</p>}
-    {rows.slice(page*4,page*4+4).map(({name,n},i)=><div className="pc-bar" key={i}><strong title={name}>{name}</strong><progress value={n} max={max}/><b>{n.toLocaleString('vi-VN')}</b></div>)}
-    <Paging total={rows.length} page={page} size={4} go={go}/>
-   </section>
+  <div className="pc-stats">
+   <section className="eco-wallet"><div>Tổng số dư học sinh<strong style={{fontSize:'min(2.05em,'+135/(fmt(d.total).length+3)+'cqw)'}}>{fmt(d.total)} xu</strong></div><Art i={12}/></section>
+   <section className="eco-today"><b>Hôm nay</b><div><i aria-hidden="true"/>Xu nhận<strong>{fmt(today?.earned??0)}</strong></div><div><i aria-hidden="true"/>Xu tiêu<strong>{fmt(today?.spent??0)}</strong></div></section>
+   <section><PolicyIcon index={12}/><div>EXP trung bình<strong>{fmt(d.xp)}</strong></div></section>
+   <section><PolicyIcon index={2}/><div>Cấp trung bình<strong>{fmt(Number(avg.toFixed(1)))}</strong></div><Art i={14}/><div>Đạt cấp 100<strong>{fmt(graduates)} học sinh</strong></div></section>
   </div>
   <div className="pc-switch">{['Nguồn xu','Mua nhiều','Nhiệm vụ','Phân bố cấp','Cần xem xét'].map((name,i)=>
-   <button type="button" key={name} aria-pressed={view===i} onClick={()=>{choose(i);go(0)}}>{i===0||i===2?<PolicyIcon index={i===0?0:8}/>:<Art i={i===1?15:i+13}/>}{name}{i===4&&d.alerts.length>0?' ('+d.alerts.length+')':''}</button>)}</div>
+   <button type="button" key={name} aria-pressed={view===i} onClick={()=>{choose(i);go(0)}}>{i===0||i===2?<PolicyIcon index={i===0?0:8}/>:<Art i={i===1?15:i+13}/>}{name}{i===4&&d.alerts.length>0?' ('+d.alerts.length+')':''}</button>)}
+   <label className="eco-range"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6"/></svg>
+    <select aria-label="Khoảng thời gian giao dịch" value={period} onChange={e=>{go(0);setPeriod(Number(e.target.value))}}>
+     {[7,30,90].map(n=><option key={n} value={n}>{n} ngày qua</option>)}
+    </select></label>
+  </div>
+  {days!==period?<p role="status">{message||'Đang tải giao dịch…'}</p>:<div className="pc-grid">
+   <section><div className="eco-head"><h2><PolicyIcon index={15}/>Giao dịch xu</h2>
+    <div className="pc-key"><b>Xu nhận</b><b>Xu tiêu</b></div></div>
+    <div className="eco-sums">
+     <div>Xu nhận<strong>+{fmt(earned)}</strong></div>
+     <div>Xu tiêu<strong>{spent?'−':''}{fmt(spent)}</strong></div>
+     <div>Chênh lệch<strong>{earned>spent?'+':''}{fmt(earned-spent)} xu</strong></div>
+    </div>
+    <div className="eco-plot" aria-label={'Giao dịch '+days+' ngày qua'}>
+     {[0,1,2,3,4].map(n=><span key={n} style={{bottom:n*25+'%'}}><small>{fmt(step*n)}</small></span>)}
+     {groups.map(g=>{
+      const label=g.label+' · Nhận '+fmt(g.earned)+' · Tiêu '+fmt(g.spent);
+      return <div key={g.label} tabIndex={0} aria-label={label}>
+       <i style={{height:25*g.earned/step+'%'}}/><i style={{height:25*g.spent/step+'%'}}/>
+       <small>{g.label}</small></div>;
+     })}
+    </div>
+    <small>Bao gồm giao dịch tặng xu giữa người dùng.</small>
+   </section>
+   <section><h2>{view===1?<Art i={15}/>:<PolicyIcon index={view===0?0:view===2?8:15}/>}{['Nguồn xu hôm nay','Mặt hàng được mua nhiều nhất','Nhiệm vụ · '+days+' ngày','Phân bố cấp','Từ 3.000 EXP hôm nay'][view]}</h2>
+    {!rows.length&&<p>Chưa có dữ liệu.</p>}
+    {rows.slice(page*4,page*4+4).map(({name,n,product},i)=>{
+     const rank=page*4+i+1;
+     const image=view===1&&items.find(x=>x.id===product)?.image;
+     return <div className="eco-line" key={rank}>
+      {view===1&&<><span className="eco-medal" data-rank={rank}>{rank}</span>
+       {image?<img alt="" src={image}/>:<Art i={15}/>}</>}
+      <strong title={name}>{name}</strong>
+      <span className="eco-rail" aria-hidden="true"><i style={{width:100*n/max+'%',animationDelay:i*.4+'s'}}/></span>
+      <b>{fmt(n)} {unit}</b>
+     </div>;
+    })}
+    <Paging total={rows.length} page={page} size={4} go={go}/>
+   </section>
+  </div>}
  </div>;
 }

@@ -985,7 +985,11 @@ async function api(req,res,url,user,data) {
    if(method==='GET')return stationRead({rows:query,write:run,fail},now(),null,true);
    if(method==='POST')return transact(()=>stationAdmin({get,run,fail},data,now()));
   }
-  if(path==='/api/admin/progression/report'&&method==='GET')return wallet.learning.admin();
+  if(path==='/api/admin/progression/report'&&method==='GET'){
+   const days=Number(url.searchParams.get('days')??30);
+   if(![7,30,90].includes(days))fail(400,'Khoảng thời gian không hợp lệ.');
+   return wallet.learning.admin(days);
+  }
   if(path==='/api/admin/progression'&&method==='GET')return wallet.learning.settings();
   if(path==='/api/admin/progression'&&method==='PUT'){
    if(!data||typeof data!=='object')fail(400,'Thiếu cấu hình.');
