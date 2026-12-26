@@ -135,22 +135,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
         let r = S * (.045 + .17 * clamp(a / .85, 0, 1) + .01 * Math.cos(a * 40));
         if (a > .87) {
             let len = L * clamp((a - .87) / .22, 0, 1);
-            for (let [w, c] of [[.39, col + '55'], [.28, col], [.15, 'white']]) {
-                ctx.strokeStyle = c;
-                ctx.lineWidth = w * S;
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(len, 0);
-                ctx.stroke();
-            }
-            for (let j = 0; j < 2; j++) {
-                ctx.beginPath();
-                ctx.strokeStyle = 'white';
-                ctx.lineWidth = 2;
-                for (let i = 0; i < len; i += 3)
-                    ctx.lineTo(i, S * .16 * Math.sin(i * .07 + a * 31 + j * Math.PI));
-                ctx.stroke();
-            }
+            finisher(q,0,0,len,a);
             star(len, 0, S * .21);
         }
         else
@@ -196,6 +181,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
     }
     let round = null, wait = 3, number = 0;
     function stopFight() {
+        morph=null;
         round = null;
         wait = 3;
         for (let p of pets) {
@@ -251,37 +237,89 @@ export async function mountRivals(root, enabled, signal, overControl) {
         }
         ctx.restore();
     }
-    function finisher(p,x,y,end,t,kind) {
-        const col=color(p), length=end-x;
+    // Draw in local space so the same attack can track a dragged opponent.
+    function finisher(p,x,y,end,t) {
+        const length=Math.abs(end-x), col=color(p);
+        if(length<1)return;
         ctx.save();
-        ctx.shadowColor=col;
-        ctx.shadowBlur=10;
+        ctx.translate(x,y);
+        ctx.scale(Math.sign(end-x),1);
         ctx.lineCap='round';
-        // Lightning, twin spirals, broad beam and orbiting fireballs.
-        const wave = kind===1 ? [-1,1] : [1];
-        for(const sign of wave){
+        ctx.lineJoin='round';
+        ctx.shadowColor=col;
+        ctx.shadowBlur=8;
+        function stroke(w,ink=col){
+            ctx.strokeStyle=ink;
+            ctx.lineWidth=w*S;
+            ctx.stroke();
+        }
+        function ray(w,offset=()=>0,core='white'){
             ctx.beginPath();
-            ctx.moveTo(x,y);
-            for(let n=1;n<=24;n++){
-                const u=n/24;
-                const dy=kind===0 ? Math.sin(n*27+t*48)*.052 :
-                    kind===1 ? sign*.1*Math.sin(u*13+t*14) : 0;
-                ctx.lineTo(x+u*length,y+S*dy*Math.sin(u*Math.PI));
+            for(let n=0;n<=28;n++){
+                const u=n/28;
+                ctx.lineTo(length*u,offset(u)*S);
             }
-            ctx.strokeStyle=col;
-            ctx.lineWidth=S*[.135,.095,.235,.145][kind];
-            ctx.stroke();
-            ctx.strokeStyle='white';
-            ctx.lineWidth*=.48;
-            ctx.stroke();
+            stroke(w);
+            stroke(w*.45,core);
+        }
+        const phase=(n,count)=>(n/count+t*1.5)%1;
+        switch(p.i*4+p.row){
+            case 0: // SSJ2: lightning forks
+                ray(.09);
+                for(const sign of [-1,1])
+                    ray(.025,u=>sign*Math.sin(Math.PI*u)*(.10+.06*Math.sin(u*53+Math.floor(t*22))));
+                break;
+            case 1: // SSJ4: double helix
+                for(const sign of [-1,1])
+                    ray(.105,u=>sign*.135*Math.sin(u*14-t*17)*Math.sin(Math.PI*u));
+                break;
+            case 2: // Blue: compressed beam with travelling rings
+                ray(.26);
+                for(let i=0;i<3;i++){
+                    ctx.beginPath();
+                    ctx.ellipse(length*phase(i,3),0,S*.045,S*.19,0,0,tau);
+                    stroke(.018,'#e2ffff');
+                }
+                break;
+            case 3: // God: three fireballs
+                ray(.07);
+                for(let i=0;i<3;i++){
+                    const u=phase(i,3);
+                    orb(length*u,S*.155*Math.sin(tau*u),S*.108,'#ff7020');
+                }
+                break;
+            case 4: // Rosé: crescent blades
+                ray(.055);
+                for(let i=0;i<3;i++){
+                    const u=phase(i,3), r=S*(.12+.11*u);
+                    ctx.beginPath();
+                    ctx.arc(length*u-r*.58,0,r,-1.12,1.12);
+                    stroke(.055);stroke(.017,'white');
+                }
+                break;
+            case 5: // Violet: three converging rays
+                for(const sign of [-1,0,1])
+                    ray(.057,u=>sign*Math.sin(u*Math.PI)*(.19+.045*Math.sin(t*19)));
+                break;
+            case 6: // Eclipse: dark core and orbiting shards
+                ray(.185,()=>0,'#21102e');
+                for(let i=0;i<6;i++){
+                    const u=phase(i,6);
+                    star(length*u,S*.13*(i%2?1:-1)*Math.sin(u*Math.PI),S*.04);
+                }
+                break;
+            case 7: // Silver rose: petal vortex
+                ray(.095);
+                for(let i=0;i<8;i++){
+                    const u=phase(i,8);
+                    ctx.beginPath();
+                    ctx.ellipse(length*u,S*.17*Math.sin(u*tau+t*6),S*.075,S*.032,u*tau,0,tau);
+                    ctx.fillStyle=i%2?'#ff81c6':'white';
+                    ctx.fill();stroke(.012);
+                }
+                break;
         }
         ctx.restore();
-        if(kind===3){
-            for(let j=0;j<3;j++){
-                const u=(t*2+j/3)%1;
-                orb(x+length*u,y+Math.sin(u*tau)*S*.16,S*.06,col);
-            }
-        }
     }
     function battle(dt) {
         if(!enabled || drag || document.hidden) return;
@@ -300,10 +338,6 @@ export async function mountRivals(root, enabled, signal, overControl) {
         const center=W/2, reach=Math.min(S*1.38,W*.32), close=S*.29;
         const sign = j=>j?1:-1;
         const far = j=>center+sign(j)*reach;
-        if((leg>0 && crossed(.32)) || (leg===2 && crossed(3.37))){
-            transformPair();
-            for(const p of pair) spray(p,color(p),18);
-        }
         const kind=pair[0].row;
         const beat=Math.floor((t-.65)/hitTime);
         const phase=(t-.65)/hitTime-beat;
@@ -374,21 +408,27 @@ export async function mountRivals(root, enabled, signal, overControl) {
             const mid=center+S*.15*Math.sin(t*15)+sign(round.loser)*(reach-S*.45)*unit((t-4.58)/.37);
             for(const p of pair){
                 const x=p.x+p.dir*S*.31;
-                if(t>=3.95)finisher(p,x,y,mix(x,mid,unit((t-3.95)/.11)),t,kind);
+                if(t>=3.95)finisher(p,x,y,mix(x,mid,unit((t-3.95)/.11)),t);
                 orb(x,y,S*(.045+.09*unit((t-3.37)/.58)+.009*Math.sin(t*36)),color(p));
             }
             if(t>4.06)star(mid,y,S*(.14+.035*Math.sin(t*42)));
         }
         if(crossed(4.95)){
-            if(leg===2)hp[round.loser]=0;
+            if(round.finalClash)hp[round.loser]=0;
             else damage(round.loser,10);
             spray(pair[round.loser],'#ffe889',26);
         }
         if(t>=legDuration){
             if(leg<2){
+                transformPair();
                 round.leg++;
                 round.t=0;
                 round.start=pair.map(p=>({x:p.x,y:p.y}));
+            }else if(!round.finalClash){
+                // One more transformation and a deciding exchange in the third leg.
+                round.finalClash=true;
+                round.t=3.37;
+                transformPair();
             }else{
                 const loser=pair[round.loser];
                 loser.drop=[loser.x,loser.y,-loser.dir];
@@ -407,10 +447,58 @@ export async function mountRivals(root, enabled, signal, overControl) {
     if (main)
         observer.observe(main);
     function color(p) { return colors[p.i][p.row]; }
+    // Pause combat while both fighters brace, gather ki, burst and recover.
+    let morph=null;
     function transformPair() {
-        for (const pet of pets) {
-            pet.row = (pet.row + 1) % 4;
-            pet.flash = performance.now() + 750;
+        if(morph || pets.some(p=>p.state==='ko'))return;
+        morph={t:0};
+        for(const p of pets){
+            delete p.pose;
+            act(p,'idle',Infinity);
+            p.tilt=0;
+        }
+    }
+    function transformStep(dt) {
+        const prevTime=morph.t;
+        const t=morph.t+=dt;
+        for(const p of pets){
+            if(prevTime<.62 && t>=.62){
+                p.row=(p.row+1)%4;
+                p.flash=now+520;
+                spray(p,color(p),26);
+            }
+            const u=unit(t/.62), v=unit((t-.62)/.5);
+            p.pose=t<.22?pose(p,0,14):t<.62?pose(p,5,8):t<.93?pose(p,6,11):0;
+            const col=color(p);
+            ctx.save();
+            ctx.translate(p.x,p.y);
+            if(t<.62){
+                for(let i=0;i<16;i++){
+                    const angle=i*2.4+t*4;
+                    const r=S*(.15+.55*((i/16+1-u)%1));
+                    ctx.fillStyle=i%2?col:'white';
+                    ctx.fillRect(Math.cos(angle)*r,Math.sin(angle)*r,3,3);
+                }
+            }else{
+                ctx.globalAlpha=1-v;
+                ctx.strokeStyle=col;
+                ctx.lineWidth=S*.045;
+                ctx.beginPath();
+                ctx.ellipse(0,S*.24,S*(.2+.75*v),S*(.06+.21*v),0,0,tau);
+                ctx.stroke();
+                for(let i=0;i<12;i++){
+                    const a=i*tau/12;
+                    ctx.beginPath();
+                    ctx.moveTo(S*.3*Math.cos(a),S*.3*Math.sin(a));
+                    ctx.lineTo(S*(.5+.32*v)*Math.cos(a),S*(.5+.32*v)*Math.sin(a));
+                    ctx.stroke();
+                }
+            }
+            ctx.restore();
+        }
+        if(t>=1.12){
+            morph=null;
+            for(const p of pets)delete p.pose;
         }
     }
     function act(p, state, ms) { p.state = state; p.since = performance.now(); p.until = p.since + ms; }
@@ -538,8 +626,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
             if (t - p.tap < 360) {
                 p.tap = -500;
                 transformPair();
-                act(p, 'power', 1300);
-                spray(p, color(p), 28);
+                if (!morph) act(p, 'idle', Infinity);
             }
             else {
                 p.tap = t;
@@ -634,6 +721,11 @@ export async function mountRivals(root, enabled, signal, overControl) {
             idx = b ? 2 : 5;
         let dx = d ? Math.sin(a * 10) * S * .07 : mad ? Math.sin(a * 65) * S * .025 : 0, dy = hover ? 0 : s === 'land' ? Math.sin(a * 8) * 6 : s === 'power' ? -S * .08 : Math.sin(t * 3 + p.i) * S * .02;
         ctx.save();
+        if (morph) {
+            const u=morph.t;
+            dx+=u<.62?Math.sin(u*81)*S*.019:0;
+            dy+=S*(u<.62?.07*Math.sin(Math.PI*u/.62):-.14*Math.sin(Math.PI*(u-.62)/.5));
+        }
         ctx.translate(p.x + dx, p.y + dy);
         if (!hover && overControl(p.x + edge, p.y + top)) ctx.globalAlpha = .24;
         if (s === 'laugh')
@@ -648,14 +740,14 @@ export async function mountRivals(root, enabled, signal, overControl) {
                 ctx.stroke();
             }
         }
-        if (s === 'power' || mad || hover) {
+        if (morph || mad || hover) {
             let rad = S * (.61 + .045 * Math.sin(t * 13)), g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad), c = mad ? '#ff4713' : col;
             g.addColorStop(0, c + '20');
             g.addColorStop(.5, c + (hover ? '65' : 'cc'));
             g.addColorStop(1, c + '00');
             ctx.fillStyle = g;
             ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
-            if (mad || s === 'power')
+            if (mad || morph)
                 for (let j = 0; j < 18; j++) {
                     let x = Math.sin(j * 20) * S * .42, y = S * (.41 - (j * .137 + t * 1.25) % 1);
                     ctx.fillStyle = j % 2 ? c : 'white';
@@ -733,8 +825,11 @@ export async function mountRivals(root, enabled, signal, overControl) {
         ctx.clearRect(0, 0, W, H);
         for (let p of pets)
             update(p, dt);
-        roam(dt);
-        battle(dt);
+        if (morph) transformStep(dt);
+        else {
+            roam(dt);
+            battle(dt);
+        }
         react();
         for (let p of pets)
             draw(p);
