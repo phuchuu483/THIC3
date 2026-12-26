@@ -16,6 +16,7 @@ export function QuestionPreview({questions,initial,ascending}:{
   const number=ascending?index+1:questions.length-index;
   const instruction=!q.interaction?'Chọn một đáp án':
     q.interaction.kind==='multi'?'Chọn '+q.interaction.limit+' đáp án':
+    questionType(q)==='matching'?'Ghép mỗi nội dung với một thẻ đáp án.':
     q.interaction.kind==='select'?'Chọn một đáp án trong mỗi danh sách':'Chọn một đáp án cho mỗi dòng';
   function navigate(delta:number){
     const next=index+delta;

@@ -3,20 +3,24 @@ import {useState} from 'react';
 import type {AdminQuestion} from './types';
 import {icon} from './shared';
 
-const formats={choice:'Trắc nghiệm · Một hoặc nhiều đáp án',truth:'Đúng / Sai',yes:'Có / Không',select:'Danh sách thả xuống (Dropdown)',matrix:'Bảng lựa chọn tùy chỉnh'};
+const formats={choice:'Trắc nghiệm · Một hoặc nhiều đáp án',truth:'Đúng / Sai',yes:'Có / Không',matching:'Ghép nối',select:'Danh sách thả xuống (Dropdown)',matrix:'Bảng lựa chọn tùy chỉnh'};
 type Format=keyof typeof formats;
-type Model={format:Format;labels:string[];columns:string[];correct:number[];rows:string[];answers:number[];distinct:boolean};
+type Pair={left:string;right:string};
+type Model={pairs?:Pair[];format:Format;labels:string[];columns:string[];correct:number[];rows:string[];answers:number[];distinct:boolean};
 
 export function questionFormat(item:AdminQuestion):Format{
  const spec=item.interaction;
  if(!spec||spec.kind==='multi')return 'choice';
- if(spec.kind==='select')return 'select';
+ if(spec.kind==='select'){
+  const spark=/^GS6_SPARK_LV[123]_/i.test(item.source??'');
+  return (spec.puzzle??spark)&&spec.distinct&&spec.rows.length===spec.labels.length?'matching':'select';
+ }
  if(spec.custom)return 'matrix';
  return spec.labels.join('/')==='Đúng/Sai'?'truth':spec.labels.join('/')==='Có/Không'?'yes':'matrix';
 }
 export const questionTypes={
  choice:'Trắc nghiệm một đáp án',multi:'Trắc nghiệm nhiều đáp án',
- truth:formats.truth,yes:formats.yes,select:'Dropdown',matrix:formats.matrix
+ truth:formats.truth,yes:formats.yes,matching:formats.matching,select:'Dropdown',matrix:formats.matrix
 };
 export function questionType(item:AdminQuestion){
  return item.interaction?.kind==='multi'?'multi':questionFormat(item);
@@ -30,18 +34,26 @@ function initial(item?:AdminQuestion):Model{
  const format=item?questionFormat(item):'choice';
  const solution=item?(spec?decodeChoice(item,item.answer):[item.answer]):[];
  const rows=spec?.rows.length?spec.rows:[''];
- return {format,labels:spec?.kind==='matrix'?['','']:spec?.labels??item?.options??['','','',''],
+ const pairs=format==='matching'?rows.map((left,i)=>({left,right:spec!.labels[solution[i]]})):undefined;
+ return {format,pairs,labels:spec?.kind==='matrix'?['','']:spec?.labels??item?.options??['','','',''],
   columns:spec?.kind==='matrix'?spec.labels:['',''],correct:format==='choice'?solution:[],
   rows,answers:format==='choice'?[-1]:solution,distinct:spec?.distinct??false};
 }
 
 export function questionPayload(raw:string){
- const {format,labels,columns,correct,rows,answers,distinct}=JSON.parse(raw) as Model;
+ const {format,pairs=[],labels,columns,correct,rows,answers,distinct}=JSON.parse(raw) as Model;
+ if(format==='matching'){
+  const prompts=pairs.map(p=>p.left.trim()),cards=pairs.map(p=>p.right.trim());
+  if(pairs.length<2||pairs.length>7||[...prompts,...cards].some(v=>!v))throw Error('Nhập đủ hai bên của từng cặp ghép nối (2–7 cặp).');
+  if(new Set(prompts).size!==pairs.length||new Set(cards).size!==pairs.length)throw Error('Nội dung trong cùng một cột không được trùng nhau.');
+  const labels=[...cards.slice(1),cards[0]];
+  return {kind:'select',puzzle:true,distinct:true,rows:prompts,labels,solution:cards.map(card=>labels.indexOf(card))};
+ }
  const choice=format==='choice';
  if(choice&&!correct.length)throw Error('Tích ít nhất một đáp án đúng.');
  if(!choice&&answers.some(a=>a<0))throw Error('Chọn đáp án đúng cho từng dòng.');
  if(format==='select'&&distinct&&new Set(answers).size!==answers.length)throw Error('Đáp án đang trùng. Hãy chọn lại hoặc bỏ yêu cầu mỗi phương án chỉ dùng một lần.');
- return {kind:choice?'choice':format==='select'?'select':'matrix',
+ return {puzzle:format==='select'?false:undefined,kind:choice?'choice':format==='select'?'select':'matrix',
   labels:format==='truth'?['Đúng','Sai']:format==='yes'?['Có','Không']:format==='matrix'?columns:labels,
   rows:choice?[]:rows.length===1&&!rows[0].trim()?['Câu trả lời']:rows,
   solution:choice?correct:answers,custom:format==='matrix',distinct:format==='select'&&distinct};
@@ -52,6 +64,7 @@ const letter=(i:number)=>String.fromCharCode(65+i);
 export function QuestionEditor({item,draft}:{item?:AdminQuestion;draft?:FormData}){
  const [model,setModel]=useState<Model>(()=>draft?.has('answerDraft')?JSON.parse(String(draft.get('answerDraft'))):initial(item));
  const {format,labels,columns,correct,rows,answers,distinct}=model;
+ const pairs=model.pairs??[{left:'',right:''},{left:'',right:''}];
  const choice=format==='choice',dropdown=format==='select';
  const options=dropdown?labels:format==='truth'?['Đúng','Sai']:format==='yes'?['Có','Không']:columns;
  function update(patch:Partial<Model>){setModel({...model,...patch});}
@@ -70,6 +83,7 @@ export function QuestionEditor({item,draft}:{item?:AdminQuestion;draft?:FormData
   <label>Kiểu câu hỏi
    <select aria-label="Kiểu câu hỏi" value={format} onChange={e=>{
     const next=e.target.value as Format;
+    if(next==='matching'){update({format:next,pairs});return;}
     if(next!==format)update({format:next,answers:rows.map(()=>-1),
      labels:next==='select'&&labels.every(l=>!l)?['','']:labels});
    }}>{Object.entries(formats).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select>
@@ -97,7 +111,24 @@ export function QuestionEditor({item,draft}:{item?:AdminQuestion;draft?:FormData
    <button type="button" className="button quiet" disabled={columns.length>=26} onClick={()=>update({columns:[...columns,'']})}>{icon('plus')} Thêm cột</button>
   </div>}
   {dropdown&&<label className="check"><input type="checkbox" checked={distinct} onChange={e=>update({distinct:e.target.checked})}/>Mỗi phương án chỉ dùng một lần</label>}
-  {!choice&&<>
+  {format==='matching'&&<>
+   <div className="qb-caption">Mỗi dòng là một cặp đúng.<strong>{pairs.length}/7 cặp</strong></div>
+   <small className="muted">Nhập nội dung bên trái và thẻ tương ứng bên phải. Khi làm bài, học sinh kéo thẻ hoặc chạm để ghép. Mỗi thẻ chỉ dùng một lần.</small>
+   {pairs.map((pair,i)=><div className="qb-line qb-pair" key={i}>
+    <label>Nội dung {i+1}
+     <textarea required rows={2} maxLength={4000} placeholder="Ví dụ: Bàn phím" value={pair.left}
+      onChange={e=>update({pairs:replaceAt(pairs,i,{...pair,left:e.target.value})})}/>
+    </label>
+    <label>Thẻ đúng {i+1}
+     <textarea required rows={2} maxLength={1500} placeholder="Ví dụ: Nhập văn bản" value={pair.right}
+      onChange={e=>update({pairs:replaceAt(pairs,i,{...pair,right:e.target.value})})}/>
+    </label>
+    <button type="button" className="icon-button" aria-label={'Xóa cặp '+(i+1)} disabled={pairs.length<=2}
+     onClick={()=>update({pairs:pairs.filter((_,j)=>i!==j)})}>{icon('trash')}</button>
+   </div>)}
+   <button type="button" className="button quiet" disabled={pairs.length>=7} onClick={()=>update({pairs:[...pairs,{left:'',right:''}]})}>{icon('plus')} Thêm cặp</button>
+  </>}
+  {!choice&&format!=='matching'&&<>
    <small className="muted">Chọn đáp án đúng cho từng dòng. Nếu chỉ có một dòng, có thể dùng ngay nội dung câu hỏi ở trên.</small>
    {rows.map((row,i)=><div className="qb-line" key={i}>
     <textarea rows={2} maxLength={4000} required={rows.length>1} aria-label={'Nội dung dòng '+(i+1)} placeholder={rows.length===1?'Nội dung dòng (tùy chọn)':'Nội dung dòng '+(i+1)}

@@ -45,9 +45,10 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
       {kind:'matrix',labels:['Có','Không'],rows:['A'],solution:[0]},
       {kind:'select',labels:['A','B','C'],rows:['X','Y'],solution:[2,0],distinct:true},
       {kind:'select',labels:['A','B'],rows:['X','Y'],solution:[0,0]},
+      {kind:'select',distinct:true,puzzle:true,labels:['Y','Z','X'],rows:['One','Two','Three'],solution:[2,0,1]},
       {kind:'matrix',custom:true,labels:['A','B','C','D','E'],rows:['R1','R2','R3','R4','R5'],solution:[0,3,1,2,4]}
     ];
-    const answers=['B','1,3','1,0','0','2,0','0,0','0,3,1,2,4'];
+    const answers=['B','1,3','1,0','0','2,0','0,0','2,0,1','0,3,1,2,4'];
     const payload=(answerSpec,i)=>({course,body:'Câu '+i,explanation:'Giải thích',answerSpec});
     const path='/admin/questions';
     const ids=[];
@@ -57,6 +58,7 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
     }
     for(const invalid of [
       {...specs[0],solution:[]},{...specs[1],solution:[1,1]},{...specs[2],solution:[1]},
+      {...specs[4],puzzle:true},{...specs[6],rows:['One','One','Three']},{...specs[6],distinct:false},
       {...specs[4],solution:[1,1]},{...specs[4],solution:[0,3]},
       {...specs[2],rows:Array(27).fill('A'),solution:Array(27).fill(0)}
     ])await request(admin,path,payload(invalid,1),400);
@@ -69,6 +71,7 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
         const expected=[];
         for(const [index,q] of a.questions.entries()){
           const i=ids.indexOf(q.id),spec=specs[i];
+          if(spec.puzzle)assert.equal(q.interaction.puzzle,true);
           const visible=q.interaction?.labels??q.options;
           const prev=prior.find(p=>p.id===q.id);
           const before=prev.interaction?.labels??prev.options;

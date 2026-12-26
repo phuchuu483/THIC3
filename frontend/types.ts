@@ -50,7 +50,7 @@ export interface Question {
   body: string;
   options: string[];
   image?: string;
-  interaction?: {kind:"matrix"|"select"|"multi"; rows:string[]; labels:string[]; limit?:number; distinct?:boolean; custom?:boolean; compact?:boolean};
+  interaction?: {kind:"matrix"|"select"|"multi"; rows:string[]; labels:string[]; limit?:number; distinct?:boolean; puzzle?:boolean; custom?:boolean; compact?:boolean};
   lesson: number;
   answer?: number;
   explanation?: string;

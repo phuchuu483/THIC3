@@ -188,3 +188,24 @@ for(const level of [2,3])test('Spark LV'+level+' keeps Testing keys hidden for v
     assert.deepEqual([diagrams,puzzles,matrices],level===2?[5,13,33]:[2,24,39]);
   }finally{state.course=previous}
 });
+
+test('Admin matching pairs survive editing and render as cards outside Spark too',async()=>{
+  const {QuestionEditor,questionPayload,questionType}=await server.ssrLoadModule('/frontend/question-editor.tsx');
+  const {QuestionPreview}=await server.ssrLoadModule('/frontend/question-bank.tsx');
+  const pairs=[{left:'Bàn phím',right:'Nhập văn bản'},{left:'Loa',right:'Phát âm thanh'}];
+  const payload=pairs=>questionPayload(JSON.stringify({format:'matching',pairs}));
+  const {solution,...interaction}=payload(pairs);
+  assert.throws(()=>payload([pairs[0],pairs[0]]),/trùng/);
+  assert.throws(()=>payload(pairs.slice(1)),/2–7/);
+  assert.throws(()=>payload([...pairs,{left:' ',right:'Chữ'}]),/Nhập đủ/);
+  const item={id:100,body:'Ghép thiết bị',interaction,options:['0,1','1,0'],answer:1,lesson:1};
+  assert.deepEqual(solution,[1,0]);
+  assert.equal(questionType(item),'matching');
+  assert.equal(questionType({...item,interaction:{...interaction,puzzle:false}}),'select');
+  const html=renderToStaticMarkup(createElement(QuestionEditor,{item}));
+  assert.match(html,/Thêm cặp/);
+  assert.match(html,/Bàn phím<\/textarea>.*Nhập văn bản<\/textarea>.*Loa<\/textarea>.*Phát âm thanh<\/textarea>/s);
+  const view=renderToStaticMarkup(createElement(QuestionPreview,{questions:[item],initial:0,ascending:true}));
+  assert.equal(view.match(/class="puzzle-card"/g)?.length,2);
+  assert.doesNotMatch(view,/puzzle-solution/);
+});

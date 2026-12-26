@@ -114,9 +114,9 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
      </div>)}
    </div>
  </div>;
- const cardMatch=sparkAdvanced&&spec.kind==='select'&&spec.distinct&&spec.labels.length===spec.rows.length;
- if(!editing&&(cardMatch||isDevicePuzzle(q)))return <div className="structured-answer">
-   <MatchingPuzzle level3={cardMatch} rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
+ const cardMatch=(spec.puzzle??sparkAdvanced)&&spec.kind==='select'&&spec.distinct&&spec.labels.length===spec.rows.length;
+ if(!editing&&(cardMatch||(spec.puzzle!==false&&isDevicePuzzle(q))))return <div className="structured-answer">
+   <MatchingPuzzle level3={cardMatch&&!isDevicePuzzle(q)} rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
  </div>;
  if(!editing&&hasPeripheralChoices(q))return <div className="structured-answer">
    {!locked&&<small className="muted" aria-live="polite">Đã chọn {values.length}/2 hình</small>}

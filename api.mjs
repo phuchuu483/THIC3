@@ -431,6 +431,13 @@ function encodeAnswer(spec,image){
  if(!multi&&(!Array.isArray(spec.rows)||spec.rows.length!==solution.length))fail(400,'Chọn đáp án đúng cho từng dòng.');
  const rows=multi?[]:spec.rows.map(r=>required(r,'Nội dung dòng',4000));
  const interaction={kind:multi?'multi':kind,rows,labels,distinct};
+ if(kind==='select'&&typeof spec.puzzle==='boolean'){
+  if(spec.puzzle){
+   if(!distinct||rows.length!==labels.length||rows.length>7)fail(400,'Câu ghép nối cần 2–7 cặp, mỗi thẻ dùng một lần.');
+   if(new Set(rows).size!==rows.length)fail(400,'Nội dung bên trái không được trùng nhau.');
+  }
+  interaction.puzzle=spec.puzzle;
+ }
  if(kind==='matrix'&&spec.custom===true)interaction.custom=true;
  if(kind==='matrix'&&labels.length**rows.length>16384){
   if(!Number.isSafeInteger(labels.length**rows.length))fail(400,'Bảng quá lớn. Hãy giảm số dòng hoặc tách thành hai câu.');
