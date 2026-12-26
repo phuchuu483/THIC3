@@ -12,6 +12,51 @@ export async function mountRivals(root, enabled, signal, overControl) {
     }));
     if (signal.aborted || !ctx)
         return;
+    // Vegeto uses one row per form. Rosé uses all four rows for poses.
+    const cells = sheets.map((image, i) => ({
+        columns: i === 0 ? 8 : 4,
+        width: image.width / (i === 0 ? 8 : 4),
+        height: image.height / 4
+    }));
+    const colors = [
+        ['#ffd65c', '#ff603e', '#3feaff', '#ff425d'],
+        ['#ff62b6', '#ac68ff', '#e53393', '#ffc2ef']
+    ];
+    // Cache palette variants once. Preserve skin, clothing and transparent edges.
+    const variants = [sheets[1]];
+    function blackForm(form) {
+        if (variants[form]) return variants[form];
+        const atlas = document.createElement('canvas');
+        atlas.width = sheets[1].width;
+        atlas.height = sheets[1].height;
+        const g = atlas.getContext('2d');
+        if (!g) return sheets[1];
+        g.drawImage(sheets[1], 0, 0);
+        const pixels = g.getImageData(0, 0, atlas.width, atlas.height);
+        const rgba = pixels.data;
+        for (let i = 0; i < rgba.length; i += 4) {
+            const y = Math.floor(i / 4 / atlas.width) % cells[1].height;
+            if (y > cells[1].height * .61 || !rgba[i+3]) continue;
+            const r = rgba[i], green = rgba[i+1], b = rgba[i+2];
+            if (b < green + 6 || r < green + 14 || r < 70) continue;
+            if (form === 1) {
+                rgba[i] = (green + r) / 2;
+                rgba[i+2] = r;
+            } else if (form === 2) {
+                const shade = 12 + green * .28;
+                rgba[i] = shade;
+                rgba[i+1] = shade * .79;
+                rgba[i+2] = shade * 1.35;
+            } else {
+                rgba[i] = r;
+                rgba[i+1] = green * .4 + r * .56;
+                rgba[i+2] = r;
+            }
+        }
+        g.putImageData(pixels, 0, 0);
+        variants[form] = atlas;
+        return atlas;
+    }
     root.append(canvas);
     let W = 0, H = 0, S = 0, edge = 0, top = 0, pets = [], drag = null, fx = [], prev = 0, now = 0, raf = 0;
     function size() {
@@ -20,12 +65,13 @@ export async function mountRivals(root, enabled, signal, overControl) {
         top = Math.max(68, document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom || 0);
         W = innerWidth - edge;
         H = Math.max(1, innerHeight - top - (innerWidth < 720 ? 84 : 28));
-        S = Math.min(innerWidth < 720 ? 68 : 92, W / 3, Math.max(40, (H - 107) / 1.25));
+        S = Math.min(innerWidth < 720 ? 68 : 92, W / 3, Math.max(40, H / 2));
         const scale = Math.min(devicePixelRatio || 1, 1.5);
         canvas.width = W * scale;
         canvas.height = H * scale;
         Object.assign(canvas.style, { left: edge + 'px', top: top + 'px', width: W + 'px', height: H + 'px' });
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.imageSmoothingEnabled = false;
         canvas.hidden = H < 170;
         pets.forEach(bound);
     }
@@ -265,6 +311,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
                 spray((number + lane) % 2 ? R : L, '#ffe889', 28);
         }
         if (t >= 7.25) {
+            transformPair();
             stopFight();
         }
     }
@@ -276,7 +323,13 @@ export async function mountRivals(root, enabled, signal, overControl) {
     const main = document.getElementById('main-content');
     if (main)
         observer.observe(main);
-    function color(p) { return p.i === 1 ? '#ff62b6' : (p.i === 0 ? ['#ffd65c', '#ff603e', '#3feaff', '#ff425d'] : ['#ffdb5c', '#ffbd31', '#ff565b', p.i === 2 ? '#c3d8ff' : '#c988ff'])[p.row]; }
+    function color(p) { return colors[p.i][p.row]; }
+    function transformPair() {
+        for (const pet of pets) {
+            pet.row = (pet.row + 1) % 4;
+            pet.flash = performance.now() + 750;
+        }
+    }
     function act(p, state, ms) { p.state = state; p.since = performance.now(); p.until = p.since + ms; }
     function spray(p, col, n = 15) { for (let j = 0; j < n; j++) {
         let u = tau * j / n, v = S * (.6 + Math.random() * 1.4);
@@ -401,8 +454,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
         else if (!d.moved && t - d.start < 330) {
             if (t - p.tap < 360) {
                 p.tap = -500;
-                if (p.i !== 1)
-                    p.row = (p.row + 1) % 4;
+                transformPair();
                 act(p, 'power', 1300);
                 spray(p, color(p), 28);
             }
@@ -500,6 +552,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
         let dx = d ? Math.sin(a * 10) * S * .07 : mad ? Math.sin(a * 65) * S * .025 : 0, dy = hover ? 0 : s === 'land' ? Math.sin(a * 8) * 6 : s === 'power' ? -S * .08 : Math.sin(t * 3 + p.i) * S * .02;
         ctx.save();
         ctx.translate(p.x + dx, p.y + dy);
+        if (!hover && overControl(p.x + edge, p.y + top)) ctx.globalAlpha = .24;
         if (s === 'laugh')
             ctx.translate(0, -S * .043 * Math.abs(Math.sin(a * 11)));
         if (fly) {
@@ -529,7 +582,18 @@ export async function mountRivals(root, enabled, signal, overControl) {
         ctx.save();
         ctx.rotate(roll + p.tilt + (d ? .25 * Math.sin(a * 9) : z ? .19 * Math.sin(a * 2) : 0));
         ctx.scale(p.dir * (p.i === 1 || p.i === 2 ? -1 : 1), 1);
-        ctx.drawImage(sheets[p.i], (idx % (b ? 4 : 8)) * 256, (b ? idx >> 2 : p.row) * 256, 256, 256, -S / 2, -S / 2, S, S);
+        const cell = cells[p.i];
+        const column = idx % cell.columns;
+        // Rosé has slightly more transparent padding around the character.
+        const side = b ? S * 1.05 : S;
+        const row = b ? Math.floor(idx / cell.columns) : p.row;
+        if (p.flash > now) {
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 14;
+        }
+        ctx.drawImage(b ? blackForm(p.row) : sheets[0],
+            column * cell.width, row * cell.height, cell.width, cell.height,
+            -side / 2, -side / 2, side, side);
         ctx.restore();
         if (s === 'laugh' && a < 1.72) {
             for (let j = 0; j < 3; j++) {
@@ -572,10 +636,6 @@ export async function mountRivals(root, enabled, signal, overControl) {
             star(p.dir * S * .32, -.01 * S, S * .1 * Math.max(.1, 1 - a * 3));
         if (s === 'held')
             text('?', S * .28, -S * .3, S * .18);
-        if (!hover || s === 'held') {
-            let label = p.name, w = Math.max(11, Math.min(14, S * .1));
-            text(label, 0, S * .45 + 9, w, col);
-        }
         ctx.restore();
     }
     function frame(t) {
