@@ -100,8 +100,8 @@ function animate(root:HTMLDivElement,fights:boolean) {
     edge=clamp(content?.left||0,0,Math.max(0,width-280))
     top=Math.min(height*.4,Math.max(68,document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom||0))
     bottom=height-(width<720?84:28)
-    size=Math.min(width<720?68:92,(width-edge)/3,Math.max(40,(bottom-top)/2))
-    arena=Math.min(324,width-edge-8,(bottom-top)*2)
+    size=Math.min(width<720?75:102,(width-edge)/3,Math.max(40,(bottom-top)/2))
+    arena=Math.min(358,width-edge-8,(bottom-top)*2)
     root.hidden=arena<176
     center=clamp(center||edge+(width-edge)/2,edge+arena/2,width-arena/2)
     floor=clamp(floor||bottom,top+arena/2,bottom)
@@ -166,23 +166,103 @@ function animate(root:HTMLDivElement,fights:boolean) {
     p.x+=dx*step;p.y+=dy*step
     return true
   }
+  // Pause movement and damage until the burst has settled. During a duel
+  // the stage keeps the HP bars while the individual canvases change form.
+  let morph:{start:number,target:number,resume:'free'|'duel'}|null=null
+  function transform(target:number,resume:'free'|'duel'){
+    morph={start:now,target,resume}
+    pets.forEach((p,i)=>{
+      p.action=0
+      p.tap=-1000
+      p.canvas.hidden=false
+      if(resume==='duel')p.face=i?-1:1
+    })
+  }
+  function drawAura(g:CanvasRenderingContext2D,t:number,color:string){
+    const charge=Math.min(1,t/620),burst=Math.max(0,(t-620)/500)
+    g.save()
+    const glow=g.createRadialGradient(0,0,8,0,0,58)
+    glow.addColorStop(0,color+'33')
+    glow.addColorStop(.56,color+'aa')
+    glow.addColorStop(1,color+'00')
+    g.globalAlpha=charge*(1-burst)
+    g.fillStyle=glow
+    g.fillRect(-60,-60,120,120)
+    g.globalAlpha=1-burst
+    if(t<620){
+      for(let i=0;i<16;i++){
+        const a=i*2.4+t*.004,r=96*(.15+.55*((i/16+1-charge)%1))
+        g.fillStyle=i%2?color:'white'
+        g.fillRect(Math.cos(a)*r,Math.sin(a)*r,3,3)
+      }
+    }else{
+      g.strokeStyle=color
+      g.lineWidth=4
+      g.beginPath()
+      g.ellipse(0,23,19+71*burst,6+20*burst,0,0,Math.PI*2)
+      g.stroke()
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6,r=48+32*burst
+        g.beginPath()
+        g.moveTo(29*Math.cos(a),29*Math.sin(a))
+        g.lineTo(r*Math.cos(a),r*Math.sin(a))
+        g.stroke()
+        g.fillStyle=i%2?'white':color
+        g.fillRect(Math.cos(a+.2)*r,Math.sin(a+.2)*r,4,4)
+      }
+    }
+    g.restore()
+  }
+  function paintTransform(){
+    if(!morph)return
+    const {start,target,resume}=morph
+    const elapsed=now-start
+    if(resume==='duel'){
+      stage.style.transform='translate('+Math.round(center-arena/2)+'px,'+Math.round(floor-arena/2)+'px)'
+      ctx.clearRect(0,0,320,160)
+      paintHealth()
+      pets.forEach(p=>{p.x=p.tx;p.y=p.ty})
+    }
+    if(elapsed>=620&&pets[0].form!==target){
+      form=target
+      for(const p of pets){p.form=target;p.flash=now+520}
+    }
+    for(const [i,p] of pets.entries())paint(p,i,false)
+    if(elapsed<1120)return
+    morph=null
+    if(resume==='duel'){
+      left.hidden=right.hidden=true
+      frame=0;next=now
+      fight()
+    }else{
+      pets.forEach(wander)
+    }
+  }
   function paint(p:Pet,i:number,moving:boolean){
     const {canvas,g}=p
     const down=phase==='rest'&&loser===i
     const flying=moving && (Math.abs(p.ty-p.y)>10||phase==='meet')
     const running=moving&&!flying
-    const col=down?3:p.action>now?1:flying?4:0
-    const bob=down?0:Math.sin(now/(running?55:310))*2
-    canvas.style.transform='translate('+Math.round(p.x-size/2)+'px,'+Math.round(p.y-size+bob)+'px)'
+    const t=morph?now-morph.start:0
+    const col=morph?(t<220?0:t<620?5:t<930?6:0):down?3:p.action>now?1:flying?4:0
+    const shake=morph&&t<620?Math.sin(t*.081)*size*.019:0
+    const bob=morph?size*(t<620?.07*Math.sin(Math.PI*t/620):-.14*Math.sin(Math.PI*(t-620)/500)):down?0:Math.sin(now/(running?55:310))*2
+    const side=morph?192:96
+    if(canvas.width!==side)canvas.width=canvas.height=side
+    const display=size*side/96
+    canvas.style.width=display+'px'
+    canvas.style.transform='translate('+Math.round(p.x-display/2+shake)+'px,'+Math.round(p.y-size/2-display/2+bob)+'px)'
     canvas.style.opacity=overControl(p.x,p.y-size*.5)?'.24':'1'
-    g.clearRect(0,0,96,96)
+    g.clearRect(0,0,side,side)
     g.save()
     g.imageSmoothingEnabled=false
-    g.translate(48,48)
+    g.translate(side/2,side/2)
+    const color=['#ffcf17','#ff9827','#fa324b',i?'#a9e7ff':'#b051ff'][p.form]
+    if(morph)drawAura(g,t,color)
     if(p.face!==(i?-1:1))g.scale(-1,1)
     if(down){g.translate(0,18);g.rotate(i?1.25:-1.25)}
     if(p.flash>now){
-      g.shadowColor=['#ffcf17','#ff9827','#fa324b',i?'#a9e7ff':'#b051ff'][p.form]
+      g.shadowColor=color
       g.shadowBlur=14
     }
     const step=running?Math.floor(now/110)%4:col
@@ -203,6 +283,15 @@ function animate(root:HTMLDivElement,fights:boolean) {
       align()
     }catch{due=now+30000}finally{busy=false}
   }
+  function paintHealth(){
+    hp.forEach((value,i)=>{
+      const x=i?218:22
+      ctx.fillStyle='#15243fbc'
+      ctx.fillRect(x,7,80,7)
+      ctx.fillStyle=i?'#ffb733':'#ba99ff'
+      ctx.fillRect(x+1,8,Math.round(value*.78),5)
+    })
+  }
   function fight(){
     if(now<next)return
     if(frame===60){
@@ -218,8 +307,8 @@ function animate(root:HTMLDivElement,fights:boolean) {
       next=Infinity
       Promise.all([image(String(id*2)),image(String(id*2+1))]).then(pair=>{
         if(events.signal.aborted)return
-        sheets=pair;form=id
-      }).catch(()=>{sheets=saved}).finally(()=>{frame=0;next=now})
+        sheets=pair;transform(id,'duel')
+      }).catch(()=>{sheets=saved}).finally(()=>{if(!morph){frame=0;next=now}})
       return
     }
     const t=frame%30
@@ -232,13 +321,7 @@ function animate(root:HTMLDivElement,fights:boolean) {
       hp[target]=Math.max(1,hp[target]-Math.round(random(9,16)))
       if(round===2&&frame===53)hp[hp[0]<hp[1]?0:1]=0
     }
-    hp.forEach((value,i)=>{
-      const x=i?218:22
-      ctx.fillStyle='#15243fbc'
-      ctx.fillRect(x,7,80,7)
-      ctx.fillStyle=i?'#ffb733':'#ba99ff'
-      ctx.fillRect(x+1,8,Math.round(value*.78),5)
-    })
+    paintHealth()
     next=Math.max(now-36,next)+delays[form][frame++]
     stage.dataset.form=String(form)
     stage.dataset.frame=String(frame)
@@ -251,10 +334,12 @@ function animate(root:HTMLDivElement,fights:boolean) {
     root.style.visibility=covered?'hidden':'visible'
     if(covered||root.hidden||!ready)return
     now+=dt
+    if(morph){paintTransform();return}
     if(phase==='free'&&now>=due)void challenge()
     if(phase==='rest'&&now>=until){
       phase='free';due=now+random(15000,30000)
-      for(const p of pets){p.form=(form+1)%4;p.flash=now+600;wander(p)}
+      transform((form+1)%4,'free')
+      paintTransform();return
     }
     if(phase==='duel'){fight();return}
     for(const [i,p] of pets.entries())paint(p,i,phase!=='rest'&&move(p,dt))
@@ -271,7 +356,7 @@ function animate(root:HTMLDivElement,fights:boolean) {
     drag=undefined
   }
   document.addEventListener('pointerdown',e=>{
-    if(!ready||phase!=='free'||busy||drag||!e.isPrimary||e.button!==0||overControl(e.clientX,e.clientY))return
+    if(!ready||morph||phase!=='free'||busy||drag||!e.isPrimary||e.button!==0||overControl(e.clientX,e.clientY))return
     const p=pets.find(p=>Math.hypot(p.x-e.clientX,p.y-size/2-e.clientY)<size*.4)
     if(!p||root.style.visibility==='hidden')return
     p.held=true;drag={p,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
@@ -287,7 +372,7 @@ function animate(root:HTMLDivElement,fights:boolean) {
     if(!drag||e.pointerId!==drag.id)return
     const {p,moved}=drag
     if(!moved){
-      if(now-p.tap<350){for(const pet of pets){pet.form=(pet.form+1)%4;pet.flash=now+750};p.tap=-1000}
+      if(now-p.tap<350)transform((p.form+1)%4,'free')
       else {p.action=now+260;p.tap=now}
     }
     release()
