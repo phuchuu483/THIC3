@@ -65,7 +65,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
         top = Math.max(68, document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom || 0);
         W = innerWidth - edge;
         H = Math.max(1, innerHeight - top - (innerWidth < 720 ? 84 : 28));
-        S = Math.min(innerWidth < 720 ? 68 : 92, W / 3, Math.max(40, H / 2));
+        S = Math.min(innerWidth < 720 ? 75 : 102, W / 3, Math.max(40, H / 2));
         const scale = Math.min(devicePixelRatio || 1, 1.5);
         canvas.width = W * scale;
         canvas.height = H * scale;
