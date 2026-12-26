@@ -579,13 +579,14 @@ function Sidebar() {
       {ic3||port?<CourseProfileCard ic3={ic3} showWallet={ic3&&flags.wallet!==false}/>:<StudentBrand/>}
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
-        {ic3&&state.page==='lessons'&&!skin(state.home?.ui?.theme?.scene)?
-          <button className="nav-entry active" aria-current="page" data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:
+        {ic3&&!skin(state.home?.ui?.theme?.scene)?
+          <button className={'nav-entry'+(navigation.active?' active':'')} aria-current={navigation.active?'page':undefined}
+            data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:
         <details className="learning" open={learning} onToggle={event=>setLearning(event.currentTarget.open)}>
           <summary className={'nav-entry learn-trigger'+(learningActive?' active':'')}
             aria-current={navigation.active?'page':undefined}
             data-action={navigation.enter?'course':undefined} data-id={course.id} data-mode="overview">
-            {icon('book')} Học tập <span>{icon('chevron')}</span>
+            {icon('book')} Học tập
           </summary>
           <LearningMenu visible={learning&&!state.collapsed}/>
         </details>}
@@ -2572,14 +2573,6 @@ async function boot() {
   if (state.courses.length) return loadHome(state.courses[0].id);
   render();
 }
-// Only course selection navigates home. The lesson tab and explicit study actions stay in the roadmap.
-function selectsSparkHome(element:HTMLElement, id:number) {
-  const target=state.courses.find(course=>course.id===id);
-  if(!target||!/^IC3\s+(?:Spark\s+)?(?:Level|LV)\s*3$/i.test(target.name.trim()))return false;
-  return !!element.closest('.learn-course,.shelf-select,.ic3-course-picker,.hv-subject,.pf-course') ||
-    (id!==state.course?.id&&!element.dataset.mode);
-}
-
 async function handleAction(action: string | undefined, element: HTMLElement) {
   const id = Number(element.dataset.id);
   const index = Number(element.dataset.index);
@@ -2705,13 +2698,6 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'lesson-tab':
     case 'course':
       if(element.closest('.lumi-messages'))dialog.close();
-      if(action==='course'&&selectsSparkHome(element,id)){
-        state.lessonMode='overview';
-        await loadHome(id,'home',true);
-        document.querySelector('.layout>.content')?.scrollTo(0,0);
-        window.scrollTo(0,0);
-        return;
-      }
       if(action==='course'&&element.closest('.port-mobile,.ph-nav')&&state.user&&logistics(state.courses.find(c=>c.id===id)))
         state.roadmapSelection=element.dataset.portLesson?{user:state.user.id,course:id,lesson:Number(element.dataset.portLesson)}:undefined;
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
