@@ -83,6 +83,7 @@ export interface AdminData {
   giftcodes: Gift[];
 }
 export interface Lesson {
+  lockedBy?: number;
   practiceAnswered?: number;
   firstSlot?: number;
   lastSlot?: number;

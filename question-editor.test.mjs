@@ -189,6 +189,57 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
     await request(admin,'/attempts/'+repeat.id,{index:0,choice:0},200,'PATCH');
     await request(admin,'/attempts/'+repeat.id+'/submit',{});
     assert.equal((await roadmap())[5].practiceAnswered,3);
+    for(const level of [1,2]){
+      await request(admin,'/admin/courses/'+spark,{major,name:'IC3 Spark Level '+level,size:30},200,'PUT');
+      const last=(await roadmap())[5];
+      assert.deepEqual([last.firstSlot,last.lastSlot,last.practiceAnswered],[151,159,3]);
+    }
+    await request(admin,'/admin/courses/'+spark,{major,name:'IC3 Spark Level 3',size:30},200,'PUT');
+    const learnerData={fullName:'Test Spark',username:'sparksteps',role:'user',password:'TestSpark123',confirm:'TestSpark123',grants:[spark]};
+    await request(admin,'/admin/users',learnerData);
+    const student=await login(learnerData.username,learnerData.password);
+    const enter=(mode,lesson,status=200)=>request(student,'/attempts',{course:spark,lesson,mode},status);
+    const progress=async()=> (await request(student,'/courses/'+spark)).lessons;
+    for(const level of [1,2,3]){
+      await request(admin,'/admin/courses/'+spark,{major,name:'IC3 Spark Level '+level,size:30},200,'PUT');
+      assert.equal((await progress())[1].lockedBy,1);
+      await enter('training',2,403);
+      await enter('testing',2,403);
+    }
+    const train=await enter('training',1);
+    const solution=new Map(train.questions.map(q=>[q.id,q]));
+    const submit=async(a,n)=>{
+      for(let index=0;index<n;index++){
+        const q=a.questions[index],key=solution.get(q.id);
+        let choice;
+        if(!q.interaction)choice=q.options.indexOf(key.options[key.answer]);
+        else{
+          const spec=q.interaction,src=key.interaction;
+          const mapped=key.options[key.answer].split(',').map(v=>spec.labels.indexOf(src.labels[v]));
+          choice=q.options.indexOf((spec.kind==='multi'?mapped.sort((a,b)=>a-b):spec.rows.map(r=>mapped[src.rows.indexOf(r)])).join(','));
+        }
+        assert.ok(choice>=0);
+        await request(student,'/attempts/'+a.id,{index,choice},200,'PATCH');
+      }
+      return request(student,'/attempts/'+a.id+'/submit',{});
+    };
+    assert.equal((await submit(train,30)).correct,30);
+    assert.equal((await progress())[0].best,0);
+    await enter('training',2,403);
+    assert.equal((await submit(await enter('testing',1),21)).percent,70);
+    await enter('testing',2,403);
+    assert.equal((await submit(await enter('testing',1),22)).correct,22);
+    await submit(await enter('testing',1),0);
+    const levels=await progress();
+    assert.ok(levels[0].best>70);
+    assert.equal(levels[0].completed,false);
+    assert.equal((await submit(await enter('testing',1),27)).percent,90);
+    assert.equal((await progress())[0].completed,true);
+    assert.equal(levels[1].lockedBy,undefined);
+    assert.equal(levels[2].lockedBy,2);
+    await enter('training',2);
+    await enter('testing',2);
+    await enter('training',3,403);
     const batch=path+'/batch';
     const copies=[];
     for(const spec of specs.slice(0,2)){

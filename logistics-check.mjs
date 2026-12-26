@@ -433,7 +433,7 @@ try {
       await ready("document.querySelectorAll('.journey-map[open] .lv-grid>button').length===10");
       assert.ok(await js("document.querySelector('.journey-map').scrollWidth<=document.querySelector('.journey-map').clientWidth+1"));
       await click('.journey-map .lv-sky button[aria-label="Đóng"]');
-      const a=await postAttempt('attempts',{mode:'training',course,lesson:width===390?2:1});
+      const a=await postAttempt('attempts',{mode:'training',course,lesson:width===390&&course!==spark.id?2:1});
       assert.ok(a.id);
       for(let index=0;index<a.size;index++){
        const patch=await fetch(origin+'/api/attempts/'+a.id,{method:'PATCH',headers:{cookie:studentCookie,'content-type':'application/json'},body:JSON.stringify({index,choice:0,compact:true})});
@@ -945,7 +945,7 @@ try {
   await resize(1586,992);
   await js("document.querySelector('#dialog[open]')?.close()");
   await create('courses/'+spark.id,{major:major.id,name:'IC3 Spark Level 3',size:30},'PUT');
-  for(const [lesson,answered] of [[1,30],[2,30],[3,12],[6,3]]){
+  for(const [lesson,answered] of [[1,30]]){
     const attempt=await postAttempt('attempts',{course:spark.id,mode:'training',lesson});
     assert.ok(attempt.id);
     for(let index=0;index<answered;index++){
@@ -970,15 +970,15 @@ try {
   if(await js("document.querySelector('.wh-sidebar').hidden"))await click('[data-action=sidebar]');
   await click('.road-step[data-lesson="3"]');
   await ready("document.querySelector('.road-banner h2')?.textContent.includes('61–90')");
-  assert.deepEqual(await js("[...document.querySelectorAll('.road-card progress')].map(p=>[p.value,p.max])"),[[30,30],[30,30],[12,30],[0,30],[0,30],[3,9]]);
-  assert.equal(await js("document.querySelector('.road-detail .practice-meter').textContent"),'40%');
+  assert.deepEqual(await js("[...document.querySelectorAll('.road-card progress')].map(p=>[p.value,p.max])"),Array.from({length:6},()=>[0,100]));
+  assert.equal(await js("document.querySelectorAll('.road-detail [data-action=start]:disabled').length"),2);
   await checkLessonArt();
   await capture('spark-roadmap-30');
   if(!await js("document.querySelector('.wh-sidebar').hidden"))await click('[data-action=sidebar]');
   await resize(390,844);
   await capture('spark-roadmap-30-mobile');
   await click('.road-step[data-lesson="6"]');
-  await ready("document.querySelector('.road-detail .practice-meter').textContent==='33%'");
+  await ready("document.querySelector('.road-detail .practice-meter').textContent==='0%'");
   await capture('spark-roadmap-9-mobile');
   await resize(1366,720);
   await cmd('Network.setCookie',{name:cookie[0],value:cookie[1],url:origin});

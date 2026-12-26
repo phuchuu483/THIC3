@@ -59,6 +59,25 @@ test('Testing keeps pass threshold, review permission and perfect score bonus',(
   assert.doesNotMatch(perfect,/review-attempt/);
 });
 
+test('Spark levels share the roadmap and show actual progress on short final lessons',async()=>{
+  const {Ic3Roadmap}=await server.ssrLoadModule('/frontend/ic3-roadmap.tsx');
+  for(const [level,bank] of [[1,98],[2,159],[3,159]]){
+    const total=Math.ceil(bank/30);
+    const lessons=Array.from({length:total},(_,i)=>({
+      number:i+1,firstSlot:i*30+1,lastSlot:Math.min(bank,(i+1)*30),count:Math.min(30,bank-i*30),
+      practiceAnswered:4,best:75,pending:i===total-1?['training']:[]
+    }));
+    const home={course:{id:level,name:'IC3 Spark Level '+level,size:30},bank,lessons};
+    const html=renderToStaticMarkup(createElement(Ic3Roadmap,{home}));
+    const locked=renderToStaticMarkup(createElement(Ic3Roadmap,{home:{...home,lessons:[{...lessons[1],lockedBy:1}]}}));
+    assert.equal(locked.match(/<button[^>]*disabled[^>]*data-action="start"/g)?.length,2);
+    assert.match(locked,/Đạt trên 70% Testing ở Bài 1/);
+    for(const text of ['roadmap spark-road','Tiến độ Testing','75%',bank+' câu hỏi','Đã hoàn thành 0/'+total+' bài',
+      'Câu '+lessons.at(-1).firstSlot+'–'+bank,'4/'+lessons.at(-1).count+' câu đã làm','Ghi chú','Training','Testing',
+      'Lịch sử làm bài','Đạt từ 90% Testing để hoàn thành bài học.'])assert.ok(html.includes(text),text);
+  }
+});
+
 test('Christmas IC3 shows a course banner, real lesson totals and actions without the course switcher',async()=>{
   const {Ic3Roadmap}=await server.ssrLoadModule('/frontend/ic3-roadmap.tsx');
   const render=(scene,flags={})=>renderToStaticMarkup(createElement(Ic3Roadmap,{

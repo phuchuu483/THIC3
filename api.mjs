@@ -106,7 +106,7 @@ function snapshot(row, size) {
  return { id:row.id, body:row.body, ...unpackOptions(row.options), answer:row.answer, explanation:row.explanation, source:row.source, lesson:Math.ceil(row.slot/size) };
 }
 const signatureFor = items => digest(json(items.map(q=>q.id)));
-const usesSparkPractice = course => /^IC3 Spark Level [13]$/i.test(course.name);
+const usesSparkPractice = course => /^IC3 Spark Level [123]$/i.test(course.name);
 function shuffle(items) {
  for (let i=items.length-1;i>0;i--) {
   const j=randomInt(i+1);
@@ -262,6 +262,10 @@ function start(user,data) {
  studio.requireFeature(course.id,data.mode);
  if (!['training','testing','mock'].includes(data.mode)) fail(400,'Chế độ làm bài không hợp lệ.');
  const lesson = data.mode === 'mock' ? null : count(data.lesson,1,100000,'Số bài');
+ if(lesson>1 && user.role!=='admin' && usesSparkPractice(course)){
+  const target=skillHome(user,course).lessons.find(l=>l.number===lesson);
+  if(target?.lockedBy)fail(403,'Cần đạt trên 70% Testing ở Bài '+target.lockedBy+' để học tiếp.');
+ }
  const scopedPractice=data.mode==='training' && usesSparkPractice(course);
  const resume=(signature=null)=>get(`SELECT * FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ?
   AND ended IS NULL AND (? IS NULL OR signature=?) ORDER BY id DESC LIMIT 1`,user.id,course.id,data.mode,lesson,signature,signature);
@@ -345,6 +349,13 @@ function skillHome(user, course) {
   calendar[day]=Math.max(calendar[day]||0, Math.min(2,number));
  }
  const ui=studio.published(course.id);
+ if(practiced && user.role!=='admin' && ui?.flags?.testing!==false){
+  let prerequisite;
+  for(const lesson of lessons){
+   if(prerequisite)lesson.lockedBy=prerequisite;
+   else if(lesson.best<=70)prerequisite=lesson.number;
+  }
+ }
  const ranking=ui?.flags?.ranking && ui.widgets.includes('ranking') ? query(
   "SELECT u.first AS name,ROUND(AVG(a.percent),1) AS score FROM attempts a JOIN users u ON u.id=a.user WHERE a.course=? AND a.ended IS NOT NULL AND a.mode='testing' AND u.active=1 GROUP BY u.id ORDER BY score DESC,COUNT(*) DESC,u.id LIMIT 10",course.id) : [];
  return { ui, ranking, course, lessons, wrong, calendar, bank:items.length, mockPending:sessions.some(a=>a.mode==='mock'&&!a.ended),
