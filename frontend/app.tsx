@@ -1,3 +1,4 @@
+import {CourseShelf} from './course-shelf';
 import {Companion,syncCompanion} from './companion';
 import {Community} from './community';
 import {thumbnail} from './thumbnails';
@@ -474,9 +475,9 @@ function Ic3LessonMenu({compact=false}:{compact?:boolean}={}) {
   </>;
 }
 
-function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
+function LearningGroup({courses,visible,card}:{courses:Course[];visible:boolean;card?:(c:Course,percent:number|undefined,art:ReactNode)=>ReactNode}) {
   const first=courses[0];
-  const open=!state.foldedMajors.has(first.major);
+  const open=!!card||!state.foldedMajors.has(first.major);
   const [reports,setReports]=useState<HomeData[]>([]);
   const home=state.home;
   const needsReports=courses.some(c=>c.id!==home?.course.id);
@@ -497,18 +498,12 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
   },[open,needsReports,visible,first.id,reports.length]);
   const name=(first.majorName??'').replace(/^logictics$/i,'Logistics');
   const id='learning-major-'+first.major;
-  return <section className="learn-group nav-major">
-    <button className="learn-toggle major-toggle" data-action="toggle-major" data-id={first.major} aria-expanded={open} aria-controls={id}>
-      {logistics(first)&&!isIc3Course(first)?<i className="learn-container" aria-hidden="true"/>:
-        <img alt="" src={'/assets/picker-'+(isIc3Course(first)?'tin-hoc':'khac')+'.png'}/>}
-      <span>{name}</span>{icon('chevron')}
-    </button>
-    <div className="learn-list" id={id} hidden={!open}>
-      {courses.map(c=>{
+  const links=courses.map(c=>{
         const current=c.id===home?.course.id;
         const info=current?home:reports.find(r=>r.course.id===c.id);
         const lessons=info?.lessons??[];
         const percent=lessons.length?Math.floor(100*lessons.filter(l=>l.completed).length/lessons.length):0;
+        if(card)return card(c,info?percent:undefined,<LearningIcon course={c}/>);
         const started=lessons.some(l=>l.completed||l.tested||l.practiceAnswered||l.pending.length);
         return <button key={c.id} className={current?"learn-course nav-entry active":"learn-course"} aria-current={current?'true':undefined}
           data-action="course" data-id={c.id} data-mode="overview">
@@ -521,7 +516,16 @@ function LearningGroup({courses,visible}:{courses:Course[];visible:boolean}) {
             started?<span className="learn-progress" aria-label={'Đang học · '+percent+'%'} title={'Đã hoàn thành '+percent+'%'} style={{'--done':percent+'%'} as React.CSSProperties}/>:
             <span className="learn-arrow">{icon('chevron')}</span>}
         </button>;
-      })}
+      });
+  if(card)return <>{links}</>;
+  return <section className="learn-group nav-major">
+    <button className="learn-toggle major-toggle" data-action="toggle-major" data-id={first.major} aria-expanded={open} aria-controls={id}>
+      {logistics(first)&&!isIc3Course(first)?<i className="learn-container" aria-hidden="true"/>:
+        <img alt="" src={'/assets/picker-'+(isIc3Course(first)?'tin-hoc':'khac')+'.png'}/>}
+      <span>{name}</span>{icon('chevron')}
+    </button>
+    <div className="learn-list" id={id} hidden={!open}>
+      {links}
     </div>
   </section>;
 }
@@ -575,6 +579,8 @@ function Sidebar() {
       {ic3||port?<CourseProfileCard ic3={ic3} showWallet={ic3&&flags.wallet!==false}/>:<StudentBrand/>}
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
+        {ic3&&state.page==='lessons'&&!skin(state.home?.ui?.theme?.scene)?
+          <button className="nav-entry active" aria-current="page" data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:
         <details className="learning" open={learning} onToggle={event=>setLearning(event.currentTarget.open)}>
           <summary className={'nav-entry learn-trigger'+(learningActive?' active':'')}
             aria-current={navigation.active?'page':undefined}
@@ -582,7 +588,7 @@ function Sidebar() {
             {icon('book')} Học tập <span>{icon('chevron')}</span>
           </summary>
           <LearningMenu visible={learning&&!state.collapsed}/>
-        </details>
+        </details>}
         <button {...nav('profile')} data-action="personal-profile">{icon('user')} Hồ sơ cá nhân</button>
         <button {...nav('community')} data-action="community">{icon('group')} Cộng đồng</button>
         {!ic3&&<>
@@ -1011,7 +1017,7 @@ function PortBalance(){
 function CourseHeader({ic3}:{ic3:boolean}){
   const wallet=useWallet()?.data;
   return <div className="wh-header">
-    <strong className="wh-path">Trang chủ　›　{state.page==='community'?'Cộng đồng':state.page==='profile'?'Hồ sơ cá nhân':ic3?'Tin học quốc tế':state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'?(openGames?'　›　Trò chơi':'　›　Cửa hàng'):''}</strong>
+    <strong className="wh-path">Trang chủ　›　{state.page==='community'?'Cộng đồng':state.page==='profile'?'Hồ sơ cá nhân':ic3?(state.page==='lessons'?'Học tập':'Tin học quốc tế'):state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'?(openGames?'　›　Trò chơi':'　›　Cửa hàng'):''}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
     {ic3&&state.collapsed&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
   </div>;
@@ -2320,7 +2326,9 @@ function Learning() {
   const Page = views[state.page];
   return (
     <RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
-      <Page coursePicker={<Ic3LessonMenu/>} api={api} onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
+      <Page coursePicker={state.page==='lessons'&&state.home&&!skin(state.home.ui?.theme?.scene)&&isIc3Course(state.courses.find(c=>c.id===state.course?.id))?
+        <CourseShelf key={state.user.id} user={state.user.id} courses={state.courses} selected={state.home.course.id}
+          group={(courses,card)=><LearningGroup key={courses[0].major} courses={courses} visible card={card}/>}/>:<Ic3LessonMenu/>} api={api} onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
     </Layout></RewardProvider>
   );
 }
@@ -2568,7 +2576,7 @@ async function boot() {
 function selectsSparkHome(element:HTMLElement, id:number) {
   const target=state.courses.find(course=>course.id===id);
   if(!target||!/^IC3\s+(?:Spark\s+)?(?:Level|LV)\s*3$/i.test(target.name.trim()))return false;
-  return !!element.closest('.learn-course,.ic3-course-picker,.hv-subject,.pf-course') ||
+  return !!element.closest('.learn-course,.shelf-select,.ic3-course-picker,.hv-subject,.pf-course') ||
     (id!==state.course?.id&&!element.dataset.mode);
 }
 

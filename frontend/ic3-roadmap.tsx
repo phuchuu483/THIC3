@@ -88,6 +88,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
             </div>
           </dialog>);
   const christmas=skin(home.ui?.theme?.scene)==='christmas';
+  const shelf=!!coursePicker&&!skin(home.ui?.theme?.scene);
   if(phone)return <div className="ph-study study-hub">
     {!christmas&&coursePicker}
     <section className="ph-progress">
@@ -126,18 +127,18 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
     {!visible.length&&<p>{total?'Không tìm thấy bài phù hợp.':'Khóa học này chưa có bài học đang mở.'}</p>}
     {lessonReader}
   </div>;
-  return <div className="study-hub" data-noel-road={christmas||undefined}>
+  return <div className="study-hub" data-noel-road={christmas||undefined} data-shelf={shelf||undefined}>
     {christmas?<header className="snow-course">
       <div><h1>{course.name}</h1><strong>{total} bài học · {home.bank} câu hỏi</strong></div>
       <Companion theme={home.ui?.theme}/>
-    </header>:<header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1></header>}
+    </header>:shelf?coursePicker:<header className="hub-hero"><h1><CourseLogo course={course}/>{course.name}</h1></header>}
     <div className={'roadmap'+(sparkPractice?' spark-road':'')}>
       <section ref={path} className="road-path" aria-label="Lộ trình học">
         <header><h2>Lộ trình học</h2>{sparkPractice&&!christmas?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>
         {sparkPractice&&!christmas&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
         {total>0&&<div className="road-meter"><progress max={total} value={done} aria-label="Bài đã hoàn thành"/>{fmtPercent(done*100/total)}</div>}
         {total>0&&<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Tìm bài học" aria-label="Tìm bài học"/>}
-        {showTesting&&!christmas&&total>0&&<h3>Tiến độ Testing</h3>}
+        {showTesting&&!christmas&&total>0&&<h3>Tiến độ {shelf?'kiểm tra':'Testing'}</h3>}
         <ol>{visible.map(l=>{
           const active=ongoing.find(a=>a.lesson===l.number&&l.pending.includes(a.mode)&&flags[a.mode]!==false);
           const progress=active?.total?100*active.answered/active.total:null;
@@ -165,8 +166,8 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
           <h2>{current?label(current)+(!topic(current)&&current.firstSlot?' · Câu '+current.firstSlot+'–'+current.lastSlot:''):total?'Tìm bài học':'Chưa có bài học'}</h2>
           {current&&<b>{current.count} câu hỏi</b>}
         </header>:<div className="road-banner" aria-live="polite"><Companion theme={home.ui?.theme??null}><Ic3Art name="banner"/></Companion>
-          <div>{current&&<b>Bài {current.number}</b>}
-            <h2>{current?topic(current)??(sparkPractice&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot:current.count+' câu hỏi'):total?'Tìm bài học':'Chọn khóa học khác'}</h2>
+          <div>{current&&<b>{shelf?course.name:<>Bài {current.number}</>}</b>}
+            <h2>{shelf&&current&&<>Bài {current.number} · </>}{current?topic(current)??(sparkPractice&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot:current.count+' câu hỏi'):total?'Tìm bài học':'Chọn khóa học khác'}</h2>
             {sparkPractice&&current&&<span className="road-range">
               {topic(current)&&current.firstSlot?'Câu '+current.firstSlot+'–'+current.lastSlot+' · ':''}{current.count} câu hỏi
             </span>}
@@ -183,14 +184,14 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
             const repeat=training?current.practiceScore!=null:current.tested;
             return <button key={mode} disabled={!!current.lockedBy} className="road-action" data-mode={mode} data-action="start" data-lesson={current.number}>
               {training?<span className="road-symbol">{icon('edit')}</span>:<Ic3Art name="clipboard"/>}
-              <b>{training?'Training':'Testing'}<small>{training&&sparkPractice?(current.practiceAnswered??0)+'/'+current.count+' câu đã làm':
+              <b>{shelf?(training?'Luyện tập':'Kiểm tra'):(training?'Training':'Testing')}<small>{training&&sparkPractice?(current.practiceAnswered??0)+'/'+current.count+' câu đã làm':
                 resume&&session?session.answered+'/'+session.total+' câu':current.count+' câu'+(!training&&duration?' · '+duration:'')}</small>
                 {!training&&showTesting&&<TestingMeter lesson={current}/>}</b>
               <span className={training||resume?'road-primary':'road-outline'}>{icon(current.lockedBy?'locked':'fullscreen')}{current.lockedBy?'Chưa mở':resume?'Tiếp tục':repeat?'Làm lại':'Bắt đầu'}</span>
             </button>;
           })}
           <button className="road-action" data-action="history" data-lesson={current.number}>
-            <span className="road-symbol">{icon('history')}</span><b>Lịch sử làm bài<small>{current.tested?'Cao nhất '+fmtPercent(current.best):'Testing'}</small></b><span>Xem chi tiết {icon('right')}</span>
+            {shelf?<Ic3Art name="clock"/>:<span className="road-symbol">{icon('history')}</span>}<b>Lịch sử làm bài<small>{current.tested?'Cao nhất '+fmtPercent(current.best):'Testing'}</small></b><span>Xem chi tiết {icon('right')}</span>
           </button>
           {sparkPractice&&flags.testing!==false&&<div className="road-goal"><Ic3Art name="medal"/>{current.lockedBy?'Đạt trên 70% Testing ở Bài '+current.lockedBy+' để học tiếp.':(hasNext?'Đạt trên 70% Testing để mở bài tiếp theo. ':'')+'Đạt từ 90% Testing để hoàn thành bài học.'}</div>}
           {lessonReader}

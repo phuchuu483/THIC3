@@ -228,3 +228,21 @@ test('Admin matching pairs survive editing and render as cards outside Spark too
   assert.equal(view.match(/class="puzzle-card"/g)?.length,2);
   assert.doesNotMatch(view,/puzzle-solution/);
 });
+
+test('Course shelf displays supplied progress, missing reports and completion without changing lesson locks',async()=>{
+  const {CourseShelf}=await server.ssrLoadModule('/frontend/course-shelf.tsx');
+  const {Ic3Roadmap}=await server.ssrLoadModule('/frontend/ic3-roadmap.tsx');
+  const courses=[1,2,3].map(id=>({id,major:1,majorName:'Tin học quốc tế',name:'IC3 Spark Level '+id}));
+  const values=[0,100,undefined];
+  const coursePicker=createElement(CourseShelf,{courses,user:7,selected:1,
+    group:(items,card)=>items.map(c=>card(c,values[c.id-1],null))});
+  const home={course:courses[0],bank:9,lessons:[{number:2,count:9,lockedBy:1,pending:[],best:50}]};
+  const html=renderToStaticMarkup(createElement(Ic3Roadmap,{home,coursePicker}));
+  assert.match(html,/Môn học của em/);
+  assert.match(html,/Tiến độ IC3 Spark Level 1" max="100" value="0"/);
+  assert.match(html,/Tiến độ IC3 Spark Level 2" max="100" value="100"/);
+  assert.match(html,/Chưa có dữ liệu tiến độ/);
+  assert.equal(html.match(/🏆 Hoàn thành/g)?.length,1);
+  assert.equal(html.match(/<button[^>]*disabled[^>]*data-action="start"/g)?.length,2);
+  assert.match(html,/Điểm Testing cao nhất bài 2/);
+});
