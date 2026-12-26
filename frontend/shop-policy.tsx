@@ -5,7 +5,7 @@ const tiers=['Thường','Không phổ biến','Hiếm','Sử thi','Huyền tho�
 const fields={
  welcome:['Bài đầu tiên (xu)',10000],first:['Game đầu tiên (%)',30],daily:['Giảm mỗi ngày (%)',30],
  count:['Số món mỗi ngày',100],quota:['Lượt giảm mỗi món/ngày',100000],
- five:['Hoàn thành 5 bài (%)',30],seven:['Chuỗi 7 ngày (%)',30],perfect:['Kiểm tra tuyệt đối (%)',30],
+ five:['Hoàn thành 5 bài (%)',30],seven:['Chuỗi 7 ngày (%)',30],perfect:['Testing tuyệt đối (%)',30],
  weekly:['Top 3 tuần trước (%)',30],monthly:['Top 1 tháng trước (%)',30],cap:['Lượt dùng ưu đãi thành tích/tuần',20]
 } as const;
 type Row={id:string;title:string;kind:string;original:number;sale:number|null;version:number;suggested:number|null;tier:number};

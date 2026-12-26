@@ -2,7 +2,6 @@ import {isDevicePuzzle} from './matching-puzzle';
 import {ChristmasMistakes,ChristmasSize} from './christmas';
 import {Companion} from './companion';
 import {DeviceChoices,hasDeviceChoices,QuestionImage} from './device-choices';
-import {festival} from './festival';
 import {CourseLogo} from './course-logo';
 import {ThemeHero,ThemeModules} from './theme-art';
 import {TrainingNotes} from './training-notes';
@@ -348,12 +347,11 @@ function History() {
       </label>
     </div>
   );
-  const seasonal=festival(state.home?.ui?.theme?.scene) && isIc3Course(state.courses.find(c=>c.id===state.course?.id));
   const heading = (
     <div className="stage-head">
       {button('Về trang môn học', 'home', { symbol: 'left' })}
       <div>
-        <h1>{state.lesson ? (seasonal?'Lịch sử kiểm tra':'Lịch sử Testing') : 'Lịch sử Thi Thử'}</h1>
+        <h1>{state.lesson ? 'Lịch sử Testing' : 'Lịch sử Thi Thử'}</h1>
         <p>
           {state.lesson ? 'Bài ' + state.lesson + ' · ' : ''}
           {state.course?.name ?? ''}
@@ -832,7 +830,7 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
   const a = state.attempt;
   if (!a) return null;
   if(focus){
-    const title=a.mode==='mock'?'Thi thử':(a.mode==='training'?'Bài tập':'Kiểm tra')+' · Bài '+a.lesson;
+    const title=a.mode==='mock'?'Thi thử':(a.mode==='training'?'Training':'Testing')+' · Bài '+a.lesson;
     const answered=a.answers.filter((answer,i)=>(pendingChoices.has(i)?pendingChoices.get(i):answer)!=null).length;
     const topic=port&&a.lesson&&/quản trị kho hàng/i.test(course?.name??'')?warehouseTopics[a.lesson-1]:undefined;
     return <section className="stage focus-stage" data-mode={a.mode}>

@@ -10,7 +10,7 @@ import type {HomeData} from './types';
 type Mode='training'|'testing';
 type Tab=Mode|'history';
 type Props={home:HomeData;modes:Mode[];tab:Tab;search:string;setSearch:(s:string)=>void;levels:boolean};
-const labels={training:'Bài tập',testing:'Bài kiểm tra',history:'Lịch sử'};
+const labels={training:'Training',testing:'Testing',history:'Lịch sử'};
 export const topics=['Tổng quan về kho','Nhập và xuất kho','Kiểm kê hàng hóa'];
 const pageSize=5;
 const art=(n:number)=>'voy-art voy-art-'+((n-1)%pageSize);
@@ -51,7 +51,7 @@ export function Voyage({home:h,modes,tab,search,setSearch,levels}:Props){
    </header>
    <nav className="hv-tabs voy-glass" aria-label="Loại bài">
     {tabs.map(t=><button key={t} data-action="lesson-tab" data-mode={t} aria-pressed={t===tab}
-      onClick={()=>{if(!mobile)choose(null)}}>{!mobile&&icon(t==='training'?'book':t==='testing'?'clipboard':'history')}{mobile&&t==='testing'?'Kiểm tra':labels[t]}</button>)}
+      onClick={()=>{if(!mobile)choose(null)}}>{!mobile&&icon(t==='training'?'book':t==='testing'?'clipboard':'history')}{labels[t]}</button>)}
     {(!mobile||h.lessons.length>10||search)&&<input type="search" aria-label="Tìm bài theo số" placeholder="Tìm bài theo số" value={search} onChange={e=>{setSearch(e.target.value);choose(null)}}/>}
    </nav>
    {active?<><section className="voy-map" aria-label="Hành trình học tập">
@@ -85,12 +85,12 @@ export function Voyage({home:h,modes,tab,search,setSearch,levels}:Props){
       <progress aria-label="Tiến độ bài đang chọn" value={answered??0} max={count}/>{answered??0}/{count} câu <b>{fmtPercent(100*(answered??0)/count)}</b>
     </div>:answered!=null&&count>0?<><span>{answered}/{count} câu đã làm</span>
       <div><progress aria-label="Tiến độ bài đang chọn" value={answered} max={count}/> {Math.round(100*answered/count)}%</div></>:
-      <span>{active.count} câu hỏi {pending?' · Đang làm':mobile&&tab==='training'&&active.practiceScore!=null?' · Luyện tập '+fmtPercent(active.practiceScore):active.tested?' · Điểm cao nhất '+fmtPercent(active.best):tab==='history'?' · Chưa kiểm tra':''}</span>}
+      <span>{active.count} câu hỏi {pending?' · Đang làm':mobile&&tab==='training'&&active.practiceScore!=null?' · Training '+fmtPercent(active.practiceScore):active.tested?' · Điểm cao nhất '+fmtPercent(active.best):tab==='history'?' · Chưa làm Testing':''}</span>}
     </div>
     {tab==='training'&&<button data-action="lesson-notes" data-lesson={active.number}>{icon('edit')} Ghi chú</button>}
     {tab==='history'?<button className="voy-go" data-action="history" data-lesson={active.number}>Xem lịch sử</button>:
-      <button className="voy-go" data-action="start" data-mode={tab} data-lesson={active.number}>▶︎ {pending?(tab==='testing'?'Tiếp tục kiểm tra':'Tiếp tục học'):tab==='testing'?'Kiểm tra':active.completed?'Luyện lại':'Làm bài'}</button>}
-   </section></>:<p className="voy-glass" role="status">{h.lessons.length?'Không tìm thấy bài phù hợp.':'Môn này chưa có bài tập đang mở.'}</p>}
+      <button className="voy-go" data-action="start" data-mode={tab} data-lesson={active.number}>▶︎ {pending?(tab==='testing'?'Tiếp tục Testing':'Tiếp tục học'):tab==='testing'?'Testing':active.completed?'Luyện lại':'Làm bài'}</button>}
+   </section></>:<p className="voy-glass" role="status">{h.lessons.length?'Không tìm thấy bài phù hợp.':'Môn này chưa có bài Training đang mở.'}</p>}
    {!mobile&&<footer>{warehouseCourse(h.course.name)&&<button data-action="lesson-tab" data-mode="overview" onClick={()=>setSearch('')}>← Chọn hoạt động</button>}<button data-action="student-home">← Trang môn học</button>
     <button data-action={levels?'levels':'catalog'} data-id={h.course.id}>{levels?'Chọn level':'Danh sách môn học'}</button></footer>}
  </div>;

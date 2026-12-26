@@ -49,7 +49,7 @@ export function StudentOverview({id,board,course=state.course?.id}:{id:number;co
   {d.stats&&<>
    <strong>{d.subject}</strong>
    <div className="member-week"><b>🏆 {d.weekly?'Hạng '+d.weekly.position:'Chưa xếp hạng'}</b><span>{fmt(d.weekly?.coins??0)} xu tuần này</span></div>
-   <p>Đã hoàn thành <b>{d.stats.training}</b> bài tập · Đạt <b>{d.stats.testing}</b> bài kiểm tra</p>
+   <p>Đã hoàn thành <b>{d.stats.training}</b> bài Training · Đạt <b>{d.stats.testing}</b> bài Testing</p>
    <strong>Huy hiệu đã đạt ({d.stats.badges.length})</strong>
    {d.stats.badges.length?<div className="member-badges">{d.stats.badges.map((b,i)=><div key={i}><img loading="lazy" src={b.src} alt=""/>{b.title}</div>)}</div>:<p>Chưa có huy hiệu trong khóa học này.</p>}
   </>}

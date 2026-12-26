@@ -56,7 +56,7 @@ function Detail({row,rows,busy,save,jump}:{row:Account;rows:Account[];busy:boole
     const a=(d1??local)!;
     return <div key={d1?'d'+d1.aid:'l'+a.aid} className={'rc-grid'+(s==='same'?'':' rc-diff')}>
      <span>{a.subject||'Môn #'+a.course} · {a.lesson?'Bài '+a.lesson:'Toàn môn'}
-      <small>{a.mode==='training'?'Bài tập':a.mode==='mock'?'Thi thử':'Kiểm tra'} · {date(a.started)}</small><b>{status[s]}</b></span>
+      <small>{a.mode==='training'?'Training':a.mode==='mock'?'Thi thử':'Testing'} · {date(a.started)}</small><b>{status[s]}</b></span>
      <Result a={d1}/><Result a={local}/>
     </div>;
    })}

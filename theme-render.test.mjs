@@ -288,7 +288,7 @@ for(const scene of [6,7])test('Lumi '+(scene===6?'Giáng sinh':'Halloween')+': l
     state.history=[{id:1,mode:'testing',percent:3,size:30,wrong:29,correct:1,ended:Date.now(),duration:2700}];
     Object.assign(state,{historySearch:'',historyPage:0,historyLimit:10});
     const history=render(History);
-    assert.match(history,/Lịch sử kiểm tra/);
+    assert.match(history,/Lịch sử Testing/);
     assert.match(history,/Ôn lại 29 câu sai/);
     home.ui.theme.scene=1;
     assert.match(render(History),/Lịch sử Testing/);

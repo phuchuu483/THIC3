@@ -13,7 +13,7 @@ const fields={
  cooldown:['Nghỉ giữa lượt','phút',0,240],
  score:['Điểm tối thiểu','%',0,100],
  lessons:['Số bài đạt/ngày','bài',0,20],
- threshold:['Kiểm tra từ','%',0,100],
+ threshold:['Testing từ','%',0,100],
  discount:['Giảm giá','%',0,100],
  perfect:['Vé khi đạt 100%','phút/ngày',0,15],
  validDays:['Hạn ưu đãi','ngày',1,90],
@@ -141,7 +141,7 @@ export function Settings({panel,busy,save,message,note}:Props){
   </div>
   <div className="ps-column">
    <section className="ps-bonuses">
-    <h2>{softIcon('gift')}Thưởng kiểm tra và chuỗi học<button type="button" className="lp-info" aria-label="Giải thích" onClick={()=>explain('Đặt thưởng bằng 0 để tắt. Vé 100% hết hạn cuối ngày. Vé thưởng vẫn cần đủ bài và thời gian. Ưu đãi không cộng dồn.')}>ⓘ</button></h2>
+    <h2>{softIcon('gift')}Thưởng Testing và chuỗi học<button type="button" className="lp-info" aria-label="Giải thích" onClick={()=>explain('Đặt thưởng bằng 0 để tắt. Vé 100% hết hạn cuối ngày. Vé thưởng vẫn cần đủ bài và thời gian. Ưu đãi không cộng dồn.')}>ⓘ</button></h2>
     <div className="ps-two">{keys.slice(5).map(field)}</div>
     <h3><img src="/assets/streak-flame.png" alt=""/>Mốc chuỗi học<button type="button" className="lp-info" aria-label="Mốc chuỗi học" onClick={()=>explain('Đặt thưởng bằng 0 để tắt. Ưu đãi không cộng dồn.')}>ⓘ</button></h3>
     <div className="ps-three">{days.map((n,i)=>{

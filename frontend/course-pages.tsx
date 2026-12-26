@@ -33,7 +33,7 @@ const majorTitle = (course: Course) => /^logictics$/i.test(course.majorName) ? '
 function Banner({title,course,caption}:{title:string;course:Course;caption:string}) {
   if(state.home?.course.id===course.id && state.home.ui?.theme) return <ThemeHero title={title} caption={caption} subject={course.majorName+" "+course.name} theme={state.home.ui.theme}/>;
   return <header className="hv-course-banner"><div><p>{caption}</p><h1>{title}</h1></div>
-    <img alt="" fetchPriority="high" decoding="async" src={thumbnail(logistics(course)?(title==='Bài tập & Kiểm tra'?'/assets/hv-list-logistics.webp':'/assets/hv-catalog-logistics.webp'):'/assets/hv-ic3.webp')} /></header>;
+    <img alt="" fetchPriority="high" decoding="async" src={thumbnail(logistics(course)?(title==='Training & Testing'?'/assets/hv-list-logistics.webp':'/assets/hv-catalog-logistics.webp'):'/assets/hv-ic3.webp')} /></header>;
 }
 function CourseStats({items}:{items:[string,number,string][]}) {
   return <div className="hv-summary">{items.map(([label,value,image])=><div className="tile" key={label}><img loading="lazy" decoding="async" src={thumbnail('/assets/hv-'+image+'.png')} alt=""/><div><strong>{value}</strong><span>{label}</span></div></div>)}</div>;
@@ -60,7 +60,7 @@ export function Catalog({details,levels}:{details:HomeData[];levels:boolean}) {
     <div className="hv-course-body"><div className="hv-course-main"><div className="hv-tabs"><button className="button" aria-pressed={catalogTab==='subjects'} onClick={()=>setCatalogTab('subjects')}>Danh sách môn học</button><button className="button" aria-pressed={catalogTab==='roadmap'} onClick={()=>setCatalogTab('roadmap')}>Lộ trình học</button>
       {isIc3Course(course)&&<><button className="button" disabled>Dự án &amp; Thực hành · Chưa hỗ trợ</button><button className="button" aria-pressed={catalogTab==='results'} onClick={()=>setCatalogTab('results')}>Đánh giá &amp; Chứng nhận</button><button className="button" disabled>Tài liệu · Chưa hỗ trợ</button></>}</div><section className="tile hv-panel">
       {majors.length>1 && <nav className="hv-tabs" aria-label="Chọn ngành">{majors.map(m=><button key={m.major} className="button" aria-pressed={m.major===course.major} data-action="catalog" data-id={m.id}>{majorTitle(m)}</button>)}</nav>}
-      {catalogTab==='results'?<><h2>Đánh giá &amp; Chứng nhận</h2>{details.map(h=><article key={h.course.id} className="hv-road"><h3><CourseLogo course={h.course}/>{h.course.name}</h3><p>{h.lessons.filter(l=>l.completed).length}/{h.lessons.length} bài hoàn thành</p><button className="button" data-action="course" data-id={h.course.id}>Xem bài và kết quả</button></article>)}</>:catalogTab==='roadmap' ? <><h2>Lộ trình học</h2>{details.map(h=><details className="hv-road" key={h.course.id}><summary><CourseLogo course={h.course}/>{h.course.name} · {h.lessons.length} bài</summary><ol>{h.lessons.map(l=><li key={l.number}>Bài {l.number} · {l.count} câu{l.completed?' · Hoàn thành':''}</li>)}</ol><button className="button" data-action="course" data-id={h.course.id}>Danh sách bài tập</button></details>)}</> : <>
+      {catalogTab==='results'?<><h2>Đánh giá &amp; Chứng nhận</h2>{details.map(h=><article key={h.course.id} className="hv-road"><h3><CourseLogo course={h.course}/>{h.course.name}</h3><p>{h.lessons.filter(l=>l.completed).length}/{h.lessons.length} bài hoàn thành</p><button className="button" data-action="course" data-id={h.course.id}>Xem bài và kết quả</button></article>)}</>:catalogTab==='roadmap' ? <><h2>Lộ trình học</h2>{details.map(h=><details className="hv-road" key={h.course.id}><summary><CourseLogo course={h.course}/>{h.course.name} · {h.lessons.length} bài</summary><ol>{h.lessons.map(l=><li key={l.number}>Bài {l.number} · {l.count} câu{l.completed?' · Hoàn thành':''}</li>)}</ol><button className="button" data-action="course" data-id={h.course.id}>Danh sách bài Training</button></details>)}</> : <>
       <h2>{icon('book')} {levels && family?family+' · Chọn level':'Các môn học trong khóa học'}</h2>
       {levels && <button className="button" data-action="catalog" data-id={course.id}>← Danh sách môn học</button>}
       <div className="hv-subject-grid">
@@ -80,17 +80,17 @@ export function ExerciseList({coursePicker}:{coursePicker?:ReactNode}) {
   const tab=state.lessonMode==='history'?'history':state.lessonMode&&state.lessonMode!=='overview'&&modes.includes(state.lessonMode)?state.lessonMode:modes[0]??'history';
   const [search,setSearch]=usePageState('course-pages.search','');
   if(!h||!c)return null;
-  const title=tab==='training'?'Bài tập':tab==='testing'?'Bài kiểm tra':'Lịch sử Testing';
+  const title=tab==='training'?'Training':tab==='testing'?'Testing':'Lịch sử Testing';
   const matches=(l:Lesson)=>('bài '+l.number).includes(search.trim().toLocaleLowerCase('vi'));
   const rows=h.lessons.filter(matches);
   if(isIc3Course(c))return <Ic3Roadmap home={h} coursePicker={coursePicker}/>;
   if(!phone&&logistics(c)&&warehouseCourse(c.name)&&(!state.lessonMode||state.lessonMode==='overview'))
     return <WarehouseDocks title={c.name} modes={modes}/>;
   if(logistics(c))return <Voyage key={c.id} home={h} modes={modes} tab={tab} search={search} setSearch={setSearch} levels={!!levelOf(c)}/>;
-  return <div className="hv-course-page"><Banner title="Bài tập &amp; Kiểm tra" caption={majorTitle(c)+' › '+c.name} course={c}/>
+  return <div className="hv-course-page"><Banner title="Training &amp; Testing" caption={majorTitle(c)+' › '+c.name} course={c}/>
     <CourseStats items={[['Bài học',h.lessons.length,'book'],['Câu hỏi',h.bank,'charts'],['Lượt làm bài',h.stats.count,'clock']]}/>
     <div className="hv-course-body"><div className="hv-course-main"><div className="hv-tabs" aria-label="Loại bài">
-      {modes.map(m=><button key={m} className="button" aria-pressed={tab===m} data-action="lesson-tab" data-mode={m}>{m==='training'?'Bài tập':'Bài kiểm tra'}</button>)}
+      {modes.map(m=><button key={m} className="button" aria-pressed={tab===m} data-action="lesson-tab" data-mode={m}>{m==='training'?'Training':'Testing'}</button>)}
       <button className="button" aria-pressed={tab==='history'} data-action="lesson-tab" data-mode="history">Lịch sử Testing</button></div>
       <section className="tile hv-panel"><header className="hv-list-head"><h2>{icon('clipboard')} {title}</h2>
       <input type="search" aria-label="Tìm bài" placeholder="Tìm bài theo số" value={search} onChange={e=>setSearch(e.target.value)}/></header>
@@ -98,8 +98,8 @@ export function ExerciseList({coursePicker}:{coursePicker?:ReactNode}) {
         <div><h3>{title} · Bài {l.number}</h3><p>{c.name}</p><small>{l.count} câu</small></div>
         <div className="hv-row-end">{tab==='testing'&&l.tested&&<small>Điểm cao nhất {fmtPercent(l.best)}</small>}
         {tab==='training'&&<button className="button quiet" data-action="lesson-notes" data-lesson={l.number}>{icon('edit')} Ghi chú</button>}
-        {tab==='history'?<button className="button" data-action="history" data-lesson={l.number}>Xem lịch sử</button>:<button className="button primary" data-action="start" data-mode={tab} data-lesson={l.number}>{l.pending.includes(tab)?'Tiếp tục':tab==='training'?'Làm bài':'Kiểm tra'}</button>}</div></li>)}</ul>
-      {!rows.length&&<p>{h.lessons.length?'Không tìm thấy bài phù hợp.':'Môn này chưa có bài tập đang mở.'}</p>}</section></div>
+        {tab==='history'?<button className="button" data-action="history" data-lesson={l.number}>Xem lịch sử</button>:<button className="button primary" data-action="start" data-mode={tab} data-lesson={l.number}>{l.pending.includes(tab)?'Tiếp tục':tab==='training'?'Làm bài':'Testing'}</button>}</div></li>)}</ul>
+      {!rows.length&&<p>{h.lessons.length?'Không tìm thấy bài phù hợp.':'Môn này chưa có bài Training đang mở.'}</p>}</section></div>
       <aside className="hv-course-main"><Progress done={h.lessons.filter(l=>l.completed).length} total={h.lessons.length}/>
         <button className="button" data-action={levelOf(c)?'levels':'catalog'} data-id={c.id}>← {levelOf(c)?'Chọn level':'Danh sách môn học'}</button>
         <button className="button" data-action="student-home">Trang môn học</button></aside></div></div>;

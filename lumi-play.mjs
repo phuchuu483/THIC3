@@ -135,7 +135,7 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
  const paired=station&&[time,time-15000].some(t=>proof===pilotProof(station.secret,t))?station:null;
  const trial=!auto&&inPlayTrial(paired,owner,time);
  if(trial)Object.assign(cfg,{prices:[0,0,0],lessons:0,cooldown:0,count:20,limit:180});
- const blocked=!cfg.enabled||cfg.locked.includes(room)?'Giáo viên đã khóa giờ giải lao.':testing&&!trial?'Hãy nộp bài kiểm tra trước khi chơi.':'';
+ const blocked=!cfg.enabled||cfg.locked.includes(room)?'Giáo viên đã khóa giờ giải lao.':testing&&!trial?'Hãy nộp bài Testing trước khi chơi.':'';
  const available=g=>g.active&&(!g.room||g.room===room)&&(g.kind==='desktop'?paired&&portalName(g.url):!portalName(g.url));
  const device=(trial?'trial:':'')+digest(user.sessionKey+':'+params.get('tab'));
  if(!data&&params.has('heartbeat')){

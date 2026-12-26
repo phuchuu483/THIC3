@@ -51,7 +51,7 @@ function Popup({title,close,children,error}:{title:string,close:()=>void,childre
 function Content({p}:{p:Entry}){
  return <>{p.hidden===2&&<small>⏳ Chờ giáo viên duyệt</small>}<p>{p.body}</p>{p.photo&&<img className="lu-img" alt="Ảnh đính kèm" src={p.photo}/>}
  {p.bot&&<div className="lu-tip"><b>✨ Lumi Bot</b><p>{p.bot}</p></div>}
- {!!p.course&&state.courses.some(c=>c.id===p.course)&&<button data-action="course" data-id={p.course} data-mode="training">Vào luyện tập →</button>}</>
+ {!!p.course&&state.courses.some(c=>c.id===p.course)&&<button data-action="course" data-id={p.course} data-mode="training">Vào Training →</button>}</>
 }
 function Editor({send,hint,bot,allowEmpty,draft}:{draft?:{store:Map<number,string>,id:number},send:(body:string,photo:string)=>Promise<boolean>,hint:string,bot?:boolean,allowEmpty?:boolean}){
  const [body,write]=useState(()=>draft?.store.get(draft.id)||''),[photo,pic]=useState(''),[loading,wait]=useState(false),[error,warn]=useState('');
@@ -389,7 +389,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
   </aside>
   {threadOpen&&<div className="lumi-thread">
    <button className="lumi-back" onClick={()=>showThreadPane(false)}>‹ Danh sách trò chuyện</button>
- {buddy?.relation==='friend'?<div className="lu lu-room"><div className="lu-row">{who(buddy)}<button className="lu-end" onClick={()=>send('chat',{target:peer,challenge:true}).then(ok=>{if(ok)void messages(true)})}>🏁 Rủ luyện tập</button>{data.gifts&&<button onClick={()=>open(buddy,'Tặng quà')}>🎁 Tặng quà</button>}</div>
+ {buddy?.relation==='friend'?<div className="lu lu-room"><div className="lu-row">{who(buddy)}<button className="lu-end" onClick={()=>send('chat',{target:peer,challenge:true}).then(ok=>{if(ok)void messages(true)})}>🏁 Rủ bạn Training</button>{data.gifts&&<button onClick={()=>open(buddy,'Tặng quà')}>🎁 Tặng quà</button>}</div>
  <div className="lu-log" role="log" aria-label="Tin nhắn bạn bè" ref={log}>{chat.map(m=><div key={m.id} className={m.author===me?'lu-mine':''}><Content p={m}/><small>{stamp(m.stamp)} {!m.hidden&&report(m)}</small></div>)}</div>
  <div>{error&&<div className="lu-note">{error}</div>}<small>Tin nhắn được lọc tự động. Ảnh và tin bị báo cáo được chuyển cho giáo viên.</small></div>
  <Editor key={peer} draft={{store:messenger.drafts,id:peer}} bot={data.bot} hint={data.bot?'Nhắn tin hoặc hỏi @Lumi…':'Viết tin nhắn…'} send={async(body,photo)=>{const ok=await send('chat',{body,photo,target:peer});if(ok)void messages(true);return ok}}/></div>:messenger.teacher}

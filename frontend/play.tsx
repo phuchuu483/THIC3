@@ -4,7 +4,7 @@ import {useWallet} from './rewards';
 
 export type PlayApi=<T>(path:string,method?:string,body?:unknown)=>Promise<T>;
 export type Game={id:string;title:string;room:string;kind:string;active:boolean;cover?:string;html?:string;url?:string};
-export const modes={all:'Tất cả loại bài',training:'Bài tập',testing:'Kiểm tra',mock:'Thi thử'};
+export const modes={all:'Tất cả loại bài',training:'Training',testing:'Testing',mock:'Thi thử'};
 type Info={time:number;reason:string;session:null|{id:string;expires:number;game:string};games:Game[];prices:number[];balance:number;credit:number;left:number;remaining:number;
  passed:number;spent:number;required:number[];discount:number;score:number;mode:keyof typeof modes;progressive:boolean;until?:number;
  perks:{source:string;kind:string;value:number;expires:number}[]};

@@ -68,7 +68,7 @@ export function ChristmasPreview({portrait}:{portrait:ReactNode}){
     <div className="noel-samples">
       <div><b>📝 Nhiệm vụ hôm nay</b><p>Học tập 30 phút · +5 xu</p></div>
       <div><b>🏅 Thành tích</b><p>Chăm học 7 ngày</p></div>
-      <div><b>⏰ Hoạt động gần đây</b><p>Kiểm tra bài 1</p></div>
+      <div><b>⏰ Hoạt động gần đây</b><p>Testing bài 1</p></div>
       <div><b>📚 Bài cần hoàn thành</b><p>Đạt 90% để qua bài</p></div>
       <div><b>🔍 Câu sai</b><ChristmasMistakes rows={[{lesson:1,total:12},{lesson:2,total:5}]}/></div>
       <div><b>⏳ Thi thử</b><p>50 câu · 60 phút</p></div>

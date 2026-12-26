@@ -9,6 +9,10 @@ Ghi nhớ từ bản bàn giao Learning tại mốc 8372b94. Đối chiếu lạ
 - Sửa React/TypeScript trong frontend rồi build bằng Vite. CSS ở public/style.css. Kiểm tra API chung, các đường xử lý D1 và frontend/types.ts khi thay đổi hợp đồng dữ liệu.
 - Chạy kiểm thử phù hợp với phạm vi sửa, báo kết quả thực tế và giới hạn. Phân biệt trạng thái local, commit và bản triển khai.
 
+## Tên chế độ học trên giao diện
+
+- Luôn hiển thị `training` là **Training**, `testing` là **Testing** trên mọi trang học sinh, quản trị và chủ đề, kể cả lịch sử, thông báo và phần thưởng. Giữ nguyên Thi thử, nội dung đề và các động từ thông thường như “kiểm tra kết nối”.
+
 ## IC3 Spark
 
 - Kiểm tra ngành, môn, số câu, cách chia bài và dữ liệu đang có. Tách số câu trong đề nguồn khỏi cấu hình kích thước bài luyện. Đối chiếu study-questions.mjs, answer-code.mjs và import-spark-level3.mjs. Script Level 3 dành riêng cho bộ đề đó.

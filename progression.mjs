@@ -22,17 +22,17 @@ const defaults={
  costs:[100,150,200,250,350,500,700,1000,1500],
  gifts:[5,10,15,20,30,40,50,75,100].map(level=>({level,coins:level*2,product:''})),
  tasks:[
-  ['training','day','Làm bài tập','bài',1,5,10],
-  ['testing','day','Hoàn thành kiểm tra','bài',1,10,10],
+  ['training','day','Làm Training','bài',1,5,10],
+  ['testing','day','Hoàn thành Testing','bài',1,10,10],
   ['minutes','day','Học tập','phút',30,5,10],
   ['correct','day','Trả lời đúng','câu',30,5,10],
-  ['perfect','day','Kiểm tra đạt 100%','bài',1,10,15],
-  ['practice','week','Luyện tập các bài khác nhau','bài',3,15,25],
-  ['passed','week','Đạt 90% ở các bài kiểm tra khác nhau','bài',3,20,30],
+  ['perfect','day','Testing đạt 100%','bài',1,10,15],
+  ['practice','week','Làm Training ở các bài khác nhau','bài',3,15,25],
+  ['passed','week','Đạt 90% ở các bài Testing khác nhau','bài',3,20,30],
   ['fix','day','Sửa câu từng làm sai','câu',5,15,30],
   ['fixWeek','week','Ôn lại câu sai','câu',30,30,80],
-  ['improve','day','Vượt điểm kiểm tra tốt nhất','bài',1,15,30],
-  ['aces','week','Kiểm tra tuyệt đối ở các bài khác nhau','bài',3,50,150],
+  ['improve','day','Vượt điểm Testing tốt nhất','bài',1,15,30],
+  ['aces','week','Testing tuyệt đối ở các bài khác nhau','bài',3,50,150],
   ['dayAll','day','Hoàn tất nhiệm vụ ngày','nhóm',1,20,50],
   ['weekAll','week','Hoàn tất nhiệm vụ tuần tự động','nhóm',1,100,200],
   ['trail2','week','Khởi động · Đạt 80%','bài',2,5,10],
@@ -45,7 +45,12 @@ const defaults={
 export function policy(get){
  const row=get('SELECT version,body FROM learning_policy WHERE id=1');
  const saved=row?JSON.parse(row.body):{};
- return {...defaults,...saved,tasks:defaults.tasks.map(t=>saved.tasks?.find(m=>m.id===t.id)??t),version:row?.version??0};
+ return {...defaults,...saved,tasks:defaults.tasks.map(t=>{
+  const task=saved.tasks?.find(m=>m.id===t.id);
+  // Built-in labels follow the current UI even when an older policy was saved.
+  return task&&['training','testing','perfect','practice','passed','improve','aces'].includes(t.id)
+   ?{...task,title:t.title}:task??t;
+ }),version:row?.version??0};
 }
 function cost(r,level){return r.costs[bands.findLastIndex(min=>level>=min)]}
 export function progression({get,query,run,fail,transact,rewardNotice,clock,streak,timeline}){
@@ -213,7 +218,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    if(points!==legacy)for(const table of ['point_balance','rank_points'])
     run('UPDATE '+table+' SET amount=amount+? WHERE owner=?',points-legacy,owner);
   }
-  const title=(training?'Bài tập':mode==='mock'?'Thi thử':'Kiểm tra')+(lesson?' · Bài '+lesson:'');
+  const title=(training?'Training':mode==='mock'?'Thi thử':'Testing')+(lesson?' · Bài '+lesson:'');
   if(lesson!=null&&((training&&answered)||(mode==='testing'&&correct*100>=size*90)))
    grant(owner,'earn:'+course+':'+lesson+':'+mode,title,training?r.trainingCoins:r.testingCoins,time,course);
   const base=training?(answered?r.trainingXP+correct*r.trainingCorrect:0):correct*r[mode+'XP']*factor;

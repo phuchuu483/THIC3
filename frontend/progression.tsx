@@ -4,11 +4,11 @@ import type {Product} from './shop-manager';
 import {HonorPopup,type HonorConfig} from './honors';
 
 const fields={
- testing:'Điểm mỗi câu kiểm tra',mock:'Điểm mỗi câu thi thử',
- testingXP:'EXP mỗi câu kiểm tra',mockXP:'EXP mỗi câu thi thử',
- trainingXP:'EXP khi làm đủ bài tập',trainingCorrect:'EXP mỗi câu bài tập đúng',
+ testing:'Điểm mỗi câu Testing',mock:'Điểm mỗi câu thi thử',
+ testingXP:'EXP mỗi câu Testing',mockXP:'EXP mỗi câu thi thử',
+ trainingXP:'EXP khi hoàn thành Training',trainingCorrect:'EXP mỗi câu Training đúng',
  second:'Lần thứ 2 (%)',third:'Lần thứ 3 (%)',later:'Từ lần thứ 4 (%)',
- trainingCoins:'Xu làm đủ bài tập',testingCoins:'Xu kiểm tra đạt 90%',weekCoins:'Xu học đủ 7 ngày trong Cộng đồng',
+ trainingCoins:'Xu hoàn thành Training',testingCoins:'Xu Testing đạt 90%',weekCoins:'Xu học đủ 7 ngày trong Cộng đồng',
  levelCoins:'Xu mỗi lần lên cấp'
 };
 type Field=keyof typeof fields;
@@ -46,27 +46,27 @@ function ScoreSettings({rules:r,saved,update}:{rules:Rules;saved?:Rules;update:(
   <div className="policy-settings">
    <section>
     <h2><PolicyIcon index={13}/>Điểm và EXP theo câu đúng</h2>
-    <p>Điểm dùng để đổi xu và xếp hạng. EXP dùng để lên cấp. Bài tập cần trả lời đủ các câu để nhận EXP.</p>
-    <div className="policy-row"><strong><PolicyIcon index={8}/>Kiểm tra</strong>
+    <p>Điểm dùng để đổi xu và xếp hạng. EXP dùng để lên cấp. Training cần trả lời đủ các câu để nhận EXP.</p>
+    <div className="policy-row"><strong><PolicyIcon index={8}/>Testing</strong>
      {field('testing','Điểm mỗi câu',11)}{field('testingXP','EXP mỗi câu',12)}</div>
     <div className="policy-row"><strong><PolicyIcon index={9}/>Thi thử</strong>
      {field('mock','Điểm mỗi câu',11)}{field('mockXP','EXP mỗi câu',12)}</div>
-    <div className="policy-row"><strong><PolicyIcon index={10}/>Bài tập</strong>
+    <div className="policy-row"><strong><PolicyIcon index={10}/>Training</strong>
      {field('trainingXP','EXP làm đủ bài',12)}{field('trainingCorrect','EXP mỗi câu đúng',12)}</div>
    </section>
    <section>
     <h2><PolicyIcon index={14}/>Thưởng khi làm lại</h2>
     <p>Tính riêng từng bài và chế độ trong ngày, theo giờ Việt Nam.</p>
     <div className="policy-rates">{field('second','Lần thứ 2')}{field('third','Lần thứ 3')}{field('later','Từ lần thứ 4')}</div>
-    <details className="policy-tip"><summary>Kiểm tra và thi thử đúng toàn bộ được nhân đôi điểm và EXP.</summary>
+    <details className="policy-tip"><summary>Testing và thi thử đúng toàn bộ được nhân đôi điểm và EXP.</summary>
      <p>Lần đầu đạt điểm tuyệt đối luôn nhận đủ thưởng. Các lần sau tính theo số lần đạt tuyệt đối. Lượt chưa đạt tuyệt đối tính theo tổng số lần làm bài.</p>
     </details>
    </section>
   </div>
   <section className="policy-preview">
-   <div className="policy-hero"><h2>Xem trước phần thưởng</h2><strong>Kiểm tra đúng 30/30 câu</strong></div>
+   <div className="policy-hero"><h2>Xem trước phần thưởng</h2><strong>Testing đúng 30/30 câu</strong></div>
    <div className="policy-results">
-    <table className="lp-example" aria-label="Thưởng khi kiểm tra đúng 30 trên 30 câu">
+    <table className="lp-example" aria-label="Thưởng khi Testing đúng 30 trên 30 câu">
      <thead><tr><th>Lượt làm</th><th>Tỷ lệ</th><th>Điểm</th><th>EXP</th></tr></thead>
      <tbody>{[100,r.second,r.third,r.later].map((rate,i)=><tr key={i}>
       <th scope="row">Lần {i+1}{i===3?'+':''}</th>
@@ -116,8 +116,8 @@ function Missions({r,update}:Omit<Editor,'items'>){
  const [period,choose]=useState<Task['period']>('day'),[page,go]=useState(0);
  const tasks=r.tasks.filter(t=>t.period===period);
  return <div className="pc-grid pc-missions">
-  <section className="pc-prices"><header><div><h2>Thưởng riêng</h2><p>Xu bài tập và kiểm tra chỉ nhận một lần mỗi bài.</p></div><Art i={0}/></header>
-   {(['trainingCoins','testingCoins','weekCoins'] as const).map((k,i)=><label key={k}><PolicyIcon index={11}/>{['Làm đủ bài tập','Kiểm tra đạt 90%','Học đủ 7 ngày'][i]}
+  <section className="pc-prices"><header><div><h2>Thưởng riêng</h2><p>Xu Training và Testing chỉ nhận một lần mỗi bài.</p></div><Art i={0}/></header>
+   {(['trainingCoins','testingCoins','weekCoins'] as const).map((k,i)=><label key={k}><PolicyIcon index={11}/>{['Hoàn thành Training','Testing đạt 90%','Học đủ 7 ngày'][i]}
     <Value label={fields[k]} n={r[k]} icon={11} set={v=>update({[k]:v})}/></label>)}
   </section>
   <section><header><div><h2><PolicyIcon index={1}/>Nhiệm vụ tự động</h2><p>Tính chung các môn. Mỗi nhiệm vụ thưởng một lần mỗi kỳ.</p></div><Art i={1}/></header>
@@ -259,7 +259,7 @@ export function Progression({api}:{api:Api}){
   </section></div>:tab===7?<div className="pc-grid honor-config"><section>
    <h2><Art i={9}/>Vinh danh học sinh</h2>
    <label className="lp-check"><input type="checkbox" checked={h.enabled} onChange={x=>editHonor({enabled:x.target.checked})}/> Hiện trên trang chủ từng khóa học</label>
-   <p>Tính điểm kiểm tra và thi thử đã ghi nhận trong kỳ vừa kết thúc, theo giờ Việt Nam. Các bạn bằng điểm cao nhất cùng được vinh danh.</p>
+   <p>Tính điểm Testing và thi thử đã ghi nhận trong kỳ vừa kết thúc, theo giờ Việt Nam. Các bạn bằng điểm cao nhất cùng được vinh danh.</p>
    <div className="lp-fields">
     <label>Chu kỳ<select value={h.period} onChange={x=>editHonor({period:x.target.value==='week'?'week':'month',days:x.target.value==='week'?Math.min(7,h.days):h.days})}>
      <option value="week">Tuần trước (thứ Hai – Chủ nhật)</option><option value="month">Tháng trước</option>
@@ -307,7 +307,7 @@ function Comparison({old,next,expanded}:{old:Rules;next:Rules;expanded?:boolean}
  const a=values(old),b=values(next);
  return <details className="journey-compare" open={expanded}><summary><PolicyIcon index={15}/>So sánh EXP trước và sau khi lưu</summary>
   <div><b>Tình huống</b><b>Hiện tại</b><b>Dự kiến</b></div>
-  {['30/30 lần 1','30/30 lần 2','30/30 lần 3','30/30 lần 4+','Luyện tập đúng 30 câu','Tất cả nhiệm vụ ngày','Cấp 1 → 100','30/30 khi có sự kiện (còn đủ hạn mức)'].map((name,i)=>
+  {['30/30 lần 1','30/30 lần 2','30/30 lần 3','30/30 lần 4+','Trả lời đúng 30 câu Training','Tất cả nhiệm vụ ngày','Cấp 1 → 100','30/30 khi có sự kiện (còn đủ hạn mức)'].map((name,i)=>
    <div key={i}><span>{name}</span><span>{a[i].toLocaleString('vi-VN')}</span><b>{Number.isFinite(b[i])?b[i].toLocaleString('vi-VN'):'—'}</b></div>)}
  </details>
 }

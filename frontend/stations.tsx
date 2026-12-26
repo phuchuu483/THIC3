@@ -48,7 +48,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const approvals=usePlayPage(pending,'máy','',4);
  const s=visible.find(r=>r.id===selected)??visible[0];
  const person=owners.get(s?.owner??0);
- const status=(r:Station)=>!r.online?'Ngoại tuyến':r.testing?'Kiểm tra':r.host||owners.get(r.owner??0)?.game?'Đang chơi':'Trực tuyến';
+ const status=(r:Station)=>!r.online?'Ngoại tuyến':r.testing?'Testing':r.host||owners.get(r.owner??0)?.game?'Đang chơi':'Trực tuyến';
  const close=()=>{if(!busy&&!secret)open('')};
  return <>
   <section className="lp-panel lp-tools">
@@ -73,7 +73,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
    <aside className="lp-panel">{s?<><h2>{icon('monitor')}<span title={s.name}>{s.name}</span><small data-status={status(s)}>● {status(s)}</small></h2>
     {person?<div className="lp-assigned"><Person id={person.id} name={person.name}/> · {person.room}</div>:<p>Chưa có học sinh</p>}
     <div className="lp-session">
-     {person?.game?<><img src="/assets/play-pad.webp" alt=""/> {person.game} · Còn {playClock(person.expires-time)}<progress value={Math.max(0,person.expires-time)} max={Math.max(1,person.expires-person.started)}/></>:s.host?'Lumi + '+s.host:s.testing?'Kiểm tra · Chỉ Lumi':'Chưa có phiên chơi'}
+     {person?.game?<><img src="/assets/play-pad.webp" alt=""/> {person.game} · Còn {playClock(person.expires-time)}<progress value={Math.max(0,person.expires-time)} max={Math.max(1,person.expires-person.started)}/></>:s.host?'Lumi + '+s.host:s.testing?'Testing · Chỉ Lumi':'Chưa có phiên chơi'}
      <small>{s.automatic===1?'Tự động':s.automatic===0?'Đã khóa':'Thủ công'}{s.owner?' · Gán đến '+new Date(s.until).toLocaleTimeString('vi'):''}</small>
     </div>
     <div className="lp-lock">Chỉ Lumi

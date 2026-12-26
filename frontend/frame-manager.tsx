@@ -37,7 +37,7 @@ export function FrameManager({api}:{api:Api}){
     <select value={f.level?'level':f.rank?'rank':f.start||f.end?'event':'manual'} onChange={e=>{
      const rule=e.target.value,today=new Date(Date.now()+25200000).toISOString().slice(0,10);
      change({level:rule==='level'?1:0,rank:rule==='rank'?1:0,start:rule==='event'?today:'',end:rule==='event'?today:''});
-    }}><option value="manual">{f.id==='f16'?'Chuỗi 100 ngày':f.id==='f17'?'Đạt 100% mọi bài kiểm tra':'Admin trao tặng'}</option>
+    }}><option value="manual">{f.id==='f16'?'Chuỗi 100 ngày':f.id==='f17'?'Đạt 100% mọi bài Testing':'Admin trao tặng'}</option>
      <option value="level">Cấp người chơi</option><option value="rank">Xếp hạng tuần</option><option value="event">Sự kiện</option></select>
    </label>
    {!!f.level&&<label>Cấp tối thiểu<input type="number" min="1" max="100" value={f.level} onChange={e=>change({level:+e.target.value||1})}/></label>}

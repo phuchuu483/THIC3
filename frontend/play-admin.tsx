@@ -94,7 +94,7 @@ export function PlayAdmin({api}:{api:PlayApi}){
     <tbody>{live.visible.map(p=>{
      const left=Math.max(0,p.expires-d.time);
      return <tr key={p.id}><td><Person name={p.name} id={p.id}/></td><td><span className="lp-chip">{p.room||'—'}</span></td>
-      <td><span className="lp-tag" data-tone={p.testing?"amber":p.game?"green":p.seen>d.time-60000?"blue":"gray"}>{p.testing?icon('edit'):p.game?<img src="/assets/play-pad.webp" alt=""/>:icon(p.seen>d.time-60000?'signal':'signalOff')}{p.testing?'Kiểm tra':p.game?'Đang chơi':p.seen>d.time-60000?'Trực tuyến':'Ngoại tuyến'}</span></td>
+      <td><span className="lp-tag" data-tone={p.testing?"amber":p.game?"green":p.seen>d.time-60000?"blue":"gray"}>{p.testing?icon('edit'):p.game?<img src="/assets/play-pad.webp" alt=""/>:icon(p.seen>d.time-60000?'signal':'signalOff')}{p.testing?'Testing':p.game?'Đang chơi':p.seen>d.time-60000?'Trực tuyến':'Ngoại tuyến'}</span></td>
       <td>{p.game||'—'}</td><td>{p.game?<>{playClock(left)}<progress value={left} max={Math.max(1,p.expires-p.started)}/></>:'—'}</td>
       <td><button disabled={busy} title="Tặng vé cho lần chơi sau" onClick={()=>save({action:'gift',owner:p.id},'Tặng '+p.name+' vé 5 phút cho lần chơi sau?')}>+5 phút</button>
        {p.game&&<button className="lp-stop" disabled={busy} onClick={()=>save({action:'stop',owner:p.id})}>Dừng</button>}</td></tr>

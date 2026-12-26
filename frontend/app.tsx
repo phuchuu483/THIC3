@@ -219,7 +219,7 @@ function calendar() {
   return (
     <section className="calendar">
       <div className="calendar-head">
-        <strong>{icon('history')} Lịch luyện tập</strong>
+        <strong>{icon('history')} Lịch Training</strong>
         <div>
           {actionIcon('Tháng trước', 'left', 'month', { 'data-delta': '-1' })}
           <b aria-live="polite">
@@ -349,7 +349,7 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
     <strong>
       <img src="/assets/lumi-192.png" alt="" width="40" height="40"/>Lumi
     </strong>
-    <p>{ic3?'Học · Luyện · Nhận xu · Chơi':'Học tập · Luyện tập · Kiểm tra'}</p>
+    <p>{ic3?'Học · Luyện · Nhận xu · Chơi':'Học tập · Training · Testing'}</p>
     <button className="ic3-account" data-action="personal-profile" title={titleName()+' · '+description}>
       <StudentAvatar/>
       <span>
@@ -594,8 +594,8 @@ function Sidebar() {
         <button {...nav('community')} data-action="community">{icon('group')} Cộng đồng</button>
         {!ic3&&<>
         {!port&&<>
-        {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Bài tập</button>}
-        {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Kiểm tra</button>}
+        {flags.training!==false&&<button {...nav('training')} data-action="course" data-id={course.id} data-mode="training">{icon('task')} Training</button>}
+        {flags.testing!==false&&<button {...nav('testing')} data-action="course" data-id={course.id} data-mode="testing">{icon('clipboard')} Testing</button>}
         <button {...nav('history')} data-action="course" data-mode="history" data-id={course.id}>{icon('clock')} Lịch sử</button>
         {flags.badges!==false&&<button className="nav-entry" onClick={()=>jump('warehouse-badges')}>{icon('trophy')} Thành tích</button>}
         </>}
@@ -1514,7 +1514,7 @@ async function displayResult(a: FinishedAttempt) {
     openModal(
       'Training · Bài ' + a.lesson,
       <div className="result">{spell}
-        <h3>Đã hoàn thành lượt luyện tập</h3>
+        <h3>Đã hoàn thành lượt Training</h3>
         {!a.receipt&&a.xp!=null&&<b>+{a.xp} EXP</b>}<RewardSummary attempt={a}/>
         <strong className="score">{fmtPercent(a.percent)}</strong>
         <p>{a.correct} / {a.size} câu đúng · {a.wrong} câu sai · {fmtTime(a.duration)}</p>

@@ -108,7 +108,7 @@ export function SavingsGoal({home=false}:{home?:boolean}){
   </div>
   {goal&&<div className="goal-meter"><progress aria-label="Xu đã tích lũy" value={Math.min(goal.price,d.balance)} max={goal.price}/><b>{format(d.balance)} / {format(goal.price)} xu</b></div>}
   {!home&&trail.length>0&&<>
-   <small>Tuần này · Làm đủ câu và đạt từ 80% ở các bài khác nhau. Bài tập và kiểm tra cùng bài chỉ tính một lần.</small>
+   <small>Tuần này · Làm đủ câu và đạt từ 80% ở các bài khác nhau. Training và Testing cùng bài chỉ tính một lần.</small>
    <div className="goal-steps">{trail.map(t=><div key={t.id} data-earned={!!t.paid}>
     <strong>{t.paid?'✓ ':''}{t.current}/{t.target} bài</strong>
     <span>{t.paid?'Đã nhận':'+'+t.reward+' xu'}{!t.paid&&t.xp>0&&' · '+t.xp+' EXP'}</span>
@@ -237,16 +237,16 @@ export function MissionList(){
    {m&&<section>
     <QuestIcon index={6}/>
     <div><strong>{m.restored?'Đã nối lại chuỗi '+m.restored+' ngày':'Khôi phục chuỗi '+m.previous+' ngày'}</strong>
-     {!m.restored&&<>Hoàn thành {m.target} bài tập để bù {m.target} ngày đã nghỉ.</>}
+     {!m.restored&&<>Hoàn thành {m.target} bài Training để bù {m.target} ngày đã nghỉ.</>}
      <div className="quest-meter"><progress aria-label="Tiến độ làm bù" max={m.target} value={m.done}/><b>{m.done}/{m.target} bài</b></div>
     </div>
-    {course&&!m.restored&&<button type="button" data-action="course" data-mode="training" data-id={course} onClick={close}>Làm bài tập →</button>}
+    {course&&!m.restored&&<button type="button" data-action="course" data-mode="training" data-id={course} onClick={close}>Làm Training →</button>}
    </section>}
    {wrong&&state.home?.ui?.flags?.review!==false&&<section className="quest-review">
     <QuestIcon index={7}/>
     <div><strong>Ôn lại câu sai</strong><b>Bài {wrong.lesson} · Còn {wrong.n} câu</b>
      Mỗi câu sửa đúng chỉ tính một lần mỗi ngày.</div>
-    <button type="button" data-action="review-lesson" data-lesson={wrong.lesson} onClick={close}>Luyện tập ngay →</button>
+    <button type="button" data-action="review-lesson" data-lesson={wrong.lesson} onClick={close}>Training ngay →</button>
    </section>}
   </div>
   <nav aria-label="Kỳ nhiệm vụ">
@@ -262,8 +262,8 @@ export function MissionList(){
   {!rows.length&&<p>Chưa có nhiệm vụ trong kỳ này.</p>}
   <details><summary>EXP làm bài và cách nhận thưởng</summary>
   <p>Mỗi nhiệm vụ nhận thưởng tự động một lần mỗi kỳ khi kết thúc bài. Tuần bắt đầu vào thứ Hai, theo giờ Việt Nam.</p>
-  <p>Làm đủ bài tập nhận {r.trainingXP} EXP và {r.trainingCorrect} EXP mỗi câu đúng. Kiểm tra nhận {r.testingXP}, thi thử nhận {r.mockXP} EXP mỗi câu đúng.</p>
-  <p>Kiểm tra và thi thử đúng toàn bộ nhân đôi điểm và EXP. Tỷ lệ thưởng làm lại trong ngày là {r.rates.join('% → ')}%. Lượt tuyệt đối tính riêng.</p>
+  <p>Hoàn thành Training nhận {r.trainingXP} EXP và {r.trainingCorrect} EXP mỗi câu đúng. Testing nhận {r.testingXP}, thi thử nhận {r.mockXP} EXP mỗi câu đúng.</p>
+  <p>Testing và thi thử đúng toàn bộ nhân đôi điểm và EXP. Tỷ lệ thưởng làm lại trong ngày là {r.rates.join('% → ')}%. Lượt tuyệt đối tính riêng.</p>
   </details>
  </dialog>,document.body)}</>;
 }

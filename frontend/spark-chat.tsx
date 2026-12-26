@@ -63,7 +63,7 @@ export function SparkChat({api,course,initial,port=false,children}:{api:Api;cour
    <label>{icon('search')}<input type="search" placeholder="Tìm ghi chú…" aria-label="Tìm ghi chú" value={query} onChange={e=>search(e.target.value)}/></label>
    <div className="spark-list">
     {error?<button onClick={refresh}>Không tải được ghi chú. Thử lại</button>:!data?<p>Đang tải…</p>:!visible?.length?
-     <p>{query?'Không tìm thấy ghi chú.':'Ghi chú em gửi trong phần Bài tập sẽ xuất hiện ở đây.'}</p>:visible.map(n=>
+     <p>{query?'Không tìm thấy ghi chú.':'Ghi chú em gửi trong phần Training sẽ xuất hiện ở đây.'}</p>:visible.map(n=>
      <button key={n.id} aria-pressed={note===n} onClick={()=>choose(n.id)} title={fmtDate(n.sent)}>
       {port?<span className="port-note-art" aria-hidden="true" data-art={(n.lesson-1)%5}/>:<Ic3Art name={/thư mục|tệp/i.test(n.body)?'folder':/bảo mật|mật khẩu/i.test(n.body)?'security':'computer'}/>}
       <span><small>{label(n)}</small><strong>{n.body.replace(/^Câu \d+:\s*/,'')}</strong>

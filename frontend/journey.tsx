@@ -61,10 +61,10 @@ export function MakeupCard({progress:m,course}:{progress?:Makeup|null;course?:nu
  if(!m)return null;
  return <div className="streak-makeup" role="status">
   <div><strong>🔥 {m.restored?'Đã nối lại chuỗi · '+m.restored+' ngày':'Làm bù để lấy lại chuỗi '+m.previous+' ngày'}</strong>
-   {!m.restored&&<p>Em đã nghỉ {m.target} ngày. Mỗi lượt Bài tập trả lời đủ câu và nộp bài sẽ bù 1 ngày. Hãy học liên tiếp đến khi đủ bài.</p>}
+   {!m.restored&&<p>Em đã nghỉ {m.target} ngày. Mỗi lượt Training trả lời đủ câu và nộp bài sẽ bù 1 ngày. Hãy học liên tiếp đến khi đủ bài.</p>}
    <div><progress aria-label="Tiến độ làm bù" max={m.target} value={m.done}/><b>{m.done}/{m.target} bài</b></div>
   </div>
-  {course&&!m.restored&&<button className="button primary" data-action="course" data-mode="training" data-id={course}>Chọn bài tập →</button>}
+  {course&&!m.restored&&<button className="button primary" data-action="course" data-mode="training" data-id={course}>Chọn bài Training →</button>}
  </div>
 }
 export function RewardSummary({attempt:a}:{attempt:FinishedAttempt}){
@@ -148,14 +148,14 @@ function Recovery({m,close}:{m:Makeup;close:()=>void}){
   <span aria-hidden>🔥</span>
   {m.restored?<b>Đã nối lại chuỗi {m.restored} ngày</b>:<>
    <div><b>Khôi phục chuỗi {m.previous} ngày</b>
-    <p>Hoàn thành và nộp {m.target} bài tập để bù {m.target} ngày đã nghỉ.</p>
+    <p>Hoàn thành và nộp {m.target} bài Training để bù {m.target} ngày đã nghỉ.</p>
     <div className="lv-meter">
      {m.target<=14?<div aria-hidden>{Array.from({length:m.target},(_,i)=><i key={i} data-done={i<m.done}/>)}</div>
       :<progress aria-label="Bài đã bù" value={m.done} max={m.target}/>}
      <strong>{m.done}/{m.target} bài</strong>
     </div>
    </div>
-   {home&&home.ui?.flags.training!==false&&<button type="button" data-action="course" data-mode="training" data-id={home.course.id} onClick={close}>Làm bài tập →</button>}
+   {home&&home.ui?.flags.training!==false&&<button type="button" data-action="course" data-mode="training" data-id={home.course.id} onClick={close}>Làm Training →</button>}
   </>}
  </div>
 }

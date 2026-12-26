@@ -97,7 +97,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  const self=get('SELECT * FROM club_people WHERE id=?',me);
  const room=self?.room;
  const exam=id=>get("SELECT 1 FROM attempts WHERE user=? AND ended IS NULL AND mode IN ('testing','mock') AND (deadline IS NULL OR deadline>? ) LIMIT 1",id,t);
- const lock=!cfg.enabled?'Cộng đồng đang tạm đóng.':!room?'Bạn chưa được xếp lớp. Hãy nhờ giáo viên thêm bạn vào lớp.':exam(me)?'Chế độ tập trung · Hãy hoàn tất bài kiểm tra trước khi vào Cộng đồng.':'';
+ const lock=!cfg.enabled?'Cộng đồng đang tạm đóng.':!room?'Bạn chưa được xếp lớp. Hãy nhờ giáo viên thêm bạn vào lớp.':exam(me)?'Chế độ tập trung · Hãy hoàn tất bài Testing trước khi vào Cộng đồng.':'';
  if(!d&&url.searchParams.has('student')){
   const id=Number(url.searchParams.get('student')),course=Number(url.searchParams.get('course'));
   const board=url.searchParams.get('board');
@@ -265,7 +265,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  if(act==='chat'&&d.challenge){
   const c=get('SELECT c.id,c.name FROM courses c JOIN grants g ON g.course=c.id AND g.user=? JOIN grants h ON h.course=c.id AND h.user=? WHERE c.active=1 AND EXISTS(SELECT 1 FROM questions WHERE course=c.id AND active=1) ORDER BY c.id LIMIT 1',me,peer);
   check(c,'Hai bạn chưa có môn học chung.');
-  course=c.id;body='🏁 Cùng luyện tập môn '+c.name+' nhé!';
+  course=c.id;body='🏁 Cùng Training môn '+c.name+' nhé!';
  }
  check(body,'Hãy nhập nội dung.');
  const normal=clean(body).replace(/[\u200b-\u200d\ufeff]/g,'');

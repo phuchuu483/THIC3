@@ -178,7 +178,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
               <div><strong>{l.number}</strong>{l.completed&&icon('check')}</div>
               <b>Bài {l.number}</b>
               <small>{practice!=null?practice+'/'+l.count+' câu đã làm':l.count+' câu · '+(pending(l)?'Đang làm':l.completed||l.tested?'Đã làm':'Chưa làm')}</small>
-              <div className="ic3-meter"><progress value={pct} max={100} aria-label={(practice!=null?'Tiến độ bài tập':session?'Tiến độ':'Điểm cao nhất')+' bài '+l.number}/><span>{fmtPercent(pct)}</span></div>
+              <div className="ic3-meter"><progress value={pct} max={100} aria-label={(practice!=null?'Tiến độ Training':session?'Tiến độ':'Điểm cao nhất')+' bài '+l.number}/><span>{fmtPercent(pct)}</span></div>
               {action(l)}
             </article>;
           })}</div>
@@ -186,7 +186,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         <div className="ic3-pair">
           {!christmas&&flags.points!==false&&flags.wallet!==false&&<section className="wh-panel ic3-exchange">
             <h2><img alt="" src={thumbnail('/assets/hv-coins.png')}/>Điểm → Xu</h2>
-            <p>Nhận điểm khi làm bài kiểm tra và thi thử. Đổi điểm tại cửa hàng để mở khóa vật phẩm.</p>
+            <p>Nhận điểm khi làm bài Testing và thi thử. Đổi điểm tại cửa hàng để mở khóa vật phẩm.</p>
             <strong>10 điểm = 1 xu</strong>
             <button data-action="rewards-shop">Đổi điểm tại cửa hàng →</button>
           </section>}
@@ -235,7 +235,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
           <button data-action="course" data-mode="history" data-id={h.course.id}>Lịch sử →</button></header>
         <p>Số lần làm bài · {attempts}</p>
         {wallet?.recent?.slice(0,4).map((r,i)=><div key={i}>
-          <span>{icon('task')}<span>{r.mode==='mock'?'Thi thử':(r.mode==='training'?'Luyện tập bài ':'Kiểm tra bài ')+r.lesson}
+          <span>{icon('task')}<span>{r.mode==='mock'?'Thi thử':(r.mode==='training'?'Training bài ':'Testing bài ')+r.lesson}
           <small>{new Date(r.created).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'})}</small></span></span>
           {r.amount!=null&&<b>+{number(r.amount)} xu</b>}</div>)}
       </section>}
@@ -246,7 +246,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         {flags.badges!==false&&<div id="warehouse-badges"><AwardsPanel badgesOnly ic3={ic3}/></div>}
       <section className="wh-panel wh-log"><h2>{icon('history')} Hoạt động gần đây</h2>
         {!wallet?<p>{store?.error||'Đang tải…'}</p>:!wallet.recent?.length?<p>Chưa có lượt làm bài nào.</p>:wallet.recent.slice(0,2).map((r,i)=>
-          <div key={i} title={new Date(r.created).toLocaleString('vi-VN')}><span>{icon('task')}{r.mode==='mock'?'Hoàn thành thi thử':(r.mode==='training'?'Luyện tập bài ':'Hoàn thành bài ')+r.lesson}</span>
+          <div key={i} title={new Date(r.created).toLocaleString('vi-VN')}><span>{icon('task')}{r.mode==='mock'?'Hoàn thành thi thử':(r.mode==='training'?'Training bài ':'Hoàn thành bài ')+r.lesson}</span>
             {r.amount!=null&&<b>+{number(r.amount)} xu</b>}</div>)}
       </section>
     </div>}

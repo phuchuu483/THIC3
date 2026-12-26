@@ -35,7 +35,7 @@ export function StudyResult({attempt:a,course,theme,review}:{
       <strong className="spark-score">{fmtPercent(a.percent)}</strong>
       <div>
         <h3><Companion theme={!testing&&retry?null:theme}><img src={retry?'/assets/retry.webp':'/assets/passed.webp'} alt=""/></Companion>
-          {retry?'Chưa đạt':testing?'Đã qua bài':'Đã luyện tập xong'}</h3>
+          {retry?'Chưa đạt':testing?'Đã qua bài':'Đã hoàn thành Training'}</h3>
         {testing?<>{!a.receipt&&!a.rewardPending&&<b>+{a.points.toLocaleString('vi-VN')} điểm</b>}
           {!a.rewardPending&&a.correct===a.size&&<p>Đúng toàn bộ, nhân đôi điểm và EXP</p>}
           {retry&&<p>Cần đạt 90% để qua bài.</p>}</>:

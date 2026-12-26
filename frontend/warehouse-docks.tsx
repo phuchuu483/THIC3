@@ -58,10 +58,10 @@ export function WarehouseDocks({title,modes}:{title:string;modes:Mode[]}){
     const exam=mode==='testing';
     return <button key={mode} className="dock" data-action="lesson-tab" data-mode={mode}>
      <Companion><DockArt exam={exam}/></Companion>
-     <strong>{icon(exam?'clipboard':'book')}{exam?'Bài kiểm tra':'Bài tập'}<span aria-hidden="true">›</span></strong>
+     <strong>{icon(exam?'clipboard':'book')}{exam?'Testing':'Training'}<span aria-hidden="true">›</span></strong>
     </button>;
    })}
-   {!modes.length&&<p className="voy-glass">Môn học hiện chưa mở bài tập hoặc bài kiểm tra.</p>}
+   {!modes.length&&<p className="voy-glass">Môn học hiện chưa mở Training hoặc bài Testing.</p>}
   </div>
   {modes.length>0&&<div className="dock-channel" aria-hidden="true">
    {modes.length===2&&<svg className="dock-routes" viewBox="0 0 1000 120" preserveAspectRatio="none">

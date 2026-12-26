@@ -33,7 +33,7 @@ export const features: Record<string, string> = {
   mock: 'Thi thử',
   review: 'Ôn câu sai',
   stats: 'Thống kê học tập',
-  calendar: 'Lịch luyện tập',
+  calendar: 'Lịch Training',
   points: 'Điểm và quy đổi xu',
   wallet: 'Kho xu',
   shop: 'Cửa hàng',

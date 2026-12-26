@@ -73,7 +73,7 @@ export function shopPrices({get,query},owner,time,schedule){
  if(c.cap>used.filter(r=>r.stamp>=week*day-zone&&r.source.startsWith('award:')).length){
   if(c.five&&!redeemed.has('award:five')&&get("SELECT count(*) n FROM (SELECT DISTINCT course,lesson FROM attempts WHERE user=? AND ended IS NOT NULL AND lesson IS NOT NULL AND mode IN ('training','testing') LIMIT 5)",owner)?.n>=5)add('award:five',c.five,'Hoàn thành 5 bài');
   if(c.seven&&get("SELECT 1 FROM student_rewards WHERE owner=? AND entry='streak:7'",owner))add('award:seven',c.seven,'Chuỗi 7 ngày');
-  if(c.perfect&&get("SELECT 1 FROM attempts WHERE user=? AND ended IS NOT NULL AND mode='testing' AND percent=100 LIMIT 1",owner))add('award:perfect',c.perfect,'Kiểm tra tuyệt đối');
+  if(c.perfect&&get("SELECT 1 FROM attempts WHERE user=? AND ended IS NOT NULL AND mode='testing' AND percent=100 LIMIT 1",owner))add('award:perfect',c.perfect,'Testing tuyệt đối');
   const dt=new Date(time+zone),month=i=>Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()+i,1)-zone;
   for(const [key,start,end,limit,percent,label] of [
    ['week',(week-7)*day-zone,week*day-zone,3,c.weekly,'Top 3 tuần trước'],

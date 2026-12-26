@@ -44,7 +44,7 @@ test('Training uses course colors and avoids exam rewards and pass criteria',()=
   assert.doesNotMatch(view,/điểm|review-attempt|Chia sẻ với lớp|data-action="community"/);
   assert.match(view,/Chưa đạt/);
   assert.match(result('training',8,true,{scene:6,mascot:2}),/retry.webp/);
-  assert.match(result('training',9),/Đã luyện tập xong/);
+  assert.match(result('training',9),/Đã hoàn thành Training/);
   assert.doesNotMatch(result('training',9),/Chưa đạt|retry.webp/);
 });
 test('Testing keeps pass threshold, review permission and perfect score bonus',()=>{
@@ -245,4 +245,14 @@ test('Course shelf displays supplied progress, missing reports and completion wi
   assert.equal(html.match(/🏆 Hoàn thành/g)?.length,1);
   assert.equal(html.match(/<button[^>]*disabled[^>]*data-action="start"/g)?.length,2);
   assert.match(html,/Điểm Testing cao nhất bài 2/);
+});
+
+test('Saved missions use Training and Testing labels without resetting policy values',async()=>{
+  const {policy}=await import('./progression.mjs');
+  const tasks=['training','testing'].map((id,i)=>({id,title:i?'Hoàn thành kiểm tra':'Làm bài tập',target:4,coins:17,xp:21,enabled:false}));
+  const saved={version:9,body:JSON.stringify({tasks})};
+  const current=policy(()=>saved);
+  assert.equal(current.version,9);
+  for(const task of tasks)assert.deepEqual(current.tasks.find(t=>t.id===task.id),
+    {...task,title:task.id==='training'?'Làm Training':'Hoàn thành Testing'});
 });

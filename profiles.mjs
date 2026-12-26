@@ -111,7 +111,7 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const frames=catalog().map(f=>{
    let row=existing.get(f.id);
    const rule=f.level?'Cấp '+f.level:f.rank?'Top '+f.rank+' tuần':f.start?f.start+' – '+f.end:
-     f.id==='f16'?'Chuỗi 100 ngày':f.id==='f17'?'100% mọi bài kiểm tra trong môn':'Admin trao tặng';
+     f.id==='f16'?'Chuỗi 100 ngày':f.id==='f17'?'100% mọi bài Testing trong môn':'Admin trao tặng';
    const earned=f.level?level>=f.level:f.rank?ranks.includes(f.rank):f.start?today>=f.start&&today<=f.end:
      f.id==='f16'?wallet.bestStreak(id)>=100:f.id==='f17'?perfect:false;
    const source=f.rank?'week:'+week:f.start?'event:'+f.start:'earned';

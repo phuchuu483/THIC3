@@ -111,7 +111,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
           <LessonArt number={l.number} scene={home.ui?.theme?.scene}/>
           <span><b>Bài {l.number} {l.completed&&icon('check')}</b>
             {topic(l)&&<span>{topic(l)}</span>}
-            <small>{l.lockedBy?'Cần trên 70% Testing ở Bài '+l.lockedBy:showTesting?'Điểm Testing cao nhất':l.completed?'Đã hoàn thành':count||pending(l)?(count??0)+'/'+l.count+' câu':l.tested?'Đã kiểm tra':l.practiceScore!=null?'Đã luyện tập':'Chưa học'}</small>
+            <small>{l.lockedBy?'Cần trên 70% Testing ở Bài '+l.lockedBy:showTesting?'Điểm Testing cao nhất':l.completed?'Đã hoàn thành':count||pending(l)?(count??0)+'/'+l.count+' câu':l.tested?'Đã làm Testing':l.practiceScore!=null?'Đã làm Training':'Chưa học'}</small>
           </span>{icon('chevron')}
         </button>
         <div className="ph-meter"><progress aria-label={'Tiến độ bài '+l.number} value={pct} max="100"/>{fmtPercent(pct)}</div>
@@ -138,7 +138,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
         {sparkPractice&&!christmas&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
         {total>0&&<div className="road-meter"><progress max={total} value={done} aria-label="Bài đã hoàn thành"/>{fmtPercent(done*100/total)}</div>}
         {total>0&&<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Tìm bài học" aria-label="Tìm bài học"/>}
-        {showTesting&&!christmas&&total>0&&<h3>Tiến độ {shelf?'kiểm tra':'Testing'}</h3>}
+        {showTesting&&!christmas&&total>0&&<h3>Tiến độ Testing</h3>}
         <ol>{visible.map(l=>{
           const active=ongoing.find(a=>a.lesson===l.number&&l.pending.includes(a.mode)&&flags[a.mode]!==false);
           const progress=active?.total?100*active.answered/active.total:null;
@@ -152,7 +152,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
                   <TestingMeter lesson={l}/>
                 </span>:<span><b>{label(l)}</b>
                   {progress!==null?<span className="road-meter"><progress max={100} value={progress} aria-label="Tiến độ lượt đang làm"/>{fmtPercent(progress)}</span>:
-                    <small>{icon(l.completed?'check':'clock')}{l.completed?'Đã hoàn thành':pending(l)?'Đang làm':l.tested?'Điểm cao nhất '+fmtPercent(l.best):l.practiceScore!=null?'Đã luyện tập':'Chưa học'}</small>}
+                    <small>{icon(l.completed?'check':'clock')}{l.completed?'Đã hoàn thành':pending(l)?'Đang làm':l.tested?'Điểm cao nhất '+fmtPercent(l.best):l.practiceScore!=null?'Đã làm Training':'Chưa học'}</small>}
                 </span>}
               </span>
             </button>
@@ -184,7 +184,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
             const repeat=training?current.practiceScore!=null:current.tested;
             return <button key={mode} disabled={!!current.lockedBy} className="road-action" data-mode={mode} data-action="start" data-lesson={current.number}>
               {training?<span className="road-symbol">{icon('edit')}</span>:<Ic3Art name="clipboard"/>}
-              <b>{shelf?(training?'Luyện tập':'Kiểm tra'):(training?'Training':'Testing')}<small>{training&&sparkPractice?(current.practiceAnswered??0)+'/'+current.count+' câu đã làm':
+              <b>{training?'Training':'Testing'}<small>{training&&sparkPractice?(current.practiceAnswered??0)+'/'+current.count+' câu đã làm':
                 resume&&session?session.answered+'/'+session.total+' câu':current.count+' câu'+(!training&&duration?' · '+duration:'')}</small>
                 {!training&&showTesting&&<TestingMeter lesson={current}/>}</b>
               <span className={training||resume?'road-primary':'road-outline'}>{icon(current.lockedBy?'locked':'fullscreen')}{current.lockedBy?'Chưa mở':resume?'Tiếp tục':repeat?'Làm lại':'Bắt đầu'}</span>
