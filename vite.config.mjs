@@ -1,3 +1,4 @@
+import {cleanAssetConflict} from './repair-entry.mjs';
 import postcss from 'postcss';
 import {defineConfig} from 'vite';
 import {createHash} from 'node:crypto';
@@ -15,9 +16,8 @@ function versionInterface(_,bundle) {
   if(!['idle','manual','off'].includes(policy.mode)||typeof policy.prefetch!=='boolean'||typeof policy.note!=='string')
     throw new Error('Invalid release.json');
   writeFileSync(file('version.json'),JSON.stringify({...policy,version})+'\n');
-  const html=readFileSync(file('index.html'),'utf8');
-  if(/^(?:<{7}|={7}|>{7})/m.test(html)||html.match(/<script type="module"/g)?.length!==1)
-    throw Error('Resolve merge conflicts and keep one app entry in public/index.html');
+  const original=readFileSync(file('index.html'),'utf8');
+  const html=cleanAssetConflict(original);
   const common=Object.keys(bundle).find(name=>name.startsWith('chunks/common-'));
   if(!common)throw Error('Missing shared module');
   for(const chunk of Object.values(bundle)){
@@ -26,7 +26,7 @@ function versionInterface(_,bundle) {
   const next=html.replace(/<link rel="modulepreload" href="\/chunks\/common-[^"]+">\s*/g,'')
     .replace('<script type="module"', '<link rel="modulepreload" href="/'+common+'">\n <script type="module"')
     .replace(/"(\/(?:app\.js|style\.css))(?:\?v=[a-f0-9]+)?"/g, '"$1?v='+version+'"');
-  if(next!==html)writeFileSync(file('index.html'),next);
+  if(next!==original)writeFileSync(file('index.html'),next);
 }
 
 export default defineConfig({

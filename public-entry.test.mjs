@@ -37,3 +37,17 @@ test('the served Lumi Play admin panel and stylesheet include the same dashboard
   assert.ok(panel.includes(marker)&&css.includes('.'+marker),'Missing Lumi Play UI in current build: '+marker);
  }
 });
+
+import {cleanAssetConflict} from './repair-entry.mjs';
+
+test('Rebuild conflicts involving only generated URLs, preserving manual HTML conflicts',()=>{
+ const links=hash=>[' <link rel="stylesheet" href="/style.css?v='+hash+'">',
+   ' <link rel="modulepreload" href="/chunks/common-'+hash+'.js">',
+   ' <script type="module" src="/app.js?v='+hash+'"></script>'].join('\n');
+ const conflict=['<head>','<<<<<<< HEAD',links('abc123'),'=======',links('def456'),'>>>>>>> incoming','</head>'].join('\n');
+ for(const nl of ['\n','\r\n']){
+   const input=conflict.replaceAll('\n',nl);
+   assert.equal(cleanAssetConflict(input),['<head>',links('abc123'),'</head>'].join('\n').replaceAll('\n',nl));
+   assert.throws(()=>cleanAssetConflict(input.replace('=======','<title>Other</title>'+nl+'=======')),/Resolve merge/);
+ }
+});

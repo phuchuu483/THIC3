@@ -14,6 +14,8 @@ if /i "%~1"=="--version" (
   "%STUDY_NODE%" --version
   exit /b
 )
+"%STUDY_NODE%" "%~dp0repair-entry.mjs"
+if errorlevel 1 exit /b 1
 "%STUDY_NODE%" "%~dp0check-local-port.mjs"
 if "%ERRORLEVEL%"=="10" exit /b 0
 if not "%ERRORLEVEL%"=="0" exit /b 1
