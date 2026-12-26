@@ -204,115 +204,198 @@ export async function mountRivals(root, enabled, signal, overControl) {
                 p.tilt = 0;
         }
     }
+    // One beat pairs a Vegeto pose with its Black Goku equivalent.
+    const strikes = {
+        jab: [1, 1], cross: [1, 2], kick: [2, 5], high: [2, 6],
+        lift: [6, 3], sweep: [2, 7], rush: [4, 12], palm: [7, 13]
+    };
+    // Positive and negative sides alternate the initiative every match.
+    const combos = [
+        ['jab', 'cross', 'lift', 'sweep', 'kick', 'palm'],
+        ['rush', 'high', 'lift', 'jab', 'cross', 'kick'],
+        ['sweep', 'kick', 'high', 'rush', 'lift', 'palm'],
+        ['cross', 'palm', 'rush', 'high', 'sweep', 'lift']
+    ];
+    const turns = [[0,0,0,1,1,1], [1,0,0,1,1,0], [0,0,1,1,0,1], [1,0,1,0,1,0]];
+    const mix = (a,b,t) => a + (b-a)*t;
+    const unit = t => clamp(t,0,1);
+    const smooth = t => t*t*(3-2*t);
+    const pose = (p,v,r) => p.i ? r : v;
+    const hitTime = .25;
+    const legDuration = 5.4;
+
+    function damage(index, amount) {
+        // Only the final clash can end a match.
+        round.hp[index] = Math.max(1, round.hp[index]-amount);
+    }
+    function health() {
+        const width = Math.min(80, Math.round(S*.87));
+        const y = Math.max(3, Math.round(round.cy - S*1.08));
+        for(let i=0;i<2;i++){
+            const x = Math.round(W/2 + (i ? .725 : -1.725)*width);
+            ctx.fillStyle='#15243fbc';
+            ctx.fillRect(x,y,width,7);
+            ctx.fillStyle=i ? '#ffb733' : '#ba99ff';
+            ctx.fillRect(x+1,y+1,Math.round(round.hp[i]*(width-2)/100),5);
+        }
+    }
+    function orb(x,y,r,col) {
+        ctx.save();
+        ctx.shadowBlur=12;
+        ctx.shadowColor=col;
+        for(const [radius,fill] of [[r,col],[r*.57,'white']]){
+            ctx.fillStyle=fill;
+            ctx.beginPath();
+            ctx.arc(x,y,radius,0,tau);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+    function finisher(p,x,y,end,t,kind) {
+        const col=color(p), length=end-x;
+        ctx.save();
+        ctx.shadowColor=col;
+        ctx.shadowBlur=10;
+        ctx.lineCap='round';
+        // Lightning, twin spirals, broad beam and orbiting fireballs.
+        const wave = kind===1 ? [-1,1] : [1];
+        for(const sign of wave){
+            ctx.beginPath();
+            ctx.moveTo(x,y);
+            for(let n=1;n<=24;n++){
+                const u=n/24;
+                const dy=kind===0 ? Math.sin(n*27+t*48)*.052 :
+                    kind===1 ? sign*.1*Math.sin(u*13+t*14) : 0;
+                ctx.lineTo(x+u*length,y+S*dy*Math.sin(u*Math.PI));
+            }
+            ctx.strokeStyle=col;
+            ctx.lineWidth=S*[.135,.095,.235,.145][kind];
+            ctx.stroke();
+            ctx.strokeStyle='white';
+            ctx.lineWidth*=.48;
+            ctx.stroke();
+        }
+        ctx.restore();
+        if(kind===3){
+            for(let j=0;j<3;j++){
+                const u=(t*2+j/3)%1;
+                orb(x+length*u,y+Math.sin(u*tau)*S*.16,S*.06,col);
+            }
+        }
+    }
     function battle(dt) {
-        if (!enabled || drag || document.hidden)
-            return;
-        if (!round) {
-            wait -= dt;
-            if (pets.some(p => p.state !== 'idle'))
-                return;
-            if (wait > 0)
-                return;
+        if(!enabled || drag || document.hidden) return;
+        if(!round){
+            wait-=dt;
+            if(wait>0 || pets.some(p=>p.state!=='idle'))return;
             number++;
-            let groups = [];
-            for (let i = 0; i < pets.length; i += 2) {
-                let pair = pets.filter(p => Math.floor(p.i / 2) === i / 2).sort((a, b) => a.x - b.x);
-                groups.push(pair.map((p, j) => { p.dir = j ? -1 : 1; return { p, x: p.x, y: p.y }; }));
-            }
-            round = { groups, t: 0 };
+            const pair=[...pets].sort((a,b)=>a.x-b.x);
+            round={pair, hp:[100,100], t:0, leg:0,
+                cy:clamp(H*.36,S*1.2,H-S*.6),
+                start:pair.map(p=>({x:p.x,y:p.y})), loser:0};
         }
-        let old = round.t, t = round.t += dt;
-        const mix = (a, b, k) => a + (b - a) * k, smooth = x => x * x * (3 - 2 * x);
-        for (let [lane, pair] of round.groups.entries()) {
-            let [L, R] = pair.map(o => o.p), cy = clamp(H * .36, S * .53 + 12, H - S * .49 - 16), reach = Math.min(S * 1.38, W * .32), close = S * .29;
-            let beats = [0, 1, 0, 0, 1, 1, 0, 1], k = Math.floor((t - .72) / .31), phase = (t - .72) / .31 - k, att = beats[(k + number + lane) % 8], pivot = W / 2 + S * .22 * Math.sin((t - .72) * 3);
-            for (let [j, { p, x, y }] of pair.entries()) {
-                let sign = j ? 1 : -1, rose = p.i === 1, pose = (v, r) => rose ? r : v, far = W / 2 + sign * reach;
-                p.pose = 0;
-                if (t < .72) {
-                    let q = smooth(t / .72);
-                    p.x = mix(x, W / 2 + sign * close, q);
-                    p.y = mix(y, cy, q) - Math.sin(q * Math.PI) * S * .42;
-                    p.dir = Math.sign(W / 2 + sign * close - x) || -sign;
-                    p.pose = pose(4, 12);
-                }
-                else if (t < 3.2) {
-                    p.dir = -sign;
-                    let height = .36 * S * Math.sin(Math.PI * (t - .72) / 2.48) ** 2, attack = att === j;
-                    let u = phase < .32 ? phase / .32 : 1 - (phase - .32) / .68;
-                    p.x = pivot + sign * (close + S * (attack ? -.045 * u : .08 * u));
-                    p.y = cy - height - (attack && k % 3 === 2 ? S * .1 * u : 0);
-                    p.pose = attack ? (phase < .76 ? [pose(1, 1), pose(2, 5), pose(6, 3), pose(1, 2), pose(2, 6)][(k + number) % 5] : 0) : (phase < .27 ? pose(5, 4) : phase < .72 ? pose(3, 14) : 0);
-                }
-                else if (t < 3.86) {
-                    let q = smooth((t - 3.2) / .66);
-                    p.x = mix(W / 2 + S * .22 * Math.sin(2.48 * 3) + sign * close, far, q);
-                    p.y = cy - Math.sin(q * Math.PI) * S * .38;
-                    p.pose = pose(5, 4);
-                }
-                else {
-                    p.x = far;
-                    p.y = cy;
-                    if (t < 4.8)
-                        p.pose = pose(5, 8);
-                    else if (t < 6.6)
-                        p.pose = pose(7, 9);
-                    else if (t < 7.24) {
-                        let u = (t - 6.6) / .64;
-                        if (j === (number + lane) % 2) {
-                            p.x += sign * S * .14 * Math.sin(u * Math.PI);
-                            p.pose = pose(3, 14);
-                        }
-                        else
-                            p.pose = pose(6, 11);
-                    }
-                }
-                bound(p);
-            }
-            if (t < .72)
-                for (let { p } of pair) {
-                    ctx.fillStyle = color(p) + '96';
-                    for (let j = 0; j < 6; j++)
-                        ctx.fillRect(p.x - p.dir * S * .18, p.y + S * (j - 3) * .07, -p.dir * S * (.32 + .15 * Math.cos(t * 40 + j)), 2);
-                }
-            if (t >= .72 && t < 3.2 && old < .72 + (k + .27) * .31 && phase >= .27)
-                spray({ x: pivot, y: L.y - S * .05 }, color(att ? R : L), 12);
-            if (t >= 3.86 && t < 6.6) {
-                let y = cy + .015 * S, mid = W / 2 + S * .18 * Math.sin(t * 8) + ((number + lane) % 2 ? 1 : -1) * (reach - .48 * S) * clamp((t - 6.08) / .52, 0, 1);
-                for (let [j, { p }] of pair.entries()) {
-                    let x = p.x + p.dir * S * .31, col = color(p);
-                    ctx.save();
-                    ctx.shadowColor = col;
-                    ctx.shadowBlur = 16;
-                    if (t >= 4.8) {
-                        let end = mix(x, mid, clamp((t - 4.8) / .17, 0, 1));
-                        for (let [w, c] of [[.18, col], [.075, 'white']]) {
-                            ctx.strokeStyle = c;
-                            ctx.lineWidth = S * w;
-                            ctx.beginPath();
-                            ctx.moveTo(x, y);
-                            ctx.lineTo(end, y);
-                            ctx.stroke();
-                        }
-                    }
-                    let r = S * (.04 + .088 * clamp((t - 3.86) / .94, 0, 1) + .012 * Math.sin(t * 36));
-                    for (let [rad, c] of [[r, col], [r * .6, 'white']]) {
-                        ctx.fillStyle = c;
-                        ctx.beginPath();
-                        ctx.arc(x, y, rad, 0, tau);
-                        ctx.fill();
-                    }
-                    ctx.restore();
-                }
-                if (t > 4.97)
-                    star(mid, y, S * (.14 + .035 * Math.sin(t * 42)));
-            }
-            if (old < 6.6 && t >= 6.6)
-                spray((number + lane) % 2 ? R : L, '#ffe889', 28);
-        }
-        if (t >= 7.25) {
+        const {pair,hp,cy,leg,start}=round;
+        const old=round.t, t=round.t+=dt;
+        const crossed = at => old<at && t>=at;
+        const center=W/2, reach=Math.min(S*1.38,W*.32), close=S*.29;
+        const sign = j=>j?1:-1;
+        const far = j=>center+sign(j)*reach;
+        if((leg>0 && crossed(.32)) || (leg===2 && crossed(3.37))){
             transformPair();
-            stopFight();
+            for(const p of pair) spray(p,color(p),18);
+        }
+        const kind=pair[0].row;
+        const beat=Math.floor((t-.65)/hitTime);
+        const phase=(t-.65)/hitTime-beat;
+        const attacker=turns[kind][beat] ^ (number%2);
+        const move=combos[kind][beat];
+        const pivot=center+S*.21*Math.sin((t-.65)*tau/1.5);
+        const shot=Math.floor((t-2.65)/.24);
+        const shooter=(shot+number+leg)%2;
+        const progress=(t-2.65)/.24-shot;
+
+        for(const [j,p] of pair.entries()){
+            const side=sign(j);
+            p.dir=-side;
+            p.pose=0;
+            p.y=cy;
+            if(t<.65){
+                const q=smooth(t/.65);
+                p.x=mix(start[j].x,center+side*close,q);
+                p.y=mix(start[j].y,cy,q)-Math.sin(q*Math.PI)*S*.32;
+                p.pose=pose(p,4,12);
+                p.dir=Math.sign(center+side*close-start[j].x)||-side;
+            }else if(t<2.15){
+                const attack=attacker===j;
+                const thrust=phase<.28?phase/.28:1-(phase-.28)/.72;
+                const height=[.08,.39,.26,.17][kind]*Math.sin(Math.PI*(t-.65)/1.5)**2;
+                p.x=pivot+side*(close+S*(attack?-.055:.085)*thrust);
+                p.y-=S*(height+(move==='lift'&&!attack?.19*thrust:0));
+                if(attack) p.pose=phase<.76?strikes[move][p.i]:0;
+                else p.pose=phase<.27?pose(p,5,4):phase<.72?pose(p,3,14):0;
+            }else if(t<2.65){
+                const q=smooth((t-2.15)/.5);
+                p.x=mix(center+side*close,far(j),q);
+                p.y-=Math.sin(q*Math.PI)*S*.31;
+                p.pose=pose(p,5,4);
+            }else{
+                p.x=far(j);
+                if(t<3.37){
+                    p.pose=j===shooter?pose(p,7,10):progress<.8?pose(p,5,4):pose(p,3,14);
+                }else if(t<3.95)p.pose=pose(p,5,8);
+                else if(t<4.95)p.pose=pose(p,7,9);
+                else if(j===round.loser){
+                    p.x+=side*S*.14*Math.sin((t-4.95)*Math.PI/.45);
+                    p.pose=pose(p,3,14);
+                }else p.pose=pose(p,6,11);
+            }
+            bound(p);
+        }
+        if(t>=.65 && t<2.15 && crossed(.65+(beat+.27)*hitTime)){
+            damage(1-attacker,3+Math.floor(Math.random()*3));
+            spray({x:pivot,y:pair[attacker].y-S*.05},color(pair[attacker]),12);
+        }
+        if(t>=2.65 && t<3.37){
+            const p=pair[shooter],target=pair[1-shooter];
+            const u=unit(progress/.8);
+            const x=mix(p.x+p.dir*S*.3,target.x+target.dir*S*.21,u);
+            const y=cy-S*.12*Math.sin(u*Math.PI)*(shot===1?-1:1);
+            orb(x,y,S*.093,color(p));
+            if(crossed(2.65+(shot+.8)*.24)){
+                damage(1-shooter,4);
+                spray({x,y},color(p),9);
+            }
+        }
+        if(crossed(3.95)){
+            round.loser=leg===2 && hp[0]!==hp[1] ? Number(hp[1]<hp[0]) : Math.floor(Math.random()*2);
+        }
+        if(t>=3.37 && t<4.95){
+            const y=cy+.015*S;
+            const mid=center+S*.15*Math.sin(t*15)+sign(round.loser)*(reach-S*.45)*unit((t-4.58)/.37);
+            for(const p of pair){
+                const x=p.x+p.dir*S*.31;
+                if(t>=3.95)finisher(p,x,y,mix(x,mid,unit((t-3.95)/.11)),t,kind);
+                orb(x,y,S*(.045+.09*unit((t-3.37)/.58)+.009*Math.sin(t*36)),color(p));
+            }
+            if(t>4.06)star(mid,y,S*(.14+.035*Math.sin(t*42)));
+        }
+        if(crossed(4.95)){
+            if(leg===2)hp[round.loser]=0;
+            else damage(round.loser,10);
+            spray(pair[round.loser],'#ffe889',26);
+        }
+        if(t>=legDuration){
+            if(leg<2){
+                round.leg++;
+                round.t=0;
+                round.start=pair.map(p=>({x:p.x,y:p.y}));
+            }else{
+                const loser=pair[round.loser];
+                loser.drop=[loser.x,loser.y,-loser.dir];
+                stopFight();
+                act(loser,'ko',3000);
+                wait=5;
+            }
         }
     }
     size();
@@ -664,6 +747,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
             ctx.fillRect(q.x, q.y, q.t * 10, q.t * 10);
         }
         fx = fx.filter(q => q.t > 0);
+        if (round) health();
     }
     function visibility() {
         cancelAnimationFrame(raf);
