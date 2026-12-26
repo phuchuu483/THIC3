@@ -1,10 +1,59 @@
-// Independent pair, inside HomeDuo's pointer-transparent student portal.
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 export async function mountRivals(root, enabled, signal, overControl) {
     if (signal.aborted)
         return;
+    // Layout is sampled once for all four pets, in viewport coordinates.
+    function measureTracks() {
+        const W=innerWidth,H=innerHeight, main=document.getElementById('main-content');
+        const edge=clamp(main?.getBoundingClientRect().left||0,0,Math.max(0,W-280));
+        const top=Math.max(68,document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom||0);
+        const floor=H-(W<720?84:28);
+        const size=Math.min(W<720?75:102,(W-edge)/3,Math.max(40,(floor-top)/2));
+        const paths=[];
+        const selector='.course-cover,.wh-panel:not(.wh-stats),.wh-stats > [data-metric],.ic3-cards > article,.tile,article,.tp-hero,.ic3-hero,.wh-hero,.student-lessons,.wh-grid > section';
+        for(const el of main?.querySelectorAll(selector)??[]){
+            const r=el.getBoundingClientRect();
+            const left=Math.max(edge,r.left)+size*.46,right=Math.min(W,r.right)-size*.46;
+            if(r.height<30||r.top<top+size||r.top>floor-6||right-left<size*.35)continue;
+            if(paths.some(a=>Math.abs(a.y-r.top)<3&&Math.abs(a.left-left)<4&&Math.abs(a.right-right)<4))continue;
+            paths.push({el,left,right,y:r.top});
+        }
+        paths.sort((a,b)=>a.y-b.y||a.left-b.left);
+        if(!paths.length) paths.push({el:null,left:edge+size*.5,right:W-size*.5,y:floor-8});
+        return paths;
+    }
+    let paths=[],dirty=true,checkAt=0;
+    function refresh(time){
+        if(dirty||time>=checkAt){
+            dirty=false;
+            checkAt=time+550;
+            paths=measureTracks();
+        }
+        return paths;
+    }
+    const invalidate=()=>{dirty=true};
+    document.addEventListener('scroll',invalidate,{capture:true,passive:true,signal});
+    window.addEventListener('resize',invalidate,{signal});
+    const observer=new ResizeObserver(invalidate);
+    const main=document.getElementById('main-content');
+    if(main)observer.observe(main);
+    signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+    // Distinct owners keep a short card from being selected twice.
+    const owners=new Map();
+    const shared={refresh,owners};
+    // Hide both pairs while a dialog covers the home page.
+    shared.visible=()=>{
+        const covered=!!document.querySelector('dialog[open],[aria-modal=true]:not([hidden])');
+        root.style.visibility=covered?'hidden':'visible';
+        return !covered;
+    };
+    await Promise.all([false,true].map(classic=>mountPair(root,enabled,signal,overControl,shared,classic)));
+}
+
+async function mountPair(root,enabled,signal,overControl,shared,classic){
     const options = { signal }, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    const names = ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
-    const sheets = await Promise.all(['Vegeto', 'Rose'].map(async (name) => {
+    const names = classic ? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+    const [first,second,...runs] = await Promise.all((classic?['Vegeta','Goku','run-v','run-g']:['Vegeto','Rose','run-v']).map(async (name) => {
         const im = new Image();
         im.src = '/assets/duo-' + name + '.webp';
         await im.decode();
@@ -12,13 +61,14 @@ export async function mountRivals(root, enabled, signal, overControl) {
     }));
     if (signal.aborted || !ctx)
         return;
+    const sheets=[first,second];
     // Vegeto uses one row per form. Rosé uses all four rows for poses.
     const cells = sheets.map((image, i) => ({
-        columns: i === 0 ? 8 : 4,
-        width: image.width / (i === 0 ? 8 : 4),
+        columns: classic || i === 0 ? 8 : 4,
+        width: image.width / (classic || i === 0 ? 8 : 4),
         height: image.height / 4
     }));
-    const colors = [
+    const colors = classic ? [['#ffcf17','#ff9827','#fa324b','#b051ff'],['#ffcf17','#ff9827','#fa324b','#a9e7ff']] : [
         ['#ffd65c', '#ff603e', '#3feaff', '#ff425d'],
         ['#ff62b6', '#ac68ff', '#e53393', '#ffc2ef']
     ];
@@ -76,30 +126,117 @@ export async function mountRivals(root, enabled, signal, overControl) {
         pets.forEach(bound);
     }
     function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, H - S * .49 - 16); }
-    function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: H * .32, dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
-    // Drift between short flights while waiting for the duel.
-    function roam(dt) {
-        if (round || drag)
+    function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: H * (classic?.73:.32), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
+    // Fit the opaque sprite, not the transparent cell. Use the same body
+    // envelope for equivalent poses and anchor running frames at the soles.
+    const boundsCache=new WeakMap();
+    function spriteBounds(image,sx,sy,w,h){
+        let cache=boundsCache.get(image);
+        if(!cache){cache=new Map();boundsCache.set(image,cache)}
+        const key=sy*image.width+sx;
+        if(cache.has(key))return cache.get(key);
+        const scratch=document.createElement('canvas');
+        scratch.width=w;scratch.height=h;
+        const g=scratch.getContext('2d');
+        g.drawImage(image,sx,sy,w,h,0,0,w,h);
+        const rgba=g.getImageData(0,0,w,h).data;
+        let l=w,r=-1,t=h,b=-1;
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+            if(rgba[(y*w+x)*4+3]<110)continue;
+            l=Math.min(x,l);r=Math.max(x,r);t=Math.min(y,t);b=Math.max(y,b);
+        }
+        const rect=r<0?[sx,sy,w,h]:[sx+l,sy+t,r-l+1,b-t+1];
+        cache.set(key,rect);
+        return rect;
+    }
+    function paintSprite(p,idx,rose){
+        const cell=cells[p.i];
+        const row=rose?Math.floor(idx/cell.columns):p.row;
+        const image=rose?blackForm(p.row):sheets[p.i];
+        const [x,y,w,h]=spriteBounds(image,idx%cell.columns*cell.width,row*cell.height,cell.width,cell.height);
+        const running=p.running && p.state==='idle' && !round && !morph;
+        const flying=idx===(rose?12:4);
+        const height=S*(flying?.82:.89);
+        const width=S*(flying?.97:idx===0?.64:clamp(w/h*.91,.62,1.04));
+        if(!running){
+            ctx.drawImage(image,x,y,w,h,-width/2,-height/2,width,height);
             return;
-        for (const p of pets) {
-            if (p.state !== 'idle') {
-                p.goal = 0;
+        }
+        const frame=Math.floor(now/100)%4;
+        const runner=classic?runs[p.i]:runs[0];
+        const [rx,ry,rw,rh]=spriteBounds(runner,frame*96,(classic?p.row:0)*96,96,96);
+        const stride=S*(frame%2?.64:.82);
+        const rise=frame%2?S*.025:0;
+        if(classic){
+            ctx.drawImage(runner,rx,ry,rw,rh,-stride/2,-height/2+rise,stride,height-rise);
+        }else{
+            // Use the navy trouser / white boot stride below the fighter's own belt.
+            const waist=height*.16;
+            ctx.save();
+            if(rose){ctx.scale(-1,1);ctx.filter='grayscale(1) brightness(0.82)'}
+            ctx.drawImage(runner,rx,ry+rh*.65,rw,rh*.35,-stride/2,waist,stride,height/2-waist);
+            ctx.restore();
+            ctx.save();
+            ctx.translate(0,waist+rise);
+            ctx.rotate(rose?-.12:.12);
+            ctx.drawImage(image,x,y,w,h*.69,-width/2,-height*.67,width,height*.69);
+            ctx.restore();
+        }
+    }
+    function leavePath(p){
+        p.running=false;
+        p.path=null;
+        p.jump=null;
+        shared.owners.delete(p);
+    }
+    function choosePath(p,paths){
+        const index=(classic?2:0)+p.i;
+        const occupied=new Set(shared.owners.values());
+        let candidates=paths.filter(a=>!occupied.has(a.el));
+        if(!candidates.length)candidates=paths;
+        const path=candidates[(index+(p.turn||0))%candidates.length];
+        const left=path.left-edge,right=path.right-edge;
+        p.path=path;
+        shared.owners.set(p,path.el);
+        p.turn=(p.turn||0)+1;
+        const fromLeft=p.x<=(left+right)/2;
+        p.dir=fromLeft?1:-1;
+        const x=fromLeft?left:right, y=path.y-top-S*.445;
+        const distance=dist(p.x-x,p.y-y);
+        p.jump={x:p.x,y:p.y,start:now,fromLeft,duration:clamp(distance*1.4,240,880),fly:distance>S*3.5};
+        p.laps=0;
+    }
+    function roam(dt){
+        if(round)return;
+        const paths=shared.refresh(now);
+        for(const p of pets){
+            if(p.state!=='idle'||drag?.p===p){leavePath(p);continue}
+            delete p.pose;
+            let path=p.path&&paths.find(a=>a.el===p.path.el);
+            if(!path){
+                leavePath(p);
+                choosePath(p,paths);
+                path=p.path;
+            }
+            const left=path.left-edge,right=path.right-edge,y=path.y-top-S*.445;
+            if(p.jump){
+                const j=p.jump,u=unit((now-j.start)/j.duration);
+                const x=j.fromLeft?left:right;
+                p.running=false;
+                p.dir=x>=j.x?1:-1;
+                p.pose=j.fly?pose(p,4,12):pose(p,6,4);
+                p.x=mix(j.x,x,smooth(u));
+                p.y=mix(j.y,y,u)-S*.46*Math.sin(u*Math.PI);
+                bound(p);
+                if(u>=1){p.jump=null;p.dir=j.fromLeft?1:-1}
                 continue;
             }
-            if (now >= p.goal) {
-                p.goal = now + 1800 + Math.random() * 1700;
-                p.tx = W * (p.i ? .54 + Math.random() * .37 : .09 + Math.random() * .37);
-                p.ty = H * (.2 + Math.random() * .46);
-            }
-            let dx = p.tx - p.x, dy = p.ty - p.y, len = dist(dx, dy);
-            delete p.pose;
-            if (len > 3) {
-                let step = Math.min(1, dt * 100 / len);
-                p.x += dx * step;
-                p.y += dy * step;
-                p.dir = dx > 0 ? 1 : -1;
-                p.pose = p.i ? 12 : 4;
-                bound(p);
+            p.running=true;
+            p.y=y;
+            p.x=clamp(p.x+p.dir*dt*S*1.45,left,right);
+            if(p.x===left||p.x===right){
+                p.dir=p.x===left?1:-1;
+                if(++p.laps>=2 && paths.length>1)leavePath(p);
             }
         }
     }
@@ -179,7 +316,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
             spray(p, color(p), 10);
         }
     }
-    let round = null, wait = 3, number = 0;
+    let round = null, wait = classic ? 15 + Math.random()*15 : 3, number = 0;
     function stopFight() {
         morph=null;
         round = null;
@@ -206,7 +343,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
     const mix = (a,b,t) => a + (b-a)*t;
     const unit = t => clamp(t,0,1);
     const smooth = t => t*t*(3-2*t);
-    const pose = (p,v,r) => p.i ? r : v;
+    const pose = (p,v,r) => !classic && p.i ? r : v;
     const hitTime = .25;
     const legDuration = 5.4;
 
@@ -263,6 +400,24 @@ export async function mountRivals(root, enabled, signal, overControl) {
             stroke(w*.45,core);
         }
         const phase=(n,count)=>(n/count+t*1.5)%1;
+        if(classic){
+            // Vegeta's golden flash / Goku's blue wave retain their original sides.
+            const core=p.i?'#87ecff':'#ffdc46';
+            const width=[.13,.19,.22,.17][p.row];
+            ray(width,()=>0,core);
+            for(let i=0;i<3;i++){
+                const u=phase(i,3);
+                const r=S*(.04+.055*Math.sin(Math.PI*u));
+                if(p.i)orb(length*u,0,r,core);
+                else{
+                    ctx.beginPath();
+                    ctx.ellipse(length*u,0,r*.37,r*1.44,0,0,tau);
+                    stroke(.019,core);
+                }
+            }
+            ctx.restore();
+            return;
+        }
         switch(p.i*4+p.row){
             case 0: // SSJ2: lightning forks
                 ray(.09);
@@ -327,9 +482,10 @@ export async function mountRivals(root, enabled, signal, overControl) {
             wait-=dt;
             if(wait>0 || pets.some(p=>p.state!=='idle'))return;
             number++;
-            const pair=[...pets].sort((a,b)=>a.x-b.x);
+            pets.forEach(leavePath);
+            const pair=[...pets].sort((a,b)=>classic?a.i-b.i:a.x-b.x);
             round={pair, hp:[100,100], t:0, leg:0,
-                cy:clamp(H*.36,S*1.2,H-S*.6),
+                cy:clamp(H*(classic?.76:.36),S*1.2,H-S*.6),
                 start:pair.map(p=>({x:p.x,y:p.y})), loser:0};
         }
         const {pair,hp,cy,leg,start}=round;
@@ -341,8 +497,8 @@ export async function mountRivals(root, enabled, signal, overControl) {
         const kind=pair[0].row;
         const beat=Math.floor((t-.65)/hitTime);
         const phase=(t-.65)/hitTime-beat;
-        const attacker=turns[kind][beat] ^ (number%2);
-        const move=combos[kind][beat];
+        const attacker=turns[kind][beat] ^ ((number + Number(classic))%2);
+        const move=combos[classic?(kind+2)%4:kind][beat];
         const pivot=center+S*.21*Math.sin((t-.65)*tau/1.5);
         const shot=Math.floor((t-2.65)/.24);
         const shooter=(shot+number+leg)%2;
@@ -365,7 +521,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
                 const height=[.08,.39,.26,.17][kind]*Math.sin(Math.PI*(t-.65)/1.5)**2;
                 p.x=pivot+side*(close+S*(attack?-.055:.085)*thrust);
                 p.y-=S*(height+(move==='lift'&&!attack?.19*thrust:0));
-                if(attack) p.pose=phase<.76?strikes[move][p.i]:0;
+                if(attack) p.pose=phase<.76?strikes[move][classic?0:p.i]:0;
                 else p.pose=phase<.27?pose(p,5,4):phase<.72?pose(p,3,14):0;
             }else if(t<2.65){
                 const q=smooth((t-2.15)/.5);
@@ -414,7 +570,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
             if(t>4.06)star(mid,y,S*(.14+.035*Math.sin(t*42)));
         }
         if(crossed(4.95)){
-            if(round.finalClash)hp[round.loser]=0;
+            if(round.finalClash || (classic && leg===2))hp[round.loser]=0;
             else damage(round.loser,10);
             spray(pair[round.loser],'#ffe889',26);
         }
@@ -424,7 +580,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
                 round.leg++;
                 round.t=0;
                 round.start=pair.map(p=>({x:p.x,y:p.y}));
-            }else if(!round.finalClash){
+            }else if(!classic && !round.finalClash){
                 // One more transformation and a deciding exchange in the third leg.
                 round.finalClash=true;
                 round.t=3.37;
@@ -434,7 +590,8 @@ export async function mountRivals(root, enabled, signal, overControl) {
                 loser.drop=[loser.x,loser.y,-loser.dir];
                 stopFight();
                 act(loser,'ko',3000);
-                wait=5;
+                wait=classic?15+Math.random()*15:5;
+                if(classic)recover=true;
             }
         }
     }
@@ -448,10 +605,11 @@ export async function mountRivals(root, enabled, signal, overControl) {
         observer.observe(main);
     function color(p) { return colors[p.i][p.row]; }
     // Pause combat while both fighters brace, gather ki, burst and recover.
-    let morph=null;
+    let morph=null,recover=false;
     function transformPair() {
         if(morph || pets.some(p=>p.state==='ko'))return;
         morph={t:0};
+        pets.forEach(leavePath);
         for(const p of pets){
             delete p.pose;
             act(p,'idle',Infinity);
@@ -508,7 +666,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
     } }
     function hit(x, y) { return [...pets].reverse().find(p => Math.abs(x - p.x) < S * .4 && Math.abs(y - p.y) < S * .45); }
     function down(e) {
-        if (drag || !e.isPrimary || e.button !== 0 || canvas.hidden || root.hidden || root.style.visibility === 'hidden' || overControl(e.clientX, e.clientY))
+        if (e.defaultPrevented || drag || !e.isPrimary || e.button !== 0 || canvas.hidden || root.hidden || root.style.visibility === 'hidden' || overControl(e.clientX, e.clientY))
             return;
         let x = e.clientX - edge, y = e.clientY - top, p = hit(x, y);
         if (!p)
@@ -519,6 +677,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
         e.stopPropagation();
         let rival = round ? pets.find(q => q.i === (p.i ^ 1)) : null;
         stopFight();
+        leavePath(p);
         canvas.setPointerCapture(e.pointerId);
         canvas.style.cursor = 'grabbing';
         pets.splice(pets.indexOf(p), 1);
@@ -564,6 +723,12 @@ export async function mountRivals(root, enabled, signal, overControl) {
             last = angle;
         }
         if (Math.abs(sum) > 5.48 && Math.abs(sum) > abs * .77) {
+            // A deliberate spin takes precedence over the opponent's grab reaction.
+            if(d.rival){
+                act(d.rival,'idle',Infinity);
+                d.rival=null;
+                d.kind=null;
+            }
             d.spin++;
             d.path = [[x, y, t]];
             act(d.p, 'dizzy', Infinity);
@@ -699,7 +864,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
     } ctx.closePath(); ctx.strokeStyle = '#943e0d'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#ffeb58'; ctx.fill(); }
     function text(s, x, y, size, col = 'white') { ctx.font = 'bold ' + size + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#10112d'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); }
     function draw(p) {
-        let t = now / 1000, a = (now - p.since) / 1000, s = p.state, b = p.i === 1, d = s === 'dizzy', z = s === 'sleep', mad = s === 'angry', fly = s === 'fly', hover = drag?.p === p, col = color(p);
+        let t = now / 1000, a = (now - p.since) / 1000, s = p.state, b = !classic && p.i === 1, d = s === 'dizzy', z = s === 'sleep', mad = s === 'angry', fly = s === 'fly', hover = drag?.p === p, col = color(p);
         let pose = b ? { held: 4, dizzy: 3, angry: 11, sleep: 15, power: 8, punch: 2, land: 14, fly: 12 } : { held: 6, dizzy: 3, angry: 1, sleep: 5, power: 6, punch: 1, land: 5, fly: 4 };
         let idx = p.pose ?? pose[s] ?? 0;
         let roll = 0;
@@ -726,6 +891,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
             dx+=u<.62?Math.sin(u*81)*S*.019:0;
             dy+=S*(u<.62?.07*Math.sin(Math.PI*u/.62):-.14*Math.sin(Math.PI*(u-.62)/.5));
         }
+        if(p.running)dy=0;
         ctx.translate(p.x + dx, p.y + dy);
         if (!hover && overControl(p.x + edge, p.y + top)) ctx.globalAlpha = .24;
         if (s === 'laugh')
@@ -756,19 +922,9 @@ export async function mountRivals(root, enabled, signal, overControl) {
         }
         ctx.save();
         ctx.rotate(roll + p.tilt + (d ? .25 * Math.sin(a * 9) : z ? .19 * Math.sin(a * 2) : 0));
-        ctx.scale(p.dir * (p.i === 1 || p.i === 2 ? -1 : 1), 1);
-        const cell = cells[p.i];
-        const column = idx % cell.columns;
-        // Rosé has slightly more transparent padding around the character.
-        const side = b ? S * 1.05 : S;
-        const row = b ? Math.floor(idx / cell.columns) : p.row;
-        if (p.flash > now) {
-            ctx.shadowColor = col;
-            ctx.shadowBlur = 14;
-        }
-        ctx.drawImage(b ? blackForm(p.row) : sheets[0],
-            column * cell.width, row * cell.height, cell.width, cell.height,
-            -side / 2, -side / 2, side, side);
+        ctx.scale(p.dir * (p.i === 1 ? -1 : 1), 1);
+        if(p.flash>now){ctx.shadowColor=col;ctx.shadowBlur=14}
+        paintSprite(p,idx,b);
         ctx.restore();
         if (s === 'laugh' && a < 1.72) {
             for (let j = 0; j < 3; j++) {
@@ -817,6 +973,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
         if (signal.aborted || document.hidden)
             return;
         raf = requestAnimationFrame(frame);
+        if(!shared.visible() && drag)release({pointerId:drag.id},true);
         if (t - prev < 1000 / 32 || canvas.hidden || root.hidden || root.style.visibility === 'hidden')
             return;
         now = t;
@@ -825,6 +982,7 @@ export async function mountRivals(root, enabled, signal, overControl) {
         ctx.clearRect(0, 0, W, H);
         for (let p of pets)
             update(p, dt);
+        if(recover && !drag && pets.every(p=>p.state==='idle')){recover=false;transformPair()}
         if (morph) transformStep(dt);
         else {
             roam(dt);
