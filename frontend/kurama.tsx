@@ -47,7 +47,7 @@ export function Kurama({user,phone}:{user:number;phone:boolean}){
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
     <button type="button" className="kurama-grip" hidden aria-label="Kurama – Bắn Bom Vĩ Thú"
-      title="Kéo để quăng • Bấm nhanh 3 lần để chọc giận • Giữ rồi rê để ngắm"/>
+      title="Kéo để quăng • Xoay tròn rồi thả để bắn 10 bom nhỏ • Bấm nhanh 3 lần để chọc giận • Giữ rồi rê để ngắm"/>
   </div>,document.body):null
 }
 
@@ -56,14 +56,34 @@ const random=(min:number,max:number)=>min+Math.random()*(max-min)
 const bombFrames=Array.from({length:36},(_,i)=>i<14?90:i<19?70:i<27?40:i===27?140:60)
 const bombEnd=bombFrames.reduce<number[]>((a,ms)=>{a.push((a.at(-1)??0)+ms);return a},[])
 const runCycle=[4,5,6,7]
-type Action='sit'|'run'|'leap'|'cast'|'rest'|'drag'|'throw'|'press'|'charge'|'angry'|'dizzy'|'release'
+type Action='sit'|'run'|'leap'|'cast'|'rest'|'drag'|'spin'|'burst'|'throw'|'press'|'charge'|'angry'|'dizzy'|'release'
+
+// Look for a nearly closed path with real enclosed area. Straight throws
+// and rapid back-and-forth aiming have little or no signed area.
+function circularGesture(){
+  const path:{x:number;y:number;t:number}[]=[]
+  return (x:number,y:number,t:number)=>{
+    while(path.length&&(path[0].t<t-3200||path.length>=320))path.shift()
+    const last=path.at(-1)
+    if(last&&Math.hypot(x-last.x,y-last.y)<8)return false
+    path.push({x,y,t})
+    let length=0,area2=0
+    for(let i=path.length-2;i>=0;i--){
+      const a=path[i],b=path[i+1]
+      length+=Math.hypot(a.x-b.x,a.y-b.y)
+      area2+=(a.x-x)*(b.y-y)-(b.x-x)*(a.y-y)
+      const gap=Math.hypot(a.x-x,a.y-y)
+      if(length>=125&&gap<length*.13&&Math.abs(area2)*2*Math.PI>.53*(length+gap)**2)return true
+    }
+    return false
+  }
+}
 
 function mountFox(canvas:HTMLCanvasElement){
   const ctx=canvas.getContext('2d')!
   const controller=new AbortController()
   const options={signal:controller.signal}
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
-  const main=document.getElementById('main-content')
   const bar=document.querySelector('.ph-nav')
   const sprites=new Image(),bomb=new Image(),dust=new Image()
   let W=0,H=0,size=0,ground=0,x=0,target=0,dir=1
@@ -73,18 +93,19 @@ function mountFox(canvas:HTMLCanvasElement){
   const hit=canvas.parentElement!.querySelector<HTMLButtonElement>('.kurama-grip')!
   const screen=canvas.parentElement!.querySelector<HTMLCanvasElement>('.kurama-fx')!
   const fx=screen.getContext('2d')!
-  let left=0,top=0,altitude=0,vx=0,vy=0,rotation=0
+  let top=0,altitude=0,vx=0,vy=0,rotation=0
   let shots:Shot[]=[],clicks:number[]=[],volley=0
+  let circle=circularGesture()
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
   function muzzle(r:number){
-    return {x:clamp(x+dir*(size*.42+r),r-left,innerWidth-left-r),
+    return {x:clamp(x+dir*(size*.42+r),r,innerWidth-r),
       y:ground-altitude-size*.29-r*.41}
   }
   function launch(tx:number,ty:number,big:boolean){
-    const r=big?size*(.19+.49*charge()):size*.18
+    const r=big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)
     const {x:sx,y:sy}=muzzle(r)
-    const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*.55,140,540)
+    const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),140,540)
     shots.push({x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function aim(){
@@ -104,10 +125,11 @@ function mountFox(canvas:HTMLCanvasElement){
     resume()
   }
   hit.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||press||!ready)return
+    if(action==='burst'||e.button!==0||!e.isPrimary||press||!ready)return
     e.preventDefault()
+    circle=circularGesture()
     hit.setPointerCapture(e.pointerId)
-    const px=e.clientX-left,py=e.clientY-top
+    const px=e.clientX,py=e.clientY-top
     altitude=0
     press={id:e.pointerId,start:e.timeStamp,x:px,y:py,px,py,time:e.timeStamp,ox:x-px,oy:ground-altitude-py}
     vx=vy=rotation=0
@@ -118,19 +140,23 @@ function mountFox(canvas:HTMLCanvasElement){
   function move(e:PointerEvent){
     const p=press
     if(!p||e.pointerId!==p.id)return
-    const px=e.clientX-left,py=e.clientY-top
+    const px=e.clientX,py=e.clientY-top
     if(action==='press'){
       if(e.timeStamp-p.start>=340)aim()
       else if(Math.hypot(px-p.x,py-p.y)>7){clicks=[];enter('drag',Infinity)}
     }
-    if(action==='drag'){
+    if(action!=='spin'&&circle(px,py,e.timeStamp)){
+      clicks=[]
+      enter('spin',Infinity)
+    }
+    if(action==='drag'||action==='spin'){
       const dt=Math.max(8,e.timeStamp-p.time)
       if(px!==p.px||py!==p.py){
         vx=.28*vx+.72*(px-p.px)/dt
         vy=.28*vy+.72*(py-p.py)/dt
         p.time=e.timeStamp
       }
-      x=clamp(px+p.ox,size*.5-left,innerWidth-left-size*.5)
+      x=clamp(px+p.ox,size*.5,innerWidth-size*.5)
       altitude=ground-clamp(py+p.oy,size-top,ground)
       if(Math.abs(vx)>.05)dir=vx>0?1:-1
     }
@@ -147,7 +173,12 @@ function mountFox(canvas:HTMLCanvasElement){
     const p=press
     press=null
     nextCast=now+9000
-    if(action==='drag'){
+    if(action==='spin'){
+      dir=x<W/2?1:-1
+      volley=0
+      vy=rotation=0
+      enter('burst',1300)
+    }else if(action==='drag'){
       const speed=motion.matches?0:clamp(1-(e.timeStamp-p.time)/120,0,1)
       vx=clamp(vx*speed,-2.2,2.2)
       vy=clamp(vy*speed,-1.65,1.65)
@@ -180,11 +211,24 @@ function mountFox(canvas:HTMLCanvasElement){
       if(action==='press'&&performance.now()-press.start>=340)aim()
       return true
     }
+    if(action==='burst'){
+      vy+=.004*dt
+      altitude=motion.matches?0:Math.max(0,altitude-vy*dt)
+      if(volley<10&&now-since>=70+volley*100){
+        const tx=dir===1?W*.95:W*.05
+        const ty=innerHeight*(.42+.12*Math.sin(volley*.72))-top
+        launch(tx,ty,false)
+        volley++
+        canvas.dataset.volley=String(volley)
+      }
+      if(now>=until&&volley===10&&altitude===0)enter('rest',850)
+      return true
+    }
     if(action==='throw'){
       vy+=dt*.0038
       x+=dt*vx;altitude-=dt*vy
-      if(x<size*.5-left||x>innerWidth-left-size*.5){
-        x=clamp(x,size*.5-left,innerWidth-left-size*.5)
+      if(x<size*.5||x>innerWidth-size*.5){
+        x=clamp(x,size*.5,innerWidth-size*.5)
         vx*=-.65
       }
       if(altitude>ground+top-size){altitude=ground+top-size;vy=Math.abs(vy)*.52}
@@ -197,7 +241,7 @@ function mountFox(canvas:HTMLCanvasElement){
       return true
     }
     if(action==='angry'&&volley<8&&now-since>=180+volley*285){
-      const tx=innerWidth*(.09+.82*((volley*.618+.5)%1))-left
+      const tx=innerWidth*(.09+.82*((volley*.618+.5)%1))
       const ty=innerHeight*(.12+.66*((volley*.431+.27)%1)**2)-top
       dir=tx>x?1:-1
       launch(tx,ty,false)
@@ -210,7 +254,8 @@ function mountFox(canvas:HTMLCanvasElement){
     return false
   }
   function effects(){
-    const active=shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
+    const spinning=action==='spin',burst=action==='burst'
+    const active=spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
     if(!active){
       if(screen.width){screen.width=screen.height=0}
       return
@@ -218,13 +263,21 @@ function mountFox(canvas:HTMLCanvasElement){
     if(screen.width!==innerWidth||screen.height!==innerHeight){
       screen.width=innerWidth;screen.height=innerHeight
     }
-    fx.setTransform(1,0,0,1,left,top)
-    fx.clearRect(-left,-top,innerWidth,innerHeight)
-    if(action==='drag'||action==='throw'){
-      fx.save();fx.translate(x,ground-altitude-size*.44);fx.rotate(rotation);fx.scale(dir,1)
+    fx.setTransform(1,0,0,1,0,top)
+    fx.clearRect(0,-top,innerWidth,innerHeight)
+    if(action==='drag'||action==='throw'||spinning||burst){
+      const phase=(now-since+30)%100
+      const recoil=burst&&!motion.matches&&volley>0&&now-since<1070?size*.07*(1-phase/100):0
+      const wobble=spinning&&!motion.matches ? .24*Math.sin(now*.023):0
+      fx.save();fx.translate(x,ground-altitude-size*.44);fx.rotate(rotation+wobble);fx.scale(dir,1)
       fx.imageSmoothingEnabled=false
-      fx.drawImage(sprites,128,384,128,128,-size/2,-size/2,size,size)
+      if(burst){fx.shadowColor='#ff211b';fx.shadowBlur=14}
+      const frame=burst?(phase<60?10:9):spinning?15:13
+      fx.drawImage(sprites,frame%4*128,Math.floor(frame/4)*128,128,128,-size/2-recoil,-size/2,size,size)
       fx.restore()
+    }
+    if(spinning||burst){
+      emotion(fx,x,Math.max(24-top,ground-altitude-size),size,motion.matches?0:now,burst)
     }
     if(action==='dizzy'||action==='angry'){
       emotion(fx,x,ground-size*1.03,size,motion.matches?0:now,action==='angry')
@@ -240,14 +293,13 @@ function mountFox(canvas:HTMLCanvasElement){
   }
 
   function layout(){
-    const edge=clamp(main?.getBoundingClientRect().left??0,0,Math.max(0,innerWidth-260))
     const nav=bar?.getBoundingClientRect()
     const bottom=nav?.height?innerHeight-nav.top:0
-    const ratio=W?x/W:.23
-    W=Math.floor(innerWidth-edge)
+    const ratio=W?x/W:.075
+    W=innerWidth
     size=Math.min(innerWidth<720?78:104,W/3,innerHeight/4)
     H=Math.ceil(Math.min(innerHeight-bottom,size*3.2))
-    left=edge;top=innerHeight-bottom-H
+    top=innerHeight-bottom-H
     // Keep the existing pair's lane free when it is enabled.
     ground=H-5-(document.querySelector('.home-duo')?Math.round(size*.82):0)
     x=clamp(ratio*W,size*.55,W-size*.55)
@@ -255,7 +307,7 @@ function mountFox(canvas:HTMLCanvasElement){
     const scale=Math.min(devicePixelRatio||1,1.5)
     canvas.width=Math.round(W*scale)
     canvas.height=Math.round(H*scale)
-    Object.assign(canvas.style,{left:edge+'px',bottom:bottom+'px',width:W+'px',height:H+'px'})
+    Object.assign(canvas.style,{left:'0px',bottom:bottom+'px',width:W+'px',height:H+'px'})
     ctx.setTransform(scale,0,0,scale,0,0)
     ctx.imageSmoothingEnabled=false
     if(action==='cast')dir=x<W/2?1:-1
@@ -265,9 +317,10 @@ function mountFox(canvas:HTMLCanvasElement){
     since=now
     until=now+duration
     canvas.dataset.action=value
+    if(value==='burst')canvas.dataset.volley='0'
   }
   function chooseRun(){
-    target=x<W/2?random(.62,.85)*W:random(.12,.38)*W
+    target=x<W/2?W-size*.55:size*.55
     target=clamp(target,size*.55,W-size*.55)
     dir=target>x?1:-1
     enter('run',Math.abs(target-x)*1000/(size*1.62))
@@ -318,9 +371,9 @@ function mountFox(canvas:HTMLCanvasElement){
     effects()
     hit.hidden=false
     hit.style.width=hit.style.height=size*.82+'px'
-    hit.style.transform='translate('+Math.round(left+x-size*.41)+'px,'+Math.round(top+ground-altitude-lift-size*.85)+'px)'
+    hit.style.transform='translate('+Math.round(x-size*.41)+'px,'+Math.round(top+ground-altitude-lift-size*.85)+'px)'
     hit.style.cursor=action==='charge'?'crosshair':press?'grabbing':'grab'
-    if(action==='drag'||action==='throw')return
+    if(action==='drag'||action==='throw'||action==='spin'||action==='burst')return
     ctx.save()
     ctx.translate(Math.round(x),Math.round(ground))
     ctx.scale(dir,1)
@@ -372,7 +425,6 @@ function mountFox(canvas:HTMLCanvasElement){
   motion.addEventListener('change',()=>{cancel();altitude=rotation=0;enter('sit',900);requested=false;resume()},options)
   const resize=()=>{layout();resume()}
   const observer=new ResizeObserver(resize)
-  if(main)observer.observe(main)
   if(bar)observer.observe(bar)
   window.addEventListener('resize',resize,options)
   window.addEventListener('lumi-duo-change',()=>queueMicrotask(()=>{if(!controller.signal.aborted)resize()}),options)

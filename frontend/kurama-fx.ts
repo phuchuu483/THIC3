@@ -84,7 +84,7 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
   if(age>=life)return false
   c.save();c.translate(b.tx,b.ty)
   c.globalAlpha=Math.min(1,(life-age)/(life*.44))
-  const radius=b.big?100+b.r*2.3:56
+  const radius=b.big?100+b.r*2.3:Math.min(56,b.r*3.6)
   if(b.big)cracks(c,radius*(reduced ? .55:1.25*Math.min(1,age/220)))
   const p=Math.min(1,age/500)
   if(p<1){
