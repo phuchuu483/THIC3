@@ -7,7 +7,7 @@ const portraitVersions=new Map([
  ['/assets/pet-goku.webp','0b3b9d37039d'],
  ['/assets/pet-vegeta.webp','bf3dfc68bbbe'],
  ['/assets/skin-goku-4.webp','352b6529c3c4'],
- ['/assets/skin-goku-5.webp','5c1c395e4264']
+ ['/assets/skin-goku-5.webp','3b8a2b0197a9']
 ]);
 const legacyWelcomeCoins=1250;
 import { randomUUID } from 'node:crypto';

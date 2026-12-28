@@ -79,7 +79,48 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, floorY()); }
     function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: floorY(), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
     const pairedStride=createStride(ctx,fusion,runs[0],sheets,blackForm);
+    // Blue has its own right-facing, foot-aligned poses. Keep simulation rows
+    // independent of artwork so changing form never resets HP or attack timing.
+    const isBlue=p=>blueSheets.has(sheets[p.i]);
+    function paintBlue(p,idx){
+        const image=sheets[p.i];
+        const elapsed=(now-p.since)/1000;
+        let frame=[0,13,26,28,9,3,15,18][idx]??0;
+        if(morph)frame=morph.t<.18?0:morph.t<.62?1:morph.t<.93?2:0;
+        else if(p.running&&p.state==='idle')frame=4+Math.floor(p.step)%4;
+        else if(flight?.p===p){
+            const u=flight.time/flight.duration;
+            frame=u<.06?8:u>.94?11:u<.48?9:10;
+        }else if(p.state!=='idle'){
+            frame=({held:29,dizzy:30,angry:12,sleep:31,fly:29,land:11,ko:elapsed<.7?28:30,
+                laugh:2,power:2,fire:18,charge:elapsed<.32?16:17,punch:13})[p.state]??frame;
+        }else if(round){
+            const t=round.t;
+            if(t>=.65&&t<2.15){
+                const phase=((t-.65)/hitTime)%1;
+                if(idx===1||idx===2||idx===4||idx===6||idx===7){
+                    frame=phase<.18?12:idx===4?25:idx===7?27:idx===2&&p.sweep?14:frame;
+                }
+            }else if(t>=2.15&&t<2.65)frame=t<2.36?24:3;
+            else if(t>=2.65&&t<3.37&&idx===7)frame=27;
+            else if(t>=3.37&&t<3.95)frame=t<3.60?16:17;
+            else if(t>=4.95&&idx===6)frame=19;
+        }
+        ctx.save();
+        // The back kick is drawn facing the opposite direction.
+        ctx.scale(frame===14?1:-1,1);
+        ctx.imageSmoothingEnabled=true;
+        if(frame===24){
+            ctx.globalAlpha*=.6+.4*Math.cos((round.t-2.15)*30);
+            ctx.fillStyle='#85efff';
+            for(let j=0;j<9;j++)ctx.fillRect((j-4)*S*.075,-S*.44+Math.sin(j*7+now*.02)*S*.12,2,S*.56);
+        }
+        ctx.drawImage(image,frame%4*160,(frame>>2)*160,160,160,-S*.48,-S*.485,S*.96,S*.96);
+        if(frame===16||frame===17)orb(-S*.24,S*.18,S*.105,'#21cfff');
+        ctx.restore();
+    }
     function paintSprite(p,idx,rose){
+        if(isBlue(p)){paintBlue(p,idx);return}
         p={...p,row:visual[p.i]};
         const cell=cells[p.i];
         const fitted=classic&&sheets[p.i].height===cell.height;
@@ -814,6 +855,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 p.x=x;
             }else if(t<2.15){
                 const attack=attacker===j;
+                if(isBlue(p))p.sweep=move==='sweep';
                 const thrust=phase<.28?phase/.28:1-(phase-.28)/.72;
                 p.x=pivot+side*(close+S*(attack?-.055:.085)*thrust);
                 if(move==='lift'&&!attack)p.y-=S*.19*thrust;
@@ -858,6 +900,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const y=cy+.015*S;
             const mid=center+S*.15*Math.sin(t*15)+sign(round.loser)*(reach-S*.45)*unit((t-4.58)/.37);
             for(const p of pair){
+                if(isBlue(p)&&t<3.95)continue;
                 const x=p.x+p.dir*S*.31;
                 if(t>=3.95)finisher(p,x,y,mix(x,mid,unit((t-3.95)/.11)),t);
                 orb(x,y,S*(.045+.09*unit((t-3.37)/.58)+.009*Math.sin(t*36)),color(p));
@@ -900,7 +943,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     const main = document.getElementById('main-content');
     if (main) observer.observe(main);
     if (taskbar) observer.observe(taskbar);
-    function color(p) { return colors[p.i][p.row]; }
+    function color(p) { return isBlue(p)?'#21cfff':colors[p.i][p.row]; }
     // Pause combat while both fighters brace, gather ki, burst and recover.
     let morph=null,recover=false;
     function transformPair() {
@@ -1221,7 +1264,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
         if (s === 'ko') {
             idx = 3;
-            roll = -p.dir * 1.54 * Math.min(1, a / .52, (3 - a) / .32);
+            roll = isBlue(p)?0:-p.dir * 1.54 * Math.min(1, a / .52, (3 - a) / .32);
         }
         if (mad && a * 7 % 2 < 1)
             idx = b ? 2 : 5;
@@ -1502,6 +1545,10 @@ function createStride(ctx,fusion,runner,sheets,blackForm){
 
 // Adapt the existing duel frames to the single-pet controller's 4 x 4 pose order.
 export async function soloAtlas(team,sheet,choice=0){
+    if(team==='classic'&&sheet==='Goku'&&choice===5){
+        const blue=await loadBlue();
+        if(blue)return blue;
+    }
     const row=spriteRow(choice);
     const ninja=team==='ninja', fusion=team==='fusion', rose=sheet==='Rose';
     const side=Number(['Goku','Sasuke','Rose'].includes(sheet));
@@ -1517,7 +1564,7 @@ export async function soloAtlas(team,sheet,choice=0){
     g.imageSmoothingEnabled=false;
     let skin;
     if(team==='classic'){
-        [image,runner,skin]=await classicSheets(sheet,choice,image,runner);
+        [image,runner,skin]=await classicSheets(sheet,choice,image,runner,false);
         if(skin)g.imageSmoothingEnabled=true;
     }
     if(rose)image=rosePalette(image)(row);
@@ -1759,7 +1806,36 @@ function costumeStrip(source,skin,poses){
     return strip;
 }
 
-async function classicSheets(name,choice,image,runner){
+// 32 full poses, four columns of 160px. Decoded lazily, with the previous
+// costume as a fallback for clients that have not yet received the new file.
+const blueSheets=new WeakSet();
+let blueAsset;
+function loadBlue(){
+    if(!blueAsset)blueAsset=(async()=>{
+        const image=new Image();
+        image.src='/assets/duo-goku-blue.webp?v=510cd857263c';
+        await image.decode();
+        if(image.width!==640||image.height!==1280)throw Error('Invalid Blue atlas');
+        const atlas=document.createElement('canvas');
+        atlas.width=640;atlas.height=1280;
+        atlas.getContext('2d').drawImage(image,0,0);
+        atlas.dataset.skin='skin-goku-5';
+        blueSheets.add(atlas);
+        const strip=document.createElement('canvas');
+        strip.width=384;strip.height=128;
+        const g=strip.getContext('2d');
+        // Guard, brace, power-up. Do not substitute the uppercut.
+        g.drawImage(atlas,0,0,480,160,0,0,384,128);
+        stances.set(atlas,strip);
+        return atlas;
+    })().catch(()=>{blueAsset=undefined;return null});
+    return blueAsset;
+}
+async function classicSheets(name,choice,image,runner,tryBlue=true){
+    if(tryBlue&&name==='Goku'&&choice===5){
+        const blue=await loadBlue();
+        if(blue)return [blue,blue];
+    }
     if(choice!==-1&&choice!==4&&choice!==5)return [image,runner];
     const goku=name==='Goku';
     const id=goku?(choice===4?'skin-goku-4':choice===5?'skin-goku-5':'pet-goku'):'pet-vegeta';
@@ -1802,6 +1878,7 @@ function seal(g,sheet,row){
 }
 const stances=new WeakMap();
 function formStances(sheet,image,row){
+    if(blueSheets.has(image))return stances.get(image);
     const ninja=sheet==='Naruto'||sheet==='Sasuke',rose=sheet==='Rose';
     const columns=ninja?6:rose?4:8;
     const cell=image.width/columns;

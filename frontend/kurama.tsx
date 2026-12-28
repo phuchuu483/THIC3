@@ -74,6 +74,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
   let rangedCast=false
+  const blue=()=>sprites.dataset.skin==='skin-goku-5'
+  let crossings=0
+  function sprite(g:CanvasRenderingContext2D,frame:number,dx:number,dy:number){
+    const cell=blue()?160:128
+    if(blue())g.imageSmoothingEnabled=true
+    g.drawImage(sprites,frame%4*cell,(frame>>2)*cell,cell,cell,dx,dy,size,size)
+  }
   // Lock the move to the gesture. Pointer coordinates only steer the attack.
   function selectedSkill(){
     if(!fighter)return
@@ -110,7 +117,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     }
     const hand=skill?.shape==='beam'||skill?.shape==='nova'
     if(hand){
-      const dx=fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : .14
+      const dx=blue()?-.245:fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : .14
       return {x:x+dir*size*dx,y:ground-size*.30,r:size*(.058+.14*charge())}
     }
     const r=size*(.19+.49*charge())
@@ -296,8 +303,9 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       fx.save();fx.translate(x,ground-altitude-size*.44);fx.rotate(rotation);fx.scale(dir,1)
       fx.imageSmoothingEnabled=false
       if(burst){fx.shadowColor='#ff211b';fx.shadowBlur=14}
-      const frame=burst?(volley&&phase<85?10:9):13
-      fx.drawImage(sprites,frame%4*128,Math.floor(frame/4)*128,128,128,-size/2-recoil,-size/2,size,size)
+      const firing=volley&&phase<85
+      const frame=blue()?(burst?(firing?27:12):29):burst?(firing?10:9):13
+      sprite(fx,frame,-size/2-recoil,-size/2)
       fx.restore()
     }
     const time=motion.matches?0:now-since
@@ -307,7 +315,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
         fx.translate(x,ground-altitude)
         fx.rotate(.26*Math.sin(time*.014))
         fx.scale(dir,1)
-        fx.drawImage(sprites,256,0,128,128,-size*.5,-size*.94,size,size)
+        sprite(fx,blue()?(spinning?29:30):2,-size*.5,-size*.94)
         fx.restore()
       }else dazed(fx,body,x,ground-altitude,size,dir,time)
       emotion(fx,x,Math.max(24-top,ground-altitude-size*1.12),size,time,false)
@@ -365,6 +373,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     target=x<W/2?W-size*.55:size*.55
     target=clamp(target,size*.55,W-size*.55)
     dir=target>x?1:-1
+    if(blue())crossings++
     enter('run',Math.abs(target-x)*1000/(size*1.62))
   }
   function update(dt:number){
@@ -394,7 +403,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     }
     if(motion.matches){if(action!=='sit')enter('sit',900);return}
     if(action==='run'){
-      const step=dt*size*.00162
+      const age=now-since
+      const teleport=blue()&&crossings%3===0
+      if(teleport&&age<290)return
+      if(teleport&&age<470&&Math.abs(target-x)>size*1.5){
+        x=target-dir*size*.75
+      }
+      const step=dt*size*(blue()&&crossings%3===2 ? .0036 : .00162)
       if(Math.abs(target-x)>step){x+=dir*step;return}
       x=target
       if(Math.random()<.6){dir=x<W/2?1:-1;enter('leap',650)}
@@ -404,12 +419,33 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       else chooseRun()
     }
   }
+  // Dedicated Blue poses, keyed to the existing launch and hit windows.
+  function bluePose(age:number,leap:number,charging:boolean,firing:boolean){
+    if(action==='run'){
+      const remaining=Math.abs(target-x)/size
+      if(crossings%3===0&&age<470)return age<290?24:25
+      if(crossings%3===2)return age<155?8:remaining<.55?11:age<810?10:9
+      return runCycle[Math.floor(age/85)%4]
+    }
+    if(action==='leap')return leap<.25?8:leap<.76?9:11
+    if(action==='angry')return age%285<155?12:27
+    if(charging){
+      if(selectedSkill()?.shape==='spirit')return age<230?20:age<880?21:22
+      return age<380?16:17
+    }
+    if(firing)return selectedSkill()?.shape==='spirit'?23:18
+    if(action==='cast')return 19
+    if(action==='rest')return age<200?19:age<1050?31:11
+    if(action==='press')return 1
+    return 0
+  }
   function draw(){
     const age=now-since
     const casting=action==='cast'
     const f=casting?bombEnd.findIndex(end=>end>age):-1
     const leap=action==='leap'?Math.min(1,age/650):0
-    const lift=Math.sin(leap*Math.PI)*size*.61
+    const flying=blue()&&action==='run'&&crossings%3===2
+    const lift=flying?size*.86*Math.min(1,age/330,Math.abs(target-x)/size):Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
     const firing=action==='release'||(casting&&launched&&f<27)
     const palm=(charging||firing)&&fighter&&(fighter.sheet==='Vegeta'||selectedSkill()?.shape==='bang')
@@ -431,7 +467,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     ctx.scale(dir,1)
     ctx.fillStyle='rgba(27,30,69,.18)'
     ctx.beginPath();ctx.ellipse(0,0,size*.33-lift*.18,size*.043,0,0,Math.PI*2);ctx.fill()
-    if(!change&&action==='run'&&dust.naturalWidth){
+    if(!change&&!flying&&action==='run'&&dust.naturalWidth){
       const j=Math.floor(age/45)%36
       ctx.drawImage(dust,j%6*256,Math.floor(j/6)*128,256,128,-size*1.32,-size*.58,size*1.5,size*.75)
     }
@@ -441,7 +477,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return
     }
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
-    ctx.drawImage(sprites,pose%4*128,Math.floor(pose/4)*128,128,128,-size/2,-size*.94-lift,size,size)
+    const frame=blue()?bluePose(age,leap,!!charging,firing):pose
+    if(blue()&&frame===24){
+      ctx.globalAlpha=1-clamp((age-140)/150,0,1)
+      ctx.fillStyle='#98edff'
+      for(let j=0;j<10;j++)ctx.fillRect((j-5)*size*.07,-size*(.9-.2*Math.sin(j+age*.03)),2,size*.46)
+    }
+    sprite(ctx,frame,-size/2,-size*(blue() ? .969 : .94)-lift)
     if(fighter&&casting&&!launched){
       const skill=selectedSkill()!
       const m=chargingOrb(skill),r=m.r

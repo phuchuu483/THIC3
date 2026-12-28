@@ -14,9 +14,10 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
       <small>{!ready?'Đang tải kho…':team?'Đã ghép cặp · Tự động giao đấu':active.length===2?'Hai nhân vật đi riêng. Tắt một để đổi.':'Bật hai nhân vật cùng hàng để giao đấu. Kurama đi riêng.'}</small>
       <div>{fighters.map(p=>{
         const on=active.includes(p),locked=!owned.includes(p)
+        const image=equipped(p.id)?.id??(p.team==='solo'?'kurama-pet':p.id)
         return <button key={p.id} type="button" aria-pressed={on} disabled={locked||(!on&&active.length===2)}
           onClick={()=>toggle(p.id)} title={p.skill}>
-          <img src={'/assets/'+(equipped(p.id)?.id??(p.team==='solo'?'kurama-pet':p.id))+'.webp'} alt=""/>
+          <img src={'/assets/'+image+'.webp'+(image==='skin-goku-5'?'?v=3b8a2b0197a9':'')} alt=""/>
           <strong>{p.name}</strong><small>{locked?'Chưa sở hữu':on?'Đang bật':'Bật'}</small>
         </button>
       })}</div>
