@@ -13,10 +13,10 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
   return <>
     <fieldset className="pet-roster">
       <legend>Nhân vật · {active.length}/2</legend>
-      <small>{!ready?'Đang tải kho…':team?'Đã ghép cặp · Tự động giao đấu':active.length===2?'Hai nhân vật đi riêng. Tắt một để đổi.':'Bật hai nhân vật cùng hàng để giao đấu. Kurama đi riêng.'}</small>
+      <small>{!ready?'Đang tải kho…':team?'Đã ghép cặp · Tự động giao đấu':active.length===2?'Hai nhân vật đi riêng. Tắt một để đổi.':'Bật hai nhân vật cùng hàng để giao đấu. Kurama và Susanoo luôn đi riêng.'}</small>
       <div>{fighters.map(p=>{
         const on=active.includes(p),locked=!owned.includes(p)
-        const image=equipped(p.id)?.id??(p.team==='solo'?'kurama-pet':p.id)
+        const image=equipped(p.id)?.id??(p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id)
         return <button key={p.id} type="button" aria-pressed={on} disabled={locked||(!on&&active.length===2)}
           onClick={()=>toggle(p.id)} title={p.skill}>
           <img src={'/assets/'+image+'.webp'+(p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')} alt=""/>

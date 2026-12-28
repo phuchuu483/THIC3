@@ -9,7 +9,7 @@ export function SoloPet({fighter,lane,row,cycle}:{fighter:Fighter;lane:number;ro
   const ref=useRef<HTMLCanvasElement>(null)
   const loadForm=useRef<((row:number)=>void)|null>(null)
   useEffect(()=>{
-    if(ref.current)return mountPet(ref.current,fighter.team==='solo'?undefined:fighter,lane,loadForm)
+    if(ref.current)return mountPet(ref.current,fighter.sheet==='Kurama'?undefined:fighter,lane,loadForm)
   },[fighter,lane])
   useEffect(()=>{loadForm.current?.(row)},[fighter,lane,row])
   return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id} data-form={row}>
@@ -19,7 +19,7 @@ export function SoloPet({fighter,lane,row,cycle}:{fighter:Fighter;lane:number;ro
       onContextMenu={e=>{
         if(e.button===2&&(e.nativeEvent as PointerEvent).pointerType!=='touch'&&cycle())e.preventDefault()
       }}
-      title={fighter.team==='solo'?'Kurama · Bấm để bắn Bom Vĩ Thú · Giữ để ngắm · Xoay rồi thả để bắn liên thanh':fighter.name+' · Chuột phải: đổi skin · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
+      title={fighter.sheet==='Susanoo'?'Susanoo · Bấm để chém · Giữ để ngắm Indora no Ya · Bấm 3 lần hoặc xoay rồi thả để bắn 20 tên':fighter.sheet==='Kurama'?'Kurama · Bấm để bắn Bom Vĩ Thú · Giữ để ngắm · Xoay rồi thả để bắn liên thanh':fighter.name+' · Chuột phải: đổi skin · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
   </div>,document.body)
 }
 
@@ -74,6 +74,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
   let rangedCast=false
+  const susanoo=fighter?.sheet==='Susanoo'
   const hasPoses=()=>!!sprites.dataset.poses
   let releaseHeight=0
   // The main canvas only covers the footer. Use the full-screen effects
@@ -89,6 +90,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   }
   let crossings=0
   function sprite(g:CanvasRenderingContext2D,frame:number,dx:number,dy:number){
+    // Compact atlas: idle, three steps, two wing beats, dizzy, sword up/down, bow.
+    if(susanoo)frame=[0,0,6,9,1,2,3,2,7,9,8,0,4,5,4,0][frame]
     const cell=hasPoses()?160:128
     if(hasPoses())g.imageSmoothingEnabled=true
     g.drawImage(sprites,frame%4*cell,(frame>>2)*cell,cell,cell,dx,dy,size,size)
@@ -99,6 +102,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
+    if(susanoo)return {x:x+dir*size*.38,y:ground-altitude-size*.46}
     if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const reach=hasPoses() ? .36 : fighter?.sheet==='Vegeta' ? .34 : .32
       return {x:x+dir*(size*reach+r),y:ground-size*(hasPoses() ? .42 : .49)}
@@ -116,7 +120,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const m=chargingOrb(skill)
     const angle=Math.atan2(ty-m.y,tx-m.x)
     const time=motion.matches?0:now
-    energyBow(c,x,ground,size,charge(),angle)
+    if(!susanoo)energyBow(c,x,ground,size,charge(),angle)
     projectile(c,skill,m.x,m.y,m.r,time,angle)
   }
   function chargingOrb(skill?:Skill){
@@ -238,7 +242,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       clicks.push(e.timeStamp)
       if(clicks.length>=3){
         clicks=[];volley=0
-        enter('angry',2600)
+        if(susanoo)enter('burst',burstTime)
+        else enter('angry',2600)
       }else{
         dir=x<W/2?1:-1
         rangedCast=!!fighter&&clicks.length===2
@@ -323,7 +328,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       fx.imageSmoothingEnabled=false
       if(burst){fx.shadowColor='#ff211b';fx.shadowBlur=14}
       const firing=volley&&phase<85
-      const frame=hasPoses()?(burst?(firing?27:12):29):burst?(firing?10:9):13
+      const frame=susanoo&&burst?9:hasPoses()?(burst?(firing?27:12):29):burst?(firing?10:9):13
       sprite(fx,frame,-size/2-recoil,-size/2)
       fx.restore()
     }
@@ -392,7 +397,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     target=x<W/2?W-size*.55:size*.55
     target=clamp(target,size*.55,W-size*.55)
     dir=target>x?1:-1
-    if(hasPoses())crossings++
+    if(hasPoses()||susanoo)crossings++
     enter('run',Math.abs(target-x)*1000/(size*1.62))
   }
   function update(dt:number){
@@ -470,7 +475,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const casting=action==='cast'
     const f=casting?bombEnd.findIndex(end=>end>age):-1
     const leap=action==='leap'?Math.min(1,age/650):0
-    const flying=hasPoses()&&action==='run'&&crossings%3===2
+    const flying=action==='run'&&(susanoo?crossings%2===0:hasPoses()&&crossings%3===2)
     const lift=flying?size*.86*Math.min(1,age/330,Math.abs(target-x)/size):Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
     const firing=action==='release'||(casting&&launched&&f<27)
@@ -504,7 +509,11 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return
     }
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
-    const frame=hasPoses()?fighterPose(age,leap,!!charging,firing):pose
+    let frame=hasPoses()?fighterPose(age,leap,!!charging,firing):pose
+    if(susanoo){
+      if(flying||action==='leap')frame=Math.floor(age/155)%2?12:13
+      if(charging||firing)frame=selectedSkill()?.shape==='arrow'?9:charging?8:10
+    }
     if(rise>0){
       ctx.restore()
       fx.save()
@@ -520,7 +529,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       for(let j=0;j<10;j++)ctx.fillRect((j-5)*size*.07,-size*(.9-.2*Math.sin(j+age*.03)),2,size*.46)
     }
     sprite(ctx,frame,-size/2,-size*(hasPoses() ? .969 : .94)-lift)
-    if(fighter&&casting&&!launched){
+    if(fighter&&casting&&!launched&&(!susanoo||rangedCast)){
       const skill=selectedSkill()!
       const m=chargingOrb(skill),r=m.r
       projectile(ctx,skill,(m.x-x)*dir,m.y-ground,r,motion.matches?0:now,0)
@@ -567,7 +576,9 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   body.onerror=()=>{canvas.hidden=true}
   bomb.onload=resume
   bomb.onerror=()=>{requested=false}
-  if(fighter){
+  if(susanoo){
+    body.src='/assets/susanoo-poses.webp'
+  }else if(fighter){
     let latest=0
     loadForm.current=row=>{
       const request=++latest

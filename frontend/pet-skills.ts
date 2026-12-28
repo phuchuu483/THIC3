@@ -8,6 +8,8 @@ const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill
   Vegeta:{near:'beam',far:{name:'Big Bang Attack',shape:'bang',color:'#188cff'}},
   Vegeto:{near:'beam',far:{name:'Big Bang Kamehameha',shape:'nova',color:'#06d6f7'}},
   Naruto:{near:'spiral',far:wind,rapid:wind},
+  Susanoo:{near:'crescent',far:{name:'Indora no Ya',shape:'arrow',color:'#ac4aff'},
+    rapid:{name:'Tên chakra',shape:'arrow',color:'#bd63ff'}},
   Sasuke:{near:'bolt',far:{name:'Amaterasu',shape:'blackfire',color:'#6815a4'},
     hold:{name:'Indora no Ya',shape:'arrow',color:'#9e45fc'},
     rapid:{name:'Katon: Gōkakyū no Jutsu',shape:'fire',color:'#ff540d'}},

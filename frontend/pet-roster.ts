@@ -51,7 +51,7 @@ export function useRoster(user:number){
     window.dispatchEvent(new CustomEvent(change,{detail:{key:skinKey,ids}}))
   }
   const active=owned.filter(p=>ids.includes(p.id))
-  const team=active.length===2&&active[0].team===active[1].team?active[0].team:null
+  const team=active.length===2&&active[0].team!=='solo'&&active[0].team===active[1].team?active[0].team:null
   function toggle(id:string){
     if(!owned.some(p=>p.id===id))return
     const next=active.map(p=>p.id)

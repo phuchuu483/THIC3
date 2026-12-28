@@ -180,7 +180,10 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
         assert.equal(image,'/assets/'+id+'.webp?v='+hash.slice(0,12));
       }
       const pets=initial.products.filter(p=>p.id.startsWith('pet-'));
-      assert.equal(pets.length,7);
+      assert.equal(pets.length,8);
+      const susanoo=pets.find(p=>p.id==='pet-susanoo');
+      assert.equal(susanoo.price,500);
+      assert.equal(susanoo.image,'/assets/susanoo-chibi.webp');
       assert.ok(pets.every(p=>p.category==='Nhân vật'&&!p.owned));
       const goku=pets.find(p=>p.id==='pet-goku');
       const buy=()=>request(user,'/student-rewards',{id:goku.id,price:goku.price});
@@ -225,6 +228,9 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       const result=await buy('pet-kurama');
       assert.equal(result.balance,3500);
       assert.equal(result.products.find(p=>p.id==='pet-kurama').owned,true);
+      const pair=await buy('pet-susanoo');
+      assert.equal(pair.balance,3000);
+      assert.ok(pair.products.find(p=>p.id==='pet-susanoo').owned);
     });
   } finally {
     server.closeAllConnections();

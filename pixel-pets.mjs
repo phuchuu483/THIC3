@@ -6,7 +6,8 @@ export const fighters=[
  {id:'pet-sasuke',name:'Sasuke',sheet:'Sasuke',team:'ninja',skill:'Chidori',color:'#7666ff'},
  {id:'pet-vegeto',name:'Vegeto',sheet:'Vegeto',team:'fusion',skill:'Final Kamehameha',color:'#14dfd7'},
  {id:'pet-black-goku',name:'Black Goku',sheet:'Rose',team:'fusion',skill:'Black Kamehameha',color:'#ff409d'},
- {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'}
+ {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'},
+ {id:'pet-susanoo',name:'Susanoo',sheet:'Susanoo',team:'solo',skill:'Trảm kích',color:'#a447ff'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
@@ -40,9 +41,9 @@ export function checkSkinPurchase(id,owner,get,fail){
  if(missing)fail(409,'Cần sở hữu '+missing+' trước khi mua skin này.');
 }
 const catalog=fighters.map(p=>{
- const partner=fighters.find(q=>q.team===p.team&&q!==p);
- const description=p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu trên Trang chủ.':' · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.');
- return [p.id,p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.team==='solo'?'kurama-pet':p.id,'Nhân vật',description];
+ const partner=p.team!=='solo'&&fighters.find(q=>q.team===p.team&&q!==p);
+ const description=p.sheet==='Susanoo'?'Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu trên Trang chủ.':' · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.');
+ return [p.id,p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id,'Nhân vật',description];
 });
 for(const s of skins){
  const previous=s.requires.at(-1);
