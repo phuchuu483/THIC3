@@ -1,3 +1,4 @@
+import {emotion,orb,showShot,type Shot} from './kurama-fx'
 import {useEffect, useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
 
@@ -42,7 +43,12 @@ export function Kurama({user,phone}:{user:number;phone:boolean}){
   useEffect(()=>{
     if(visible&&ref.current)return mountFox(ref.current)
   },[visible,phone])
-  return visible?createPortal(<canvas ref={ref} className="kurama-pet" aria-hidden="true"/>,document.body):null
+  return visible?createPortal(<div className="kurama-stage">
+    <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
+    <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
+    <button type="button" className="kurama-grip" hidden aria-label="Kurama – Bắn Bom Vĩ Thú"
+      title="Kéo để quăng • Bấm nhanh 3 lần để chọc giận • Giữ rồi rê để ngắm"/>
+  </div>,document.body):null
 }
 
 const clamp=(x:number,min:number,max:number)=>Math.max(min,Math.min(max,x))
@@ -50,7 +56,7 @@ const random=(min:number,max:number)=>min+Math.random()*(max-min)
 const bombFrames=Array.from({length:36},(_,i)=>i<14?90:i<19?70:i<27?40:i===27?140:60)
 const bombEnd=bombFrames.reduce<number[]>((a,ms)=>{a.push((a.at(-1)??0)+ms);return a},[])
 const runCycle=[4,5,6,7]
-type Action='sit'|'run'|'leap'|'cast'|'rest'
+type Action='sit'|'run'|'leap'|'cast'|'rest'|'drag'|'throw'|'press'|'charge'|'angry'|'dizzy'|'release'
 
 function mountFox(canvas:HTMLCanvasElement){
   const ctx=canvas.getContext('2d')!
@@ -64,6 +70,175 @@ function mountFox(canvas:HTMLCanvasElement){
   let now=0,since=0,until=850,nextCast=5500,prev=0,raf=0
   let action:Action='sit',requested=false,ready=false
 
+  const hit=canvas.parentElement!.querySelector<HTMLButtonElement>('.kurama-grip')!
+  const screen=canvas.parentElement!.querySelector<HTMLCanvasElement>('.kurama-fx')!
+  const fx=screen.getContext('2d')!
+  let left=0,top=0,altitude=0,vx=0,vy=0,rotation=0
+  let shots:Shot[]=[],clicks:number[]=[],volley=0
+  let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
+  const charge=()=>clamp((now-since)/2100,0,1)
+  function muzzle(r:number){
+    return {x:clamp(x+dir*(size*.42+r),r-left,innerWidth-left-r),
+      y:ground-altitude-size*.29-r*.41}
+  }
+  function launch(tx:number,ty:number,big:boolean){
+    const r=big?size*(.19+.49*charge()):size*.18
+    const {x:sx,y:sy}=muzzle(r)
+    const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*.55,140,540)
+    shots.push({x:sx,y:sy,tx,ty,r,big,start:now,duration})
+  }
+  function aim(){
+    if(!press)return
+    if(Math.abs(press.px-x)>size*.25)dir=press.px>x?1:-1
+    if(x+dir*size*1.25>W||x+dir*size*1.25<0)dir=x<W/2?1:-1
+    enter('charge',Infinity)
+    clicks=[]
+  }
+  function cancel(){
+    if(!press)return
+    const id=press.id
+    press=null
+    if(hit.hasPointerCapture(id))hit.releasePointerCapture(id)
+    altitude=rotation=0
+    enter('sit',800)
+    resume()
+  }
+  hit.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!e.isPrimary||press||!ready)return
+    e.preventDefault()
+    hit.setPointerCapture(e.pointerId)
+    const px=e.clientX-left,py=e.clientY-top
+    altitude=0
+    press={id:e.pointerId,start:e.timeStamp,x:px,y:py,px,py,time:e.timeStamp,ox:x-px,oy:ground-altitude-py}
+    vx=vy=rotation=0
+    requested=false
+    enter('press',Infinity)
+    resume()
+  },options)
+  function move(e:PointerEvent){
+    const p=press
+    if(!p||e.pointerId!==p.id)return
+    const px=e.clientX-left,py=e.clientY-top
+    if(action==='press'){
+      if(e.timeStamp-p.start>=340)aim()
+      else if(Math.hypot(px-p.x,py-p.y)>7){clicks=[];enter('drag',Infinity)}
+    }
+    if(action==='drag'){
+      const dt=Math.max(8,e.timeStamp-p.time)
+      if(px!==p.px||py!==p.py){
+        vx=.28*vx+.72*(px-p.px)/dt
+        vy=.28*vy+.72*(py-p.py)/dt
+        p.time=e.timeStamp
+      }
+      x=clamp(px+p.ox,size*.5-left,innerWidth-left-size*.5)
+      altitude=ground-clamp(py+p.oy,size-top,ground)
+      if(Math.abs(vx)>.05)dir=vx>0?1:-1
+    }
+    p.px=px;p.py=py
+    if(action==='charge'&&Math.abs(px-x)>size*.3){
+      dir=px>x?1:-1
+      if(x+dir*size*1.25>W||x+dir*size*1.25<0)dir=x<W/2?1:-1
+    }
+  }
+  hit.addEventListener('pointermove',move,options)
+  hit.addEventListener('pointerup',e=>{
+    if(!press||e.pointerId!==press.id)return
+    move(e)
+    const p=press
+    press=null
+    nextCast=now+9000
+    if(action==='drag'){
+      const speed=motion.matches?0:clamp(1-(e.timeStamp-p.time)/120,0,1)
+      vx=clamp(vx*speed,-2.2,2.2)
+      vy=clamp(vy*speed,-1.65,1.65)
+      if(altitude<4&&Math.abs(vx)>.25)vy=Math.min(vy,-.72)
+      enter('throw',1600)
+    }else if(action==='charge'){
+      launch(p.px,p.py,true)
+      enter('release',420)
+    }else{
+      clicks=clicks.filter(t=>e.timeStamp-t<950)
+      clicks.push(e.timeStamp)
+      if(clicks.length>=3){
+        clicks=[];volley=0
+        enter('angry',2600)
+      }else{
+        dir=x<W/2?1:-1
+        enter('cast',bombEnd.at(-1)!)
+      }
+    }
+    resume()
+  },options)
+  hit.addEventListener('click',e=>{if(e.detail===0&&!press)shoot()},options)
+  hit.addEventListener('contextmenu',e=>e.preventDefault(),options)
+  hit.addEventListener('lostpointercapture',cancel,options)
+  hit.addEventListener('pointercancel',cancel,options)
+  window.addEventListener('blur',cancel,options)
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')cancel()},options)
+  function interactions(dt:number){
+    if(press){
+      if(action==='press'&&performance.now()-press.start>=340)aim()
+      return true
+    }
+    if(action==='throw'){
+      vy+=dt*.0038
+      x+=dt*vx;altitude-=dt*vy
+      if(x<size*.5-left||x>innerWidth-left-size*.5){
+        x=clamp(x,size*.5-left,innerWidth-left-size*.5)
+        vx*=-.65
+      }
+      if(altitude>ground+top-size){altitude=ground+top-size;vy=Math.abs(vy)*.52}
+      if(!motion.matches)rotation+=dt*(vx*.006+dir*.003)
+      if(altitude<=0||now>=until||motion.matches){
+        altitude=rotation=0
+        x=clamp(x,size*.55,W-size*.55)
+        enter('dizzy',1750)
+      }
+      return true
+    }
+    if(action==='angry'&&volley<8&&now-since>=180+volley*285){
+      const tx=innerWidth*(.09+.82*((volley*.618+.5)%1))-left
+      const ty=innerHeight*(.12+.66*((volley*.431+.27)%1)**2)-top
+      dir=tx>x?1:-1
+      launch(tx,ty,false)
+      volley++
+    }
+    if(action==='dizzy'||action==='angry'||action==='release'){
+      if(now>=until)enter('rest',850)
+      return true
+    }
+    return false
+  }
+  function effects(){
+    const active=shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
+    if(!active){
+      if(screen.width){screen.width=screen.height=0}
+      return
+    }
+    if(screen.width!==innerWidth||screen.height!==innerHeight){
+      screen.width=innerWidth;screen.height=innerHeight
+    }
+    fx.setTransform(1,0,0,1,left,top)
+    fx.clearRect(-left,-top,innerWidth,innerHeight)
+    if(action==='drag'||action==='throw'){
+      fx.save();fx.translate(x,ground-altitude-size*.44);fx.rotate(rotation);fx.scale(dir,1)
+      fx.imageSmoothingEnabled=false
+      fx.drawImage(sprites,128,384,128,128,-size/2,-size/2,size,size)
+      fx.restore()
+    }
+    if(action==='dizzy'||action==='angry'){
+      emotion(fx,x,ground-size*1.03,size,motion.matches?0:now,action==='angry')
+    }
+    if(action==='charge'&&press){
+      const r=size*(.19+.49*charge()),m=muzzle(r)
+      orb(fx,m.x,m.y,r,motion.matches?0:now)
+      fx.beginPath();fx.arc(press.px,press.py,13,0,2*Math.PI)
+      fx.strokeStyle='#9433f0';fx.lineWidth=3;fx.stroke()
+      fx.fillStyle='#ea4fa3';fx.fillRect(press.px-3,press.py-3,6,6)
+    }
+    shots=shots.filter(s=>showShot(fx,s,now,motion.matches))
+  }
+
   function layout(){
     const edge=clamp(main?.getBoundingClientRect().left??0,0,Math.max(0,innerWidth-260))
     const nav=bar?.getBoundingClientRect()
@@ -72,6 +247,7 @@ function mountFox(canvas:HTMLCanvasElement){
     W=Math.floor(innerWidth-edge)
     size=Math.min(innerWidth<720?78:104,W/3,innerHeight/4)
     H=Math.ceil(Math.min(innerHeight-bottom,size*3.2))
+    left=edge;top=innerHeight-bottom-H
     // Keep the existing pair's lane free when it is enabled.
     ground=H-5-(document.querySelector('.home-duo')?Math.round(size*.82):0)
     x=clamp(ratio*W,size*.55,W-size*.55)
@@ -97,6 +273,7 @@ function mountFox(canvas:HTMLCanvasElement){
     enter('run',Math.abs(target-x)*1000/(size*1.62))
   }
   function update(dt:number){
+    if(interactions(dt))return
     if(action==='cast'){
       if(now>=until){
         enter('rest',1300)
@@ -132,11 +309,18 @@ function mountFox(canvas:HTMLCanvasElement){
     const f=casting?bombEnd.findIndex(end=>end>age):-1
     const leap=action==='leap'?Math.min(1,age/650):0
     const lift=Math.sin(leap*Math.PI)*size*.61
-    const pose=casting?(f<6?8:f<19?9:f<27?10:11):
+    const pose=action==='charge'?9:action==='angry'?(age%285<150?10:9):
+      action==='release'?10:action==='dizzy'?15:casting?(f<6?8:f<19?9:f<27?10:11):
       action==='run'?runCycle[Math.floor(age/105)%4]:
       action==='leap'?(leap<.27?12:leap<.78?13:14):
       action==='rest'?15:(!motion.matches&&Math.floor(age/125)%15===5?1:0)
     ctx.clearRect(0,0,W,H)
+    effects()
+    hit.hidden=false
+    hit.style.width=hit.style.height=size*.82+'px'
+    hit.style.transform='translate('+Math.round(left+x-size*.41)+'px,'+Math.round(top+ground-altitude-lift-size*.85)+'px)'
+    hit.style.cursor=action==='charge'?'crosshair':press?'grabbing':'grab'
+    if(action==='drag'||action==='throw')return
     ctx.save()
     ctx.translate(Math.round(x),Math.round(ground))
     ctx.scale(dir,1)
@@ -146,6 +330,8 @@ function mountFox(canvas:HTMLCanvasElement){
       const j=Math.floor(age/45)%36
       ctx.drawImage(dust,j%6*256,Math.floor(j/6)*128,256,128,-size*1.32,-size*.58,size*1.5,size*.75)
     }
+    if(action==='dizzy'&&!motion.matches)ctx.rotate(.13*Math.sin(age*.015))
+    if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
     ctx.drawImage(sprites,pose%4*128,Math.floor(pose/4)*128,128,128,-size/2,-size*.94-lift,size,size)
     if(casting&&f>=0){
       // The bomb travels from (40,64) to (196,64) inside a 256 x 128 cell.
@@ -169,7 +355,7 @@ function mountFox(canvas:HTMLCanvasElement){
     now+=dt
     update(dt)
     draw()
-    if(motion.matches&&!requested&&action==='sit')cancelAnimationFrame(raf)
+    if(motion.matches&&!requested&&!shots.length&&action==='sit')cancelAnimationFrame(raf)
   }
   function resume(){
     cancelAnimationFrame(raf)
@@ -177,19 +363,13 @@ function mountFox(canvas:HTMLCanvasElement){
     if(ready&&!document.hidden)raf=requestAnimationFrame(tick)
   }
   function shoot(){
-    if(action==='cast')return
+    if(action==='cast'||press)return
     requested=true
     resume()
   }
-  document.addEventListener('click',e=>{
-    if(!ready||e.defaultPrevented||!(e.target instanceof Element)||
-       e.target.closest('a,button,input,select,textarea,label,summary,dialog,[role=button],[data-action],[contenteditable=true]'))return
-    const box=canvas.getBoundingClientRect()
-    if(Math.hypot(e.clientX-box.left-x,e.clientY-box.top-ground+size*.45)<size*.44)shoot()
-  },options)
   window.addEventListener(fire,shoot,options)
   document.addEventListener('visibilitychange',resume,options)
-  motion.addEventListener('change',()=>{enter('sit',900);requested=false;resume()},options)
+  motion.addEventListener('change',()=>{cancel();altitude=rotation=0;enter('sit',900);requested=false;resume()},options)
   const resize=()=>{layout();resume()}
   const observer=new ResizeObserver(resize)
   if(main)observer.observe(main)

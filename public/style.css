@@ -9708,4 +9708,9 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 
 /* Kurama follows the bottom edge of the student home, above mobile navigation. */
 .kurama-pet{position:fixed;pointer-events:none;z-index:9;image-rendering:pixelated}
-body:has(dialog[open],[aria-modal=true]:not([hidden])) .kurama-pet{visibility:hidden}
+body:has(dialog[open],[aria-modal=true]:not([hidden])) .kurama-stage{visibility:hidden}
+
+.kurama-fx{position:fixed;top:0;left:0;z-index:35;pointer-events:none;max-width:none}
+.kurama-grip{position:fixed;top:0;left:0;z-index:10;touch-action:none;user-select:none;-webkit-touch-callout:none;border:0;border-radius:50%;background:transparent;padding:0;box-shadow:none}
+.kurama-grip:hover,.kurama-grip:active{background:transparent;box-shadow:none}
+.kurama-grip:focus-visible{outline:3px solid #803bdd}
