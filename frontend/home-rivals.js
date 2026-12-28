@@ -2,13 +2,13 @@ const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 export async function mountRivals(root, enabled, signal, overControl) {
     if (signal.aborted)
         return;
-    // Layout is sampled once for all four pets, in viewport coordinates.
+    // Layout is sampled once for all pets, in viewport coordinates.
     function measureTracks() {
         const W=innerWidth,H=innerHeight, main=document.getElementById('main-content');
         const edge=clamp(main?.getBoundingClientRect().left||0,0,Math.max(0,W-280));
         const top=Math.max(68,document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom||0);
         const floor=H-(W<720?84:28);
-        const size=Math.min(W<720?75:102,(W-edge)/3,Math.max(40,(floor-top)/2));
+        const size=Math.min(W<720?75:102,(W-edge)/3,Math.max(40,(floor-top)/5));
         const paths=[];
         const selector='.course-cover,.wh-panel:not(.wh-stats),.wh-stats > [data-metric],.ic3-cards > article,.tile,article,.tp-hero,.ic3-hero,.wh-hero,.student-lessons,.wh-grid > section';
         for(const el of main?.querySelectorAll(selector)??[]){
@@ -41,19 +41,21 @@ export async function mountRivals(root, enabled, signal, overControl) {
     // Distinct owners keep a short card from being selected twice.
     const owners=new Map();
     const shared={refresh,owners};
-    // Hide both pairs while a dialog covers the home page.
+    // Hide all pairs while a dialog covers the home page.
     shared.visible=()=>{
         const covered=!!document.querySelector('dialog[open],[aria-modal=true]:not([hidden])');
         root.style.visibility=covered?'hidden':'visible';
         return !covered;
     };
-    await Promise.all([false,true].map(classic=>mountPair(root,enabled,signal,overControl,shared,classic)));
+    await Promise.all(['fusion','classic','ninja'].map(team=>mountPair(root,enabled,signal,overControl,shared,team)));
 }
 
-async function mountPair(root,enabled,signal,overControl,shared,classic){
+async function mountPair(root,enabled,signal,overControl,shared,team){
+    const classic=team==='classic', ninja=team==='ninja', fusion=team==='fusion';
+    const lane=fusion?.19:ninja?.51:.83;
     const options = { signal }, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    const names = classic ? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
-    const [first,second,...runs] = await Promise.all((classic?['Vegeta','Goku','run-v','run-g']:['Vegeto','Rose','run-v']).map(async (name) => {
+    const names = ninja ? ['Naruto','Sasuke'] : classic ? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+    const [first,second,...runs] = await Promise.all((ninja?names:classic?['Vegeta','Goku','run-v','run-g']:['Vegeto','Rose','run-v']).map(async (name) => {
         const im = new Image();
         im.src = '/assets/duo-' + name + '.webp';
         await im.decode();
@@ -64,11 +66,11 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
     const sheets=[first,second];
     // Vegeto uses one row per form. Rosé uses all four rows for poses.
     const cells = sheets.map((image, i) => ({
-        columns: classic || i === 0 ? 8 : 4,
-        width: image.width / (classic || i === 0 ? 8 : 4),
-        height: image.height / 4
+        columns: ninja ? 6 : classic || i === 0 ? 8 : 4,
+        width: image.width / (ninja ? 6 : classic || i === 0 ? 8 : 4),
+        height: image.height / (ninja?3:4)
     }));
-    const colors = classic ? [['#ffcf17','#ff9827','#fa324b','#b051ff'],['#ffcf17','#ff9827','#fa324b','#a9e7ff']] : [
+    const colors = ninja ? [['#00caff','#36e5ff','#ff4120'],['#308aff','#b120fd','#995aff']] : classic ? [['#ffcf17','#ff9827','#fa324b','#b051ff'],['#ffcf17','#ff9827','#fa324b','#a9e7ff']] : [
         ['#ffd65c', '#ff603e', '#3feaff', '#ff425d'],
         ['#ff62b6', '#ac68ff', '#e53393', '#ffc2ef']
     ];
@@ -115,7 +117,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         top = Math.max(68, document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom || 0);
         W = innerWidth - edge;
         H = Math.max(1, innerHeight - top - (innerWidth < 720 ? 84 : 28));
-        S = Math.min(innerWidth < 720 ? 75 : 102, W / 3, Math.max(40, H / 2));
+        S = Math.min(innerWidth < 720 ? 75 : 102, W / 3, Math.max(40, H / 5));
         const scale = Math.min(devicePixelRatio || 1, 1.5);
         canvas.width = W * scale;
         canvas.height = H * scale;
@@ -126,7 +128,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         pets.forEach(bound);
     }
     function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, H - S * .49 - 16); }
-    function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: H * (classic?.73:.32), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
+    function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: H * lane, dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
     // Fit the opaque sprite, not the transparent cell. Use the same body
     // envelope for equivalent poses and anchor running frames at the soles.
     const boundsCache=new WeakMap();
@@ -151,6 +153,24 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
     }
     function paintSprite(p,idx,rose){
         const cell=cells[p.i];
+        if(ninja){
+            // Atlas columns: guard, stride A/B, punch, kick, cast.
+            const running=p.stride || p.running && p.state==='idle' && !round && !morph;
+            const frame=p.chakra && idx===7 && p.i ? 3 : running ? 1+Math.floor(now/(p.stride?95:110))%2 : [0,3,4,0,1,0,3,5][idx];
+            const image=sheets[p.i];
+            const [x,y,w,h]=spriteBounds(image,frame*cell.width,p.row*cell.height,cell.width,cell.height);
+            const height=S*(running?.85:idx===5?.78:idx===4?.81:.89);
+            const width=Math.min(S*1.22,height*w/h);
+            const bottom=running||idx===5?S*.445:height/2;
+            // Sasuke's guard faces right in the atlas. All other Sasuke frames face left.
+            if(idx===3)ctx.rotate(p.i?.23:-.23);
+            ctx.save();
+            if(p.i===1 && frame===0)ctx.scale(-1,1);
+            ctx.drawImage(image,x,y,w,h,-width/2,bottom-height,width,height);
+            ctx.restore();
+            if(p.chakra)chakra(p,idx===7?3:frame);
+            return;
+        }
         const row=rose?Math.floor(idx/cell.columns):p.row;
         const image=rose?blackForm(p.row):sheets[p.i];
         const [x,y,w,h]=spriteBounds(image,idx%cell.columns*cell.width,row*cell.height,cell.width,cell.height);
@@ -190,7 +210,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         shared.owners.delete(p);
     }
     function choosePath(p,paths){
-        const index=(classic?2:0)+p.i;
+        const index=(classic?2:ninja?4:0)+p.i;
         const occupied=new Set(shared.owners.values());
         let candidates=paths.filter(a=>!occupied.has(a.el));
         if(!candidates.length)candidates=paths;
@@ -256,39 +276,59 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         if (d.kind === 'laugh')
             return;
         let a = s - .22, col = color(q);
-        if (a < .6) {
+        const melee=ninja && q.row===0;
+        if (!melee && a < .6) {
             q.x -= q.dir * Math.max(0, 1.6 * S - Math.abs(p.x - q.x)) * .11;
             bound(q);
         }
-        let X = q.x + q.dir * S * .31, Y = q.y + S * .012, dx = p.x - X, dy = p.y - Y, L = dist(dx, dy);
-        q.aim = Math.atan2(dy * q.dir, dx * q.dir);
-        if (a > .87)
-            act(q, 'fire', 350);
-        ctx.save();
-        ctx.translate(X, Y);
-        ctx.rotate(Math.atan2(dy, dx));
-        ctx.shadowColor = col;
-        ctx.shadowBlur = 16;
-        let r = S * (.045 + .17 * clamp(a / .85, 0, 1) + .01 * Math.cos(a * 40));
-        if (a > .87) {
-            let len = L * clamp((a - .87) / .22, 0, 1);
-            finisher(q,0,0,len,a);
-            star(len, 0, S * .21);
-        }
-        else
-            for (let j = 0; j < 16; j++) {
-                let u = j * 2.4 + a * 3, h = r + S * ((j * .31 + 1 - a) % 1) * .38;
-                ctx.fillStyle = j % 2 ? col : 'white';
-                ctx.fillRect(h * Math.cos(u), h * Math.sin(u), 4, 4);
+        if(melee){
+            const u=unit((a-.52)/.6);
+            if(!d.origin){
+                d.origin=[q.x,q.y];
+                d.side=q.x<p.x?-1:1;
             }
-        for (let [rad, c] of [[r, col], [r * .72, 'white']]) {
-            ctx.beginPath();
-            ctx.fillStyle = c;
-            ctx.arc(0, 0, rad, 0, tau);
-            ctx.fill();
+            if(p.x<S*1.05)d.side=1;
+            if(p.x>W-S*1.05)d.side=-1;
+            const side=d.side;
+            q.dir=-side;
+            const back=unit(a/.52)*Math.max(0,S*1.85-Math.abs(d.origin[0]-p.x));
+            q.x=mix(d.origin[0]+side*back,p.x+side*S*.6,u*u);
+            q.y=mix(d.origin[1],p.y,u*u);
+            bound(q);
+            rushPose(q,u,unit(a/.45));
+            if(u===1)star(p.x+side*S*.14,p.y,S*.2);
+        }else{
+            let X = q.x + q.dir * S * .31, Y = q.y + S * .012, dx = p.x - X, dy = p.y - Y, L = dist(dx, dy);
+            q.aim = Math.atan2(dy * q.dir, dx * q.dir);
+            if (a > .87)
+                act(q, 'fire', 350);
+            ctx.save();
+            ctx.translate(X, Y);
+            ctx.rotate(Math.atan2(dy, dx));
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 16;
+            let r = S * (.045 + .17 * clamp(a / .85, 0, 1) + .01 * Math.cos(a * 40));
+            if (a > .87) {
+                let len = L * clamp((a - .87) / .22, 0, 1);
+                finisher(q,0,0,len,a);
+                star(len, 0, S * .21);
+            }
+            else
+                for (let j = 0; j < 16; j++) {
+                    let u = j * 2.4 + a * 3, h = r + S * ((j * .31 + 1 - a) % 1) * .38;
+                    ctx.fillStyle = j % 2 ? col : 'white';
+                    ctx.fillRect(h * Math.cos(u), h * Math.sin(u), 4, 4);
+                }
+            for (let [rad, c] of [[r, col], [r * .72, 'white']]) {
+                ctx.beginPath();
+                ctx.fillStyle = c;
+                ctx.arc(0, 0, rad, 0, tau);
+                ctx.fill();
+            }
+            ctx.restore();
         }
-        ctx.restore();
         if (a >= 1.27) {
+            if(melee){clearRush(q);q.aim=0}
             drag = null;
             canvas.style.cursor = 'grab';
             if (canvas.hasPointerCapture?.(d.id))
@@ -316,13 +356,13 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
             spray(p, color(p), 10);
         }
     }
-    let round = null, wait = classic ? 15 + Math.random()*15 : 3, number = 0;
+    let round = null, wait = ninja ? 8 : classic ? 15 + Math.random()*15 : 3, number = 0;
     function stopFight() {
         morph=null;
         round = null;
         wait = 3;
         for (let p of pets) {
-            delete p.pose;
+            clearRush(p);
             if (p.state === 'idle')
                 p.tilt = 0;
         }
@@ -343,7 +383,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
     const mix = (a,b,t) => a + (b-a)*t;
     const unit = t => clamp(t,0,1);
     const smooth = t => t*t*(3-2*t);
-    const pose = (p,v,r) => !classic && p.i ? r : v;
+    const pose = (p,v,r) => fusion && p.i ? r : v;
     const hitTime = .25;
     const legDuration = 5.4;
 
@@ -400,6 +440,51 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
             stroke(w*.45,core);
         }
         const phase=(n,count)=>(n/count+t*1.5)%1;
+        if(ninja){
+            if(!p.i && p.row===1){
+                // Rasengan and the four wind blades of Rasenshuriken.
+                ray(.065,u=>.045*Math.sin(u*15-t*34));
+                ctx.translate(length,0);
+                ctx.rotate(t*19);
+                orb(0,0,S*.15,col);
+                for(let i=0;i<4;i++){
+                    ctx.rotate(tau/4);
+                    ctx.beginPath();
+                    ctx.moveTo(0,-S*.1);
+                    ctx.quadraticCurveTo(S*.2,-S*.14,S*.34,S*.04);
+                    ctx.quadraticCurveTo(S*.12,-S*.04,0,0);
+                    ctx.fillStyle='#ebffff';
+                    ctx.fill();
+                }
+            }else if(!p.i){
+                // Baryon chakra tails converge on impact.
+                for(let i=-2;i<=2;i++)ray(.052,u=>Math.sin(u*Math.PI)*(.095*i+.04*Math.sin(12*u+t*20+i)),'#ffbf39');
+            }else if(p.row===1){
+                // Amaterasu
+                ray(.14,()=>0,'#170b23');
+                for(let i=0;i<14;i++){
+                    const x=i*length/14,h=S*(.13+.14*phase(i,14));
+                    ctx.beginPath();
+                    ctx.moveTo(x,0);
+                    ctx.quadraticCurveTo(x-S*.09,-h*.5,x+S*.045,-h);
+                    ctx.lineTo(x+S*.075,0);
+                    ctx.fillStyle='#12071c';
+                    stroke(.025);
+                    ctx.fill();
+                }
+            }else{
+                // Susanoo arrow
+                ray(.095);
+                ctx.beginPath();
+                ctx.moveTo(length-S*.23,-S*.14);
+                ctx.lineTo(length,0);
+                ctx.lineTo(length-S*.23,S*.14);
+                stroke(.065);
+                stroke(.025,'white');
+            }
+            ctx.restore();
+            return;
+        }
         if(classic){
             // Vegeta's golden flash / Goku's blue wave retain their original sides.
             const core=p.i?'#87ecff':'#ffdc46';
@@ -476,6 +561,229 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         }
         ctx.restore();
     }
+    // Normalised palm anchors for guard, strides A/B and contact.
+    // The image is already mirrored by draw(), so paint in sprite space.
+    const palms=[
+        [[.29,-.055],[.31,.02],[.33,.005],[.41,-.02]],
+        [[.265,-.01],[.36,.10],[.32,.015],[.48,-.02]]
+    ];
+    // All distances below are relative to the radius of the charged palm.
+    function halo(radius,stops){
+        const fill=ctx.createRadialGradient(0,0,0,0,0,radius);
+        for(const [at,c] of stops)fill.addColorStop(at,c);
+        ctx.fillStyle=fill;
+        ctx.beginPath();
+        ctx.arc(0,0,radius,0,tau);
+        ctx.fill();
+    }
+    function traceEnergy(color,width){
+        ctx.strokeStyle=color;
+        ctx.lineWidth=width;
+        ctx.stroke();
+    }
+    function vortex(t){
+        halo(2.1,[[0,'#00eeff'],[.45,'#00bbff88'],[1,'#008cff00']]);
+        halo(1,[[0,'#ffffff'],[.21,'#bdffff'],[.48,'#24dfff'],[.84,'#0070ee'],[.96,'#28daff'],[1,'#ccffff']]);
+        // Tilt each streamline independently so the shell rolls around the core.
+        for(let k=0;k<8;k++){
+            const a=k*2.4+t*4,b=t*10+k*1.7;
+            ctx.beginPath();
+            ctx.ellipse(0,0,.98,.5+.34*Math.sin(a),a,b,b+3.85);
+            traceEnergy(k%2?'#e2ffffbd':'#64ffffbd',.038);
+        }
+        for(let k=0;k<3;k++){
+            ctx.rotate(tau/3);
+            ctx.beginPath();
+            for(let j=0;j<=24;j++){
+                const r=.14+j*.052,a=3.9*Math.sqrt(r)-t*9;
+                ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
+            }
+            traceEnergy('#61ffff62',.14);
+            traceEnergy('#f0ffff',.052);
+        }
+        for(let k=0;k<13;k++){
+            const a=t*5+k*2.4,r=1.07+.76*((k*.618+t*1.3)%1);
+            ctx.beginPath();
+            ctx.arc(0,0,r,a,a+.18*(1.9-r));
+            traceEnergy(k%2?'#59eaff':'#e6ffff',.045);
+        }
+    }
+    function lightning(t){
+        halo(2.3,[[0,'#ffffff'],[.22,'#82efff'],[.5,'#3651ff88'],[1,'#5734ff00']]);
+        // Taper the forks to a point, with a slower drift than the fine jitter.
+        function fork(points,width){
+            ctx.moveTo(points[0],points[1]-width);
+            for(let j=2;j<points.length;j+=2)
+                ctx.lineTo(points[j],points[j+1]-width*(1-j/(points.length-2)));
+            for(let j=points.length-4;j>=0;j-=2)
+                ctx.lineTo(points[j],points[j+1]+width*(1-j/(points.length-2)));
+            ctx.closePath();
+        }
+        for(let k=0;k<8;k++){
+            const phase=Math.floor(t*12+k*.38),a=k*tau/8+.19*Math.sin(phase*7+k);
+            const length=1.8+.51*Math.sin(phase*3+k*19);
+            ctx.save();
+            ctx.rotate(a);
+            const points=[0,0];
+            for(let j=1;j<=9;j++){
+                const x=length*(j+.32*Math.sin(phase+j*7+k))/9;
+                const y=.24*Math.sin(phase*13+k*51+j*4.2)+.08*Math.sin(j*17+k);
+                points.push(x,y);
+            }
+            for(const [width,col] of [[.21,'#5044ff40'],[.125,'#245effaa'],[.079,'#69eaff'],[.041,'#ffffff']]){
+                ctx.beginPath();
+                fork(points,width);
+                const x=points[8],y=points[9],sign=k%2?1:-1;
+                fork([x,y,x+.12,y+.31*sign,x+.33,y+.29*sign,x+.41,y+.54*sign,x+.83,y+.78*sign],width*.52);
+                ctx.fillStyle=col;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+        halo(.85+.07*Math.sin(34*t),[[0,'#ffffff'],[.39,'#ffffff'],[.68,'#b3fbffde'],[1,'#349aff00']]);
+    }
+    function chakra(p,frame){
+        const [x,y]=palms[p.i][frame],r=S*.142*p.chakra;
+        ctx.save();
+        if(p.i)ctx.scale(-1,1);
+        ctx.translate(x*S,y*S);
+        ctx.scale(r,r);
+        ctx.lineCap=ctx.lineJoin='round';
+        if(p.i)lightning(now/1000);
+        else vortex(now/1000);
+        ctx.restore();
+    }
+    function shockwave(center,cy,u){
+        const wave=1-(1-u)**3;
+        ctx.save();
+        ctx.translate(center,cy-S*.02);
+        ctx.scale(S,S);
+        ctx.globalAlpha*=1-u;
+        halo(.86,[[0,'#ffffff'],[.28,'#baffff'],[1,'#385aff00']]);
+        for(let j=0;j<2;j++){
+            ctx.beginPath();
+            ctx.ellipse(0,0,.16+wave*(j?.4:.86),.16+wave*.86,j?.32:0,0,tau);
+            traceEnergy(j?'#ffffff':'#64f6ff',.016+.026*(1-u));
+        }
+        for(let k=0;k<20;k++){
+            const a=k*2.4,r=.24+wave*(.65+.35*Math.sin(k*7));
+            ctx.beginPath();
+            ctx.moveTo(r*Math.cos(a),r*Math.sin(a));
+            ctx.lineTo((r+.26*(1-u))*Math.cos(a),(r+.26*(1-u))*Math.sin(a));
+            traceEnergy(k%2?'#9eeaff':'white',.019);
+        }
+        ctx.restore();
+    }
+    function rushPose(p,progress,power){
+        p.chakra=power;
+        p.stride=progress>0 && progress<.94;
+        p.pose=progress>=.94?7:0;
+    }
+    function clearRush(p){
+        p.chakra=0;
+        p.stride=false;
+        delete p.pose;
+    }
+    function clash(t,old,center,reach,cy){
+        const {pair,hp,leg}=round;
+        const hit=4.14, release=4.49;
+        const run=unit((t-3.4)/(hit-3.4));
+        const retreat=unit((t-release)/.66);
+        if(old<hit && t>=hit){
+            round.loser=leg===2 && hp[0]!==hp[1] ? Number(hp[1]<hp[0]) : Math.floor(Math.random()*2);
+            damage(0,6);
+            damage(1,6);
+            damage(round.loser,10);
+            if(leg===2)hp[round.loser]=0;
+            for(const p of pair)spray({x:center,y:cy},color(p),14);
+        }
+        for(const [j,p] of pair.entries()){
+            p.dir=j?-1:1;
+            const lost=j===round.loser;
+            const contact=S*(palms[p.i][3][0]+.085);
+            const knockback=lost?reach:mix(contact,reach,.53);
+            const distance=t<release?mix(reach,contact,run*(.36+.64*run)):mix(contact,knockback,1-(1-retreat)**3);
+            p.x=center-p.dir*distance;
+            p.y=cy-S*(lost?.34:.13)*Math.sin(Math.PI*retreat);
+            if(t<release){
+                rushPose(p,run,unit((t-2.65)/.62));
+                if(run>0 && run<.94){
+                    p.y-=S*.034*Math.abs(Math.sin(run*Math.PI*7));
+                    if(Math.floor(t*25)!==Math.floor(old*25))spray({x:p.x-p.dir*S*.23,y:cy+S*.4},'#b7d4e5',2);
+                }
+            }else{
+                clearRush(p);
+                p.pose=retreat<.65&&lost?3:retreat<1?5:0;
+            }
+            bound(p);
+        }
+        if(t>=hit && t<release){
+            const u=(t-hit)/(release-hit);
+            shockwave(center,cy,u);
+        }
+    }
+    // Each exchange has four attacks per side. A duck avoids the high kick.
+    const exchanges=[
+        ['jab','cross','high','jab','kick','cross','lift','kick'],
+        ['kick','jab','cross','high','lift','kick','jab','cross'],
+        ['cross','kick','jab','lift','high','cross','kick','jab']
+    ];
+    const attackers=[[0,0,0,1,1,0,1,1],[1,0,0,1,1,0,1,0],[0,1,1,0,1,0,0,1]];
+    const approach=.42, beatTime=.30, meleeEnd=approach+8*beatTime;
+    function taijutsu(t,old,center,reach){
+        const {pair,cy,start,leg}=round;
+        const beat=Math.min(7,Math.floor((t-approach)/beatTime));
+        const move=exchanges[leg][beat];
+        const attacker=attackers[leg][Math.max(0,beat)]^(number%2);
+        const phase=(t-approach)/beatTime-beat;
+        const kick=move==='high'||move==='kick';
+        const dodge=move==='high';
+        const thrust=smooth(unit((phase-.14)/.24))*(1-smooth(unit((phase-.56)/.44)));
+        const stagger=Math.sin(Math.PI*unit((phase-.38)/.62));
+        const ready=S*.48;
+        const pivot=center+S*.29*Math.sin(tau*unit((t-approach)/(meleeEnd-approach)));
+        for(const [j,p] of pair.entries()){
+            const side=j?1:-1;
+            p.dir=-side;
+            p.pose=0;
+            p.stride=false;
+            p.y=cy;
+            if(t<approach){
+                const u=smooth(t/approach);
+                p.x=mix(start[j].x,center+side*ready,u);
+                p.y=mix(start[j].y,cy,u)-S*.12*Math.sin(Math.PI*u);
+                p.stride=u<.94;
+            }else if(t>=meleeEnd){
+                const u=smooth((t-meleeEnd)/.5);
+                p.x=center+side*mix(ready,reach,u);
+                p.y-=S*.33*Math.sin(u*Math.PI);
+                p.pose=5;
+            }else if(j===attacker){
+                const windup=Math.sin(Math.PI*unit(phase/.22));
+                p.x=pivot+side*(ready+S*(.065*windup-(kick?.26:.285)*thrust));
+                p.y-=S*(move==='lift'?.19:dodge?.14:kick?.06:0)*thrust;
+                p.pose=phase<.25?5:phase<.65?(kick?2:1):0;
+            }else{
+                p.x=pivot+side*(ready+S*(dodge?.055:kick?.22:.13)*stagger);
+                p.y-=S*(move==='lift'?.33:kick?.105:0)*stagger;
+                p.pose=dodge && phase>.14 && phase<.79?5:!dodge && stagger>.12?3:0;
+            }
+            bound(p);
+        }
+        const hit=approach+(beat+.38)*beatTime;
+        if(beat>=0 && old<hit && t>=hit && !dodge){
+            const target=pair[1-attacker];
+            damage(1-attacker,kick?5:move==='lift'?4:3);
+            const x=target.x+target.dir*S*.19,y=pair[attacker].y-S*(kick?.135:.015);
+            round.spark={x,y,hit};
+            spray({x,y},'#ffb43b',8);
+        }
+    }
+    function faceOpponent(pair){
+        const [a,b]=pair;
+        a.dir=a.x<=b.x?1:-1;
+        b.dir=-a.dir;
+    }
     function battle(dt) {
         if(!enabled || drag || document.hidden) return;
         if(!round){
@@ -485,16 +793,27 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
             pets.forEach(leavePath);
             const pair=[...pets].sort((a,b)=>classic?a.i-b.i:a.x-b.x);
             round={pair, hp:[100,100], t:0, leg:0,
-                cy:clamp(H*(classic?.76:.36),S*1.2,H-S*.6),
+                cy:clamp(H*lane,S*1.2,H-S*.6),
                 start:pair.map(p=>({x:p.x,y:p.y})), loser:0};
         }
         const {pair,hp,cy,leg,start}=round;
-        const old=round.t, t=round.t+=dt;
+        // Preserve the original special-move timeline after the longer ninja melee.
+        const offset=ninja?meleeEnd-2.15:0;
+        const old=round.t-offset, t=(round.t+=dt)-offset;
         const crossed = at => old<at && t>=at;
-        const center=W/2, reach=Math.min(S*1.38,W*.32), close=S*.29;
+        const center=W/2, reach=ninja && pair[0].row===0?Math.min(S*2.75,W/2-S*.53):Math.min(S*1.38,W*.32), close=S*.29;
         const sign = j=>j?1:-1;
         const far = j=>center+sign(j)*reach;
         const kind=pair[0].row;
+        if(ninja && t<2.65){
+            taijutsu(round.t,round.t-dt,center,reach);
+            return;
+        }
+        if(ninja && kind===0 && t>=2.65){
+            clash(t,old,center,reach,cy);
+            if(t>=legDuration)finishLeg();
+            return;
+        }
         const beat=Math.floor((t-.65)/hitTime);
         const phase=(t-.65)/hitTime-beat;
         const attacker=turns[kind][beat] ^ ((number + Number(classic))%2);
@@ -521,7 +840,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
                 const height=[.08,.39,.26,.17][kind]*Math.sin(Math.PI*(t-.65)/1.5)**2;
                 p.x=pivot+side*(close+S*(attack?-.055:.085)*thrust);
                 p.y-=S*(height+(move==='lift'&&!attack?.19*thrust:0));
-                if(attack) p.pose=phase<.76?strikes[move][classic?0:p.i]:0;
+                if(attack) p.pose=phase<.76?strikes[move][fusion?p.i:0]:0;
                 else p.pose=phase<.27?pose(p,5,4):phase<.72?pose(p,3,14):0;
             }else if(t<2.65){
                 const q=smooth((t-2.15)/.5);
@@ -570,29 +889,31 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
             if(t>4.06)star(mid,y,S*(.14+.035*Math.sin(t*42)));
         }
         if(crossed(4.95)){
-            if(round.finalClash || (classic && leg===2))hp[round.loser]=0;
+            if(round.finalClash || (!fusion && leg===2))hp[round.loser]=0;
             else damage(round.loser,10);
             spray(pair[round.loser],'#ffe889',26);
         }
-        if(t>=legDuration){
-            if(leg<2){
-                transformPair();
-                round.leg++;
-                round.t=0;
-                round.start=pair.map(p=>({x:p.x,y:p.y}));
-            }else if(!classic && !round.finalClash){
-                // One more transformation and a deciding exchange in the third leg.
-                round.finalClash=true;
-                round.t=3.37;
-                transformPair();
-            }else{
-                const loser=pair[round.loser];
-                loser.drop=[loser.x,loser.y,-loser.dir];
-                stopFight();
-                act(loser,'ko',3000);
-                wait=classic?15+Math.random()*15:5;
-                if(classic)recover=true;
-            }
+        if(t>=legDuration)finishLeg();
+    }
+    function finishLeg(){
+        const {leg,pair}=round;
+        if(leg<2){
+            transformPair();
+            round.leg++;
+            round.t=0;
+            round.start=pair.map(p=>({x:p.x,y:p.y}));
+        }else if(fusion && !round.finalClash){
+            // One more transformation and a deciding exchange in the third leg.
+            round.finalClash=true;
+            round.t=3.37;
+            transformPair();
+        }else{
+            const loser=pair[round.loser];
+            loser.drop=[loser.x,loser.y,-loser.dir];
+            stopFight();
+            act(loser,'ko',3000);
+            wait=ninja?10:classic?15+Math.random()*15:5;
+            if(!fusion)recover=true;
         }
     }
     size();
@@ -608,7 +929,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
     let morph=null,recover=false;
     function transformPair() {
         if(morph || pets.some(p=>p.state==='ko'))return;
-        morph={t:0};
+        morph={t:0,reset:ninja && !round && recover};
         pets.forEach(leavePath);
         for(const p of pets){
             delete p.pose;
@@ -621,7 +942,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         const t=morph.t+=dt;
         for(const p of pets){
             if(prevTime<.62 && t>=.62){
-                p.row=(p.row+1)%4;
+                p.row=morph.reset?0:(p.row+1)%colors[p.i].length;
                 p.flash=now+520;
                 spray(p,color(p),26);
             }
@@ -773,6 +1094,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         if (!d || d.id !== e.pointerId)
             return;
         if (d.kind === 'charge') {
+            clearRush(d.rival);
             act(d.rival, 'land', 240);
         }
         wait = 3;
@@ -864,7 +1186,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
     } ctx.closePath(); ctx.strokeStyle = '#943e0d'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#ffeb58'; ctx.fill(); }
     function text(s, x, y, size, col = 'white') { ctx.font = 'bold ' + size + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#10112d'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); }
     function draw(p) {
-        let t = now / 1000, a = (now - p.since) / 1000, s = p.state, b = !classic && p.i === 1, d = s === 'dizzy', z = s === 'sleep', mad = s === 'angry', fly = s === 'fly', hover = drag?.p === p, col = color(p);
+        let t = now / 1000, a = (now - p.since) / 1000, s = p.state, b = fusion && p.i === 1, d = s === 'dizzy', z = s === 'sleep', mad = s === 'angry', fly = s === 'fly', hover = drag?.p === p, col = color(p);
         let pose = b ? { held: 4, dizzy: 3, angry: 11, sleep: 15, power: 8, punch: 2, land: 14, fly: 12 } : { held: 6, dizzy: 3, angry: 1, sleep: 5, power: 6, punch: 1, land: 5, fly: 4 };
         let idx = p.pose ?? pose[s] ?? 0;
         let roll = 0;
@@ -872,7 +1194,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
             idx = a < .18 || a > 1.62 ? (b ? 15 : 5) : 3;
             roll = -p.dir * (.075 + .06 * Math.sin(a * 22));
         }
-        if (s === 'charge')
+        if (s === 'charge' && !p.chakra && p.pose==null)
             idx = b ? 8 : 5;
         if (s === 'fire') {
             idx = b ? 9 : 7;
@@ -891,7 +1213,7 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
             dx+=u<.62?Math.sin(u*81)*S*.019:0;
             dy+=S*(u<.62?.07*Math.sin(Math.PI*u/.62):-.14*Math.sin(Math.PI*(u-.62)/.5));
         }
-        if(p.running)dy=0;
+        if(p.running || p.chakra || (ninja && round))dy=0;
         ctx.translate(p.x + dx, p.y + dy);
         if (!hover && overControl(p.x + edge, p.y + top)) ctx.globalAlpha = .24;
         if (s === 'laugh')
@@ -982,13 +1304,15 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
         ctx.clearRect(0, 0, W, H);
         for (let p of pets)
             update(p, dt);
-        if(recover && !drag && pets.every(p=>p.state==='idle')){recover=false;transformPair()}
+        if(recover && !drag && pets.every(p=>p.state==='idle')){transformPair();recover=false}
         if (morph) transformStep(dt);
         else {
             roam(dt);
             battle(dt);
         }
         react();
+        if(ninja && round)faceOpponent(round.pair);
+        if(ninja && drag?.rival)faceOpponent([drag.p,drag.rival]);
         for (let p of pets)
             draw(p);
         for (let q of fx) {
@@ -1000,6 +1324,12 @@ async function mountPair(root,enabled,signal,overControl,shared,classic){
             ctx.fillRect(q.x, q.y, q.t * 10, q.t * 10);
         }
         fx = fx.filter(q => q.t > 0);
+        if(round?.spark){
+            const {x,y,hit}=round.spark;
+            const u=unit((round.t-hit)/.135);
+            if(u<1)star(x,y,S*.155*(1-u));
+            else delete round.spark;
+        }
         if (round) health();
     }
     function visibility() {

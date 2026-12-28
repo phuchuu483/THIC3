@@ -39,7 +39,7 @@ export function DuoSettings({user,close}:{user:number, close:()=>void}) {
   const {mode,save} = useMode(user)
   return <>
     <button type="button" role="switch" aria-checked={mode!=='off'} onClick={()=>save(mode==='off'?'roam':'off')}>
-      Goku, Vegeta, Vegeto và Black Goku <span aria-hidden="true"/>
+      Hiện 6 nhân vật <span aria-hidden="true"/>
     </button>
     {mode!=='off' && <button type="button" role="switch" aria-checked={mode==='fight'} onClick={()=>save(mode==='fight'?'roam':'fight')}>
       Tự động chiến đấu <span aria-hidden="true"/>
