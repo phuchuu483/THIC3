@@ -59,7 +59,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const bar=document.querySelector('.ph-nav')
   const body=new Image(),bomb=new Image(),dust=new Image()
-  let glowUntil=0
+  let change:import('./home-rivals.js').FormChange|undefined
   let sprites:HTMLImageElement|HTMLCanvasElement=body
   let W=0,H=0,size=0,ground=0,x=0,target=0,dir=1
   let now=0,since=0,until=850,nextCast=5500,prev=0,raf=0
@@ -145,7 +145,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     resume()
   }
   hit.addEventListener('pointerdown',e=>{
-    if(action==='burst'||e.button!==0||!e.isPrimary||press||!ready)return
+    if(change||action==='burst'||e.button!==0||!e.isPrimary||press||!ready)return
     e.preventDefault()
     circle=circularGesture()
     hit.setPointerCapture(e.pointerId)
@@ -431,18 +431,14 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     ctx.scale(dir,1)
     ctx.fillStyle='rgba(27,30,69,.18)'
     ctx.beginPath();ctx.ellipse(0,0,size*.33-lift*.18,size*.043,0,0,Math.PI*2);ctx.fill()
-    if(action==='run'&&dust.naturalWidth){
+    if(!change&&action==='run'&&dust.naturalWidth){
       const j=Math.floor(age/45)%36
       ctx.drawImage(dust,j%6*256,Math.floor(j/6)*128,256,128,-size*1.32,-size*.58,size*1.5,size*.75)
     }
-    if(fighter&&now<glowUntil&&!motion.matches){
-      const u=1-(glowUntil-now)/480
-      ctx.save()
-      ctx.globalAlpha=1-u
-      ctx.strokeStyle=fighter.color;ctx.lineWidth=3
-      ctx.beginPath();ctx.arc(0,-size*.45,size*(.28+u*.5),0,2*Math.PI);ctx.stroke()
+    if(change){
+      change.draw(ctx,size)
       ctx.restore()
-      ctx.shadowColor=fighter.color;ctx.shadowBlur=18*(1-u)
+      return
     }
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
     ctx.drawImage(sprites,pose%4*128,Math.floor(pose/4)*128,128,128,-size/2,-size*.94-lift,size,size)
@@ -464,7 +460,9 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const dt=action==='burst'?t-prev:Math.min(65,t-prev);prev=t
     if(document.querySelector('dialog[open],[aria-modal=true]:not([hidden])'))return
     now+=dt
-    update(dt)
+    if(change){
+      if(change.advance(motion.matches?2:dt/1000))change=undefined
+    }else update(dt)
     draw()
     if(motion.matches&&!requested&&!shots.length&&action==='sit')cancelAnimationFrame(raf)
   }
@@ -495,10 +493,19 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     let latest=0
     loadForm.current=row=>{
       const request=++latest
-      void import('./home-rivals.js').then(m=>m.soloAtlas(fighter.team,fighter.sheet,row)).then(atlas=>{
+      void import('./home-rivals.js').then(async m=>{
+        const atlas=await m.soloAtlas(fighter.team,fighter.sheet,row)
         if(controller.signal.aborted||request!==latest)return
-        if(ready)glowUntil=now+480
-        sprites=atlas
+        if(ready&&!motion.matches&&sprites instanceof HTMLCanvasElement){
+          cancel()
+          altitude=rotation=0
+          enter('sit',1500)
+          nextCast=Math.max(nextCast,now+1650)
+          change=m.soloChange(fighter.sheet,row,sprites,atlas,()=>{sprites=atlas})
+        }else{
+          change=undefined
+          sprites=atlas
+        }
         canvas.hidden=false
         ready=true
         resume()

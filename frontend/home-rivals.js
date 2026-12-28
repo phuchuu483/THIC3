@@ -160,7 +160,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         // Stay in canvas coordinates even while the course cards scroll.
         if(duelRequested && flight)endFlight();
         if(!ninja && !flight && !drag && nextFlight<=0 && !duelRequested && !recover
-            && pets.every(p=>p.state==='idle' && p.y===floorY())){
+            && pets.every(p=>!p.change && p.state==='idle' && p.y===floorY())){
             const p=pets.find(p=>p.i===pilot);
             pilot^=1;
             stopRunning(p);
@@ -172,6 +172,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const leftPet=home(pets[0])<=home(pets[1])?pets[0]:pets[1];
         const approach=enabled && !flight && !drag && !recover && pets.every(p=>p.state==='idle');
         for(const p of pets){
+            if(p.change)continue;
             if(flight?.p===p){flyLoop(dt);continue}
             if(p.state!=='idle'||drag?.p===p){stopRunning(p);continue}
             delete p.pose;
@@ -923,7 +924,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             }
             const u=unit(t/.62), v=unit((t-.62)/.5);
             // Return to guard at the burst. Pose 6 maps to a ninja punch.
-            p.pose=t<.22?pose(p,0,14):t<.62?pose(p,5,8):!ninja && t<.93?pose(p,6,11):0;
+            p.pose=t<.22?pose(p,0,14):t<.62?pose(p,5,8):!ninja && t<.93?pose(p,3,11):0;
             const col=color(p);
             ctx.save();
             ctx.translate(p.x,p.y);
@@ -970,13 +971,17 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             choices[i]=choice;
             const frames=classic?await classicSheets(names[i],choice,originals[i],originalRuns[i]):null;
             if(signal.aborted||requests[i]!==request)return;
-            if(frames){
-                [sheets[i],runs[i]]=frames;
-                cells[i]=cellFor(sheets[i],i);
-            }
-            visual[i]=spriteRow(choice);
             const p=pets.find(p=>p.i===i);
-            if(p){p.flash=now+480;spray(p,color(p),20)}
+            const sheet=fusion&&i?'Rose':names[i];
+            const art=(image,row)=>formStances(sheet,sheet==='Rose'?blackForm(row):image,row);
+            const next=spriteRow(choice);
+            p.change=formChange(sheet,choice,art(sheets[i],visual[i]),art(frames?.[0]??sheets[i],next),()=>{
+                if(frames){
+                    [sheets[i],runs[i]]=frames;
+                    cells[i]=cellFor(sheets[i],i);
+                }
+                visual[i]=next;
+            });
         }
         const update=()=>names.forEach((_,i)=>{
             const next=controls.rows[rosterIndex(i)];
@@ -998,7 +1003,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         let x = e.clientX - edge, y = e.clientY - top, p = hit(x, y);
         if (!p)
             return;
-        if (p.state === "ko")
+        if (p.change || p.state === "ko")
             return;
         e.preventDefault();
         e.stopPropagation();
@@ -1192,6 +1197,14 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     } ctx.closePath(); ctx.strokeStyle = '#943e0d'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#ffeb58'; ctx.fill(); }
     function text(s, x, y, size, col = 'white') { ctx.font = 'bold ' + size + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#10112d'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); }
     function draw(p) {
+        if(p.change){
+            ctx.save();
+            ctx.translate(p.x,p.y+S*.445);
+            ctx.scale(p.dir,1);
+            p.change.draw(ctx,S);
+            ctx.restore();
+            return;
+        }
         let t = now / 1000, a = (now - p.since) / 1000, s = p.state, b = fusion && p.i === 1, d = s === 'dizzy', z = s === 'sleep', mad = s === 'angry', fly = s === 'fly', hover = drag?.p === p, col = color(p);
         let pose = b ? { held: 4, dizzy: 3, angry: 11, sleep: 15, power: 8, punch: 2, land: 14, fly: 12 } : { held: 6, dizzy: 3, angry: 1, sleep: 5, power: 6, punch: 1, land: 5, fly: 4 };
         let idx = p.pose ?? pose[s] ?? 0;
@@ -1337,14 +1350,17 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         if(!ninja && !flight)nextFlight-=dt;
         if(round){round.cy=floorY();duelRequested=false}
         ctx.clearRect(0, 0, W, H);
-        for (let p of pets)
-            update(p, dt);
-        if(recover && !drag && pets.every(p=>p.state==='idle')){transformPair();recover=false}
+        for(const p of pets){
+            if(p.change?.advance(dt))p.change=null;
+            if(!p.change)update(p,dt);
+        }
+        const changing=pets.some(p=>p.change);
+        if(!changing && recover && !drag && pets.every(p=>p.state==='idle')){transformPair();recover=false}
         let drawnInArena=false;
-        if (morph) transformStep(dt);
+        if (morph){if(!changing)transformStep(dt)}
         else {
             roam(dt);
-            drawnInArena=battle(dt);
+            if(!changing)drawnInArena=battle(dt);
         }
         react();
         if(ninja && round)faceOpponent(round.pair);
@@ -1570,6 +1586,7 @@ export async function soloAtlas(team,sheet,choice=0){
             g.drawImage(hairPalette(frame,tone,[sheet==='Vegeta'?palmHair:slot===3?overheadHair:chargeHair]),x,y);
         }
     }
+    stances.set(atlas,formStances(sheet,image,row));
     return atlas;
 }
 
@@ -1752,4 +1769,126 @@ async function classicSheets(name,choice,image,runner){
     const skin={portrait,goku,outline:headOutline[choice===5?'Blue':name]};
     return [costumeStrip(image,skin,goku?gokuMotion:vegetaMotion),
             costumeStrip(runner,skin,goku?gokuStride:vegetaStride),skin];
+}
+
+// Solo and paired pets use the same three postures, anchored at the feet.
+// Keep these separate from attack poses, especially the ninja punch.
+// Fold both forearms toward a two-finger seal. The elbows have different
+// positions on the cloak, chakra and winged guard frames.
+function seal(g,sheet,row){
+    const naruto=sheet==='Naruto';
+    const [left,ly,right,ry,x,y,sleeve]=naruto?[
+        [51,74,97,66,76,70,'#a12527'],[47,75,94,71,72,70,'#ffaf20'],
+        [58,81,99,70,78,75,'#bc2c19']
+    ][row]:[[46,86,88,75,72,73,'#80618e'],[39,80,92,72,68,69,'#a689c8']][row];
+    const dark='#20152e',shade='#bd6847',skin='#ffd198';
+    g.save();
+    g.translate(128,0);
+    g.lineCap='round';
+    for(const [a,b,dir] of [[left,ly,-1],[right,ry,1]]){
+        for(const [width,color] of [[15,dark],[11,sleeve]]){
+            g.strokeStyle=color;g.lineWidth=width;
+            g.beginPath();g.moveTo(a,b);g.lineTo(a,y+9);g.lineTo(x+dir*6,y+7);g.stroke();
+        }
+        g.fillStyle=dark;g.fillRect(x+dir*9-4,y+2,8,11);
+    }
+    g.translate(x,y);
+    g.fillStyle=dark;g.fillRect(-9,-1,18,13);g.fillRect(-4,-9,8,13);
+    g.fillStyle=shade;g.fillRect(-7,1,14,9);
+    g.fillStyle=skin;g.fillRect(-3,-7,2,12);g.fillRect(1,-7,2,12);
+    g.fillRect(-7,2,5,5);g.fillRect(0,5,7,3);
+    g.fillStyle=dark;g.fillRect(-3,4,9,1);
+    g.restore();
+}
+const stances=new WeakMap();
+function formStances(sheet,image,row){
+    const ninja=sheet==='Naruto'||sheet==='Sasuke',rose=sheet==='Rose';
+    const columns=ninja?6:rose?4:8;
+    const cell=image.width/columns;
+    const strip=document.createElement('canvas');
+    strip.width=384;strip.height=128;
+    const g=strip.getContext('2d');
+    const poses=ninja?[0,0,0]:rose?[0,15,11]:[0,5,3];
+    poses.forEach((pose,index)=>{
+        const y=rose?Math.floor(pose/columns):row;
+        const [sx,sy,w,h]=spriteBounds(image,pose%columns*cell,y*cell,cell,cell);
+        const scale=Math.min(112/h,124/w);
+        g.save();
+        g.translate(index*128+64,124);
+        if(rose||sheet==='Goku'||(sheet==='Sasuke'&&pose!==0))g.scale(-1,1);
+        g.drawImage(image,sx,sy,w,h,-w*scale/2,-h*scale,w*scale,h*scale);
+        g.restore();
+    });
+    if(ninja)seal(g,sheet,row);
+    return strip;
+}
+const formColors={
+    Goku:['#ffce23','#ff9a12','#ff394a','#a3dfff','#fa3349','#21cfff'],
+    Vegeta:['#ffce23','#ff9a12','#ff394a','#bb57ff'],
+    Vegeto:['#ffcf32','#fc354c','#19daff','#ff2542'],
+    Rose:['#ff5ca3','#ab52ff','#883ab9','#e2dfff'],
+    Naruto:['#ff942e','#ffd11c','#ff431c'],
+    Sasuke:['#af52ff','#509bff']
+};
+
+// Time advances only on visible frames. The old artwork stays until the burst.
+function formChange(sheet,choice,before,after,commit){
+    const ink=formColors[sheet][choice]??'#70baff';
+    const ninja=sheet==='Naruto'||sheet==='Sasuke';
+    let time=0,switched=false;
+    return {
+        advance(dt){
+            time=Math.min(1.12,time+dt);
+            if(!switched&&time>=.62){switched=true;commit()}
+            return time>=1.12;
+        },
+        draw(g,size){
+            const t=time,turn=2*Math.PI;
+            const charge=Math.min(1,t/.62),release=Math.max(0,(t-.62)/.5);
+            const power=switched?Math.max(0,1-release):charge;
+            const duck=switched?0:Math.sin(charge*Math.PI*.82);
+            const lift=Math.sin(Math.PI*release);
+            g.save();
+            g.scale(size,size);
+            const halo=g.createRadialGradient(0,-.47,.08,0,-.47,.83);
+            halo.addColorStop(0,'#ffffff');halo.addColorStop(.54,ink);halo.addColorStop(1,ink+'00');
+            g.globalAlpha*=power*.78;
+            g.fillStyle=halo;g.fillRect(-.85,-1.33,1.7,1.75);
+            // Inward sparks become an expanding ring and outward rays.
+            for(let k=0;k<20;k++){
+                const a=turn*k/20+t*(ninja?4:1.3);
+                const r=switched ? .29+release*(.54+(k%3)*.1) : .23+.53*((1+k*.37-charge)%1);
+                const x=Math.cos(a)*r,y=Math.sin(a)*r-.48;
+                g.strokeStyle=k%3?ink:'#fff';g.lineWidth=.027;
+                g.beginPath();g.moveTo(x,y);
+                g.lineTo(x+Math.cos(a)*(.045+.13*release),y+Math.sin(a)*(.045+.13*release));g.stroke();
+            }
+            if(ninja){
+                for(let k=0;k<3;k++){
+                    g.beginPath();
+                    const start=t*10+k*turn/3;
+                    g.ellipse(0,-.46,.56,.24,-.45,start,start+1.72);
+                    g.strokeStyle=k?'#fff':ink;g.lineWidth=.022;
+                    g.stroke();
+                }
+            }
+            g.strokeStyle=ink;g.lineWidth=.035;
+            g.beginPath();g.ellipse(0,-.06,.31+.18*charge+.44*release,.065+.11*release,0,0,turn);g.stroke();
+            if(switched){
+                g.strokeStyle='#fff';g.lineWidth=.04*(1-release);
+                g.beginPath();g.arc(0,-.48,.27+.68*release,0,turn);g.stroke();
+            }
+            g.restore();
+            g.save();
+            g.translate(size*.017*duck*Math.sin(t*81),-size*.15*lift);
+            g.scale(1+.055*duck,1-.15*duck+.04*lift);
+            const pose=t<.18?0:!switched?1:t<.93?2:0;
+            g.shadowColor=ink;g.shadowBlur=power*16;
+            g.drawImage(switched?after:before,pose*128,0,128,128,-size/2,-size*124/128,size,size);
+            g.restore();
+        }
+    };
+}
+export function soloChange(sheet,choice,from,to,commit){
+    return formChange(sheet,choice,stances.get(from),stances.get(to),commit);
 }
