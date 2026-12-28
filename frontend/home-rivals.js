@@ -1872,10 +1872,27 @@ const gokuForms={
     '-1':['base',0,'#70bcff'],0:['ssj2',1,'#ffcf17'],1:['ssj3',2,'#ff9827'],
     2:['ssj4',3,'#fa324b'],3:['ui',6,'#c5eaff'],4:['god',4,'#ff354e'],5:['blue',5,'#21cfff']
 };
+// Keys are equipped sprite rows from pixel-pets.mjs, independent of duel phases.
 const extraForms={
-    Vegeta:{'-1':['vegeta-base','pet-vegeta','#ffbc29']},
-    Vegeto:{0:['vegeto-gold','pet-vegeto','#ffd65c'],2:['vegeto-blue','skin-vegeto-2','#3feaff']},
-    Rose:{0:['rose-base','pet-black-goku','#ff409d']}
+    Vegeta:{
+        '-1':['vegeta-base','pet-vegeta','#ffbc29'],
+        0:['vegeta-ssj2','skin-vegeta-1','#ffce23'],
+        1:['vegeta-ssj3','skin-vegeta-2','#ff9a12'],
+        2:['vegeta-ssj4','skin-vegeta-3','#ff394a'],
+        3:['vegeta-ego','skin-vegeta-4','#bb57ff']
+    },
+    Vegeto:{
+        0:['vegeto-gold','pet-vegeto','#ffd65c'],
+        1:['vegeto-ssj4','skin-vegeto-1','#fc354c'],
+        2:['vegeto-blue','skin-vegeto-2','#3feaff'],
+        3:['vegeto-god','skin-vegeto-3','#ff2542']
+    },
+    Rose:{
+        0:['rose-base','pet-black-goku','#ff409d'],
+        1:['rose-purple','skin-black-goku-1','#ab52ff'],
+        2:['rose-dark','skin-black-goku-2','#883ab9'],
+        3:['rose-platinum','skin-black-goku-3','#e2dfff']
+    }
 };
 const poseAssets=new Map();
 function loadPoses(sheet,choice){
