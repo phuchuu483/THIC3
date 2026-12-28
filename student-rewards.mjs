@@ -1,3 +1,4 @@
+import {checkSkinPurchase} from './pixel-pets.mjs';
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
 import {progression} from './progression.mjs';
 import {shopPrices} from './shop-policy.mjs';
@@ -166,6 +167,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     run('UPDATE student_rewards SET equipped=0 WHERE owner=? AND equipped=1',user.id);
     run('UPDATE student_rewards SET equipped=1 WHERE owner=? AND entry=?',user.id,key);
    }else if(!owned){
+    checkSkinPurchase(id,user.id,get,fail);
     if(!p.active || p.archived || !p.stock)fail(409,'Sản phẩm đã hết hàng hoặc ngừng bán.');
     const time=clock();
     const offer=shopPrices({get,query},user.id,time)(p);

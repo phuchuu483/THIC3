@@ -8,33 +8,6 @@ function facet(c:Brush,fill:string|CanvasGradient,edge:string,...points:number[]
   c.strokeStyle=edge;c.lineWidth=1.4;c.stroke()
 }
 
-// Draw the full avatar behind the pet. Fit the outer wings independently
-// on narrow screens so the helmet and armor retain their proportions.
-export function guardian(c:Brush,image:HTMLImageElement,x:number,ground:number,size:number,width:number,alpha:number,time:number){
-  if(!image.naturalWidth||alpha<=0)return
-  const h=size*2.32
-  const body=h*.96
-  const wing=Math.min((width-body)/2,h*1.02)
-  const y=ground-h
-  const w=image.naturalWidth
-  c.save()
-  c.globalAlpha=.92*alpha
-  c.imageSmoothingEnabled=true
-  c.shadowColor='#983cff'
-  c.shadowBlur=7
-  c.drawImage(image,w*.34,0,w*.32,image.naturalHeight,x-body/2,y,body,h)
-  for(const side of [-1,1]){
-    const offset=side<0?-body/2-wing:body/2
-    c.drawImage(image,side<0?0:w*.66,0,w*.34,image.naturalHeight,x+offset,y,wing,h)
-    for(let j=0;j<12;j++){
-      const p=(j*.37+time*.00049)%1
-      c.fillStyle=j%2?'#fff':'#d8aeff'
-      c.fillRect(x+side*(.21+1.55*((j*7)%13)/13)*size,ground-h*p,2,2)
-    }
-  }
-  c.restore()
-}
-
 export function energyBow(c:Brush,x:number,ground:number,size:number,power:number,angle:number){
   c.save()
   c.translate(x,ground)

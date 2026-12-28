@@ -9728,3 +9728,6 @@ body:has(dialog[open],[aria-modal=true]:not([hidden])) .kurama-stage{visibility:
 .pet-roster small{font-size:11px;line-height:1.35}
 .pet-roster>div button:not(:disabled):hover{border-color:#148461}
 @media(max-width:440px){.pet-roster>div button{display:flex;flex-direction:column;text-align:center}}
+
+.pet-roster .skin-choice{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;font-size:12px;font-weight:700}
+.pet-roster .skin-choice select{min-width:0;width:58%;padding:6px;border:1px solid #b8dbd0;border-radius:9px;font:inherit;color:#075e50;background:#f5fffb}

@@ -1,4 +1,4 @@
-export async function mountRivals(root, enabled, signal, overControl, team = 'classic') {
+export async function mountRivals(root, enabled, signal, overControl, team = 'classic', equipped=[0,0]) {
     if (signal.aborted)
         return;
     function visible(){
@@ -20,7 +20,10 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }));
     if (signal.aborted || !ctx)
         return;
-    const sheets=[first,second];
+    const choices=classic?[equipped[1],equipped[0]]:equipped;
+    const visual=choices.map(spriteRow);
+    const sheets=[first,second].map((im,i)=>classicPalette(im,choices[i]));
+    if(classic)runs.forEach((im,i)=>{runs[i]=classicPalette(im,choices[i])});
     // Vegeto uses one row per form. Rosé uses all four rows for poses.
     const cells = sheets.map((image, i) => ({
         columns: ninja ? 6 : classic || i === 0 ? 8 : 4,
@@ -31,41 +34,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         ['#ffd65c', '#ff603e', '#3feaff', '#ff425d'],
         ['#ff62b6', '#ac68ff', '#e53393', '#ffc2ef']
     ];
-    // Cache palette variants once. Preserve skin, clothing and transparent edges.
-    const variants = [sheets[1]];
-    function blackForm(form) {
-        if (variants[form]) return variants[form];
-        const atlas = document.createElement('canvas');
-        atlas.width = sheets[1].width;
-        atlas.height = sheets[1].height;
-        const g = atlas.getContext('2d');
-        if (!g) return sheets[1];
-        g.drawImage(sheets[1], 0, 0);
-        const pixels = g.getImageData(0, 0, atlas.width, atlas.height);
-        const rgba = pixels.data;
-        for (let i = 0; i < rgba.length; i += 4) {
-            const y = Math.floor(i / 4 / atlas.width) % cells[1].height;
-            if (y > cells[1].height * .61 || !rgba[i+3]) continue;
-            const r = rgba[i], green = rgba[i+1], b = rgba[i+2];
-            if (b < green + 6 || r < green + 14 || r < 70) continue;
-            if (form === 1) {
-                rgba[i] = (green + r) / 2;
-                rgba[i+2] = r;
-            } else if (form === 2) {
-                const shade = 12 + green * .28;
-                rgba[i] = shade;
-                rgba[i+1] = shade * .79;
-                rgba[i+2] = shade * 1.35;
-            } else {
-                rgba[i] = r;
-                rgba[i+1] = green * .4 + r * .56;
-                rgba[i+2] = r;
-            }
-        }
-        g.putImageData(pixels, 0, 0);
-        variants[form] = atlas;
-        return atlas;
-    }
+    // Game phases still control choreography. Only the equipped rows control appearance.
+    const blackForm=rosePalette(second);
     root.append(canvas);
     let W = 0, H = 0, S = 0, edge = 0, top = 0, pets = [], drag = null, fx = [], prev = 0, now = 0, raf = 0;
     const taskbar=document.querySelector('.ph-nav');
@@ -101,6 +71,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: floorY(), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
     const pairedStride=createStride(ctx,fusion,runs[0],sheets,blackForm);
     function paintSprite(p,idx,rose){
+        p={...p,row:visual[p.i]};
         const cell=cells[p.i];
         if(ninja){
             if(p.running && !p.stride && p.state==='idle' && !round && !morph){
@@ -681,8 +652,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      if(side&&pose!==0)ctx.scale(-1,1)
      const h=size*(1-low)
      const paint=()=>run>.12 && !cast && (pose===1 || pose===2)
-        ? pairedStride(side,form,clock*4,170,76)
-        : ctx.drawImage(sheets[side],pose*128,form*128,128,128,-size/2,76-h*.93,size,h)
+        ? pairedStride(side,visual[side],clock*4,170,76)
+        : ctx.drawImage(sheets[side],pose*128,visual[side]*128,128,128,-size/2,76-h*.93,size,h)
      if(strike && q>.25){
       ctx.save()
       ctx.globalAlpha*=q*.78
@@ -1471,10 +1442,11 @@ function createStride(ctx,fusion,runner,sheets,blackForm){
 }
 
 // Adapt the existing duel frames to the single-pet controller's 4 x 4 pose order.
-export async function soloAtlas(team,sheet){
+export async function soloAtlas(team,sheet,choice=0){
+    const row=spriteRow(choice);
     const ninja=team==='ninja', fusion=team==='fusion', rose=sheet==='Rose';
     const side=Number(['Goku','Sasuke','Rose'].includes(sheet));
-    const [image,runner]=await Promise.all([sheet,sheet==='Vegeta'?'run-v':'run-g'].map(async name=>{
+    let [image,runner]=await Promise.all([sheet,sheet==='Vegeta'?'run-v':'run-g'].map(async name=>{
         const im=new Image();
         im.src='/assets/duo-'+name+'.webp';
         await im.decode();
@@ -1484,6 +1456,11 @@ export async function soloAtlas(team,sheet){
     atlas.width=atlas.height=512;
     const g=atlas.getContext('2d');
     g.imageSmoothingEnabled=false;
+    if(team==='classic'){
+        image=classicPalette(image,choice);
+        runner=classicPalette(runner,choice);
+    }
+    if(rose)image=rosePalette(image)(row);
     const stride=createStride(g,fusion,runner,[image,image],()=>image);
     const columns=ninja?6:rose?4:8;
     const cell=image.width/columns;
@@ -1495,13 +1472,13 @@ export async function soloAtlas(team,sheet){
         g.translate(i%4*128+64,Math.floor(i/4)*128+120);
         if(side&&!(ninja&&pose===0&&!(i>=4&&i<8)))g.scale(-1,1);
         if(i>=4&&i<8){
-            if(ninja||fusion)stride(side,0,i-4,120,0);
+            if(ninja||fusion)stride(side,row,i-4,120,0);
             else{
-                const [x,y,w,h,dw,dh]=runFrame(runner,0,i-4,96,96,0,4);
+                const [x,y,w,h,dw,dh]=runFrame(runner,row,i-4,96,96,0,4);
                 g.drawImage(runner,x,y,w,h,-60*dw,-120*dh,120*dw,120*dh);
             }
         }else{
-            const [x,y,w,h]=spriteBounds(image,pose%columns*cell,Math.floor(pose/columns)*cell,cell,cell);
+            const [x,y,w,h]=spriteBounds(image,pose%columns*cell,(rose?Math.floor(pose/columns):row)*cell,cell,cell);
             const scale=Math.min(110/h,124/w);
             g.drawImage(image,x,y,w,h,-w*scale/2,-h*scale,w*scale,h*scale);
         }
@@ -1528,5 +1505,82 @@ export async function soloAtlas(team,sheet){
         put(9,sheet==='Goku'?0:2);
         if(sheet==='Goku')put(3,1);
     }
+    // The custom hand poses use the same hair color as the selected row.
+    const tone=sheet==='Vegeto'?[null,'dark','blue','red'][row]:
+        team==='classic'?(hairTone(choice)??[null,null,'dark',sheet==='Goku'?'silver':'purple'][row]):null;
+    if(tone){
+        for(const slot of sheet==='Goku'?[3,9]:sheet==='Vegeta'?[3]:[9]){
+            const x=slot%4*128,y=Math.floor(slot/4)*128;
+            const frame=document.createElement('canvas');
+            frame.width=frame.height=128;
+            frame.getContext('2d').drawImage(atlas,x,y,128,128,0,0,128,128);
+            g.clearRect(x,y,128,128);
+            g.drawImage(hairPalette(frame,128,tone),x,y);
+        }
+    }
     return atlas;
+}
+
+function rosePalette(source){
+    const variants = [source];
+    function blackForm(form) {
+        if (variants[form]) return variants[form];
+        const atlas = document.createElement('canvas');
+        atlas.width = source.width;
+        atlas.height = source.height;
+        const g = atlas.getContext('2d');
+        if (!g) return source;
+        g.drawImage(source, 0, 0);
+        const pixels = g.getImageData(0, 0, atlas.width, atlas.height);
+        const rgba = pixels.data;
+        for (let i = 0; i < rgba.length; i += 4) {
+            const y = Math.floor(i / 4 / atlas.width) % 128;
+            if (y > 128 * .61 || !rgba[i+3]) continue;
+            const r = rgba[i], green = rgba[i+1], b = rgba[i+2];
+            if (b < green + 6 || r < green + 14 || r < 70) continue;
+            if (form === 1) {
+                rgba[i] = (green + r) / 2;
+                rgba[i+2] = r;
+            } else if (form === 2) {
+                const shade = 12 + green * .28;
+                rgba[i] = shade;
+                rgba[i+1] = shade * .79;
+                rgba[i+2] = shade * 1.35;
+            } else {
+                rgba[i] = r;
+                rgba[i+1] = green * .4 + r * .56;
+                rgba[i+2] = r;
+            }
+        }
+        g.putImageData(pixels, 0, 0);
+        variants[form] = atlas;
+        return atlas;
+    }
+    return blackForm;
+}
+
+function hairPalette(image,cell,tone){
+    const out=document.createElement('canvas');
+    out.width=image.width;out.height=image.height;
+    const g=out.getContext('2d');
+    g.drawImage(image,0,0);
+    const pixels=g.getImageData(0,0,out.width,out.height),d=pixels.data;
+    const rgb={dark:[.19,.17,.24],silver:[.91,.97,1.1],blue:[.15,.8,1.22],red:[1.05,.17,.22],purple:[.71,.23,1.1]}[tone];
+    for(let i=0;i<d.length;i+=4){
+        if(!d[i+3]||Math.floor(i/4/out.width)%cell>cell*.52)continue;
+        const r=d[i],green=d[i+1],b=d[i+2];
+        if(r<70||green-b<(r-b)*.565||green>r+3||b>green*.86)continue;
+        const level=(green*.7+r*.3);
+        for(let j=0;j<3;j++)d[i+j]=level*rgb[j];
+    }
+    g.putImageData(pixels,0,0);
+    return out;
+}
+
+// The base, God and Blue palettes share the short-haired pose sheet.
+function spriteRow(choice){return choice>=0&&choice<4?choice:0}
+function hairTone(choice){return choice===-1?'dark':choice===4?'red':choice===5?'blue':null}
+function classicPalette(image,choice){
+    const tone=hairTone(choice)
+    return tone?hairPalette(image,96,tone):image
 }

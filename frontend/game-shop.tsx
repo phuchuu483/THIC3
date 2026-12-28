@@ -6,7 +6,7 @@ import {usePageState} from './reload-position';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {icon,state} from './shared';
 import {useRoster} from './pet-roster';
-import {fighters} from '../pixel-pets.mjs';
+import {fighters,skins} from '../pixel-pets.mjs';
 import {ProductPrice} from './product-price';
 import {Context,Load,art,format,GoalButton,SavingsGoal,type Product,type Wallet,type Store,type Offer} from './rewards';
 import {discountLabel,matchesTarget} from '../gift-target.mjs';
@@ -257,7 +257,10 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
  <Exchange wallet={d} store={w}/>{!discount?.product&&<nav className="shop-tabs" aria-label="Danh mục cửa hàng">{[['all','Tất cả'],['game','Trò chơi'],['avatar','Avatar'],['item','Vật phẩm'],...categories.map(name=>['category:'+name,name]),['owned','Đã sở hữu']].map(([k,label])=><button key={k} className="shop-tab" aria-pressed={tab===k} onClick={()=>{setTab(k);setPending('');}}>{icon(k==='all'?'layers':k==='avatar'?'user':k==='owned'?'check':'ticket')}{label}</button>)}</nav>}
  <section aria-label="Vật phẩm">
   <div className="shop-grid hv-goods">
-   {visibleProducts.map(payable).map(p=>
+   {visibleProducts.map(payable).map(p=>{
+    const skin=skins.find(s=>s.id===p.id),missing=roster.missing(p.id)
+    const wearing=skin&&roster.equipped(skin.owner)?.id===p.id
+    return (
     <article className="product" key={p.id}>
       <div className="reward-thumb">{p.image==='/assets/lumi-game-covers.webp'&&arcadeId(p.id)?
        <div className="lumi-game-cover" data-cover={arcadeCover(p.id)}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/>}</div>
@@ -271,7 +274,12 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
         {discount?<div className="product-price"><del>{format(p.sale??p.original)} xu</del><span>−{discount.percent}%</span><strong>{format(p.price)} xu</strong></div>:<ProductPrice {...p}/>}
         <small>{p.stock?'Còn '+p.stock+' sản phẩm':'Hết hàng'}</small>
       </>}
-      {p.owned ? fighters.some(f=>p.id===f.id)?
+      {missing?<button className="button" disabled>Cần có {missing}</button>:
+       p.owned && skin?<button className="button primary" aria-pressed={!!wearing}
+        onClick={()=>roster.equip(skin.owner,wearing?'':skin.id)}>
+        {wearing?'Về mặc định':'Dùng skin'}
+       </button>:
+       p.owned ? fighters.some(f=>p.id===f.id)?
         <button className="button primary" aria-pressed={roster.active.some(f=>f.id===p.id)}
           disabled={roster.active.length===2&&!roster.active.some(f=>f.id===p.id)}
           onClick={()=>roster.toggle(p.id)}>
@@ -289,7 +297,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
           {!p.stock?'Hết hàng':d.balance<p.price?'Chưa đủ xu':'Đổi xu'}
         </button>}
         {!discount&&<GoalButton product={p}/>}
-    </article>)}
+    </article>)})}
   </div>
  {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;
 }

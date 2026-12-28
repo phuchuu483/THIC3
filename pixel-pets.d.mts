@@ -1,2 +1,5 @@
-export type Fighter={id:string;name:string;sheet:string;team:'classic'|'ninja'|'fusion';skill:string;color:string}
+export type Fighter={id:string;name:string;sheet:string;team:'classic'|'ninja'|'fusion'|'solo';skill:string;color:string}
 export const fighters:readonly Fighter[]
+export type Skin={id:string;owner:string;name:string;title:string;row:number;requires:string[]}
+export const skins:readonly Skin[]
+export function missingSkinRequirement(id:string,owns:(id:string)=>unknown):string|undefined

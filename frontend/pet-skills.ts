@@ -9,7 +9,7 @@ const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill
   Vegeto:{near:'beam',far:{name:'Big Bang Kamehameha',shape:'nova',color:'#06d6f7'}},
   Naruto:{near:'spiral',far:wind,rapid:wind},
   Sasuke:{near:'bolt',far:{name:'Amaterasu',shape:'blackfire',color:'#6815a4'},
-    hold:{name:'Susanoo · Indora no Ya',shape:'arrow',color:'#9e45fc'},
+    hold:{name:'Indora no Ya',shape:'arrow',color:'#9e45fc'},
     rapid:{name:'Katon: Gōkakyū no Jutsu',shape:'fire',color:'#ff540d'}},
   Rose:{near:'beam',far:{name:'Kamehameha Rosé',shape:'beam',color:'#ff168b'},
     hold:{name:'Big Bang Attack Rosé',shape:'bang',color:'#ff3299'},

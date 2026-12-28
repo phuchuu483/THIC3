@@ -1,70 +1,21 @@
-import {guardian,energyBow} from './indora'
+import {energyBow} from './indora'
 import {skillFor,projectile,aimLabel,type Skill} from './pet-skills'
 import type {Fighter} from '../pixel-pets.mjs'
 import {dazed,emotion,orb,showShot,type Shot} from './kurama-fx'
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useRef} from 'react'
 import {createPortal} from 'react-dom'
 
-const changed='lumi-kurama-change'
-function useKurama(user:number) {
-  const key='lumi.kurama.'+user
-  const [visible,setVisible]=useState(()=>{
-    try{return localStorage.getItem(key)!=='off'}catch{return true}
-  })
-  useEffect(()=>{
-    function update(event:Event){
-      const data=(event as CustomEvent<{key:string,visible:boolean}>).detail
-      if(data.key===key)setVisible(data.visible)
-    }
-    window.addEventListener(changed,update)
-    return ()=>window.removeEventListener(changed,update)
-  },[key])
-  function toggle(){
-    try{localStorage.setItem(key,visible?'off':'on')}catch{/* session only */}
-    window.dispatchEvent(new CustomEvent(changed,{detail:{key,visible:!visible}}))
-  }
-  return {visible,toggle}
-}
-
-const fire='lumi-kurama-fire'
-
-export function KuramaSetting({user,close}:{user:number;close:()=>void}){
-  const {visible,toggle}=useKurama(user)
-  return <>
-    <button type="button" role="switch" aria-checked={visible} onClick={toggle}>
-      Hiện Kurama <span aria-hidden="true"/>
-    </button>
-    {visible&&<button type="button" onClick={()=>{close();window.dispatchEvent(new Event(fire))}}>
-      Bắn Bom Vĩ Thú
-    </button>}
-  </>
-}
-
-export function SoloPet({fighter,lane}:{fighter:Fighter;lane:number}){
+export function SoloPet({fighter,lane,row}:{fighter:Fighter;lane:number;row:number}){
   const ref=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
-    if(ref.current)return mountPet(ref.current,fighter,lane)
-  },[fighter,lane])
-  return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id}>
+    if(ref.current)return mountPet(ref.current,fighter.team==='solo'?undefined:fighter,lane,row)
+  },[fighter,lane,row])
+  return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id} data-form={row}>
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
     <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+fighter.skill}
-      title={fighter.name+' · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
+      title={fighter.team==='solo'?'Kurama · Bấm để bắn Bom Vĩ Thú · Giữ để ngắm · Xoay rồi thả để bắn liên thanh':fighter.name+' · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
   </div>,document.body)
-}
-
-export function Kurama({user,phone}:{user:number;phone:boolean}){
-  const {visible}=useKurama(user)
-  const ref=useRef<HTMLCanvasElement>(null)
-  useEffect(()=>{
-    if(visible&&ref.current)return mountPet(ref.current)
-  },[visible,phone])
-  return visible?createPortal(<div className="kurama-stage">
-    <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
-    <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
-    <button type="button" className="kurama-grip" hidden aria-label="Kurama – Bắn Bom Vĩ Thú"
-      title="Kéo để quăng • Xoay tròn rồi thả để bắn 20 bom nhỏ trong 3 giây • Bấm nhanh 3 lần để chọc giận • Giữ rồi rê để ngắm"/>
-  </div>,document.body):null
 }
 
 const clamp=(x:number,min:number,max:number)=>Math.max(min,Math.min(max,x))
@@ -96,15 +47,13 @@ function circularGesture(){
   }
 }
 
-function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
+function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0,row=0){
   const ctx=canvas.getContext('2d')!
   const controller=new AbortController()
   const options={signal:controller.signal}
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const bar=document.querySelector('.ph-nav')
   const body=new Image(),bomb=new Image(),dust=new Image()
-  const susanoo=fighter?.sheet==='Sasuke'?new Image():null
-  if(susanoo)susanoo.src='/assets/pet-susanoo.webp'
   let sprites:HTMLImageElement|HTMLCanvasElement=body
   let W=0,H=0,size=0,ground=0,x=0,target=0,dir=1
   let now=0,since=0,until=850,nextCast=5500,prev=0,raf=0
@@ -118,7 +67,6 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   let circle=circularGesture()
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
-  const range=()=>Math.min(2.5*size,W*.42)
   let rangedCast=false
   // Lock the move to the gesture. Pointer coordinates only steer the attack.
   function selectedSkill(){
@@ -126,7 +74,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
-    if(skill?.shape==='bang'){
+    if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const reach=fighter?.sheet==='Vegeta' ? .34 : .32
       return {x:x+dir*(size*reach+r),y:ground-size*.49}
     }
@@ -146,7 +94,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     projectile(c,skill,m.x,m.y,m.r,time,angle)
   }
   function chargingOrb(skill?:Skill){
-    if(skill?.shape==='bang'){
+    if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const r=size*(.068+.23*charge())
       return {...muzzle(r,skill),r}
     }
@@ -156,7 +104,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     }
     const hand=skill?.shape==='beam'||skill?.shape==='nova'
     if(hand){
-      const dx=fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : fighter?.sheet==='Vegeta' ? .035 : .14
+      const dx=fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : .14
       return {x:x+dir*size*dx,y:ground-size*.30,r:size*(.058+.14*charge())}
     }
     const r=size*(.19+.49*charge())
@@ -166,14 +114,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid')
     const special=skill&&skill.shape!=='ki'?skill:undefined
     const r=big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1)
-    const {x:sx,y:sy}=skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill)
+    const {x:sx,y:sy}=fighter?.sheet==='Vegeta'&&skill?.shape==='beam'?{x:x+dir*size*.34,y:ground-size*.49}:skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill)
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
-    if(skill)canvas.dataset.skill=skill.name
+    canvas.dataset.skill=skill?.name??'Bom Vĩ Thú'
     shots.push({skill:special,color:skill?.color,beam:skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function castTarget(){
-    if(fighter?.sheet==='Goku'&&!rangedCast)return {tx:dir>0?W:0,ty:ground-size*.46}
-    return {tx:rangedCast?(dir>0?W-size*.35:size*.35):x+dir*range()*.88,ty:ground-size*.5}
+    return {tx:dir>0?W:0,ty:ground-size*(fighter ? .46 : .38)}
   }
   function aim(){
     if(!press)return
@@ -381,14 +328,12 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   function layout(){
     const nav=bar?.getBoundingClientRect()
     const bottom=nav?.height?innerHeight-nav.top:0
-    const ratio=W?x/W:fighter?(lane ? .85:.28):.075
+    const ratio=W?x/W:lane ? .85:.28
     W=innerWidth
     size=Math.min(innerWidth<720?78:104,W/3,innerHeight/4)
     H=Math.ceil(Math.min(innerHeight-bottom,size*3.2))
     top=innerHeight-bottom-H
-    // Keep the existing pair's lane free when it is enabled.
-    const level=fighter?lane:document.querySelector('.home-duo')?1:document.querySelectorAll('.fighter-stage').length
-    ground=H-5-Math.round(size*.86*level)
+    ground=H-5-Math.round(size*.86*lane)
     x=clamp(ratio*W,size*.55,W-size*.55)
     target=clamp(target,size*.55,W-size*.55)
     const scale=Math.min(devicePixelRatio||1,1.5)
@@ -406,7 +351,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     since=now
     until=now+duration
     canvas.dataset.action=value
-    if(fighter&&(value==='cast'||value==='charge'))canvas.dataset.skill=selectedSkill()!.name
+    if(value==='cast'||value==='charge')canvas.dataset.skill=selectedSkill()?.name??'Bom Vĩ Thú'
     else if(value!=='release')delete canvas.dataset.skill
     if(value==='burst')canvas.dataset.volley='0'
   }
@@ -419,7 +364,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   function update(dt:number){
     if(interactions(dt))return
     if(action==='cast'){
-      if(fighter&&!launched&&now-since>=1260){
+      if(!launched&&now-since>=(fighter?1260:bombEnd[18])){
         launched=true
         const {tx,ty}=castTarget()
         launch(tx,ty,true)
@@ -461,7 +406,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     const lift=Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
     const firing=action==='release'||(casting&&launched&&f<27)
-    const palm=(charging||firing)&&fighter&&selectedSkill()?.shape==='bang'
+    const palm=(charging||firing)&&fighter&&(fighter.sheet==='Vegeta'||selectedSkill()?.shape==='bang')
     const pose=palm?3:charging?(selectedSkill()?.shape==='spirit'?3:9):
       action==='charge'?9:action==='angry'?(age%285<150?10:9):
       firing?10:casting?(f<6?8:f<19?9:f<27?10:11):
@@ -469,10 +414,6 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
       action==='leap'?(leap<.27?12:leap<.78?13:14):
       action==='rest'?15:(!motion.matches&&Math.floor(age/125)%15===5?1:0)
     ctx.clearRect(0,0,W,H)
-    if(susanoo&&(action==='charge'||action==='release')){
-      const alpha=action==='charge'?Math.min(1,age/220):Math.max(0,1-age/390)
-      guardian(ctx,susanoo,x,ground,size,W,motion.matches?1:alpha,motion.matches?0:now)
-    }
     effects()
     hit.hidden=false
     hit.style.width=hit.style.height=size*.82+'px'
@@ -495,16 +436,9 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
       const m=chargingOrb(skill),r=m.r
       projectile(ctx,skill,(m.x-x)*dir,m.y-ground,r,motion.matches?0:now,0)
     }
-    if(!fighter&&casting&&f>=0){
-      // The bomb travels from (40,64) to (196,64) inside a 256 x 128 cell.
-      const space=(dir>0?W-x:x)-size*.76
-      const reach=Math.min(space,size*3.35)
-      const scale=reach/216
-      const travel=clamp((f-18)/9,0,1)
-      const height=clamp((f-12)/6,0,1)
-      const origin=size*.76+(space-reach)*travel
-      ctx.drawImage(bomb,f%6*256,Math.floor(f/6)*128,256,128,
-        origin-40*scale,-size*(.26+.19*height)-64*scale,256*scale,128*scale)
+    if(!fighter&&casting&&!launched&&bomb.naturalWidth&&f>=0){
+      const scale=size/128
+      ctx.drawImage(bomb,f%6*256,Math.floor(f/6)*128,256,128,size*.58-40*scale,-size*.4-64*scale,256*scale,128*scale)
     }
     ctx.restore()
   }
@@ -529,7 +463,6 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     requested=true
     resume()
   }
-  if(!fighter)window.addEventListener(fire,shoot,options)
   document.addEventListener('visibilitychange',resume,options)
   motion.addEventListener('change',()=>{cancel();altitude=rotation=0;enter('sit',900);requested=false;resume()},options)
   const resize=()=>{layout();resume()}
@@ -544,7 +477,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   bomb.onload=resume
   bomb.onerror=()=>{requested=false}
   if(fighter){
-    void import('./home-rivals.js').then(m=>m.soloAtlas(fighter.team,fighter.sheet)).then(atlas=>{
+    void import('./home-rivals.js').then(m=>m.soloAtlas(fighter.team,fighter.sheet,row)).then(atlas=>{
       if(controller.signal.aborted)return
       sprites=atlas
       ready=true

@@ -171,7 +171,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     await t.test('Nhân vật mua riêng, tặng, thu hồi và kiểm tra quyền sở hữu',async()=>{
       const initial=await wallet();
       const pets=initial.products.filter(p=>p.id.startsWith('pet-'));
-      assert.equal(pets.length,6);
+      assert.equal(pets.length,7);
       assert.ok(pets.every(p=>p.category==='Nhân vật'&&!p.owned));
       const goku=pets.find(p=>p.id==='pet-goku');
       const buy=()=>request(user,'/student-rewards',{id:goku.id,price:goku.price});
@@ -191,6 +191,30 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       const final=await wallet();
       assert.equal(final.products.find(p=>p.id===target).owned,false);
       assert.equal(final.products.find(p=>p.id===goku.id).owned,true);
+    });
+    await t.test('Skin cần nhân vật và toàn bộ bậc trước, kể cả khi đã thu hồi',async()=>{
+      const account={username:'pet-skins',fullName:'Kiểm thử Skin',role:'user',password:'abc',confirm:'abc',grants:[],coins:5000};
+      const created=await request(admin,'/admin/users',account);
+      const student=await login(account.username,account.password);
+      const buy=(id,status=200)=>request(student,'/student-rewards',{id,price:500},status);
+      const endpoint='/admin/users/'+created.id+'/rewards';
+      const manage=async action=>{
+        const state=await request(admin,endpoint);
+        const p=state.products.find(p=>p.id==='pet-goku');
+        await request(admin,endpoint,{action,adminPassword:'1',target:p.id,version:p.version,created:p.created});
+      };
+      await buy('skin-goku-1',409);
+      await manage('gift');
+      await buy('skin-goku-2',409);
+      assert.equal((await buy('skin-goku-1')).balance,4500);
+      assert.equal((await buy('skin-goku-1')).balance,4500);
+      assert.equal((await buy('skin-goku-2')).balance,4000);
+      await manage('take');
+      await buy('skin-goku-3',409);
+      await buy('skin-vegeta-1',409);
+      const result=await buy('pet-kurama');
+      assert.equal(result.balance,3500);
+      assert.equal(result.products.find(p=>p.id==='pet-kurama').owned,true);
     });
   } finally {
     server.closeAllConnections();

@@ -1,3 +1,4 @@
+import {checkSkinPurchase} from './pixel-pets.mjs';
 import {randomBytes} from 'node:crypto';
 import {discountLabel,groupName,matchesTarget} from './gift-target.mjs';
 
@@ -140,6 +141,7 @@ export function giftService({query,get,run,transact,fail}){
     const id=discount?d.id:g.product;
     const p=typeof id==='string'&&get('SELECT *,coalesce(sale,original) price FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0',id);
     if(!p)fail(409,'Vật phẩm không còn khả dụng.');
+    checkSkinPurchase(id,owner,get,fail);
     if(discount&&!matchesTarget(g.product,p))fail(409,'Mã giảm giá không áp dụng cho sản phẩm này.');
     if(get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,'shop:'+id))fail(409,'Bạn đã sở hữu vật phẩm này.');
     const cost=discount?Math.round(p.price*(100-g.percent)/100):0;
