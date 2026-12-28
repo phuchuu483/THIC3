@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom'
 import {fighters,type Fighter} from '../pixel-pets.mjs'
 import {useRoster} from './pet-roster'
 import type {SkinControls} from './home-rivals.js'
+import {projectile,skillFor} from './pet-skills'
 import {SoloPet} from './kurama'
 
 type Pair=Fighter['team']
@@ -17,7 +18,7 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
         const image=equipped(p.id)?.id??(p.team==='solo'?'kurama-pet':p.id)
         return <button key={p.id} type="button" aria-pressed={on} disabled={locked||(!on&&active.length===2)}
           onClick={()=>toggle(p.id)} title={p.skill}>
-          <img src={'/assets/'+image+'.webp'+(image==='skin-goku-5'?'?v=3b8a2b0197a9':'')} alt=""/>
+          <img src={'/assets/'+image+'.webp'+(p.sheet==='Goku'?'?v=goku32-1':'')} alt=""/>
           <strong>{p.name}</strong><small>{locked?'Chưa sở hữu':on?'Đang bật':'Bật'}</small>
         </button>
       })}</div>
@@ -48,7 +49,12 @@ export function HomeDuo({user}:{user:number}){
     return true
   }
   const rows=active.map(row)
-  const controls=useRef<SkinControls>({rows,cycle})
+  const controls=useRef<SkinControls>({rows,cycle,
+    spirit(ctx,x,y,r,time){
+      const goku=fighters.find(p=>p.sheet==='Goku')!
+      projectile(ctx,skillFor(goku,'hold'),x,y,r,time,0)
+    }
+  })
   useEffect(()=>{
     const current=controls.current
     current.rows=rows

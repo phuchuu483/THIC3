@@ -2,12 +2,16 @@ import {checkSkinPurchase} from './pixel-pets.mjs';
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
 import {progression} from './progression.mjs';
 import {shopPrices} from './shop-policy.mjs';
-// Keep stored product URLs editable. Only invalidate the four replaced default portraits.
+// Keep stored product URLs editable. Only invalidate replaced default portraits.
 const portraitVersions=new Map([
- ['/assets/pet-goku.webp','0b3b9d37039d'],
+ ['/assets/pet-goku.webp','6580639a6c72'],
  ['/assets/pet-vegeta.webp','bf3dfc68bbbe'],
- ['/assets/skin-goku-4.webp','352b6529c3c4'],
- ['/assets/skin-goku-5.webp','3b8a2b0197a9']
+ ['/assets/skin-goku-1.webp','19d238b22f26'],
+ ['/assets/skin-goku-2.webp','b766681279c5'],
+ ['/assets/skin-goku-3.webp','983f3d8fa3df'],
+ ['/assets/skin-goku-4.webp','ca2c2a87b4a6'],
+ ['/assets/skin-goku-5.webp','3b8a2b0197a9'],
+ ['/assets/skin-goku-6.webp','741e4c488458']
 ]);
 const legacyWelcomeCoins=1250;
 import { randomUUID } from 'node:crypto';
