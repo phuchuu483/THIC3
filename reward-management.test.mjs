@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -170,12 +171,21 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     });
     await t.test('Nhân vật mua riêng, tặng, thu hồi và kiểm tra quyền sở hữu',async()=>{
       const initial=await wallet();
+      for(const id of ['pet-goku','pet-vegeta','skin-goku-4','skin-goku-5']){
+        const {image}=initial.products.find(p=>p.id===id);
+        const response=await fetch(origin+image);
+        assert.equal(response.status,200);
+        assert.equal(response.headers.get('content-type'),'image/webp');
+        const hash=createHash('sha256').update(new Uint8Array(await response.arrayBuffer())).digest('hex');
+        assert.equal(image,'/assets/'+id+'.webp?v='+hash.slice(0,12));
+      }
       const pets=initial.products.filter(p=>p.id.startsWith('pet-'));
       assert.equal(pets.length,7);
       assert.ok(pets.every(p=>p.category==='Nhân vật'&&!p.owned));
       const goku=pets.find(p=>p.id==='pet-goku');
       const buy=()=>request(user,'/student-rewards',{id:goku.id,price:goku.price});
       const paid=await buy();
+      assert.equal(paid.products.find(p=>p.id===goku.id).image,goku.image);
       assert.equal(paid.balance,initial.balance-goku.price);
       assert.equal((await buy()).balance,paid.balance);
       const target='pet-vegeta';

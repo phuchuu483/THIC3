@@ -2,6 +2,13 @@ import {checkSkinPurchase} from './pixel-pets.mjs';
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
 import {progression} from './progression.mjs';
 import {shopPrices} from './shop-policy.mjs';
+// Keep stored product URLs editable. Only invalidate the four replaced default portraits.
+const portraitVersions=new Map([
+ ['/assets/pet-goku.webp','0b3b9d37039d'],
+ ['/assets/pet-vegeta.webp','bf3dfc68bbbe'],
+ ['/assets/skin-goku-4.webp','352b6529c3c4'],
+ ['/assets/skin-goku-5.webp','5c1c395e4264']
+]);
 const legacyWelcomeCoins=1250;
 import { randomUUID } from 'node:crypto';
 const productSelect='SELECT *, COALESCE(sale,original) AS price FROM shop_products';
@@ -319,7 +326,11 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     WHERE (p.active=1 AND p.archived=0) OR r.owner IS NOT NULL ORDER BY p.rowid`,id,id);
   const schedule={};
   const quote=shopPrices({get,query},id,clock(),schedule);
-  const products=catalog.map(p=>({...(p.owned?p:quote(p)),owned:!!p.owned,equipped:p.equipped===1,goal:!p.owned&&!!p.goal}));
+  const products=catalog.map(p=>{
+   const version=portraitVersions.get(p.image);
+   return {...(p.owned?p:quote(p)),image:version?p.image+'?v='+version:p.image,
+    owned:!!p.owned,equipped:p.equipped===1,goal:!p.owned&&!!p.goal};
+  });
   const week=Math.floor((clock()+7*3600000+3*86400000)/(7*86400000))*7*86400000-3*86400000-7*3600000;
   const board=includeRankings&&course?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,SUM(r.amount) AS coins,
     (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
