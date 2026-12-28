@@ -1,4 +1,4 @@
-export async function mountRivals(root, enabled, signal, overControl, team = 'classic', equipped=[0,0]) {
+export async function mountRivals(root, enabled, signal, overControl, team = 'classic', equipped=[0,0], controls) {
     if (signal.aborted)
         return;
     function visible(){
@@ -20,7 +20,10 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }));
     if (signal.aborted || !ctx)
         return;
-    const choices=classic?[equipped[1],equipped[0]]:equipped;
+    // Roster order is Goku, Vegeta. Their arena slots are reversed.
+    const rosterIndex=i=>classic?1-i:i;
+    const choices=names.map((_,i)=>equipped[rosterIndex(i)]);
+    const originals=[first,second], originalRuns=runs.slice();
     const visual=choices.map(spriteRow);
     const sheets=[first,second];
     if(classic){
@@ -30,11 +33,12 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         if(signal.aborted)return;
     }
     // Vegeto uses one row per form. Rosé uses all four rows for poses.
-    const cells = sheets.map((image, i) => ({
+    const cellFor=(image,i)=>({
         columns: ninja ? 6 : classic || i === 0 ? 8 : 4,
         width: image.width / (ninja ? 6 : classic || i === 0 ? 8 : 4),
         height: classic ? image.width / 8 : image.height / (ninja?3:4)
-    }));
+    });
+    const cells=sheets.map(cellFor);
     const colors = ninja ? [['#00caff','#36e5ff','#ff4120'],['#308aff','#b120fd','#995aff']] : classic ? [['#ffcf17','#ff9827','#fa324b','#b051ff'],['#ffcf17','#ff9827','#fa324b','#a9e7ff']] : [
         ['#ffd65c', '#ff603e', '#3feaff', '#ff425d'],
         ['#ff62b6', '#ac68ff', '#e53393', '#ffc2ef']
@@ -958,6 +962,36 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         fx.push({ x: p.x, y: p.y, vx: v * Math.cos(u), vy: v * Math.sin(u), t: .48, col: j % 3 ? col : 'white' });
     } }
     function hit(x, y) { return [...pets].reverse().find(p => Math.abs(x - p.x) < S * .4 && Math.abs(y - p.y) < S * .45); }
+    if(controls){
+        // Swap only the requested artwork. Keep the current round, HP and positions.
+        const requests=[0,0];
+        async function swap(i,choice){
+            const request=++requests[i];
+            choices[i]=choice;
+            const frames=classic?await classicSheets(names[i],choice,originals[i],originalRuns[i]):null;
+            if(signal.aborted||requests[i]!==request)return;
+            if(frames){
+                [sheets[i],runs[i]]=frames;
+                cells[i]=cellFor(sheets[i],i);
+            }
+            visual[i]=spriteRow(choice);
+            const p=pets.find(p=>p.i===i);
+            if(p){p.flash=now+480;spray(p,color(p),20)}
+        }
+        const update=()=>names.forEach((_,i)=>{
+            const next=controls.rows[rosterIndex(i)];
+            if(next!==choices[i])void swap(i,next);
+        });
+        controls.update=update;
+        signal.addEventListener('abort',()=>{if(controls.update===update)delete controls.update},{once:true});
+        update();
+        document.addEventListener('contextmenu',e=>{
+            if(e.defaultPrevented||e.button!==2||e.pointerType==='touch'||drag||canvas.hidden||
+                root.hidden||!visible()||overControl(e.clientX,e.clientY))return;
+            const pet=hit(e.clientX-edge,e.clientY-top);
+            if(pet&&controls.cycle(rosterIndex(pet.i)))e.preventDefault();
+        },{signal,capture:true});
+    }
     function down(e) {
         if (e.defaultPrevented || drag || !e.isPrimary || e.button !== 0 || canvas.hidden || root.hidden || root.style.visibility === 'hidden' || overControl(e.clientX, e.clientY))
             return;

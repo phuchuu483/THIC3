@@ -5,16 +5,21 @@ import {dazed,emotion,orb,showShot,type Shot} from './kurama-fx'
 import {useEffect, useRef} from 'react'
 import {createPortal} from 'react-dom'
 
-export function SoloPet({fighter,lane,row}:{fighter:Fighter;lane:number;row:number}){
+export function SoloPet({fighter,lane,row,cycle}:{fighter:Fighter;lane:number;row:number;cycle:()=>boolean}){
   const ref=useRef<HTMLCanvasElement>(null)
+  const loadForm=useRef<((row:number)=>void)|null>(null)
   useEffect(()=>{
-    if(ref.current)return mountPet(ref.current,fighter.team==='solo'?undefined:fighter,lane,row)
-  },[fighter,lane,row])
+    if(ref.current)return mountPet(ref.current,fighter.team==='solo'?undefined:fighter,lane,loadForm)
+  },[fighter,lane])
+  useEffect(()=>{loadForm.current?.(row)},[fighter,lane,row])
   return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id} data-form={row}>
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
     <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+fighter.skill}
-      title={fighter.team==='solo'?'Kurama · Bấm để bắn Bom Vĩ Thú · Giữ để ngắm · Xoay rồi thả để bắn liên thanh':fighter.name+' · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
+      onContextMenu={e=>{
+        if(e.button===2&&(e.nativeEvent as PointerEvent).pointerType!=='touch'&&cycle())e.preventDefault()
+      }}
+      title={fighter.team==='solo'?'Kurama · Bấm để bắn Bom Vĩ Thú · Giữ để ngắm · Xoay rồi thả để bắn liên thanh':fighter.name+' · Chuột phải: đổi skin · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
   </div>,document.body)
 }
 
@@ -47,13 +52,14 @@ function circularGesture(){
   }
 }
 
-function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0,row=0){
+function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number,loadForm:{current:((row:number)=>void)|null}){
   const ctx=canvas.getContext('2d')!
   const controller=new AbortController()
   const options={signal:controller.signal}
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const bar=document.querySelector('.ph-nav')
   const body=new Image(),bomb=new Image(),dust=new Image()
+  let glowUntil=0
   let sprites:HTMLImageElement|HTMLCanvasElement=body
   let W=0,H=0,size=0,ground=0,x=0,target=0,dir=1
   let now=0,since=0,until=850,nextCast=5500,prev=0,raf=0
@@ -216,7 +222,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0,row=0){
     resume()
   },options)
   hit.addEventListener('click',e=>{if(e.detail===0&&!press)shoot()},options)
-  hit.addEventListener('contextmenu',e=>e.preventDefault(),options)
+  hit.addEventListener('contextmenu',e=>{if(!fighter||e.button!==2)e.preventDefault()},options)
   hit.addEventListener('lostpointercapture',cancel,options)
   hit.addEventListener('pointercancel',cancel,options)
   window.addEventListener('blur',cancel,options)
@@ -429,6 +435,15 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0,row=0){
       const j=Math.floor(age/45)%36
       ctx.drawImage(dust,j%6*256,Math.floor(j/6)*128,256,128,-size*1.32,-size*.58,size*1.5,size*.75)
     }
+    if(fighter&&now<glowUntil&&!motion.matches){
+      const u=1-(glowUntil-now)/480
+      ctx.save()
+      ctx.globalAlpha=1-u
+      ctx.strokeStyle=fighter.color;ctx.lineWidth=3
+      ctx.beginPath();ctx.arc(0,-size*.45,size*(.28+u*.5),0,2*Math.PI);ctx.stroke()
+      ctx.restore()
+      ctx.shadowColor=fighter.color;ctx.shadowBlur=18*(1-u)
+    }
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
     ctx.drawImage(sprites,pose%4*128,Math.floor(pose/4)*128,128,128,-size/2,-size*.94-lift,size,size)
     if(fighter&&casting&&!launched){
@@ -477,18 +492,25 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0,row=0){
   bomb.onload=resume
   bomb.onerror=()=>{requested=false}
   if(fighter){
-    void import('./home-rivals.js').then(m=>m.soloAtlas(fighter.team,fighter.sheet,row)).then(atlas=>{
-      if(controller.signal.aborted)return
-      sprites=atlas
-      ready=true
-      resume()
-    }).catch(()=>{canvas.hidden=true})
+    let latest=0
+    loadForm.current=row=>{
+      const request=++latest
+      void import('./home-rivals.js').then(m=>m.soloAtlas(fighter.team,fighter.sheet,row)).then(atlas=>{
+        if(controller.signal.aborted||request!==latest)return
+        if(ready)glowUntil=now+480
+        sprites=atlas
+        canvas.hidden=false
+        ready=true
+        resume()
+      }).catch(()=>{if(!controller.signal.aborted&&request===latest&&!ready)canvas.hidden=true})
+    }
   }else{
     body.src='/assets/kurama-motion.webp'
     bomb.src='/assets/kurama-bijudama.webp'
   }
   dust.src='/assets/kurama-footsteps.webp'
   return ()=>{
+    loadForm.current=null
     controller.abort()
     observer.disconnect()
     cancelAnimationFrame(raf)

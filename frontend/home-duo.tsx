@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {fighters,type Fighter} from '../pixel-pets.mjs'
 import {useRoster} from './pet-roster'
+import type {SkinControls} from './home-rivals.js'
 import {SoloPet} from './kurama'
 
 type Pair=Fighter['team']
@@ -19,6 +20,7 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
           <strong>{p.name}</strong><small>{locked?'Chưa sở hữu':on?'Đang bật':'Bật'}</small>
         </button>
       })}</div>
+      {available.length>0&&<small>Nhấp chuột phải vào nhân vật trên Trang chủ để đổi lần lượt các skin đã mở khóa.</small>}
       {owned.map(p=>available.some(s=>s.owner===p.id)&&<label className="skin-choice" key={p.id}>
         {p.name}
         <select aria-label={'Skin '+p.name} value={equipped(p.id)?.id??''} onChange={e=>equip(p.id,e.target.value)}>
@@ -33,8 +35,25 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
 }
 
 export function HomeDuo({user}:{user:number}){
-  const {active,team,row}=useRoster(user)
-  const rows=active.map(row).join(',')
+  const {active,team,row,available,equipped,equip}=useRoster(user)
+  function cycle(index:number){
+    const fighter=active[index]
+    if(!fighter)return false
+    const options=available.filter(s=>s.owner===fighter.id)
+    if(!options.length)return false
+    const current=equipped(fighter.id)
+    const next=options[current ? options.indexOf(current)+1 : 0]
+    equip(fighter.id,next?.id??'')
+    return true
+  }
+  const rows=active.map(row)
+  const controls=useRef<SkinControls>({rows,cycle})
+  useEffect(()=>{
+    const current=controls.current
+    current.rows=rows
+    current.cycle=cycle
+    current.update?.()
+  })
   const layer=useRef<HTMLDivElement>(null)
   const [reduce,setReduce]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(()=>{
@@ -45,18 +64,18 @@ export function HomeDuo({user}:{user:number}){
   },[])
   useEffect(()=>{
     window.dispatchEvent(new Event('lumi-pet-layout'))
-    if(team&&!reduce&&layer.current)return animate(layer.current,true,team,rows)
-  },[team,reduce,rows])
+    if(team&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
+  },[team,reduce])
   if(team&&!reduce)return createPortal(<div key={team} ref={layer} className="home-duo" data-team={team} aria-hidden="true"/>,document.body)
-  return <>{active.map((p,i)=><SoloPet key={p.id} fighter={p} lane={i} row={row(p)}/>)}</>
+  return <>{active.map((p,i)=><SoloPet key={p.id} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
 }
 
 const interactive = 'a,button,summary,input,select,textarea,dialog,label,[role=button],[data-action],[contenteditable=true]'
-function animate(root:HTMLDivElement,fights:boolean,pair:Pair,rows:string) {
+function animate(root:HTMLDivElement,fights:boolean,pair:Pair,controls:SkinControls) {
   const events=new AbortController()
   const overControl=(x:number,y:number)=>!!document.elementFromPoint(x,y)?.closest(interactive)
   void import('./home-rivals.js')
-    .then(({mountRivals})=>mountRivals(root,fights,events.signal,overControl,pair,rows.split(',').map(Number)))
+    .then(({mountRivals})=>mountRivals(root,fights,events.signal,overControl,pair,controls.rows,controls))
     .catch(error=>{if(!events.signal.aborted)console.warn('Không tải được nhân vật trên trang chủ',error)})
   return ()=>events.abort()
 }
