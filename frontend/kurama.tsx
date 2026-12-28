@@ -1,4 +1,4 @@
-import {wingGuard} from './indora'
+import {guardian,energyBow} from './indora'
 import {skillFor,projectile,aimLabel,type Skill} from './pet-skills'
 import type {Fighter} from '../pixel-pets.mjs'
 import {dazed,emotion,orb,showShot,type Shot} from './kurama-fx'
@@ -103,6 +103,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const bar=document.querySelector('.ph-nav')
   const body=new Image(),bomb=new Image(),dust=new Image()
+  const susanoo=fighter?.sheet==='Sasuke'?new Image():null
+  if(susanoo)susanoo.src='/assets/pet-susanoo.webp'
   let sprites:HTMLImageElement|HTMLCanvasElement=body
   let W=0,H=0,size=0,ground=0,x=0,target=0,dir=1
   let now=0,since=0,until=850,nextCast=5500,prev=0,raf=0
@@ -121,9 +123,16 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   // Lock the move to the gesture. Pointer coordinates only steer the attack.
   function selectedSkill(){
     if(!fighter)return
-    return skillFor(fighter,action==='charge'?'hold':rangedCast?'far':'near')
+    return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
+    if(skill?.shape==='bang'){
+      const reach=fighter?.sheet==='Vegeta' ? .34 : .32
+      return {x:x+dir*(size*reach+r),y:ground-size*.49}
+    }
+    if(skill?.shape==='beam'&&(fighter?.sheet==='Rose'||fighter?.sheet==='Goku')){
+      return {x:x+dir*size*.30,y:ground-size*.46}
+    }
     if(skill?.shape==='arrow')return {x,y:ground-size*1.15}
     if(skill?.shape==='spirit')return {x:clamp(x,r,W-r),y:ground-size*.98-r}
     return {x:clamp(x+dir*(size*.42+r),r,innerWidth-r),
@@ -133,11 +142,19 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     const m=chargingOrb(skill)
     const angle=Math.atan2(ty-m.y,tx-m.x)
     const time=motion.matches?0:now
-    wingGuard(c,x,ground,size,charge(),time,angle)
+    energyBow(c,x,ground,size,charge(),angle)
     projectile(c,skill,m.x,m.y,m.r,time,angle)
   }
   function chargingOrb(skill?:Skill){
-    const hand=skill?.shape==='beam'||skill?.shape==='bang'||skill?.shape==='nova'
+    if(skill?.shape==='bang'){
+      const r=size*(.068+.23*charge())
+      return {...muzzle(r,skill),r}
+    }
+    if(fighter?.sheet==='Rose'&&skill?.shape==='beam'){
+      // The right-facing atlas mirrors the cupped hands behind the torso.
+      return {x:x-dir*size*.134,y:ground-size*.312,r:size*(.042+.105*charge())}
+    }
+    const hand=skill?.shape==='beam'||skill?.shape==='nova'
     if(hand){
       const dx=fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : fighter?.sheet==='Vegeta' ? .035 : .14
       return {x:x+dir*size*dx,y:ground-size*.30,r:size*(.058+.14*charge())}
@@ -149,12 +166,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid')
     const special=skill&&skill.shape!=='ki'?skill:undefined
     const r=big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1)
-    const {x:sx,y:sy}=muzzle(r,skill)
+    const {x:sx,y:sy}=skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill)
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
     if(skill)canvas.dataset.skill=skill.name
     shots.push({skill:special,color:skill?.color,beam:skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function castTarget(){
+    if(fighter?.sheet==='Goku'&&!rangedCast)return {tx:dir>0?W:0,ty:ground-size*.46}
     return {tx:rangedCast?(dir>0?W-size*.35:size*.35):x+dir*range()*.88,ty:ground-size*.5}
   }
   function aim(){
@@ -442,13 +460,19 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     const leap=action==='leap'?Math.min(1,age/650):0
     const lift=Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
-    const pose=charging?(selectedSkill()?.shape==='spirit'?3:9):
+    const firing=action==='release'||(casting&&launched&&f<27)
+    const palm=(charging||firing)&&fighter&&selectedSkill()?.shape==='bang'
+    const pose=palm?3:charging?(selectedSkill()?.shape==='spirit'?3:9):
       action==='charge'?9:action==='angry'?(age%285<150?10:9):
-      action==='release'||(fighter&&casting&&launched&&f<27)?10:casting?(f<6?8:f<19?9:f<27?10:11):
+      firing?10:casting?(f<6?8:f<19?9:f<27?10:11):
       action==='run'?runCycle[Math.floor(age/105)%4]:
       action==='leap'?(leap<.27?12:leap<.78?13:14):
       action==='rest'?15:(!motion.matches&&Math.floor(age/125)%15===5?1:0)
     ctx.clearRect(0,0,W,H)
+    if(susanoo&&(action==='charge'||action==='release')){
+      const alpha=action==='charge'?Math.min(1,age/220):Math.max(0,1-age/390)
+      guardian(ctx,susanoo,x,ground,size,W,motion.matches?1:alpha,motion.matches?0:now)
+    }
     effects()
     hit.hidden=false
     hit.style.width=hit.style.height=size*.82+'px'

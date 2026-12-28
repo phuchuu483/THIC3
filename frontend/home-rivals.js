@@ -1488,7 +1488,7 @@ export async function soloAtlas(team,sheet){
     const columns=ninja?6:rose?4:8;
     const cell=image.width/columns;
     const poses=ninja?[0,0,0,0,0,0,0,0,0,3,5,0,1,2,0,0]:
-      rose?[0,0,3,0,0,0,0,0,4,8,9,0,4,12,14,0]:
+      rose?[0,0,3,10,0,0,0,0,4,8,9,0,4,12,14,0]:
       [0,0,3,0,0,0,0,0,6,6,7,0,6,4,5,0];
     poses.forEach((pose,i)=>{
         g.save();
@@ -1507,6 +1507,14 @@ export async function soloAtlas(team,sheet){
         }
         g.restore();
     });
+    // Slot 3 holds the open-palm pose for both Big Bang variants.
+    if(sheet==='Vegeta'){
+        const palm=new Image();
+        palm.src='/assets/pet-vegeta-bang.webp';
+        await palm.decode();
+        g.clearRect(384,0,128,128);
+        g.drawImage(palm,384,0);
+    }
     if(sheet==='Goku'||sheet==='Vegeto'){
         // Right-facing charge frames. Slot 3 is reserved for the overhead spirit bomb.
         const charge=new Image();

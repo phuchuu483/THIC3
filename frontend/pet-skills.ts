@@ -1,7 +1,7 @@
 import {arrow} from './indora'
 import type {Fighter} from '../pixel-pets.mjs'
 
-export type Skill={name:string;color:string;shape:'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'scythe'|'crescent'|'ki'}
+export type Skill={name:string;color:string;shape:'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
 const wind:Skill={name:'Rasenshuriken',shape:'wind',color:'#13cfff'}
 const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill}>={
   Goku:{near:'beam',far:{name:'Genkidama',shape:'spirit',color:'#3d9fff'}},
@@ -12,7 +12,7 @@ const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill
     hold:{name:'Susanoo · Indora no Ya',shape:'arrow',color:'#9e45fc'},
     rapid:{name:'Katon: Gōkakyū no Jutsu',shape:'fire',color:'#ff540d'}},
   Rose:{near:'beam',far:{name:'Kamehameha Rosé',shape:'beam',color:'#ff168b'},
-    hold:{name:'Scythe Rose',shape:'scythe',color:'#ff3299'},
+    hold:{name:'Big Bang Attack Rosé',shape:'bang',color:'#ff3299'},
     rapid:{name:'Lưỡi liềm Rosé',shape:'crescent',color:'#ff48bb'}}
 }
 export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid'):Skill{
@@ -31,13 +31,13 @@ function ring(c:Brush,x:number,y:number,angle:number,color:string,width:number){
   c.strokeStyle=color;c.lineWidth=width;c.stroke()
 }
 
-function lightning(c:Brush,r:number,t:number,n:number){
+function lightning(c:Brush,r:number,t:number,n:number,stroke="#568aff"){
   c.lineCap='round'
   for(let i=0;i<n;i++){
     c.rotate(tau/n)
     c.beginPath();c.moveTo(0,0)
     for(let j=1;j<=6;j++)c.lineTo(j*r*.31,Math.sin(i*4+j*17+Math.floor(t/62)*3)*r*.25)
-    c.lineWidth=Math.max(3,r*.1);c.strokeStyle='#568aff';c.stroke()
+    c.lineWidth=Math.max(3,r*.1);c.strokeStyle=stroke;c.stroke()
     c.lineWidth=1.7;c.strokeStyle='white';c.stroke()
   }
 }
@@ -48,19 +48,10 @@ export function projectile(c:Brush,skill:Skill,x:number,y:number,r:number,time:n
   const t=time*.001
   c.save();c.translate(x,y);c.rotate(angle)
   c.shadowColor=color;c.shadowBlur=Math.min(14,r*.55)
-  if(shape==='crescent'||shape==='scythe'){
+  if(shape==='crescent'){
     c.scale(r,r)
-    if(shape==='scythe'){
-      c.rotate(-.4+.16*Math.sin(8*t))
-      c.beginPath();c.moveTo(-1.28,1.3);c.lineTo(.14,-.91)
-      c.lineWidth=.13;c.strokeStyle='#6a0c51';c.stroke()
-      c.lineWidth=.047;c.strokeStyle='#ffb1ec';c.stroke()
-      c.beginPath();c.moveTo(-.2,-.83);c.quadraticCurveTo(1.55,-1.45,1.75,.86)
-      c.quadraticCurveTo(1.05,-.67,-.06,-.42)
-    }else{
-      c.beginPath();c.moveTo(-.94,-1.65);c.quadraticCurveTo(1.84,0,-.94,1.65)
-      c.quadraticCurveTo(.55,0,-.94,-1.65)
-    }
+    c.beginPath();c.moveTo(-.94,-1.65);c.quadraticCurveTo(1.84,0,-.94,1.65)
+    c.quadraticCurveTo(.55,0,-.94,-1.65)
     c.closePath();c.fillStyle=color;c.fill();c.strokeStyle='#fff1ff';c.lineWidth=.085;c.stroke()
     c.restore();return
   }
@@ -96,7 +87,11 @@ export function projectile(c:Brush,skill:Skill,x:number,y:number,r:number,time:n
     r*=.61
   }
   if(shape==='bolt'){lightning(c,r,time,9);r*=.53}
-  if(shape==='bang'||shape==='nova'){lightning(c,r*.8,time,5);ring(c,r*1.23,r*1.23,0,'#fff18c',2)}
+  if(shape==='bang'||shape==='nova'){
+    const rose=shape==='bang'&&color==='#ff3299'
+    lightning(c,r*.8,time,5,rose?'#ff49b3':undefined)
+    ring(c,r*1.23,r*1.23,0,rose?'#ffc5f2':'#fff18c',2)
+  }
   if(shape==='spirit'){
     for(let i=0;i<18;i++){
       const a=i*2.4+t,d=r*(1+((i*.37-t*.8)%1+1)%1)
