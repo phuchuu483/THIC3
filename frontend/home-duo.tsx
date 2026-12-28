@@ -27,7 +27,7 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
       {owned.map(p=>available.some(s=>s.owner===p.id)&&<label className="skin-choice" key={p.id}>
         {p.name}
         <select aria-label={'Skin '+p.name} value={equipped(p.id)?.id??''} onChange={e=>equip(p.id,e.target.value)}>
-          <option value="">Mặc định</option>
+          <option value="">{p.sheet==='Vegeto'?'SSJ2':'Mặc định'}</option>
           {available.filter(s=>s.owner===p.id).map(s=><option value={s.id} key={s.id}>{s.name}</option>)}
         </select>
       </label>)}

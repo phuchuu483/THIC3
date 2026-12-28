@@ -1,4 +1,4 @@
-import {checkSkinPurchase} from './pixel-pets.mjs';
+import {checkSkinPurchase,orderedPetProducts} from './pixel-pets.mjs';
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
 import {progression} from './progression.mjs';
 import {shopPrices} from './shop-policy.mjs';
@@ -342,7 +342,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     WHERE (p.active=1 AND p.archived=0) OR r.owner IS NOT NULL ORDER BY p.rowid`,id,id);
   const schedule={};
   const quote=shopPrices({get,query},id,clock(),schedule);
-  const products=catalog.map(p=>{
+  const products=orderedPetProducts(catalog).map(p=>{
    const version=portraitVersions.get(p.image);
    return {...(p.owned?p:quote(p)),image:version?p.image+'?v='+version:p.image,
     owned:!!p.owned,equipped:p.equipped===1,goal:!p.owned&&!!p.goal};

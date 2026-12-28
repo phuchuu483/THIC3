@@ -9,26 +9,30 @@ export const fighters=[
  {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'}
 ];
 
-// [display name, sprite row]. Classic row zero also supplies the dark-haired base.
+// [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const forms={
  Goku:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4],['SSJ Blue',5],['Ultra Instinct',3]],
  Vegeta:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['Ultra Ego',3]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
  Sasuke:[['Ấn chú cấp 2',0]],
- Vegeto:[['SSJ4',1],['SSJ Blue',2],['SSJ God',3]],
+ Vegeto:[['SSJ4',1,1],['SSJ God',3,3],['SSJ Blue',2,2]],
  Rose:[['Rosé Tím',1],['Hắc Ám',2],['Rosé Bạch Kim',3]]
 };
 export const skins=fighters.flatMap(p=>{
  const requires=[p.id];
- return (forms[p.sheet]??[]).map(([name,row],index)=>{
-  const id='skin-'+p.id.slice(4)+'-'+(index+1);
+ return (forms[p.sheet]??[]).map(([name,row,number],index)=>{
+  const id='skin-'+p.id.slice(4)+'-'+(number??index+1);
   const skin={id,owner:p.id,name,title:p.name+' · '+name,row,requires:[...requires]};
   requires.push(id);
   return skin;
  });
 });
 export function missingSkinRequirement(id,owns){
- const needed=skins.find(s=>s.id===id)?.requires.find(key=>!owns(key));
+ // Keep previously acquired Blue usable without granting God or skipping a new purchase.
+ const needed=skins.find(s=>s.id===id)?.requires.find(key=>
+  !owns(key)&&!(id==='skin-vegeto-2'&&key==='skin-vegeto-3'&&owns(id)));
+
+ if(needed==='pet-vegeto')return 'Vegeto · SSJ2';
  if(needed)return fighters.find(p=>p.id===needed)?.name??skins.find(s=>s.id===needed)?.title;
 }
 export function checkSkinPurchase(id,owner,get,fail){
@@ -38,12 +42,27 @@ export function checkSkinPurchase(id,owner,get,fail){
 const catalog=fighters.map(p=>{
  const partner=fighters.find(q=>q.team===p.team&&q!==p);
  const description=p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu trên Trang chủ.':' · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.');
- return [p.id,p.name,p.team==='solo'?'kurama-pet':p.id,'Nhân vật',description];
+ return [p.id,p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.team==='solo'?'kurama-pet':p.id,'Nhân vật',description];
 });
 for(const s of skins){
  const previous=s.requires.at(-1);
- const title=fighters.find(p=>p.id===previous)?.name??skins.find(p=>p.id===previous).title;
+ const title=catalog.find(([id])=>id===previous)[1];
  catalog.push([s.id,s.title,s.id,'Skin nhân vật','Bậc '+s.requires.length+' · Mở sau '+title+'.']);
+}
+// Existing databases retain their original rowids and INSERT OR IGNORE descriptions.
+const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-vegeto-'));
+const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
+export function orderedPetProducts(products){
+ const rank=id=>vegetoOrder.findIndex(item=>item[0]===id);
+ const ordered=products.filter(p=>rank(p.id)>=0).sort((a,b)=>rank(a.id)-rank(b.id));
+ let next=0;
+ return products.map(item=>{
+  if(rank(item.id)<0)return item;
+  const p=ordered[next++];
+  const [,title,,,description]=vegetoOrder[rank(p.id)];
+  return {...p,title:p.title==='Vegeto'?title:p.title,
+   description:oldDescriptions.has(p.description)?description:p.description};
+ });
 }
 export const petSeed='INSERT OR IGNORE INTO shop_products (id,title,image,kind,category,stock,original,description) VALUES '+
  catalog.map(([id,name,image,category,description])=>

@@ -107,6 +107,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             else if(t>=3.37&&t<3.95)frame=t<3.60?16:17;
             else if(t>=4.95&&idx===6)frame=19;
         }
+        // The classic finisher uses the same outstretched palm as solo Final Flash.
+        if(p.name==='Vegeta'&&(frame===16||frame===17||frame===18))frame=27;
         ctx.save();
         // The back kick is drawn facing the opposite direction.
         ctx.scale((p.i===1?-1:1)*(frame===14?-1:1),1);
@@ -301,8 +303,10 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             rushPose(q,u,unit(a/.45));
             if(u===1)star(p.x+side*S*.14,p.y,S*.2);
         }else{
-            const cupped=usesPoses(q)&&a<=.87;
-            const X=q.x+q.dir*S*(cupped ? -.24 : .31),Y=q.y+S*(cupped ? .18 : .012);
+            const cupped=usesPoses(q)&&q.name!=='Vegeta'&&a<=.87;
+            const palm=usesPoses(q)&&q.name==='Vegeta';
+            const X=q.x+q.dir*S*(cupped ? -.24 : palm ? .36 : .31);
+            const Y=q.y+S*(cupped ? .18 : palm ? .045 : .012);
             const dx=p.x-X,dy=p.y-Y,L=dist(dx,dy);
             q.aim = Math.atan2(dy * q.dir, dx * q.dir);
             if (a > .87)
@@ -903,8 +907,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const y=cy+.015*S;
             const mid=center+S*.15*Math.sin(t*15)+sign(round.loser)*(reach-S*.45)*unit((t-4.58)/.37);
             for(const p of pair){
-                if(usesPoses(p)&&t<3.95)continue;
-                const x=p.x+p.dir*S*.31;
+                if(usesPoses(p)&&p.name!=='Vegeta'&&t<3.95)continue;
+                const x=p.x+p.dir*S*(usesPoses(p)&&p.name==='Vegeta' ? .36 : .31);
                 if(t>=3.95)finisher(p,x,y,mix(x,mid,unit((t-3.95)/.11)),t);
                 orb(x,y,S*(.045+.09*unit((t-3.37)/.58)+.009*Math.sin(t*36)),color(p));
             }
@@ -964,7 +968,9 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const t=morph.t+=dt;
         for(const p of pets){
             if(prevTime<.62 && t>=.62){
-                p.row=morph.reset?0:(p.row+1)%colors[p.i].length;
+                // Vegeto's stored effect rows are SSJ2, SSJ4, Blue, God.
+                if(p.name==='Vegeto')p.row=[1,3,0,2][p.row];
+                else p.row=morph.reset?0:(p.row+1)%colors[p.i].length;
                 p.flash=now+520;
                 spray(p,color(p),26);
             }

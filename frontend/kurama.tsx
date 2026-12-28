@@ -99,14 +99,11 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
-    if(hasPoses()&&action==='charge'&&fighter?.sheet!=='Goku'){
-      const r=size*(.11+.23*charge())
-      return {x:clamp(x,r,W-r),y:ground-size*.97-r,r}
+    if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
+      const reach=hasPoses() ? .36 : fighter?.sheet==='Vegeta' ? .34 : .32
+      return {x:x+dir*(size*reach+r),y:ground-size*(hasPoses() ? .42 : .49)}
     }
-    if(skill?.shape==='bang'||(!hasPoses()&&fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
-      const reach=fighter?.sheet==='Vegeta' ? .34 : .32
-      return {x:x+dir*(size*reach+r),y:ground-size*.49}
-    }
+    if(hasPoses()&&skill?.shape==='nova')return {x:x+dir*size*.32,y:ground-size*.46}
     if(skill?.shape==='beam'&&(fighter?.sheet==='Rose'||fighter?.sheet==='Goku')){
       return {x:x+dir*size*.30,y:ground-size*.46}
     }
@@ -133,7 +130,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     }
     const hand=skill?.shape==='beam'||skill?.shape==='nova'
     if(hand){
-      const dx=hasPoses()?-.245:fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : .14
+      const dx=hasPoses() ? (skill?.shape==='nova' ? -.20 : -.245)
+        : fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : .14
       return {x:x+dir*size*dx,y:ground-size*.30,r:size*(.058+.14*charge())}
     }
     const r=size*(.19+.49*charge())
@@ -143,17 +141,17 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid')
     const special=skill&&skill.shape!=='ki'?skill:undefined
     // A held energy ball leaves from its last visible position.
-    const held=big&&action==='charge'&&sprites.dataset.poses==='fighter'?chargingOrb(skill):null
+    const held=big&&action==='charge'&&skill?.shape==='bang'?chargingOrb(skill):null
     const r=held?.r??(big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1))
     const {x:sx,y:sy}=held??(fighter?.sheet==='Vegeta'&&skill?.shape==='beam'
-      ? {x:x+dir*size*.34,y:ground-size*.49}
+      ? muzzle(0,skill)
       : skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill))
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
     canvas.dataset.skill=skill?.name??'Bom Vĩ Thú'
     shots.push({skill:special,color:skill?.color,beam:skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function castTarget(){
-    return {tx:dir>0?W:0,ty:ground-size*(fighter ? .46 : .38)}
+    return {tx:dir>0?W:0,ty:ground-size*(hasPoses()&&fighter?.sheet==='Vegeta' ? .42 : fighter ? .46 : .38)}
   }
   function aim(){
     if(!press)return
@@ -450,13 +448,18 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     }
     if(action==='leap')return leap<.25?8:leap<.76?9:11
     if(action==='angry')return age%285<155?12:27
-    if(charging){
-      if(action==='charge'||selectedSkill()?.shape==='spirit')return age<230?20:age<880?21:22
-      if(selectedSkill()?.shape==='bang')return 27
-      return age<380?16:17
+    if(charging||firing){
+      const shape=selectedSkill()?.shape
+      // The old palm slot covered both Vegeta attacks and Big Bang Attack Rosé.
+      if(fighter?.sheet==='Vegeta'||shape==='bang')return 27
+      if(shape==='spirit'){
+        if(charging)return age<230?20:age<880?21:22
+        return action==='release'&&age>480?11:23
+      }
+      if(firing)return 18
+      // Big Bang Kamehameha holds both hands at the hip until release.
+      return shape==='nova'||age<380?16:17
     }
-    if(action==='release'&&age>480)return 11
-    if(firing)return action==='release'||selectedSkill()?.shape==='spirit'?23:selectedSkill()?.shape==='bang'?27:18
     if(action==='cast')return 19
     if(action==='rest')return age<200?19:age<1050?31:11
     if(action==='press')return 1
