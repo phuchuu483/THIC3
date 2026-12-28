@@ -134,10 +134,60 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
         return rows[row][frame];
     }
+    // The two Naruto cells have almost identical legs. Keep the original
+    // cloak and upper body, articulating hip, knee and boot in atlas pixels.
+    function narutoStride(row,cycle,size,sole){
+        const gold=row===1, hip=row===2?61:59;
+        const phase=cycle%1, lift=3*(1-Math.cos(phase*tau*2))*.5;
+        ctx.save();
+        ctx.translate(0,sole);
+        ctx.scale(size/126,size/126);
+        ctx.translate(-hip,-115);
+        ctx.lineCap='round';
+        const ink=gold?'#713600':'#231622';
+        function stroke(x,y,a,b,width,col){
+            ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);
+            ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke();
+        }
+        function leg(t,far){
+            // Fixed horizontal foot speed on contact, then fold the knee
+            // and swing the boot forward above the ground.
+            const swing=unit((t-.34)/.66), fold=Math.sin(Math.PI*swing);
+            const foot=hip+(t<.34?19-t*126:mix(-23.84,19,smooth(swing))-9*fold);
+            const ankle=109-17*fold, y=80-lift;
+            const dx=foot-hip,dy=ankle-y,span=dist(dx,dy);
+            const bend=Math.sqrt(Math.max(0,21*21-span*span*.25))/span;
+            const kx=hip+dx*.5+dy*bend, ky=y+dy*.5-dx*bend;
+            const pants=gold?(far?'#af680c':'#332331'):(far?'#b7430c':'#f58a18');
+            const boot=gold?(far?'#eb950c':'#ffd32c'):(far?'#302634':'#433644');
+            stroke(hip,y,kx,ky,17,ink);stroke(kx,ky,foot,ankle,13,ink);
+            stroke(hip,y,kx,ky,13,pants);stroke(kx,ky,foot,ankle,9,boot);
+            stroke(mix(kx,foot,.16),mix(ky,ankle,.16),mix(kx,foot,.39),mix(ky,ankle,.39),9,gold?'#fff499':far?'#878197':'#dedbe6');
+            const toe=foot+9-5*fold, bottom=ankle+1+5*fold;
+            stroke(foot,ankle,toe,bottom,10,ink);stroke(foot,ankle,toe,bottom,6,boot);
+            stroke(toe-1,bottom,toe,bottom,4,gold?'#fff499':'#ffc393');
+        }
+        leg((phase+.5)%1,true);leg(phase,false);
+        ctx.translate(0,-lift);
+        const hem=[
+            [[0,92],[32,83],[51,96],[74,76],[93,79],[128,79]],
+            [[0,97],[40,89],[51,80],[58,92],[75,73],[128,73]],
+            [[0,104],[22,104],[30,90],[59,87],[76,76],[128,76]]
+        ][row];
+        ctx.beginPath();ctx.moveTo(0,0);
+        for(const point of hem)ctx.lineTo(...point);
+        ctx.lineTo(128,0);ctx.closePath();ctx.clip();
+        ctx.drawImage(sheets[0],128,row*128,128,128,0,0,128,128);
+        ctx.restore();
+    }
     function paintSprite(p,idx,rose){
         const cell=cells[p.i];
         if(ninja){
             if(p.running && !p.stride && p.state==='idle' && !round && !morph){
+                if(!p.i){
+                    narutoStride(p.row,p.step,S,S*.445);
+                    return;
+                }
                 const image=sheets[p.i];
                 const [x,y,w,h,dw,dh]=runFrame(image,p.row,Math.floor(p.step)%2,cell.width,cell.height,1,2);
                 ctx.drawImage(image,x,y,w,h,-S*dw/2,S*(.445-dh),S*dw,S*dh);
@@ -258,7 +308,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             p.speed=Math.min(1.55*S,(p.speed||0)+acceleration*dt,Math.sqrt(2*acceleration*distance));
             const travel=Math.min(distance,p.speed*dt);
             p.x+=p.dir*travel;
-            p.step=((p.step||0)+travel/(S*(ninja?.21:.155)))%4;
+            p.step=((p.step||0)+travel/(S*(ninja?(p.i?.21:1):.155)))%4;
             p.running=travel>0;
             if(travel>=distance){
                 p.x=target;
@@ -711,7 +761,9 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      if(action==='sweep'&&q>.2)ctx.translate(0,24*q)
      if(side&&pose!==0)ctx.scale(-1,1)
      const h=size*(1-low)
-     const paint=()=>ctx.drawImage(sheets[side],pose*128,form*128,128,128,-size/2,76-h*.93,size,h)
+     const paint=()=>!side && run>.12 && !cast && (pose===1 || pose===2)
+        ? narutoStride(form,clock*3.1,170,76)
+        : ctx.drawImage(sheets[side],pose*128,form*128,128,128,-size/2,76-h*.93,size,h)
      if(strike && q>.25){
       ctx.save()
       ctx.globalAlpha*=q*.78
@@ -822,7 +874,10 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 start:pair.map(p=>({x:p.x,y:p.y})), loser:0};
         }
         const {pair,hp,cy,leg,start}=round;
-        if(ninja)return ninjaBattle(dt);
+        if(ninja){
+            ninjaBattle(dt);
+            return true; // Both sprites already drawn in arena coordinates.
+        }
         const old=round.t, t=round.t+=dt;
         const crossed = at => old<at && t>=at;
         const center=W/2, reach=Math.min(S*1.38,W*.32), close=S*.29;
@@ -913,7 +968,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function finishLeg(){
         const {leg,pair}=round;
         if(leg<2){
-            if(!ninja)transformPair();
+            transformPair();
             round.leg++;
             round.t=0;
             round.start=pair.map(p=>({x:p.x,y:p.y}));
@@ -1227,7 +1282,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             dx+=u<.62?Math.sin(u*81)*S*.019:0;
             dy+=S*(u<.62?.07*Math.sin(Math.PI*u/.62):-.14*Math.sin(Math.PI*(u-.62)/.5));
         }
-        if((s==='idle' && !round && !morph) || p.chakra || (ninja && round))dy=0;
+        if((s==='idle' && !round && !morph) || p.chakra)dy=0;
         if(flight?.p===p){
             roll+=flight.bank;
             ctx.save();
@@ -1270,18 +1325,18 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         ctx.save();
         if(p.running && s==='idle' && !round && !morph){
             // Pivot at the soles, with continuous weight transfer between strides.
-            const phase=p.step*Math.PI*(ninja?2:1);
+            const phase=p.step*Math.PI*(ninja?(p.i?2:4):1);
             const weight=p.speed/(1.55*S);
             const push=(1-Math.cos(phase))*.5*weight;
             ctx.fillStyle='rgba(24,40,80,.18)';
             ctx.beginPath();ctx.ellipse(0,S*.445,S*(.32-.05*push),S*.027,0,0,tau);ctx.fill();
             for(let k=0;k<3;k++){
-                const age=(p.step*.5+k/3)%1;
+                const age=(p.step*(ninja && !p.i?2:.5)+k/3)%1;
                 ctx.fillStyle='rgba(181,195,211,'+(.55*(1-age)*weight)+')';
                 ctx.beginPath();ctx.arc(-p.dir*S*(.21+.4*age),S*(.42-.10*age),S*(.017+.023*age),0,tau);ctx.fill();
             }
             ctx.translate(0,S*.445);
-            ctx.transform(1,0,-p.dir*weight*(.074+.029*Math.sin(phase)),1-.023*push,0,0);
+            if(!ninja || p.i)ctx.transform(1,0,-p.dir*weight*(.074+.029*Math.sin(phase)),1-.023*push,0,0);
             ctx.translate(0,-S*.445);
         }
         ctx.rotate(roll + p.tilt + (d ? .25 * Math.sin(a * 9) : z ? .19 * Math.sin(a * 2) : 0));
@@ -1347,15 +1402,16 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         for (let p of pets)
             update(p, dt);
         if(recover && !drag && pets.every(p=>p.state==='idle')){transformPair();recover=false}
+        let drawnInArena=false;
         if (morph) transformStep(dt);
         else {
             roam(dt);
-            battle(dt);
+            drawnInArena=battle(dt);
         }
         react();
         if(ninja && round)faceOpponent(round.pair);
         if(ninja && drag?.rival)faceOpponent([drag.p,drag.rival]);
-        if(!ninja || !round)for (let p of pets)draw(p);
+        if(!drawnInArena)for (let p of pets)draw(p);
         for (let q of fx) {
             q.x += dt * q.vx;
             q.y += dt * q.vy;
