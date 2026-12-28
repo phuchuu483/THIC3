@@ -1,0 +1,11 @@
+.settings-account .duo-pairs{min-width:0;border:0;margin:0 0 5px;padding:0 5px}
+.duo-pairs legend{padding:2px 7px;font-size:13px;font-weight:700}
+.duo-pairs label{position:relative;display:flex;gap:9px;align-items:center;padding:6px 9px;min-height:46px;margin-top:5px;cursor:pointer;font-size:14px;line-height:1.25;font-weight:650;border:1px solid var(--edge);border-radius:13px;background:white;color:#243545}
+.duo-pairs label:hover,.duo-pairs label:has(:checked){background:var(--settings-tint);border-color:var(--green)}
+.duo-pairs label:has(:focus-visible){outline:3px solid #2264cc;outline-offset:1px}
+.duo-pairs input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.duo-pairs label::after{content:"";margin-left:auto;flex:none;width:17px;height:17px;border:1px solid #9aabb7;border-radius:50%;text-align:center;font:700 13px/17px system-ui}
+.duo-pairs label:has(:checked)::after{content:"✓";background:#187554;border-color:#187554;color:white}
+.duo-faces{display:flex;flex:none}
+.duo-faces i{width:30px;height:30px;border-radius:50%;background-color:#ffecbd;background-repeat:no-repeat;box-shadow:0 0 0 2px white}
+.duo-faces i+i{margin-left:-6px;background-color:#e3deff}

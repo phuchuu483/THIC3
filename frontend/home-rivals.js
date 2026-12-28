@@ -1,5 +1,5 @@
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
-export async function mountRivals(root, enabled, signal, overControl) {
+export async function mountRivals(root, enabled, signal, overControl, team = 'classic') {
     if (signal.aborted)
         return;
     // Layout is sampled once for all pets, in viewport coordinates.
@@ -47,14 +47,17 @@ export async function mountRivals(root, enabled, signal, overControl) {
         root.style.visibility=covered?'hidden':'visible';
         return !covered;
     };
-    await Promise.all(['fusion','classic','ninja'].map(team=>mountPair(root,enabled,signal,overControl,shared,team)));
+    await mountPair(root,enabled,signal,overControl,shared,team);
 }
 
 async function mountPair(root,enabled,signal,overControl,shared,team){
     const classic=team==='classic', ninja=team==='ninja', fusion=team==='fusion';
-    const lane=fusion?.19:ninja?.51:.83;
+    const lane=.5;
     const options = { signal }, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     const names = ninja ? ['Naruto','Sasuke'] : classic ? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+    // Remember a duel requested while the selected sprite sheets decode.
+    let wait = ninja ? 8 : classic ? 15 + Math.random()*15 : 3;
+    window.addEventListener('lumi-duel', () => { wait = 0; }, options);
     const [first,second,...runs] = await Promise.all((ninja?names:classic?['Vegeta','Goku','run-v','run-g']:['Vegeto','Rose','run-v']).map(async (name) => {
         const im = new Image();
         im.src = '/assets/duo-' + name + '.webp';
@@ -356,7 +359,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
             spray(p, color(p), 10);
         }
     }
-    let round = null, wait = ninja ? 8 : classic ? 15 + Math.random()*15 : 3, number = 0;
+    let round = null, number = 0;
     function stopFight() {
         morph=null;
         round = null;
@@ -908,7 +911,6 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
     size();
     reset();
     window.addEventListener('resize', () => { stopFight(); size(); }, options);
-    window.addEventListener('lumi-duel', () => { wait = 0; }, options);
     const observer = new ResizeObserver(size);
     const main = document.getElementById('main-content');
     if (main)
