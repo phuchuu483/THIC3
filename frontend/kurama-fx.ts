@@ -1,3 +1,4 @@
+import {projectile,type Skill} from './pet-skills'
 type Brush=CanvasRenderingContext2D
 const tau=Math.PI*2
 function line(c:Brush,points:number[],color:string,width:number){
@@ -106,7 +107,7 @@ function cracks(c:Brush,r:number){
     c.restore()
   }
 }
-export type Shot={color?:string;beam?:boolean;x:number;y:number;tx:number;ty:number;start:number;duration:number;r:number;big:boolean}
+export type Shot={skill?:Skill;color?:string;beam?:boolean;x:number;y:number;tx:number;ty:number;start:number;duration:number;r:number;big:boolean}
 export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
   const elapsed=now-b.start,age=elapsed-b.duration
   const t=Math.min(1,elapsed/b.duration)
@@ -114,10 +115,12 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
     const dx=b.tx-b.x,dy=b.ty-b.y,x=b.x+t*dx,y=b.y+t*dy
     if(!reduced){
       const tail=b.beam?t:Math.min(.24,t)
+      if(b.skill?.shape==='nova')line(c,[b.x,b.y,x,y],'#ffe34c88',b.r*1.55)
       line(c,[x-dx*tail,y-dy*tail,x,y],b.color??'#a035f888',b.r)
       line(c,[x-dx*tail,y-dy*tail,x,y],'#fff0ff',b.r*.28)
     }
-    orb(c,x,y,b.r,now,b.color)
+    if(b.skill)projectile(c,b.skill,x,y,b.r,reduced?0:now,Math.atan2(dy,dx))
+    else orb(c,x,y,b.r,now,b.color)
     return true
   }
   const life=reduced?420:b.big?1700:550
@@ -131,7 +134,7 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
     const d=radius*(reduced ? .4:.2+.8*(1-(1-p)**3))
     c.globalAlpha*=1-p
     const flash=c.createRadialGradient(0,0,0,0,0,d)
-    ;['#fff','#fff4ac','#fe639c','#9833ff','#5e26ee00'].forEach((v,i)=>flash.addColorStop(i/4,v))
+    ;['#fff','#fff4ac',b.skill?.color??'#fe639c',b.skill?.shape==='blackfire'?'#150420':b.skill?.color??'#9833ff',(b.skill?.color??'#5e26ee')+'00'].forEach((v,i)=>flash.addColorStop(i/4,v))
     disc(c,d,flash)
     c.beginPath();c.arc(0,0,d*.85,0,tau);c.lineWidth=4;c.strokeStyle='white';c.stroke()
     for(let i=0;i<22;i++){
