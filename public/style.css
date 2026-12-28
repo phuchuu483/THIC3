@@ -9714,3 +9714,17 @@ body:has(dialog[open],[aria-modal=true]:not([hidden])) .kurama-stage{visibility:
 .kurama-grip{position:fixed;top:0;left:0;z-index:10;touch-action:none;user-select:none;-webkit-touch-callout:none;border:0;border-radius:50%;background:transparent;padding:0;box-shadow:none}
 .kurama-grip:hover,.kurama-grip:active{background:transparent;box-shadow:none}
 .kurama-grip:focus-visible{outline:3px solid #803bdd}
+
+.settings-account .pet-roster{border:0;padding:6px;margin:4px 0;min-width:0}
+.pet-roster legend{font-weight:800;font-size:14px}
+.pet-roster>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+.pet-roster button{border:1px solid #dae7e4;border-radius:12px;color:#23415c;background:#fff;cursor:pointer;padding:6px;font:inherit}
+.pet-roster>div button{display:grid;grid-template-columns:34px 1fr;text-align:left;align-items:center;column-gap:4px;font-size:12px}
+.pet-roster img{width:34px;grid-row:span 2;image-rendering:pixelated}
+.pet-roster button:disabled{background:#f3f5f6;color:#687783;cursor:default}
+.pet-roster button:disabled img{filter:grayscale(.72)}
+.pet-roster button[aria-pressed=true]{border-color:#36b797;background:#e0fbef;color:#096451}
+.pet-roster>button{width:100%;font-size:13px;font-weight:700}
+.pet-roster small{font-size:11px;line-height:1.35}
+.pet-roster>div button:not(:disabled):hover{border-color:#148461}
+@media(max-width:440px){.pet-roster>div button{display:flex;flex-direction:column;text-align:center}}

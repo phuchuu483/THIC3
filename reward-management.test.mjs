@@ -168,6 +168,30 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       assert.equal(result.products.find(p=>p.id==='memory').owned,true);
       assert.equal(result.products.some(p=>p.goal),false);
     });
+    await t.test('Nhân vật mua riêng, tặng, thu hồi và kiểm tra quyền sở hữu',async()=>{
+      const initial=await wallet();
+      const pets=initial.products.filter(p=>p.id.startsWith('pet-'));
+      assert.equal(pets.length,6);
+      assert.ok(pets.every(p=>p.category==='Nhân vật'&&!p.owned));
+      const goku=pets.find(p=>p.id==='pet-goku');
+      const buy=()=>request(user,'/student-rewards',{id:goku.id,price:goku.price});
+      const paid=await buy();
+      assert.equal(paid.balance,initial.balance-goku.price);
+      assert.equal((await buy()).balance,paid.balance);
+      const target='pet-vegeta';
+      const access=async action=>{
+        const p=(await request(admin,course)).products.find(p=>p.id===target);
+        return request(admin,course,{action,adminPassword:'1',target,version:p.version,created:p.created});
+      };
+      await access('gift');
+      const granted=await wallet();
+      assert.equal(granted.balance,paid.balance);
+      assert.ok(granted.products.find(p=>p.id===target).owned);
+      await access('take');
+      const final=await wallet();
+      assert.equal(final.products.find(p=>p.id===target).owned,false);
+      assert.equal(final.products.find(p=>p.id===goku.id).owned,true);
+    });
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

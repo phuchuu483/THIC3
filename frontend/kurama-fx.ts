@@ -9,14 +9,14 @@ function line(c:Brush,points:number[],color:string,width:number){
 function disc(c:Brush,r:number,color:string|CanvasGradient){
   c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,tau);c.fill()
 }
-export function orb(c:Brush,x:number,y:number,r:number,time:number){
+export function orb(c:Brush,x:number,y:number,r:number,time:number,color?:string){
   c.save();c.translate(x,y)
   const glow=c.createRadialGradient(0,0,0,0,0,r*1.7)
-  glow.addColorStop(0,'#fff');glow.addColorStop(.55,'#fe55ff');glow.addColorStop(1,'#7735ff00')
+  glow.addColorStop(0,'#fff');glow.addColorStop(.55,color??'#fe55ff');glow.addColorStop(1,(color??'#7735ff')+'00')
   disc(c,r*1.7,glow)
   disc(c,r+2,'#fff1ff')
   const core=c.createRadialGradient(-r*.35,-r*.4,0,0,0,r)
-  ;['#ce86ff','#6329ab','#180630','#0b0118','#9629e9'].forEach((v,i)=>core.addColorStop(i/4,v))
+  ;(color?['#fff','#eaffff',color,color,'#fff']:['#ce86ff','#6329ab','#180630','#0b0118','#9629e9']).forEach((v,i)=>core.addColorStop(i/4,v))
   disc(c,r,core)
   c.rotate(time*.004)
   for(let i=0;i<12;i++){
@@ -106,18 +106,18 @@ function cracks(c:Brush,r:number){
     c.restore()
   }
 }
-export type Shot={x:number;y:number;tx:number;ty:number;start:number;duration:number;r:number;big:boolean}
+export type Shot={color?:string;beam?:boolean;x:number;y:number;tx:number;ty:number;start:number;duration:number;r:number;big:boolean}
 export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
   const elapsed=now-b.start,age=elapsed-b.duration
   const t=Math.min(1,elapsed/b.duration)
   if(age<0){
     const dx=b.tx-b.x,dy=b.ty-b.y,x=b.x+t*dx,y=b.y+t*dy
     if(!reduced){
-      const tail=Math.min(.24,t)
-      line(c,[x-dx*tail,y-dy*tail,x,y],'#a035f888',b.r)
+      const tail=b.beam?t:Math.min(.24,t)
+      line(c,[x-dx*tail,y-dy*tail,x,y],b.color??'#a035f888',b.r)
       line(c,[x-dx*tail,y-dy*tail,x,y],'#fff0ff',b.r*.28)
     }
-    orb(c,x,y,b.r,now)
+    orb(c,x,y,b.r,now,b.color)
     return true
   }
   const life=reduced?420:b.big?1700:550
@@ -125,7 +125,7 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
   c.save();c.translate(b.tx,b.ty)
   c.globalAlpha=Math.min(1,(life-age)/(life*.44))
   const radius=b.big?100+b.r*2.3:Math.min(56,b.r*3.6)
-  if(b.big)cracks(c,radius*(reduced ? .55:1.25*Math.min(1,age/220)))
+  if(b.big&&!b.color)cracks(c,radius*(reduced ? .55:1.25*Math.min(1,age/220)))
   const p=Math.min(1,age/500)
   if(p<1){
     const d=radius*(reduced ? .4:.2+.8*(1-(1-p)**3))

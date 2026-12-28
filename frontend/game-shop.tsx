@@ -4,7 +4,9 @@ import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
 import {useContext,useEffect,useRef,useState} from 'react';
-import {icon} from './shared';
+import {icon,state} from './shared';
+import {useRoster} from './pet-roster';
+import {fighters} from '../pixel-pets.mjs';
 import {ProductPrice} from './product-price';
 import {Context,Load,art,format,GoalButton,SavingsGoal,type Product,type Wallet,type Store,type Offer} from './rewards';
 import {discountLabel,matchesTarget} from '../gift-target.mjs';
@@ -185,7 +187,7 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
   <small role="status">{notice|| (wallet.points<10?'Cần thêm '+(10-wallet.points)+' điểm để đổi 1 xu.':!valid?'Chọn bội số của 10 trong số điểm khả dụng.':'Đổi điểm và mua hàng vẫn giữ nguyên thành tích xếp hạng.')}</small>
  </section>;
 }
-export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games?:boolean;spark?:boolean}){const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
+export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games?:boolean;spark?:boolean}){const roster=useRoster(state.user!.id);const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
  const [code,input]=useState(''),[offer,setOffer]=useState<Offer>(),[notice,notify]=useState('');
  const discount=offer?.kind==='discount'?offer:undefined;
  function reset(){input('');setOffer(undefined)}
@@ -269,7 +271,13 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
         {discount?<div className="product-price"><del>{format(p.sale??p.original)} xu</del><span>−{discount.percent}%</span><strong>{format(p.price)} xu</strong></div>:<ProductPrice {...p}/>}
         <small>{p.stock?'Còn '+p.stock+' sản phẩm':'Hết hàng'}</small>
       </>}
-      {p.owned ? p.kind==='game'&&arcadeId(p.id)?
+      {p.owned ? fighters.some(f=>p.id===f.id)?
+        <button className="button primary" aria-pressed={roster.active.some(f=>f.id===p.id)}
+          disabled={roster.active.length===2&&!roster.active.some(f=>f.id===p.id)}
+          onClick={()=>roster.toggle(p.id)}>
+          {roster.active.some(f=>f.id===p.id)?'Tắt trên Trang chủ':roster.active.length===2?'Đã bật 2 nhân vật':'Bật trên Trang chủ'}
+        </button>:
+        p.kind==='game'&&arcadeId(p.id)?
         <button className="button primary" onClick={()=>setArcade(p.id)}>Chơi ngay</button>:
         p.kind==='game'&&p.id==='memory'?
         <button className="button primary" onClick={()=>setPlay(v=>!v)}>{play?'Đóng trò chơi':'Chơi ngay'}</button>:

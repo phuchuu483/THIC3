@@ -23,7 +23,7 @@ export type Extra={
  costs:number[];road:{level:number;product:string;coins:number}[];levelCoins:number;
  marks:{days:number;coins:number;xp:number;product?:string}[];wrong:{lesson:number;n:number}[];
  rest:{prices:Record<string,number>;allowed:Record<string,boolean>;shield:boolean;planned:boolean;day:number};
- event:{name:string;end:number;xp:number;coins:number;xpCap:number;coinCap:number}|null
+ event:{pet?:string;name:string;end:number;xp:number;coins:number;xpCap:number;coinCap:number}|null
 };
 function chime(){
  try{
@@ -93,6 +93,7 @@ export function EventStrip({event:e}:{event:Extra['event']}){
  const seconds=Math.floor((e.end-now)/1000);
  return <div className="journey-event"><b>✦ {e.name} · EXP ×{e.xp} · Xu ×{e.coins}</b>
   <span>Còn {[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,'0')).join(':')}</span>
+  {e.pet&&<small>Hoàn thành đủ câu một bài Training hoặc Testing trong sự kiện để nhận {e.pet} khi còn quà.</small>}
   <small>Mỗi ngày thêm tối đa {e.xpCap} EXP làm bài và {e.coinCap} xu thưởng bài.</small></div>
 }
 const choices:Record<string,string>={free:'Nghỉ hôm nay',freeze:'Đóng băng hôm nay',shield:'Mua lá chắn',restore:'Khôi phục hôm qua'};

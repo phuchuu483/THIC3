@@ -99,110 +99,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     const floorY=()=>H-S*.445-3;
     function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, floorY()); }
     function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: floorY(), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
-    // Fit the opaque sprite, not the transparent cell. Use the same body
-    // envelope for equivalent poses and anchor running frames at the soles.
-    const boundsCache=new WeakMap();
-    function spriteBounds(image,sx,sy,w,h){
-        let cache=boundsCache.get(image);
-        if(!cache){cache=new Map();boundsCache.set(image,cache)}
-        const key=sy*image.width+sx;
-        if(cache.has(key))return cache.get(key);
-        const scratch=document.createElement('canvas');
-        scratch.width=w;scratch.height=h;
-        const g=scratch.getContext('2d');
-        g.drawImage(image,sx,sy,w,h,0,0,w,h);
-        const rgba=g.getImageData(0,0,w,h).data;
-        let l=w,r=-1,t=h,b=-1;
-        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-            if(rgba[(y*w+x)*4+3]<110)continue;
-            l=Math.min(x,l);r=Math.max(x,r);t=Math.min(y,t);b=Math.max(y,b);
-        }
-        const rect=r<0?[sx,sy,w,h]:[sx+l,sy+t,r-l+1,b-t+1];
-        cache.set(key,rect);
-        return rect;
-    }
-    // Keep one scale per form so a bent knee never stretches the torso.
-    const runRows=new WeakMap();
-    function runFrame(image,row,frame,w,h,first,count){
-        let rows=runRows.get(image);
-        if(!rows){rows=[];runRows.set(image,rows)}
-        if(!rows[row]){
-            const frames=Array.from({length:count},(_,i)=>spriteBounds(image,(first+i)*w,row*h,w,h));
-            const scale=Math.min(.87/Math.max(...frames.map(f=>f[3])),1.2/Math.max(...frames.map(f=>f[2])));
-            rows[row]=frames.map(([x,y,w,h])=>[x,y,w,h,w*scale,h*scale]);
-        }
-        return rows[row][frame];
-    }
-    // Reuse the four Goku footfalls, with a palette matched to each outfit.
-    const strideSheets=new Map();
-    function strideSheet(side,row){
-        const palette=fusion?(side?'black':'navy'):side?'indigo':row===1?'gold':'orange';
-        if(strideSheets.has(palette))return strideSheets.get(palette);
-        const atlas=document.createElement('canvas');
-        atlas.width=384;atlas.height=96;
-        const g=atlas.getContext('2d');
-        g.drawImage(runs[0],0,0,384,96,0,0,384,96);
-        // Remove the original swinging fist above the leading knee.
-        g.clearRect(0,0,42,67);
-        g.clearRect(96,0,45,63);
-        g.clearRect(192,0,42,68);
-        g.clearRect(288,0,39,61);
-        const pixels=g.getImageData(0,0,384,96), data=pixels.data;
-        const shade=fusion?(side?[.39,.36,.45]:[.16,.37,.73]):side?[.49,.44,.74]:row===1?[1.45,1.02,.24]:[.68,.61,.78];
-        for(let i=0;i<data.length;i+=4){
-            if(!data[i+3])continue;
-            const r=data[i], green=data[i+1], b=data[i+2];
-            const light=.4*r+.45*green+.15*b;
-            if(fusion && b>r && b>green){
-                const boot=light*2.2;
-                data[i]=boot;data[i+1]=boot;data[i+2]=boot*1.1;
-                continue;
-            }
-            if(palette==='orange' && r>green*1.32 && green>b)continue;
-            for(let j=0;j<3;j++)data[i+j]=light*shade[j];
-        }
-        g.putImageData(pixels,0,0);
-        strideSheets.set(palette,atlas);
-        return atlas;
-    }
-    function pairedStride(side,row,step,size,sole){
-        const frame=Math.floor(step)%4;
-        // Belt and foot anchors in the 96px stride cells.
-        const belt=[64,60,64,57][frame], hip=[49,54,49,51][frame];
-        const scale=1.35, waist=[82,79,82,77][frame];
-        ctx.save();
-        ctx.translate(0,sole);
-        ctx.scale(size/126,size/126);
-        ctx.save();
-        if(!side)ctx.scale(-1,1);
-        ctx.drawImage(strideSheet(side,row),96*frame,belt,96,88-belt,
-            -hip*scale,waist-115,96*scale,115-waist);
-        ctx.restore();
-        if(fusion){
-            const image=side?blackForm(row):sheets[0];
-            const [x,y,w,h]=spriteBounds(image,0,side?0:row*128,128,128);
-            ctx.translate(0,waist-115);
-            ctx.rotate(side?-.19:.19);
-            ctx.drawImage(image,x,y,w,h*.69,-39,-73,78,78);
-            ctx.restore();
-            return;
-        }
-        // Clip along the character's own belt and cloak, retaining the wings.
-        ctx.translate(side?-63:-59,waist-115);
-        ctx.translate(0,-80);
-        const hem=side
-            ? [[0,80],[43,80],[61,91],[81,88],[97,80],[101,84],[128,105]]
-            : [
-                [[0,92],[32,83],[51,96],[74,76],[93,76],[128,76]],
-                [[0,97],[40,89],[51,80],[58,92],[75,73],[128,73]],
-                [[0,104],[22,104],[30,90],[59,87],[76,76],[128,76]]
-            ][row];
-        ctx.beginPath();ctx.moveTo(0,0);
-        for(const point of hem)ctx.lineTo(...point);
-        ctx.lineTo(128,0);ctx.closePath();ctx.clip();
-        ctx.drawImage(sheets[side],128,row*128,128,128,0,0,128,128);
-        ctx.restore();
-    }
+    const pairedStride=createStride(ctx,fusion,runs[0],sheets,blackForm);
     function paintSprite(p,idx,rose){
         const cell=cells[p.i];
         if(ninja){
@@ -1462,4 +1359,153 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     signal.addEventListener('abort', () => { cancelAnimationFrame(raf); observer.disconnect(); canvas.remove(); }, { once: true });
     document.addEventListener('visibilitychange', visibility, options);
     visibility();
+}
+
+    // Fit the opaque sprite, not the transparent cell. Use the same body
+    // envelope for equivalent poses and anchor running frames at the soles.
+    const boundsCache=new WeakMap();
+    function spriteBounds(image,sx,sy,w,h){
+        let cache=boundsCache.get(image);
+        if(!cache){cache=new Map();boundsCache.set(image,cache)}
+        const key=sy*image.width+sx;
+        if(cache.has(key))return cache.get(key);
+        const scratch=document.createElement('canvas');
+        scratch.width=w;scratch.height=h;
+        const g=scratch.getContext('2d');
+        g.drawImage(image,sx,sy,w,h,0,0,w,h);
+        const rgba=g.getImageData(0,0,w,h).data;
+        let l=w,r=-1,t=h,b=-1;
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+            if(rgba[(y*w+x)*4+3]<110)continue;
+            l=Math.min(x,l);r=Math.max(x,r);t=Math.min(y,t);b=Math.max(y,b);
+        }
+        const rect=r<0?[sx,sy,w,h]:[sx+l,sy+t,r-l+1,b-t+1];
+        cache.set(key,rect);
+        return rect;
+    }
+    // Keep one scale per form so a bent knee never stretches the torso.
+    const runRows=new WeakMap();
+    function runFrame(image,row,frame,w,h,first,count){
+        let rows=runRows.get(image);
+        if(!rows){rows=[];runRows.set(image,rows)}
+        if(!rows[row]){
+            const frames=Array.from({length:count},(_,i)=>spriteBounds(image,(first+i)*w,row*h,w,h));
+            const scale=Math.min(.87/Math.max(...frames.map(f=>f[3])),1.2/Math.max(...frames.map(f=>f[2])));
+            rows[row]=frames.map(([x,y,w,h])=>[x,y,w,h,w*scale,h*scale]);
+        }
+        return rows[row][frame];
+    }
+
+function createStride(ctx,fusion,runner,sheets,blackForm){
+    // Reuse the four Goku footfalls, with a palette matched to each outfit.
+    const strideSheets=new Map();
+    function strideSheet(side,row){
+        const palette=fusion?(side?'black':'navy'):side?'indigo':row===1?'gold':'orange';
+        if(strideSheets.has(palette))return strideSheets.get(palette);
+        const atlas=document.createElement('canvas');
+        atlas.width=384;atlas.height=96;
+        const g=atlas.getContext('2d');
+        g.drawImage(runner,0,0,384,96,0,0,384,96);
+        // Remove the original swinging fist above the leading knee.
+        g.clearRect(0,0,42,67);
+        g.clearRect(96,0,45,63);
+        g.clearRect(192,0,42,68);
+        g.clearRect(288,0,39,61);
+        const pixels=g.getImageData(0,0,384,96), data=pixels.data;
+        const shade=fusion?(side?[.39,.36,.45]:[.16,.37,.73]):side?[.49,.44,.74]:row===1?[1.45,1.02,.24]:[.68,.61,.78];
+        for(let i=0;i<data.length;i+=4){
+            if(!data[i+3])continue;
+            const r=data[i], green=data[i+1], b=data[i+2];
+            const light=.4*r+.45*green+.15*b;
+            if(fusion && b>r && b>green){
+                const boot=light*2.2;
+                data[i]=boot;data[i+1]=boot;data[i+2]=boot*1.1;
+                continue;
+            }
+            if(palette==='orange' && r>green*1.32 && green>b)continue;
+            for(let j=0;j<3;j++)data[i+j]=light*shade[j];
+        }
+        g.putImageData(pixels,0,0);
+        strideSheets.set(palette,atlas);
+        return atlas;
+    }
+    function pairedStride(side,row,step,size,sole){
+        const frame=Math.floor(step)%4;
+        // Belt and foot anchors in the 96px stride cells.
+        const belt=[64,60,64,57][frame], hip=[49,54,49,51][frame];
+        const scale=1.35, waist=[82,79,82,77][frame];
+        ctx.save();
+        ctx.translate(0,sole);
+        ctx.scale(size/126,size/126);
+        ctx.save();
+        if(!side)ctx.scale(-1,1);
+        ctx.drawImage(strideSheet(side,row),96*frame,belt,96,88-belt,
+            -hip*scale,waist-115,96*scale,115-waist);
+        ctx.restore();
+        if(fusion){
+            const image=side?blackForm(row):sheets[0];
+            const [x,y,w,h]=spriteBounds(image,0,side?0:row*128,128,128);
+            ctx.translate(0,waist-115);
+            ctx.rotate(side?-.19:.19);
+            ctx.drawImage(image,x,y,w,h*.69,-39,-73,78,78);
+            ctx.restore();
+            return;
+        }
+        // Clip along the character's own belt and cloak, retaining the wings.
+        ctx.translate(side?-63:-59,waist-115);
+        ctx.translate(0,-80);
+        const hem=side
+            ? [[0,80],[43,80],[61,91],[81,88],[97,80],[101,84],[128,105]]
+            : [
+                [[0,92],[32,83],[51,96],[74,76],[93,76],[128,76]],
+                [[0,97],[40,89],[51,80],[58,92],[75,73],[128,73]],
+                [[0,104],[22,104],[30,90],[59,87],[76,76],[128,76]]
+            ][row];
+        ctx.beginPath();ctx.moveTo(0,0);
+        for(const point of hem)ctx.lineTo(...point);
+        ctx.lineTo(128,0);ctx.closePath();ctx.clip();
+        ctx.drawImage(sheets[side],128,row*128,128,128,0,0,128,128);
+        ctx.restore();
+    }
+    return pairedStride;
+}
+
+// Adapt the existing duel frames to the single-pet controller's 4 x 4 pose order.
+export async function soloAtlas(team,sheet){
+    const ninja=team==='ninja', fusion=team==='fusion', rose=sheet==='Rose';
+    const side=Number(['Goku','Sasuke','Rose'].includes(sheet));
+    const [image,runner]=await Promise.all([sheet,sheet==='Vegeta'?'run-v':'run-g'].map(async name=>{
+        const im=new Image();
+        im.src='/assets/duo-'+name+'.webp';
+        await im.decode();
+        return im;
+    }));
+    const atlas=document.createElement('canvas');
+    atlas.width=atlas.height=512;
+    const g=atlas.getContext('2d');
+    g.imageSmoothingEnabled=false;
+    const stride=createStride(g,fusion,runner,[image,image],()=>image);
+    const columns=ninja?6:rose?4:8;
+    const cell=image.width/columns;
+    const poses=ninja?[0,0,0,0,0,0,0,0,0,3,5,0,1,2,0,0]:
+      rose?[0,0,3,0,0,0,0,0,4,8,9,0,4,12,14,0]:
+      [0,0,3,0,0,0,0,0,6,5,7,0,6,4,5,0];
+    poses.forEach((pose,i)=>{
+        g.save();
+        g.translate(i%4*128+64,Math.floor(i/4)*128+120);
+        if(side&&!(ninja&&pose===0&&!(i>=4&&i<8)))g.scale(-1,1);
+        if(i>=4&&i<8){
+            if(ninja||fusion)stride(side,0,i-4,120,0);
+            else{
+                const [x,y,w,h,dw,dh]=runFrame(runner,0,i-4,96,96,0,4);
+                g.drawImage(runner,x,y,w,h,-60*dw,-120*dh,120*dw,120*dh);
+            }
+        }else{
+            const [x,y,w,h]=spriteBounds(image,pose%columns*cell,Math.floor(pose/columns)*cell,cell,cell);
+            const scale=Math.min(110/h,124/w);
+            g.drawImage(image,x,y,w,h,-w*scale/2,-h*scale,w*scale,h*scale);
+        }
+        g.restore();
+    });
+    return atlas;
 }

@@ -146,7 +146,7 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  assert.equal((await call(user,'profile')).level,(await wallet()).experience.level);
  const fresh=await call('','login',{username:'admin',password:process.env.STUDY_ADMIN_PASSWORD});
  const rules=await call(fresh,path);
- const event={...rules.event,enabled:true,start:'2026-12-24T00:00',end:'2026-12-25T00:00',scope:'course:'+course,xp:2,coins:2,xpCap:25,coinCap:3};
+ const event={...rules.event,pet:'pet-naruto',enabled:true,start:'2026-12-24T00:00',end:'2026-12-25T00:00',scope:'course:'+course,xp:2,coins:2,xpCap:25,coinCap:3};
  const tasks=rules.tasks.map(m=>({...m,enabled:m.id==='fix',target:1,xp:30}));
  await call(fresh,path,{...rules,event,tasks},200,'PUT');
  await call(user,path+'/report',undefined,403);
@@ -155,6 +155,8 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  assert.equal(boosted.xp,205);
  assert.equal(boosted.receipt.prizes.find(p=>p.entry.startsWith('event:')).amount,3);
  assert.equal((await play('testing',0,3)).xp,72);
+ assert.ok((await wallet()).products.find(p=>p.id==='pet-naruto').owned);
+ assert.equal(db.prepare("SELECT stock FROM shop_products WHERE id='pet-naruto'").get().stock,9998);
  assert.deepEqual((await call(user,'attempts/'+first.id)).receipt,first.receipt);
  const review='courses/'+course+'/review?lesson=1';
  const [q]=await call(user,review);

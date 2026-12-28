@@ -241,6 +241,14 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   }
   const event=liveEvent(get,r.event,owner,course,time);
   if(event){
+   if(event.pet&&answered&&(mode==='testing'||mode==='training')){
+    const item=giveItem(owner,r.event.pet,time);
+    if(item){
+     const title=event.name+' · Nhận '+item;
+     awards.push({title,xp:0,coins:0});
+     rewardNotice(owner,'award',title+' · Bật tại Trang chủ → Cài đặt → Nhân vật.');
+    }
+   }
    const day=dayOf(time);
    const used=get('SELECT xp,coins FROM learning_boost WHERE owner=? AND day=?',owner,day);
    const earned=get('SELECT coalesce(sum(amount),0) n FROM student_rewards WHERE owner=? AND rowid>? AND entry LIKE ?',owner,since,'earn:%').n;

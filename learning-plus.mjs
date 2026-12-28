@@ -1,3 +1,4 @@
+import {fighters} from './pixel-pets.mjs';
 const day=86400000;
 export const localDay=t=>Math.floor((t+25200000)/day);
 const owner='owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE';
@@ -26,7 +27,9 @@ export function validateExtras(data,r,int,get,fail){
   const sql=type==='room'?'SELECT 1 FROM club_rooms WHERE name=?':type==='major'?'SELECT 1 FROM majors WHERE id=?':type==='course'?'SELECT 1 FROM courses WHERE id=?':null;
   if(!sql||!get(sql,id))fail(400,'Phạm vi sự kiện không tồn tại.');
  }
- r.event={name:e.name.trim(),enabled:e.enabled,scope:e.scope,start:e.start,end:e.end,xp:e.xp,coins:e.coins,xpCap:int(e.xpCap,0,1000000),coinCap:int(e.coinCap)};
+ const pet=e.pet??'';
+ if(typeof pet!=='string'||pet&&(!fighters.some(f=>f.id===pet)||!get("SELECT 1 FROM shop_products WHERE id=? AND archived=0 AND kind='item'",pet)))fail(400,'Nhân vật sự kiện không hợp lệ.');
+ r.event={pet,name:e.name.trim(),enabled:e.enabled,scope:e.scope,start:e.start,end:e.end,xp:e.xp,coins:e.coins,xpCap:int(e.xpCap,0,1000000),coinCap:int(e.coinCap)};
  r.marks=marks.map(([days])=>{
   const row=data.marks?.find?.(x=>x?.days===days);
   const product=row?.product??'';
@@ -39,7 +42,9 @@ export function liveEvent(get,e,id,course,time){
  if(e.scope!=='all'&&e.scope!=='course:'+course&&
    !(e.scope.startsWith('major:')&&e.scope==='major:'+get('SELECT major FROM courses WHERE id=?',course)?.major)&&
    !(e.scope.startsWith('room:')&&e.scope==='room:'+get('SELECT room FROM club_people WHERE id=?',id)?.room))return null;
- return {name:e.name,end:Date.parse(e.end+'+07:00'),xp:e.xp,coins:e.coins,xpCap:e.xpCap,coinCap:e.coinCap};
+ const pet=e.pet&&get(`SELECT title FROM shop_products WHERE id=? AND stock>0 AND active=1 AND archived=0
+   AND NOT EXISTS(SELECT 1 FROM student_rewards WHERE owner=? AND entry='shop:'||shop_products.id)`,e.pet,id)?.title;
+ return {pet,name:e.name,end:Date.parse(e.end+'+07:00'),xp:e.xp,coins:e.coins,xpCap:e.xpCap,coinCap:e.coinCap};
 }
 export function economy(query,get,time,days=30){
  const today=localDay(time),start=(today-days+1)*day-25200000;

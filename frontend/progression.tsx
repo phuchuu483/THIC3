@@ -1,3 +1,4 @@
+import {fighters} from '../pixel-pets.mjs';
 import {useEffect,useRef,useState} from 'react';
 import type {Api} from './studio-model';
 import type {Product} from './shop-manager';
@@ -13,7 +14,7 @@ const fields={
 };
 type Field=keyof typeof fields;
 type Task={id:string;title:string;unit:string;period:'day'|'week'|'month';target:number;coins:number;xp:number;enabled:boolean};
-type EventConfig={name:string;enabled:boolean;start:string;end:string;scope:string;xp:number;coins:number;xpCap:number;coinCap:number};
+type EventConfig={pet?:string;name:string;enabled:boolean;start:string;end:string;scope:string;xp:number;coins:number;xpCap:number;coinCap:number};
 type Named={name:string;n:number;product?:string};
 type Report={stats:{days:number;total:number;today:number;xp:number;flows:{day:number;earned:number;spent:number}[];bands:{level:number;n:number}[];source:Named[];top:Named[];tasks:Named[];alerts:Named[]};
  rooms:{name:string}[];courses:{id:number;name:string}[];majors:{id:number;name:string}[];history:{actor:string;stamp:number;version:number;body:Rules}[]};
@@ -245,6 +246,10 @@ export function Progression({api}:{api:Api}){
     {reportData?.courses.map(c=><option key={c.id} value={'course:'+c.id}>Môn · {c.name}</option>)}
     {reportData?.rooms.map(c=><option key={c.name} value={'room:'+c.name}>Lớp · {c.name}</option>)}
    </select></label></div>
+   <label>Nhân vật thưởng
+    <ProductPicker items={items.filter(p=>fighters.some(f=>f.id===p.id))} label="sự kiện" value={e.pet??''} change={pet=>eventEdit({pet})}/>
+   </label>
+   {e.pet&&<small className="pc-note">Tặng khi hoàn thành đủ câu của một bài Training hoặc Testing trong sự kiện. Chỉ trao khi còn hàng, đang mở và học sinh chưa sở hữu.</small>}
    <div className="lp-fields">{(['start','end'] as const).map(k=><label key={k}>{k==='start'?'Bắt đầu':'Kết thúc'}<input type="datetime-local" required={e.enabled} value={e[k]} onChange={x=>eventEdit({[k]:x.target.value})}/></label>)}</div>
    <div className="lp-fields">{(['xp','coins'] as const).map(k=><label key={k}>Hệ số {k==='xp'?'EXP':'xu'}<input type="number" min={1} max={5} step={0.1} required value={Number.isNaN(e[k])?'':e[k]} onChange={x=>eventEdit({[k]:x.target.valueAsNumber})}/></label>)}
     {number('EXP thêm/ngày',e.xpCap,xpCap=>eventEdit({xpCap}),0,1000000)}

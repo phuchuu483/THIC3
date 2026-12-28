@@ -1,3 +1,4 @@
+import {petSeed} from './pixel-pets.mjs';
 import {profileSchema,rewardPeriodIndex} from './profiles.mjs';
 import {existsSync} from 'node:fs';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
@@ -109,6 +110,7 @@ transact(()=>{
  if(!get("SELECT 1 FROM pragma_table_info('users') WHERE name='opening_coins'")) db.exec(readFileSync(new URL('cloud/account-opening.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/shop-products.sql',root),'utf8'));
  if(!get("SELECT 1 FROM pragma_table_info('shop_products') WHERE name='active'")) db.exec(readFileSync(new URL('cloud/shop-settings.sql',root),'utf8'));
+ db.exec(petSeed);
  db.exec(readFileSync(new URL('cloud/training-notes.sql',root),'utf8'));
  if(!get("SELECT 1 FROM pragma_table_info('user_notices') WHERE name='training_note'")) db.exec(readFileSync(new URL('cloud/training-note-links.sql',root),'utf8'));
  db.exec(readFileSync(new URL('cloud/achievements.sql',root),'utf8'));

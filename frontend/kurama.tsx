@@ -1,3 +1,4 @@
+import type {Fighter} from '../pixel-pets.mjs'
 import {dazed,emotion,orb,showShot,type Shot} from './kurama-fx'
 import {useEffect, useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
@@ -37,11 +38,24 @@ export function KuramaSetting({user,close}:{user:number;close:()=>void}){
   </>
 }
 
+export function SoloPet({fighter,lane}:{fighter:Fighter;lane:number}){
+  const ref=useRef<HTMLCanvasElement>(null)
+  useEffect(()=>{
+    if(ref.current)return mountPet(ref.current,fighter,lane)
+  },[fighter,lane])
+  return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id}>
+    <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
+    <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
+    <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+fighter.skill}
+      title={fighter.name+' · Giữ để tụ '+fighter.skill+' · Kéo để quăng · Xoay rồi thả để bắn liên thanh'}/>
+  </div>,document.body)
+}
+
 export function Kurama({user,phone}:{user:number;phone:boolean}){
   const {visible}=useKurama(user)
   const ref=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
-    if(visible&&ref.current)return mountFox(ref.current)
+    if(visible&&ref.current)return mountPet(ref.current)
   },[visible,phone])
   return visible?createPortal(<div className="kurama-stage">
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
@@ -80,13 +94,14 @@ function circularGesture(){
   }
 }
 
-function mountFox(canvas:HTMLCanvasElement){
+function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   const ctx=canvas.getContext('2d')!
   const controller=new AbortController()
   const options={signal:controller.signal}
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const bar=document.querySelector('.ph-nav')
-  const sprites=new Image(),bomb=new Image(),dust=new Image()
+  const body=new Image(),bomb=new Image(),dust=new Image()
+  let sprites:HTMLImageElement|HTMLCanvasElement=body
   let W=0,H=0,size=0,ground=0,x=0,target=0,dir=1
   let now=0,since=0,until=850,nextCast=5500,prev=0,raf=0
   let action:Action='sit',requested=false,ready=false
@@ -101,13 +116,13 @@ function mountFox(canvas:HTMLCanvasElement){
   const charge=()=>clamp((now-since)/2100,0,1)
   function muzzle(r:number){
     return {x:clamp(x+dir*(size*.42+r),r,innerWidth-r),
-      y:ground-altitude-size*.29-r*.41}
+      y:ground-altitude-size*(fighter ? .44:.29)-r*.41}
   }
   function launch(tx:number,ty:number,big:boolean){
     const r=big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)
     const {x:sx,y:sy}=muzzle(r)
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),140,540)
-    shots.push({x:sx,y:sy,tx,ty,r,big,start:now,duration})
+    shots.push({color:fighter?.color,beam:!!fighter&&fighter.team!=='ninja'&&big,x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function aim(){
     if(!press)return
@@ -282,14 +297,21 @@ function mountFox(canvas:HTMLCanvasElement){
     }
     const time=motion.matches?0:now-since
     if(spinning||action==='dizzy'){
-      dazed(fx,sprites,x,ground-altitude,size,dir,time)
+      if(fighter){
+        fx.save()
+        fx.translate(x,ground-altitude)
+        fx.rotate(.26*Math.sin(time*.014))
+        fx.scale(dir,1)
+        fx.drawImage(sprites,256,0,128,128,-size*.5,-size*.94,size,size)
+        fx.restore()
+      }else dazed(fx,body,x,ground-altitude,size,dir,time)
       emotion(fx,x,Math.max(24-top,ground-altitude-size*1.12),size,time,false)
     }else if(burst||action==='angry'){
       emotion(fx,x,Math.max(24-top,ground-altitude-size),size,time,true)
     }
     if(action==='charge'&&press){
       const r=size*(.19+.49*charge()),m=muzzle(r)
-      orb(fx,m.x,m.y,r,motion.matches?0:now)
+      orb(fx,m.x,m.y,r,motion.matches?0:now,fighter?.color)
       fx.beginPath();fx.arc(press.px,press.py,13,0,2*Math.PI)
       fx.strokeStyle='#9433f0';fx.lineWidth=3;fx.stroke()
       fx.fillStyle='#ea4fa3';fx.fillRect(press.px-3,press.py-3,6,6)
@@ -300,13 +322,14 @@ function mountFox(canvas:HTMLCanvasElement){
   function layout(){
     const nav=bar?.getBoundingClientRect()
     const bottom=nav?.height?innerHeight-nav.top:0
-    const ratio=W?x/W:.075
+    const ratio=W?x/W:fighter?(lane ? .85:.28):.075
     W=innerWidth
     size=Math.min(innerWidth<720?78:104,W/3,innerHeight/4)
     H=Math.ceil(Math.min(innerHeight-bottom,size*3.2))
     top=innerHeight-bottom-H
     // Keep the existing pair's lane free when it is enabled.
-    ground=H-5-(document.querySelector('.home-duo')?Math.round(size*.82):0)
+    const level=fighter?lane:document.querySelector('.home-duo')?1:document.querySelectorAll('.fighter-stage').length
+    ground=H-5-Math.round(size*.86*level)
     x=clamp(ratio*W,size*.55,W-size*.55)
     target=clamp(target,size*.55,W-size*.55)
     const scale=Math.min(devicePixelRatio||1,1.5)
@@ -317,7 +340,9 @@ function mountFox(canvas:HTMLCanvasElement){
     ctx.imageSmoothingEnabled=false
     if(action==='cast')dir=x<W/2?1:-1
   }
+  let launched=false
   function enter(value:Action,duration:number){
+    launched=false
     action=value
     since=now
     until=now+duration
@@ -333,6 +358,10 @@ function mountFox(canvas:HTMLCanvasElement){
   function update(dt:number){
     if(interactions(dt))return
     if(action==='cast'){
+      if(fighter&&!launched&&now-since>=1260){
+        launched=true
+        launch(dir>0?W-size*.35:size*.35,ground-size*.5,true)
+      }
       if(now>=until){
         enter('rest',1300)
         nextCast=now+random(10500,16500)
@@ -343,7 +372,7 @@ function mountFox(canvas:HTMLCanvasElement){
       x=clamp(x+dir*size*dt*.002, size*.55,W-size*.55)
       return
     }
-    if((requested||(!motion.matches&&now>=nextCast))&&bomb.naturalWidth){
+    if((requested||(!motion.matches&&now>=nextCast))&&(fighter||bomb.naturalWidth)){
       requested=false
       dir=x<W/2?1:-1
       enter('cast',bombEnd.at(-1)!)
@@ -390,7 +419,11 @@ function mountFox(canvas:HTMLCanvasElement){
     }
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
     ctx.drawImage(sprites,pose%4*128,Math.floor(pose/4)*128,128,128,-size/2,-size*.94-lift,size,size)
-    if(casting&&f>=0){
+    if(fighter&&casting&&!launched){
+      const r=size*(.1+.23*Math.min(1,age/1260))
+      orb(ctx,size*.34+r,-size*.49,r,now,fighter.color)
+    }
+    if(!fighter&&casting&&f>=0){
       // The bomb travels from (40,64) to (196,64) inside a 256 x 128 cell.
       const space=(dir>0?W-x:x)-size*.76
       const reach=Math.min(space,size*3.35)
@@ -424,26 +457,36 @@ function mountFox(canvas:HTMLCanvasElement){
     requested=true
     resume()
   }
-  window.addEventListener(fire,shoot,options)
+  if(!fighter)window.addEventListener(fire,shoot,options)
   document.addEventListener('visibilitychange',resume,options)
   motion.addEventListener('change',()=>{cancel();altitude=rotation=0;enter('sit',900);requested=false;resume()},options)
   const resize=()=>{layout();resume()}
   const observer=new ResizeObserver(resize)
   if(bar)observer.observe(bar)
+  window.addEventListener('lumi-pet-layout',resize,options)
   window.addEventListener('resize',resize,options)
   window.addEventListener('lumi-duo-change',()=>queueMicrotask(()=>{if(!controller.signal.aborted)resize()}),options)
   layout()
-  sprites.onload=()=>{ready=true;resume()}
-  sprites.onerror=()=>{canvas.hidden=true}
+  body.onload=()=>{ready=true;resume()}
+  body.onerror=()=>{canvas.hidden=true}
   bomb.onload=resume
   bomb.onerror=()=>{requested=false}
-  sprites.src='/assets/kurama-motion.webp'
-  bomb.src='/assets/kurama-bijudama.webp'
+  if(fighter){
+    void import('./home-rivals.js').then(m=>m.soloAtlas(fighter.team,fighter.sheet)).then(atlas=>{
+      if(controller.signal.aborted)return
+      sprites=atlas
+      ready=true
+      resume()
+    }).catch(()=>{canvas.hidden=true})
+  }else{
+    body.src='/assets/kurama-motion.webp'
+    bomb.src='/assets/kurama-bijudama.webp'
+  }
   dust.src='/assets/kurama-footsteps.webp'
   return ()=>{
     controller.abort()
     observer.disconnect()
     cancelAnimationFrame(raf)
-    sprites.onload=sprites.onerror=bomb.onload=bomb.onerror=null
+    body.onload=body.onerror=bomb.onload=bomb.onerror=null
   }
 }
