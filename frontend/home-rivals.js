@@ -69,13 +69,18 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }
     root.append(canvas);
     let W = 0, H = 0, S = 0, edge = 0, top = 0, pets = [], drag = null, fx = [], prev = 0, now = 0, raf = 0;
+    const taskbar=document.querySelector('.ph-nav');
+    let flight=null, nextFlight=9+Math.random()*5, pilot=0;
     function size() {
         const previousWidth=W, previousFloor=floorY();
         const content = document.getElementById('main-content');
         edge = clamp(content?.getBoundingClientRect().left || 0, 0, Math.max(0, innerWidth - 280));
         top = Math.max(68, document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom || 0);
         W = innerWidth - edge;
-        H = Math.max(1, innerHeight - top - (innerWidth < 720 ? 84 : 28));
+        const bar=taskbar?.getBoundingClientRect();
+        const bottom=bar?.height && bar.top>top ? Math.min(innerHeight,bar.top) : innerHeight;
+        H = Math.max(1, bottom-top);
+        if(flight && (W!==previousWidth || floorY()!==previousFloor))endFlight();
         S = Math.min(innerWidth < 720 ? 75 : 102, W / 3, Math.max(40, H / 5));
         const scale = Math.min(devicePixelRatio || 1, 1.5);
         canvas.width = W * scale;
@@ -92,7 +97,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             bound(p);
         }
     }
-    const floorY=()=>H-S*.49-16;
+    const floorY=()=>H-S*.445-3;
     function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, floorY()); }
     function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: floorY(), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
     // Fit the opaque sprite, not the transparent cell. Use the same body
@@ -188,11 +193,46 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         p.running=false;
         p.speed=p.pause=p.step=0;
     }
+    function endFlight(){
+        if(!flight)return;
+        delete flight.p.pose;
+        flight=null;
+    }
+    function flyLoop(dt){
+        const f=flight, p=f.p;
+        f.time+=dt;
+        const u=unit(f.time/f.duration);
+        // Two smooth arcs, anchored to the same takeoff and landing point.
+        const across=(1-Math.cos(tau*u))*.5;
+        const x=mix(f.x,f.far,across);
+        const lift=1-(1-across)**2;
+        const y=floorY()-lift*(H-S*1.14)*(.74+.25*Math.sin(tau*u));
+        if(Math.abs(x-p.x)>.01)p.dir=Math.sign(x-p.x);
+        f.bank=clamp((y-p.y)*p.dir/(S*dt*6||1),-.45,.45);
+        p.x=x;p.y=y;p.pose=pose(p,4,12);
+        f.trail.unshift([x,y]);
+        if(f.trail.length>10)f.trail.pop();
+        if(u===1){
+            p.x=f.x;p.y=floorY();p.dir=f.dir;
+            endFlight();
+        }
+    }
     function roam(dt){
         if(round)return;
         // Stay in canvas coordinates even while the course cards scroll.
-        const leftPet=pets[0].x<=pets[1].x?pets[0]:pets[1];
+        if(!ninja && !flight && !drag && nextFlight<=0 && (!enabled || wait>0)
+            && pets.every(p=>p.state==='idle' && p.y===floorY())){
+            const p=pets.find(p=>p.i===pilot);
+            pilot^=1;
+            stopRunning(p);
+            flight={p,x:p.x,dir:p.dir,time:0,trail:[],bank:0,
+                far:p.x<W/2?W-S*.65:S*.65,duration:clamp(W/310,3.6,6)};
+            nextFlight=18+Math.random()*10;
+        }
+        const home=p=>flight?.p===p?flight.x:p.x;
+        const leftPet=home(pets[0])<=home(pets[1])?pets[0]:pets[1];
         for(const p of pets){
+            if(flight?.p===p){flyLoop(dt);continue}
             if(p.state!=='idle'||drag?.p===p){stopRunning(p);continue}
             delete p.pose;
             if(p.y!==floorY()){
@@ -218,7 +258,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             p.speed=Math.min(1.55*S,(p.speed||0)+acceleration*dt,Math.sqrt(2*acceleration*distance));
             const travel=Math.min(distance,p.speed*dt);
             p.x+=p.dir*travel;
-            p.step=((p.step||0)+travel/(S*.17))%4;
+            p.step=((p.step||0)+travel/(S*(ninja?.21:.155)))%4;
             p.running=travel>0;
             if(travel>=distance){
                 p.x=target;
@@ -325,6 +365,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }
     let round = null, number = 0;
     function stopFight() {
+        endFlight();
         morph=null;
         round = null;
         wait = 3;
@@ -671,6 +712,20 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      if(side&&pose!==0)ctx.scale(-1,1)
      const h=size*(1-low)
      const paint=()=>ctx.drawImage(sheets[side],pose*128,form*128,128,128,-size/2,76-h*.93,size,h)
+     if(strike && q>.25){
+      ctx.save()
+      ctx.globalAlpha*=q*.78
+      const tint=side?'#9eabff':'#ffb43e'
+      if(side)ctx.scale(-1,1)
+      if(kick){
+       ctx.beginPath();ctx.arc(12,5,83,-1.25,.7);traceEnergy(tint,4)
+       ctx.beginPath();ctx.arc(12,5,78,-.93,.5);traceEnergy('#fff',2)
+      }else{
+       for(let i=-1;i<=1;i++)line([-64,12*i],[51-12*Math.abs(i),9*i],i?tint:'#fff',i?2:3)
+      }
+      ctx.restore()
+      ctx.save();ctx.globalAlpha*=.22*q;ctx.translate(side?23:-23,0);paint();ctx.restore()
+     }
      if(run>.28){
       ctx.save();for(let j=2;j>0;j--){ctx.save();ctx.translate((side?1:-1)*j*22*run,0);ctx.globalAlpha=.13*run/j;paint();ctx.restore()}ctx.restore()
      }
@@ -678,11 +733,13 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      return [x+facing*(pose===5?80:pose===3?79:49),y-(pose===5?82:pose===3?78:72)]
     }
 
-    // Play the approved 800 x 360 choreography at 2.5x in the home overlay.
+    // Speed up only the six melee beats. Keep the V6 casting clock at 2.5x.
     // Map world positions back to the same canvas for dragging and KO states.
     function ninjaBattle(dt){
      const {pair,leg:form,cy,start,hp}=round
-     const old=round.t, clock=round.t+=dt*2.5
+     const old=round.t
+     const meleeTime=clamp(dt-Math.max(0,.82-old)/2.5,0,Math.max(0,5.5-Math.max(old,.82))/3.4)
+     const clock=round.t+=dt*2.5+meleeTime*.9
      const ease=x=>smooth(unit(x))
      const scale=Math.min(S/170,W/690,H/360)
      const ox=W/2-400*scale,oy=cy-207*scale
@@ -692,7 +749,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      ctx.lineCap=ctx.lineJoin='round'
      const t=clock-5.5,enter=ease(clock/.82)
      const idx=Math.floor((clock-.82)/.78),u=(clock-.82)/.78-idx
-     const beat=ninjaMoves[form][idx],q=beat?ease(u/.43)*(1-ease((u-.51)/.49)):0
+     const beat=ninjaMoves[form][idx],q=beat?ease(u/.36)*(1-ease((u-.47)/.53)):0
      const back=ease(t/.82),charge=ease((t-.6)/1.65),rush=unit((t-2.45)/.86),hit=t-3.31,away=unit((hit-.33)/.86)
      const dist=230-148*enter+165*back-(247-102-form*4)*rush**2+(128-form*4)*(1-(1-away)**3)
      const r=(21+charge*(26+form*7))*(1-.27*rush)*(1-ease(away*2))*ease((t-.48)/.6)
@@ -715,7 +772,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
       if(away>.8){action='land';power=Math.sin((away-.8)*Math.PI*5)}
       const run=Math.sin(Math.PI*enter)+Math.sin(Math.PI*rush)
       const baseJump=action==='jump'?57*Math.sin(Math.PI*u):32*Math.sin(Math.PI*back)+59*Math.sin(Math.PI*away)
-      const targetX=400+sign*(dist+(attack?-26:action==='hit'?16:action==='slip'?9:0)*q)
+      const targetX=400+sign*(dist+(attack?-38:action==='hit'?22:action==='slip'?16:0)*q)
       const p=pair[side]
       const x=mix((start[side].x-ox)/scale,targetX,enter)
       const jump=baseJump+(cy-start[side].y)*(1-enter)/scale
@@ -729,8 +786,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
       if(r>.1)bursts.push([side,form,clock*.76,r*(.66-.09*form+(.34+.09*form)*rush),...hand])
      }
      for(const args of bursts)energy(...args)
-     if(beat&&['hit','guard'].includes(beat[2])&&u>.4&&u<.61){
-      const f=(u-.4)/.21
+     if(beat&&['hit','guard'].includes(beat[2])&&u>=.4&&u<.72){
+      const f=(u-.4)/.32
       ctx.save();ctx.translate(400+(beat[0]?-1:1)*(beat[2]==='guard'?18:45),beat[1]==='high'?180:205)
       ctx.globalAlpha=1-f;halo(32,[[0,'#fff'],[1,'#ffc45000']])
       for(let i=0;i<9;i++){ctx.rotate(tau/9);line([5+f*14,0],[17+22*f,0],'#ffe4b1',2)}
@@ -753,8 +810,10 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function battle(dt) {
         if(!enabled || drag || document.hidden) return;
         if(!round){
+            if(flight && wait>0)return;
             wait-=dt;
             if(wait>0 || pets.some(p=>p.state!=='idle'))return;
+            endFlight();
             number++;
             pets.forEach(stopRunning);
             const pair=[...pets].sort((a,b)=>classic||ninja?a.i-b.i:a.x-b.x);
@@ -877,8 +936,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     window.addEventListener('resize', () => { stopFight(); size(); }, options);
     const observer = new ResizeObserver(size);
     const main = document.getElementById('main-content');
-    if (main)
-        observer.observe(main);
+    if (main) observer.observe(main);
+    if (taskbar) observer.observe(taskbar);
     function color(p) { return colors[p.i][p.row]; }
     // Pause combat while both fighters brace, gather ki, burst and recover.
     let morph=null,recover=false;
@@ -1169,6 +1228,17 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             dy+=S*(u<.62?.07*Math.sin(Math.PI*u/.62):-.14*Math.sin(Math.PI*(u-.62)/.5));
         }
         if((s==='idle' && !round && !morph) || p.chakra || (ninja && round))dy=0;
+        if(flight?.p===p){
+            roll+=flight.bank;
+            ctx.save();
+            ctx.lineCap='round';
+            for(let j=1;j<flight.trail.length;j++){
+                ctx.globalAlpha=.38*(1-j/flight.trail.length);
+                ctx.strokeStyle=col;ctx.lineWidth=S*.12*(1-j/flight.trail.length);
+                ctx.beginPath();ctx.moveTo(...flight.trail[j-1]);ctx.lineTo(...flight.trail[j]);ctx.stroke();
+            }
+            ctx.restore();
+        }
         ctx.translate(p.x + dx, p.y + dy);
         if (!hover && overControl(p.x + edge, p.y + top)) ctx.globalAlpha = .24;
         if (s === 'laugh')
@@ -1198,6 +1268,22 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 }
         }
         ctx.save();
+        if(p.running && s==='idle' && !round && !morph){
+            // Pivot at the soles, with continuous weight transfer between strides.
+            const phase=p.step*Math.PI*(ninja?2:1);
+            const weight=p.speed/(1.55*S);
+            const push=(1-Math.cos(phase))*.5*weight;
+            ctx.fillStyle='rgba(24,40,80,.18)';
+            ctx.beginPath();ctx.ellipse(0,S*.445,S*(.32-.05*push),S*.027,0,0,tau);ctx.fill();
+            for(let k=0;k<3;k++){
+                const age=(p.step*.5+k/3)%1;
+                ctx.fillStyle='rgba(181,195,211,'+(.55*(1-age)*weight)+')';
+                ctx.beginPath();ctx.arc(-p.dir*S*(.21+.4*age),S*(.42-.10*age),S*(.017+.023*age),0,tau);ctx.fill();
+            }
+            ctx.translate(0,S*.445);
+            ctx.transform(1,0,-p.dir*weight*(.074+.029*Math.sin(phase)),1-.023*push,0,0);
+            ctx.translate(0,-S*.445);
+        }
         ctx.rotate(roll + p.tilt + (d ? .25 * Math.sin(a * 9) : z ? .19 * Math.sin(a * 2) : 0));
         ctx.scale(p.dir * (p.i === 1 ? -1 : 1), 1);
         if(p.flash>now){ctx.shadowColor=col;ctx.shadowBlur=14}
@@ -1256,6 +1342,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         now = t;
         let dt = clamp((t - prev) / 1000, 0, .05);
         prev = t;
+        if(!ninja && !flight)nextFlight-=dt;
         ctx.clearRect(0, 0, W, H);
         for (let p of pets)
             update(p, dt);
