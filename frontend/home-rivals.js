@@ -1,56 +1,11 @@
-const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 export async function mountRivals(root, enabled, signal, overControl, team = 'classic') {
     if (signal.aborted)
         return;
-    // Layout is sampled once for all pets, in viewport coordinates.
-    function measureTracks() {
-        const W=innerWidth,H=innerHeight, main=document.getElementById('main-content');
-        const edge=clamp(main?.getBoundingClientRect().left||0,0,Math.max(0,W-280));
-        const top=Math.max(68,document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom||0);
-        const floor=H-(W<720?84:28);
-        const size=Math.min(W<720?75:102,(W-edge)/3,Math.max(40,(floor-top)/5));
-        const paths=[];
-        const selector='.course-cover,.wh-panel:not(.wh-stats),.wh-stats > [data-metric],.ic3-cards > article,.tile,article,.tp-hero,.ic3-hero,.wh-hero,.student-lessons,.wh-grid > section';
-        for(const el of main?.querySelectorAll(selector)??[]){
-            const r=el.getBoundingClientRect();
-            const left=Math.max(edge,r.left)+size*.46,right=Math.min(W,r.right)-size*.46;
-            if(r.height<30||r.top<top+size||r.top>floor-6||right-left<size*.35)continue;
-            if(paths.some(a=>Math.abs(a.y-r.top)<3&&Math.abs(a.left-left)<4&&Math.abs(a.right-right)<4))continue;
-            paths.push({el,left,right,y:r.top});
-        }
-        paths.sort((a,b)=>a.y-b.y||a.left-b.left);
-        if(!paths.length) paths.push({el:null,left:edge+size*.5,right:W-size*.5,y:floor-8});
-        return paths;
-    }
-    let paths=[],dirty=true,checkAt=0;
-    function refresh(time){
-        if(dirty||time>=checkAt){
-            dirty=false;
-            checkAt=time+550;
-            paths=measureTracks();
-        }
-        return paths;
-    }
-    const invalidate=()=>{dirty=true};
-    document.addEventListener('scroll',invalidate,{capture:true,passive:true,signal});
-    window.addEventListener('resize',invalidate,{signal});
-    const observer=new ResizeObserver(invalidate);
-    const main=document.getElementById('main-content');
-    if(main)observer.observe(main);
-    signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
-    // Distinct owners keep a short card from being selected twice.
-    const owners=new Map();
-    const shared={refresh,owners};
-    // Hide all pairs while a dialog covers the home page.
-    shared.visible=()=>{
+    function visible(){
         const covered=!!document.querySelector('dialog[open],[aria-modal=true]:not([hidden])');
         root.style.visibility=covered?'hidden':'visible';
         return !covered;
-    };
-    await mountPair(root,enabled,signal,overControl,shared,team);
-}
-
-async function mountPair(root,enabled,signal,overControl,shared,team){
+    }
     const classic=team==='classic', ninja=team==='ninja', fusion=team==='fusion';
     const lane=.5;
     const options = { signal }, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
@@ -115,6 +70,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
     root.append(canvas);
     let W = 0, H = 0, S = 0, edge = 0, top = 0, pets = [], drag = null, fx = [], prev = 0, now = 0, raf = 0;
     function size() {
+        const previousWidth=W, previousFloor=floorY();
         const content = document.getElementById('main-content');
         edge = clamp(content?.getBoundingClientRect().left || 0, 0, Math.max(0, innerWidth - 280));
         top = Math.max(68, document.querySelector('.topbar,.ph-head')?.getBoundingClientRect().bottom || 0);
@@ -128,10 +84,17 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.imageSmoothingEnabled = false;
         canvas.hidden = H < 170;
-        pets.forEach(bound);
+        for(const p of pets){
+            if(previousWidth && !round && !drag && p.state==='idle'){
+                p.x*=W/previousWidth;
+                if(p.y===previousFloor)p.y=floorY();
+            }
+            bound(p);
+        }
     }
-    function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, H - S * .49 - 16); }
-    function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: H * lane, dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
+    const floorY=()=>H-S*.49-16;
+    function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, floorY()); }
+    function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: floorY(), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
     // Fit the opaque sprite, not the transparent cell. Use the same body
     // envelope for equivalent poses and anchor running frames at the soles.
     const boundsCache=new WeakMap();
@@ -154,12 +117,30 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         cache.set(key,rect);
         return rect;
     }
+    // Keep one scale per form so a bent knee never stretches the torso.
+    const runRows=new WeakMap();
+    function runFrame(image,row,frame,w,h,first,count){
+        let rows=runRows.get(image);
+        if(!rows){rows=[];runRows.set(image,rows)}
+        if(!rows[row]){
+            const frames=Array.from({length:count},(_,i)=>spriteBounds(image,(first+i)*w,row*h,w,h));
+            const scale=Math.min(.87/Math.max(...frames.map(f=>f[3])),1.2/Math.max(...frames.map(f=>f[2])));
+            rows[row]=frames.map(([x,y,w,h])=>[x,y,w,h,w*scale,h*scale]);
+        }
+        return rows[row][frame];
+    }
     function paintSprite(p,idx,rose){
         const cell=cells[p.i];
         if(ninja){
+            if(p.running && !p.stride && p.state==='idle' && !round && !morph){
+                const image=sheets[p.i];
+                const [x,y,w,h,dw,dh]=runFrame(image,p.row,Math.floor(p.step)%2,cell.width,cell.height,1,2);
+                ctx.drawImage(image,x,y,w,h,-S*dw/2,S*(.445-dh),S*dw,S*dh);
+                return;
+            }
             // Atlas columns: guard, stride A/B, punch, kick, cast.
-            const running=p.stride || p.running && p.state==='idle' && !round && !morph;
-            const frame=p.chakra && idx===7 && p.i ? 3 : running ? 1+Math.floor(now/(p.stride?95:110))%2 : [0,3,4,0,1,0,3,5][idx];
+            const running=p.stride;
+            const frame=p.chakra && idx===7 && p.i ? 3 : running ? 1+Math.floor(now/95)%2 : [0,3,4,0,1,0,3,5][idx];
             const image=sheets[p.i];
             const [x,y,w,h]=spriteBounds(image,frame*cell.width,p.row*cell.height,cell.width,cell.height);
             const height=S*(running?.85:idx===5?.78:idx===4?.81:.89);
@@ -185,81 +166,64 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
             ctx.drawImage(image,x,y,w,h,-width/2,-height/2,width,height);
             return;
         }
-        const frame=Math.floor(now/100)%4;
+        const frame=Math.floor(p.step)%4;
         const runner=classic?runs[p.i]:runs[0];
-        const [rx,ry,rw,rh]=spriteBounds(runner,frame*96,(classic?p.row:0)*96,96,96);
-        const stride=S*(frame%2?.64:.82);
-        const rise=frame%2?S*.025:0;
+        const [rx,ry,rw,rh,dw,dh]=runFrame(runner,classic?p.row:0,frame,96,96,0,4);
         if(classic){
-            ctx.drawImage(runner,rx,ry,rw,rh,-stride/2,-height/2+rise,stride,height-rise);
+            ctx.drawImage(runner,rx,ry,rw,rh,-S*dw/2,S*(.445-dh),S*dw,S*dh);
         }else{
-            // Use the navy trouser / white boot stride below the fighter's own belt.
             const waist=height*.16;
             ctx.save();
             if(rose){ctx.scale(-1,1);ctx.filter='grayscale(1) brightness(0.82)'}
-            ctx.drawImage(runner,rx,ry+rh*.65,rw,rh*.35,-stride/2,waist,stride,height/2-waist);
+            ctx.drawImage(runner,rx,ry+rh*.65,rw,rh*.35,-S*dw/2,waist,S*dw,height/2-waist);
             ctx.restore();
             ctx.save();
-            ctx.translate(0,waist+rise);
+            ctx.translate(0,waist);
             ctx.rotate(rose?-.12:.12);
             ctx.drawImage(image,x,y,w,h*.69,-width/2,-height*.67,width,height*.69);
             ctx.restore();
         }
     }
-    function leavePath(p){
+    function stopRunning(p){
         p.running=false;
-        p.path=null;
-        p.jump=null;
-        shared.owners.delete(p);
-    }
-    function choosePath(p,paths){
-        const index=(classic?2:ninja?4:0)+p.i;
-        const occupied=new Set(shared.owners.values());
-        let candidates=paths.filter(a=>!occupied.has(a.el));
-        if(!candidates.length)candidates=paths;
-        const path=candidates[(index+(p.turn||0))%candidates.length];
-        const left=path.left-edge,right=path.right-edge;
-        p.path=path;
-        shared.owners.set(p,path.el);
-        p.turn=(p.turn||0)+1;
-        const fromLeft=p.x<=(left+right)/2;
-        p.dir=fromLeft?1:-1;
-        const x=fromLeft?left:right, y=path.y-top-S*.445;
-        const distance=dist(p.x-x,p.y-y);
-        p.jump={x:p.x,y:p.y,start:now,fromLeft,duration:clamp(distance*1.4,240,880),fly:distance>S*3.5};
-        p.laps=0;
+        p.speed=p.pause=p.step=0;
     }
     function roam(dt){
         if(round)return;
-        const paths=shared.refresh(now);
+        // Stay in canvas coordinates even while the course cards scroll.
+        const leftPet=pets[0].x<=pets[1].x?pets[0]:pets[1];
         for(const p of pets){
-            if(p.state!=='idle'||drag?.p===p){leavePath(p);continue}
+            if(p.state!=='idle'||drag?.p===p){stopRunning(p);continue}
             delete p.pose;
-            let path=p.path&&paths.find(a=>a.el===p.path.el);
-            if(!path){
-                leavePath(p);
-                choosePath(p,paths);
-                path=p.path;
-            }
-            const left=path.left-edge,right=path.right-edge,y=path.y-top-S*.445;
-            if(p.jump){
-                const j=p.jump,u=unit((now-j.start)/j.duration);
-                const x=j.fromLeft?left:right;
-                p.running=false;
-                p.dir=x>=j.x?1:-1;
-                p.pose=j.fly?pose(p,4,12):pose(p,6,4);
-                p.x=mix(j.x,x,smooth(u));
-                p.y=mix(j.y,y,u)-S*.46*Math.sin(u*Math.PI);
-                bound(p);
-                if(u>=1){p.jump=null;p.dir=j.fromLeft?1:-1}
+            if(p.y!==floorY()){
+                stopRunning(p);
+                p.y=Math.min(floorY(),p.y+dt*S*4);
                 continue;
             }
-            p.running=true;
-            p.y=y;
-            p.x=clamp(p.x+p.dir*dt*S*1.45,left,right);
-            if(p.x===left||p.x===right){
-                p.dir=p.x===left?1:-1;
-                if(++p.laps>=2 && paths.length>1)leavePath(p);
+            const margin=.62*S;
+            const left=p===leftPet?margin:W/2+margin;
+            const right=p===leftPet?W/2-margin:W-margin;
+            if(p.x<left || p.x>right){
+                p.dir=p.x<left?1:-1;
+                p.pause=0;
+            }
+            if(p.pause>0){
+                p.pause-=dt;
+                if(p.pause<=0)p.dir*=-1;
+                continue;
+            }
+            const target=p.dir>0?right:left;
+            const distance=Math.abs(target-p.x);
+            const acceleration=8*S;
+            p.speed=Math.min(1.55*S,(p.speed||0)+acceleration*dt,Math.sqrt(2*acceleration*distance));
+            const travel=Math.min(distance,p.speed*dt);
+            p.x+=p.dir*travel;
+            p.step=((p.step||0)+travel/(S*.17))%4;
+            p.running=travel>0;
+            if(travel>=distance){
+                p.x=target;
+                stopRunning(p);
+                p.pause=.32;
             }
         }
     }
@@ -350,7 +314,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
     function fall(p) {
         let a = (now - p.since) / 1000, [x, y, dir] = p.drop, u = clamp(a / .57, 0, 1);
         p.x = x + dir * S * .75 * (1 - (1 - u) ** 2);
-        p.y = y + (H - S * .49 - 16 - y) * u * u - S * .45 * Math.sin(u * Math.PI);
+        p.y = y + (floorY() - y) * u * u - S * .45 * Math.sin(u * Math.PI);
         if (a > .57 && a < .87)
             p.y -= S * .11 * Math.sin((a - .57) * Math.PI / .3);
         bound(p);
@@ -792,7 +756,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
             wait-=dt;
             if(wait>0 || pets.some(p=>p.state!=='idle'))return;
             number++;
-            pets.forEach(leavePath);
+            pets.forEach(stopRunning);
             const pair=[...pets].sort((a,b)=>classic||ninja?a.i-b.i:a.x-b.x);
             round={pair, hp:[100,100], t:0, leg:0,
                 cy:clamp(H*lane,S*1.2,H-S*.6),
@@ -921,7 +885,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
     function transformPair() {
         if(morph || pets.some(p=>p.state==='ko'))return;
         morph={t:0,reset:ninja && !round && recover};
-        pets.forEach(leavePath);
+        pets.forEach(stopRunning);
         for(const p of pets){
             delete p.pose;
             act(p,'idle',Infinity);
@@ -989,7 +953,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         e.stopPropagation();
         let rival = round ? pets.find(q => q.i === (p.i ^ 1)) : null;
         stopFight();
-        leavePath(p);
+        stopRunning(p);
         canvas.setPointerCapture(e.pointerId);
         canvas.style.cursor = 'grabbing';
         pets.splice(pets.indexOf(p), 1);
@@ -1204,7 +1168,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
             dx+=u<.62?Math.sin(u*81)*S*.019:0;
             dy+=S*(u<.62?.07*Math.sin(Math.PI*u/.62):-.14*Math.sin(Math.PI*(u-.62)/.5));
         }
-        if(p.running || p.chakra || (ninja && round))dy=0;
+        if((s==='idle' && !round && !morph) || p.chakra || (ninja && round))dy=0;
         ctx.translate(p.x + dx, p.y + dy);
         if (!hover && overControl(p.x + edge, p.y + top)) ctx.globalAlpha = .24;
         if (s === 'laugh')
@@ -1286,11 +1250,11 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         if (signal.aborted || document.hidden)
             return;
         raf = requestAnimationFrame(frame);
-        if(!shared.visible() && drag)release({pointerId:drag.id},true);
-        if (t - prev < 1000 / 32 || canvas.hidden || root.hidden || root.style.visibility === 'hidden')
+        if(!visible() && drag)release({pointerId:drag.id},true);
+        if (t - prev < 1000 / 60 - .6 || canvas.hidden || root.hidden || root.style.visibility === 'hidden')
             return;
         now = t;
-        let dt = clamp((t - prev) / 1000, 0, .035);
+        let dt = clamp((t - prev) / 1000, 0, .05);
         prev = t;
         ctx.clearRect(0, 0, W, H);
         for (let p of pets)
