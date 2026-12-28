@@ -50,7 +50,7 @@ export function prepareLogin(req,data,db){
 // Optional, one-shot registration for the local launcher. Pages uses its own lifecycle.
 let localReady;
 export function onLocalApiReady(callback){localReady=callback}
-export function createApi({now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{},mirrored=()=>false}) {
+export function createApi({roomFactory,now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{},mirrored=()=>false}) {
 const gifts=giftService({query,get,run,transact,fail});
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
 function rewardNotice(owner,kind,body){
@@ -60,6 +60,7 @@ function rewardNotice(owner,kind,body){
 const wallet=rewards({clock:now,query,get,run,transact,fail,rewardNotice});
 const personal=profiles({clock:now,get,query,run,transact,fail,rewardNotice,wallet,digest,notifyChat,eventPrefix});
 const studio = subjectStudio({query,get,run,transact,fail,kv:!!env.MEDIA});
+const rooms=roomFactory?.({get,query,run,transact,fail,now,access,studio,required,count,snapshot,shuffle,shuffleOptions,visibleQuestion,choiceCount});
 function required(value, label, max = 200) {
  const result = typeof value === 'string' ? value.trim() : '';
  if (!result || result.length > max) fail(400, label + ' bắt buộc, tối đa ' + max + ' ký tự.');
@@ -83,7 +84,7 @@ function userOf(req) {
  if (now() - user.seen > 20_000) run('UPDATE users SET seen=? WHERE id=?',now(),user.id);
  return { ...user, sessionKey };
 }
-const cleanUser = user => ({ id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
+const cleanUser = user => ({ ...(rooms?{examRooms:true}:{}),id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
 const publicCookie = (value, seconds) => 'study_session=' + value + '; Path=/; HttpOnly; SameSite=Lax' + (seconds === null ? '' : '; Max-Age=' + seconds) + (secureCookie ? '; Secure' : '');
 function access(user, id) {
  const course = get('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds FROM courses c LEFT JOIN course_timing t ON t.course=c.id WHERE c.id=? AND c.active=1',id);
@@ -725,6 +726,7 @@ async function api(req,res,url,user,data) {
   if (path==='/api/session'&&method==='GET') return { user:null };
   fail(401,'Bạn cần đăng nhập.');
  }
+ if(rooms&&(path==='/api/exam-rooms'||path==='/api/exam-rooms/admin'))return rooms.handle(user,method,url,data);
  if(method==='GET'){
   const plan=readPlan(url,user,fail);
   if(plan)return localRead(plan,query);
@@ -1446,7 +1448,7 @@ async function api(req,res,url,user,data) {
  }
  fail(404,'Không tìm thấy chức năng.');
 }
-function expireAll(){ for (const a of query('SELECT * FROM attempts WHERE ended IS NULL AND deadline<=?',now())) finish(a); }
+function expireAll(){ rooms?.sweep(); for (const a of query('SELECT * FROM attempts WHERE ended IS NULL AND deadline<=?',now())) finish(a); }
 if(localReady){
  const runtime={get,run,query,transact,userOf,expireAll,queuePush};
  const ready=localReady;

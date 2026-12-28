@@ -1,8 +1,9 @@
 export type Mode = 'training' | 'testing' | 'mock';
 export type Page = 'community' | 'profile' | 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
-export type AdminTab = 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
+export type AdminTab = 'rooms' | 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
 export interface User {
+  examRooms?:boolean;
   id: number;
   username: string;
   email: string|null;

@@ -1,3 +1,4 @@
+import {setupRooms,examRooms} from './exam-rooms.mjs';
 import {petSeed} from './pixel-pets.mjs';
 import {profileSchema,rewardPeriodIndex} from './profiles.mjs';
 import {existsSync} from 'node:fs';
@@ -130,7 +131,8 @@ function flushMail(){
 function queuePush(id){
  if(import.meta.main)void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
 }
-const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({query,get,run,transact,notifyChat,queuePush,env:process.env,
+setupRooms(db);
+const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({roomFactory:examRooms,query,get,run,transact,notifyChat,queuePush,env:process.env,
  mirrored:id=>!!get('SELECT 1 FROM lumi_mirrors WHERE owner=?',id),secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
 if (get('SELECT 1 FROM question_id_watermark LIMIT 1')) transact(pruneDeletedQuestions);
 const chatListeners=new Map();

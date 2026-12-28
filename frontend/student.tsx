@@ -507,7 +507,7 @@ function ReviewOverview() {
 export function choices(
   q: Question,
   selected: number | null | undefined,
-  feedback: Feedback | null | undefined,
+  feedback: (Feedback & {showLabels?:boolean}) | null | undefined,
   action: string,
   locked = false,
   onAnswer?: (index:number|null)=>void,
@@ -543,7 +543,9 @@ export function choices(
             >
               <b className="choice-letter">{letter(i)}</b>
               <span className="choice-text">{option ?? ''}</span>
-              {feedback && i === feedback.answer ? icon('check') : ''}
+              {feedback?.showLabels&&css
+                ? <strong className="choice-result">{i===feedback.answer?(i===selected?'✓ Em chọn đúng':'✓ Đáp án đúng'):'× Em chọn'}</strong>
+                : feedback && i === feedback.answer ? icon('check') : ''}
               {feedback?.previous === i ? <small className="pill amber">Lần trước</small> : ''}
             </button>
           );
