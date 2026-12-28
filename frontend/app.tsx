@@ -89,6 +89,7 @@ import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
 import {NoticeCenter} from './notice-center';
 import {HomeDuo,DuoSettings} from "./home-duo";
+import {Kurama,KuramaSetting} from "./kurama";
 // Load feature modules before rendering their synchronous dialogs and restoring scroll.
 let adminPanels:typeof import('./admin-panels');
 let gameShop:typeof import('./game-shop');
@@ -422,6 +423,7 @@ function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compa
               {icon('audio')} Nhạc nền <span aria-hidden="true"/>
             </button>
             {!state.admin&&state.page==="home"&&state.user&&<DuoSettings key={state.user.id} user={state.user.id} close={()=>panel.current?.close()}/>}
+            {!state.admin&&state.page==="home"&&state.user&&<KuramaSetting key={state.user.id} user={state.user.id}/>}
             {presenceMarkup()}
             <button data-action="logout">{icon('logout')} Đăng xuất</button>
           </div>
@@ -1094,6 +1096,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
         {phone&&!focus&&!(port&&page==='lessons')&&<header className="ph-head">
           {page==='home'?<strong><img src="/assets/lumi-192.png" alt=""/>Lumi</strong>:<strong>{page==='community'?'Cộng đồng':page==='profile'?'Hồ sơ cá nhân':page==='shop'?openGames?'Trò chơi':'Cửa hàng':'Học tập'}</strong>}
           {port&&(!home?.ui?.enabled||home.ui.flags.wallet!==false)&&<PortBalance/>}
+          {!state.admin&&page==="home"&&state.user&&<Kurama key={state.user.id} user={state.user.id}/>}
           <UserNoticeBell key={state.user?.id}/>
           <CourseSettings compact showCalendar={!home?.ui?.enabled||home.ui.flags.calendar!==false}/>
           <AccountMenu phone/>
@@ -1116,6 +1119,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
               <div id="clock" className="clock">
                 {<Clock icon={icon('clock')} />}
               </div>
+              {!state.admin&&page==="home"&&state.user&&<Kurama key={state.user.id} user={state.user.id}/>}
               <UserNoticeBell key={state.user?.id} />
               {!dashboard&&<CourseSettings compact showCalendar={home?.ui?.flags.calendar!==false}/>}
               <AccountMenu/>
