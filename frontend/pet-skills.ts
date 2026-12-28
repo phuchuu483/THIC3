@@ -1,21 +1,24 @@
 import {arrow} from './indora'
 import type {Fighter} from '../pixel-pets.mjs'
 
-export type Skill={name:string;color:string;shape:'beam'|'spiral'|'wind'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'scythe'|'crescent'|'ki'}
+export type Skill={name:string;color:string;shape:'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'scythe'|'crescent'|'ki'}
 const wind:Skill={name:'Rasenshuriken',shape:'wind',color:'#13cfff'}
-const kits:Record<string,{near:Skill['shape'];far:Skill;rapid?:Skill}>={
+const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill}>={
   Goku:{near:'beam',far:{name:'Genkidama',shape:'spirit',color:'#3d9fff'}},
   Vegeta:{near:'beam',far:{name:'Big Bang Attack',shape:'bang',color:'#188cff'}},
   Vegeto:{near:'beam',far:{name:'Big Bang Kamehameha',shape:'nova',color:'#06d6f7'}},
   Naruto:{near:'spiral',far:wind,rapid:wind},
-  Sasuke:{near:'bolt',far:{name:'Susanoo · Indora no Ya',shape:'arrow',color:'#9e45fc'},
+  Sasuke:{near:'bolt',far:{name:'Amaterasu',shape:'blackfire',color:'#6815a4'},
+    hold:{name:'Susanoo · Indora no Ya',shape:'arrow',color:'#9e45fc'},
     rapid:{name:'Katon: Gōkakyū no Jutsu',shape:'fire',color:'#ff540d'}},
-  Rose:{near:'beam',far:{name:'Scythe Rose',shape:'scythe',color:'#ff3299'},
+  Rose:{near:'beam',far:{name:'Kamehameha Rosé',shape:'beam',color:'#ff168b'},
+    hold:{name:'Scythe Rose',shape:'scythe',color:'#ff3299'},
     rapid:{name:'Lưỡi liềm Rosé',shape:'crescent',color:'#ff48bb'}}
 }
-export function skillFor(p:Fighter,mode:'near'|'far'|'rapid'):Skill{
+export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid'):Skill{
   const kit=kits[p.sheet]
   if(mode==='rapid')return kit.rapid??{name:'Ki liên thanh',color:p.color,shape:'ki'}
+  if(mode==='hold')return kit.hold??kit.far
   if(mode==='far')return kit.far
   return {name:p.sheet==='Rose'?'Kamehameha hồng':p.skill,color:p.color,shape:kit.near}
 }
@@ -62,6 +65,11 @@ export function projectile(c:Brush,skill:Skill,x:number,y:number,r:number,time:n
     c.restore();return
   }
   if(shape==='arrow'){arrow(c,r,time);c.restore();return}
+  if(shape==='blackfire'){
+    c.rotate(-angle)
+    darkFlame(c,r,time)
+    c.restore();return
+  }
   if(shape==='fire'){
     c.scale(r,r)
     for(let i=0;i<7;i++){
@@ -112,5 +120,22 @@ export function aimLabel(c:Brush,name:string,x:number,y:number,top:number){
   const row=y+top<65?y+27:y-53
   c.beginPath();c.roundRect(left,row,w,26,10);c.fillStyle='#101832ed';c.fill()
   c.fillStyle='white';c.textBaseline='middle';c.fillText(name,left+11,row+13)
+  c.restore()
+}
+
+export function darkFlame(c:Brush,r:number,time:number){
+  c.save()
+  c.scale(r,r)
+  c.shadowColor='#9520fe';c.shadowBlur=7
+  c.strokeStyle='#c05cff';c.lineWidth=.035
+  for(let i=-3;i<=3;i++){
+    const x=i*.25,h=1.9-Math.abs(i)*.36+.2*Math.sin(time*.012+i)
+    const drift=.22*Math.cos(i*13+time*.008)
+    c.beginPath();c.moveTo(x-.23,.48)
+    c.bezierCurveTo(x-.53,-.14,x+.2,-h*.54,x+drift,-h)
+    c.bezierCurveTo(x+.57,-h*.42,x+.3,-.1,x+.22,.48)
+    c.fillStyle=i%2?'#1e0539':'#090111';c.fill();c.stroke()
+  }
+  c.beginPath();c.ellipse(0,.31,.9,.44,0,0,tau);c.fillStyle='#08020c';c.fill()
   c.restore()
 }

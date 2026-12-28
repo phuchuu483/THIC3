@@ -49,7 +49,7 @@ export function SoloPet({fighter,lane}:{fighter:Fighter;lane:number}){
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
     <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+fighter.skill}
-      title={fighter.name+' · Bấm: '+skillFor(fighter,'near').name+' · Nhấn giữ: '+skillFor(fighter,'far').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
+      title={fighter.name+' · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
   </div>,document.body)
 }
 
@@ -117,14 +117,14 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
   const range=()=>Math.min(2.5*size,W*.42)
-  let automatic=false
+  let rangedCast=false
   // Lock the move to the gesture. Pointer coordinates only steer the attack.
   function selectedSkill(){
     if(!fighter)return
-    return skillFor(fighter,action==='charge'||automatic?'far':'near')
+    return skillFor(fighter,action==='charge'?'hold':rangedCast?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
-    if(skill?.shape==='arrow')return {x,y:ground-size*1.05}
+    if(skill?.shape==='arrow')return {x,y:ground-size*1.15}
     if(skill?.shape==='spirit')return {x:clamp(x,r,W-r),y:ground-size*.98-r}
     return {x:clamp(x+dir*(size*.42+r),r,innerWidth-r),
       y:ground-altitude-size*(fighter ? .44:.29)-r*.41}
@@ -155,7 +155,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     shots.push({skill:special,color:skill?.color,beam:skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function castTarget(){
-    return {tx:automatic?(dir>0?W-size*.35:size*.35):x+dir*range()*.88,ty:ground-size*.5}
+    return {tx:rangedCast?(dir>0?W-size*.35:size*.35):x+dir*range()*.88,ty:ground-size*.5}
   }
   function aim(){
     if(!press)return
@@ -244,7 +244,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
         enter('angry',2600)
       }else{
         dir=x<W/2?1:-1
-        automatic=false
+        rangedCast=!!fighter&&clicks.length===2
         enter('cast',bombEnd.at(-1)!)
       }
     }
@@ -309,8 +309,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   }
   function effects(){
     const spinning=action==='spin',burst=action==='burst'
-    const autoBow=action==='cast'&&!launched&&selectedSkill()?.shape==='arrow'
-    const active=autoBow||spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
+    const active=spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
     if(!active){
       if(screen.width){screen.width=screen.height=0}
       return
@@ -343,10 +342,6 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
       emotion(fx,x,Math.max(24-top,ground-altitude-size*1.12),size,time,false)
     }else if(burst||action==='angry'){
       emotion(fx,x,Math.max(24-top,ground-altitude-size),size,time,true)
-    }
-    if(autoBow){
-      const {tx,ty}=castTarget()
-      drawBow(fx,selectedSkill()!,tx,ty)
     }
     if(action==='charge'&&press){
       const skill=selectedSkill()
@@ -422,7 +417,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
       return
     }
     if((requested||(!motion.matches&&now>=nextCast))&&(fighter||bomb.naturalWidth)){
-      automatic=!requested
+      rangedCast=!requested
       requested=false
       dir=x<W/2?1:-1
       enter('cast',bombEnd.at(-1)!)
@@ -474,7 +469,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     if(fighter&&casting&&!launched){
       const skill=selectedSkill()!
       const m=chargingOrb(skill),r=m.r
-      if(skill.shape!=='arrow')projectile(ctx,skill,(m.x-x)*dir,m.y-ground,r,motion.matches?0:now,0)
+      projectile(ctx,skill,(m.x-x)*dir,m.y-ground,r,motion.matches?0:now,0)
     }
     if(!fighter&&casting&&f>=0){
       // The bomb travels from (40,64) to (196,64) inside a 256 x 128 cell.
