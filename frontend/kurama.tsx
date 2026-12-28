@@ -1,3 +1,4 @@
+import {wingGuard} from './indora'
 import {skillFor,projectile,aimLabel,type Skill} from './pet-skills'
 import type {Fighter} from '../pixel-pets.mjs'
 import {dazed,emotion,orb,showShot,type Shot} from './kurama-fx'
@@ -123,9 +124,17 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     return skillFor(fighter,action==='charge'||automatic?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
+    if(skill?.shape==='arrow')return {x,y:ground-size*1.05}
     if(skill?.shape==='spirit')return {x:clamp(x,r,W-r),y:ground-size*.98-r}
     return {x:clamp(x+dir*(size*.42+r),r,innerWidth-r),
       y:ground-altitude-size*(fighter ? .44:.29)-r*.41}
+  }
+  function drawBow(c:CanvasRenderingContext2D,skill:Skill,tx:number,ty:number){
+    const m=chargingOrb(skill)
+    const angle=Math.atan2(ty-m.y,tx-m.x)
+    const time=motion.matches?0:now
+    wingGuard(c,x,ground,size,charge(),time,angle)
+    projectile(c,skill,m.x,m.y,m.r,time,angle)
   }
   function chargingOrb(skill?:Skill){
     const hand=skill?.shape==='beam'||skill?.shape==='bang'||skill?.shape==='nova'
@@ -300,7 +309,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   }
   function effects(){
     const spinning=action==='spin',burst=action==='burst'
-    const active=spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
+    const autoBow=action==='cast'&&!launched&&selectedSkill()?.shape==='arrow'
+    const active=autoBow||spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
     if(!active){
       if(screen.width){screen.width=screen.height=0}
       return
@@ -334,12 +344,17 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     }else if(burst||action==='angry'){
       emotion(fx,x,Math.max(24-top,ground-altitude-size),size,time,true)
     }
+    if(autoBow){
+      const {tx,ty}=castTarget()
+      drawBow(fx,selectedSkill()!,tx,ty)
+    }
     if(action==='charge'&&press){
       const skill=selectedSkill()
       const m=chargingOrb(skill),r=m.r
       if(skill){
         canvas.dataset.skill=skill.name
-        projectile(fx,skill,m.x,m.y,r,motion.matches?0:now,Math.atan2(press.py-m.y,press.px-m.x))
+        if(skill.shape==='arrow')drawBow(fx,skill,press.px,press.py)
+        else projectile(fx,skill,m.x,m.y,r,motion.matches?0:now,Math.atan2(press.py-m.y,press.px-m.x))
         const close=Math.hypot(press.px-x,press.py-ground+size*.45)<size*1.2
         aimLabel(fx,skill.name,close?x+(x<W/2?1:-1)*size*1.65:press.px,press.py,top)
       }else orb(fx,m.x,m.y,r,motion.matches?0:now)
@@ -459,7 +474,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     if(fighter&&casting&&!launched){
       const skill=selectedSkill()!
       const m=chargingOrb(skill),r=m.r
-      projectile(ctx,skill,(m.x-x)*dir,m.y-ground,r,motion.matches?0:now,0)
+      if(skill.shape!=='arrow')projectile(ctx,skill,(m.x-x)*dir,m.y-ground,r,motion.matches?0:now,0)
     }
     if(!fighter&&casting&&f>=0){
       // The bomb travels from (40,64) to (196,64) inside a 256 x 128 cell.
