@@ -1,3 +1,4 @@
+import {Companion} from './companion';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {isDevicePuzzle} from './matching-puzzle';
 import {state,icon} from './shared';
@@ -14,37 +15,101 @@ type Roster={students:User[];lessons:{number:number;total:number}[]};
 type Paper={room:Room|null;questions?:Question[];answers?:(number|null)[];version:number;submitted:number;answered:number;now:number;correct?:number;absent?:boolean};
 type MyRoom=Room&{joined:number;submitted:number;correct:number|null};
 type Review={questions:(Question&{answer:number})[];answers:(number|null)[]};
-function GradeRow({api,room:x}:{api:Api;room:MyRoom}){
+const percent=(value:number,total:number)=>Math.round(value*100/total);
+const published=(x:MyRoom)=>!!(x.released&&x.joined&&x.submitted&&x.correct!=null);
+const resultText=(x:MyRoom)=>!x.joined?'Vắng':published(x)?x.correct+'/'+x.total+' câu đúng':'Chờ công bố điểm';
+const grades=['Đúng','Sai','Bỏ trống'] as const;
+function GradeReview({api,room}:{api:Api;room:MyRoom}){
  const [review,setReview]=useState<Review>(),[index,jump]=useState(0);
- const [busy,mark]=useState(false),[error,warn]=useState('');
- async function open(){
-  if(review){setReview(undefined);return}
-  mark(true);warn('');
-  try{setReview(await api<Review>(path+'?review='+x.id))}
-  catch{warn('Không tải được bài thi. Em hãy thử lại.')}
-  finally{mark(false)}
- }
- const q=review?.questions[index];
- const grade=(i:number)=>review?.answers[i]===null?'Bỏ trống':review?.answers[i]===review?.questions[i].answer?'Đúng':'Sai';
- const blank=review?.answers.filter(v=>v===null).length??0;
- return <section className="er-panel">
-  <div className="er-bar">
-   <div><h2>{x.title}</h2>{x.subject} · Testing · Bài {x.lesson} · {x.total} câu<p>{date(x.starts)} – {date(x.ends)}</p></div>
-   <b>{!x.joined?'Vắng':x.correct!=null?x.correct+'/'+x.total+' câu đúng · '+Math.round(x.correct*100/x.total)+'%':'Chờ công bố điểm'}</b>
-   {x.correct!=null&&<button className="er-primary" disabled={busy} aria-expanded={!!review} onClick={open}>{busy?'Đang tải…':review?'Thu gọn':'Xem từng câu'}</button>}
-  </div>
-  {error&&<p role="alert">{error}</p>}
-  {review&&q&&<div className="er-review" data-study-track="ic3">
-   <p>Đúng {x.correct} · Sai {x.total-(x.correct??0)-blank} · Bỏ trống {blank}</p>
-   <div className="er-numbers">{review.questions.map((_,i)=><button key={i} data-grade={grade(i)} aria-label={'Câu '+(i+1)+' · '+grade(i)} aria-current={i===index?'step':undefined} onClick={()=>jump(i)}>{i+1} {grade(i)==='Đúng'?'✓':grade(i)==='Sai'?'×':'–'}</button>)}</div>
-   <section className="exercise" key={index}>
-    <b aria-live="polite">Câu {index+1} / {x.total} · {grade(index)}</b>
-    <h2>{q.body}</h2>
+ const [filter,select]=useState(''),[error,warn]=useState(false),[retry,reload]=useState(0);
+ useEffect(()=>{
+  let active=true;
+  api<Review>(path+'?review='+room.id).then(data=>{if(active)setReview(data)})
+   .catch(()=>{if(active)warn(true)});
+  return ()=>{active=false};
+ },[api,room.id,retry]);
+ if(error)return <p role="alert">Không tải được bài thi. <button onClick={()=>{warn(false);reload(v=>v+1)}}>Thử lại</button></p>;
+ if(!review)return <p role="status">Đang tải bài thi…</p>;
+ const marks=review.questions.map((q,i)=>review.answers[i]==null?'Bỏ trống':review.answers[i]===q.answer?'Đúng':'Sai');
+ const visible=marks.map((_,i)=>i).filter(i=>!filter||filter===marks[i]);
+ const at=visible.indexOf(index),q=review.questions[index];
+ if(!q)return <p>Chưa có câu hỏi để xem lại.</p>;
+ return <div className="er-review" data-study-track="ic3">
+  <section className="er-panel grade-list">
+   <div className="er-bar"><h2>{icon('clipboard')} Danh sách câu hỏi</h2>
+    {filter&&<button onClick={()=>select('')}>Tất cả</button>}
+   </div>
+   <div className="grade-filters">{grades.map((g,k)=>{
+    const count=marks.filter(v=>v===g).length;
+    return <button key={g} data-grade={g} aria-pressed={filter===g} disabled={!count}
+     onClick={()=>{select(filter===g?'':g);if(marks[index]!==g)jump(marks.indexOf(g))}}>
+     {['✓','×','–'][k]} {g} {count}</button>
+   })}</div>
+   <div className="er-numbers">{visible.map(i=><button key={i} data-grade={marks[i]} aria-label={'Câu '+(i+1)+' · '+marks[i]}
+    aria-current={i===index?'step':undefined} onClick={()=>jump(i)}>{i+1}</button>)}</div>
+  </section>
+  <section className="er-panel exercise">
+   <div className="er-bar">
+    <h2 aria-live="polite">Câu {index+1} / {room.total} <span data-grade={marks[index]}>{marks[index]}</span></h2>
+    <div className="grade-arrows">
+     <button aria-label="Câu trước" disabled={at<=0} onClick={()=>jump(visible[at-1])}>{icon('left')}</button>
+     <button aria-label="Câu tiếp" disabled={at>=visible.length-1} onClick={()=>jump(visible[at+1])}>{icon('right')}</button>
+    </div>
+   </div>
+   <div key={index}>
+    <h3>{q.body}</h3>
     {choices(q,review.answers[index],{answer:q.answer,showLabels:true},'read-only',true)}
-    {q.explanation&&<p>{q.explanation}</p>}
-   </section>
-  </div>}
- </section>
+    {q.explanation&&<div className="grade-tip"><strong>💡 Giải thích</strong><p>{q.explanation}</p></div>}
+   </div>
+  </section>
+ </div>
+}
+
+function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
+ const [selected,pick]=useState(()=>rooms.find(published)?.id??rooms[0]?.id);
+ const [subject,filter]=useState(''),[scope,apply]=useState('');
+ const picker=useRef<HTMLDialogElement>(null);
+ const list=rooms.filter(x=>!subject||x.subject===subject);
+ const room=rooms.find(x=>x.id===selected)??rooms[0];
+ const papers=rooms.filter(x=>published(x)&&(!scope||x.subject===scope));
+ const at=papers.findIndex(x=>x.id===room?.id);
+ const previous=at<0?papers[0]:papers[at+1],next=at>0?papers[at-1]:undefined;
+ const score=room&&published(room)?percent(room.correct!,room.total):null;
+ return <>
+  <header className="er-bar er-panel grade-head">
+   <h2><img src="/assets/lumi-192.png" alt="Lumi"/>Bảng điểm của em</h2>
+   {room&&<button className="er-primary" aria-haspopup="dialog" onClick={()=>{filter(scope);picker.current?.showModal()}}>{icon('calendar')} Xem bài thi khác {icon('chevron')}</button>}
+   <button onClick={close}>Đóng {icon('cross')}</button>
+  </header>
+  <dialog ref={picker} className="grade-picker" aria-label="Xem bài thi khác" onCancel={e=>e.stopPropagation()}>
+   <div className="er-bar"><h2>Xem bài thi khác</h2><button aria-label="Đóng danh sách" onClick={()=>picker.current?.close()}>{icon('cross')}</button></div>
+   <label>Lọc theo môn học<select value={subject} onChange={e=>filter(e.target.value)}>
+    <option value="">Tất cả môn học</option>
+    {[...new Set(rooms.map(x=>x.subject))].map(s=><option key={s}>{s}</option>)}
+   </select></label>
+   {list.map(x=><button className="paper-item" key={x.id} aria-current={room?.id===x.id} onClick={()=>{apply(subject);pick(x.id);picker.current?.close()}}>
+    <span><b>{x.title}</b><small>{x.subject} · Bài {x.lesson} · {date(x.starts)}</small></span>
+    <strong>{resultText(x)}{published(x)&&' · '+percent(x.correct!,x.total)+'%'}</strong>
+   </button>)}
+  </dialog>
+  {!room?<p>Chưa có ca thi nào kết thúc.</p>:<>
+   <div className="grade-banner">
+    <div><h2>{room.title}</h2><b>{room.subject} · Testing · Bài {room.lesson}</b>
+     <p>{date(room.starts)} – {date(room.ends)}</p>
+     <div className="grade-arrows">
+      <button disabled={!previous} onClick={()=>pick(previous.id)}>{icon('left')} Bài thi trước</button>
+      <button disabled={!next} onClick={()=>next&&pick(next.id)}>Bài thi tiếp {icon('right')}</button>
+     </div>
+    </div>
+    <div className="grade-score" aria-live="polite">
+     {score!==null&&<div style={{background:'conic-gradient(#0878fe '+score+'%,#ccdfef 0)'}}><b>{score}%</b></div>}
+     <strong>{resultText(room)}</strong>
+    </div>
+    {!!state.home?.ui?.theme?.mascot&&<Companion/>}
+   </div>
+   {published(room)&&<GradeReview key={room.id} api={api} room={room}/>}
+  </>}
+ </>
 }
 export function GradebookLink(){
  if(!state.user?.examRooms||state.user.role!=='user')return null;
@@ -175,11 +240,8 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
   document.addEventListener('visibilitychange',visibility);
   return()=>document.removeEventListener('visibilitychange',visibility);
  },[playing,r?.id]);
- if(list&&!mandatory)return <dialog className="er er-student" ref={modal} onCancel={e=>{e.preventDefault();browse(undefined)}}>
-  <div className="er-bar"><h2>Bảng điểm</h2>
-   <button onClick={()=>browse(undefined)}>Đóng</button></div>
-  {!list.length&&<p>Chưa có ca thi nào kết thúc.</p>}
-  {list.map(x=><GradeRow key={x.id} api={api} room={x}/>)}
+ if(list&&!mandatory)return <dialog className="er er-student er-grades" aria-label="Bảng điểm của em" ref={modal} onCancel={e=>{e.preventDefault();browse(undefined)}}>
+  <Gradebook api={api} rooms={list} close={()=>browse(undefined)}/>
  </dialog>;
  if(!r||!visible||!paper)return null;
  const answers=paper.answers??[],q=paper.questions?.[index];
@@ -323,7 +385,13 @@ export function ExamAdmin({api}:{api:Api}){
  }
  const incidents=seats.filter(s=>s.exits>0).sort((a,b)=>(b.lastExit??0)-(a.lastExit??0));
  const hidden=seats.filter(s=>s.hides>0).sort((a,b)=>(b.lastHide??0)-(a.lastHide??0));
- const rows=seats.filter(s=>!status||label(s)===status);
+ const [term,search]=useState(''),[page,go]=useState(0);
+ useEffect(()=>{search('');go(0)},[r?.id]);
+ useEffect(()=>{show('');go(0)},[phase]);
+ const normalize=(v:string)=>v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d');
+ const query=normalize(term.trim());
+ const rows=seats.filter(s=>(!status||label(s)===status)&&normalize(s.name+' #'+s.student).includes(query));
+ const pageSize=window.innerHeight<820?3:window.innerHeight<970?5:7,pages=Math.max(1,Math.ceil(rows.length/pageSize)),current=Math.min(page,pages-1);
  async function action(action:string,confirmText?:string){
   if(!r||busy||(confirmText&&!window.confirm(confirmText)))return;
   lock(true);
@@ -332,40 +400,60 @@ export function ExamAdmin({api}:{api:Api}){
  }
  const count=(text:string)=>seats.filter(s=>label(s)===text).length;
  const stats=end?['Đã nộp','Vắng']:live?['Đang làm','Đã nộp','Mất kết nối','Chưa vào']:['Sẵn sàng','Chưa vào'];
- return <section className="er">
+ return <section className={creating?'er':'er er-admin'}>
   {creating?<Schedule api={api} close={next=>{create(false);if(next){choose(next);select('');show('')}}}/>:<>
-  <div className="er-bar">
+  <div className="er-bar er-panel exam-tools">
    <select aria-label="Trạng thái ca thi" value={filter} onChange={e=>{select(e.target.value);show('')}}><option value="">Tất cả trạng thái ca</option>{Object.entries(phases).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
    <select aria-label="Ca thi" value={r?.id??''} onChange={e=>{choose(+e.target.value);show('')}}>{rooms.map(x=><option key={x.id} value={x.id}>{x.title} · {date(x.starts)}</option>)}</select>
    <button className="er-primary" onClick={()=>create(true)}>＋ Tạo ca thi</button>
   </div>
   {error&&<p role="alert">{error}</p>}
   {!r?<div className="er-panel">{data?'Chưa có ca thi phù hợp.':'Đang tải phòng thi…'}</div>:<>
-   <div className="er-bar er-hero"><div><span className="er-chip">{phases[r.phase]}</span><h2>{r.title}</h2>
+   <div className="exam-overview" data-end={end}>
+   <div className="er-bar er-hero"><div><span className="er-chip">{phases[r.phase]}</span>
+    {end&&<span className="er-chip" data-status="Đã nộp">{r.released?'Đã công bố điểm':'Chờ công bố'}</span>}<h2>{r.title}</h2>
     <b>{r.subject} · Testing · Bài {r.lesson} · {r.total} câu</b><p>{date(r.starts)} – {date(r.ends)}</p></div>
     {!end&&phase!=='cancelled'&&<div><small>{live?'Còn lại':'Bắt đầu sau'}</small><Clock until={live?r.ends:r.starts} offset={(data?.now??Date.now())-Date.now()}/></div>}
-    <div className="er-bar">{live?<><button disabled={busy} onClick={()=>action('extend')}>+ 5 phút</button><button className="er-primary" disabled={busy} onClick={()=>action('collect','Thu bài cả lớp và kết thúc ca thi ngay?')}>Thu bài</button></>:end?
-     <span className="er-chip">Đã công bố điểm</span>:phase!=='cancelled'&&<>
-      <button disabled={busy} onClick={()=>action('cancel','Hủy ca thi này?')}>Hủy ca</button><button disabled={busy} className="er-primary" onClick={()=>action('start','Bắt đầu ngay cho cả lớp?')}>Bắt đầu ngay</button></>}</div>
+    {!end&&phase!=='cancelled'&&<div className="er-bar">{live?<><button disabled={busy} onClick={()=>action('extend')}>+ 5 phút</button><button className="er-primary" disabled={busy} onClick={()=>action('collect','Thu bài cả lớp và kết thúc ca thi ngay?')}>Thu bài</button></>:<>
+      <button disabled={busy} onClick={()=>action('cancel','Hủy ca thi này?')}>Hủy ca</button><button disabled={busy} className="er-primary" onClick={()=>action('start','Bắt đầu ngay cho cả lớp?')}>Bắt đầu ngay</button></>}</div>}
    </div>
-   {hidden.length>0&&<div role="alert" className="er-warning">
-    <b>⚠ Trang thi bị ẩn (chuyển tab hoặc thu nhỏ trình duyệt) · {hidden.length} học sinh</b>
-    {hidden.map(s=><div key={s.student}>{s.name} (#{s.student}) · {s.hides} lần · Gần nhất lúc {new Date(s.lastHide!).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</div>)}
-   </div>}
-   {incidents.length>0&&<div role="alert" className="er-warning">
-    <b>⚠ Thoát toàn màn hình · {incidents.length} học sinh</b>
-    {incidents.map(s=><div key={s.student}>{s.name} (#{s.student}) · {s.exits} lần · Gần nhất lúc {new Date(s.lastExit!).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</div>)}
-   </div>}
-   {phase!=='cancelled'&&<div className="er-stats">{['Sĩ số',...stats].map(k=><div key={k}><strong>{k==='Sĩ số'?seats.length:count(k)}</strong>{k}</div>)}</div>}
-   <div className="er-panel">
+   {phase!=='cancelled'&&<div className="er-stats">{['Sĩ số',...stats].map(k=><div key={k}>
+    {end&&<i aria-hidden="true" data-stat={k}/>}<strong>{k==='Sĩ số'?seats.length:count(k)}</strong>{k}</div>)}</div>}
+   </div>
+   {[hidden,incidents].map((group,i)=>{
+    if(!group.length)return null;
+    const detail=(s:Seat)=>s.name+' #'+s.student+' · '+(i?s.exits:s.hides)+' lần · '+
+     new Date((i?s.lastExit:s.lastHide)!).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+    return <details className="er-warning" key={r.id+'-'+i}>
+     <summary><b>⚠ {group.length} học sinh {i?'thoát toàn màn hình':'ẩn trang thi (chuyển tab hoặc thu nhỏ)'}</b>
+      <span>{detail(group[0])}</span><strong>Xem chi tiết</strong></summary>
+     {group.map(s=><div key={s.student}>{detail(s)}</div>)}
+    </details>
+   })}
+   <div className="er-panel exam-table" data-end={end}>
     <div className="er-bar"><h2>{end?'Bảng điểm':'Giám sát phòng thi'}</h2>
-     <select aria-label="Trạng thái học sinh" value={status} onChange={e=>show(e.target.value)}><option value="">Tất cả học sinh</option>{['Chưa vào','Sẵn sàng','Đang làm','Mất kết nối','Đã nộp','Vắng','Đã hủy'].map(k=><option key={k}>{k}</option>)}</select>
+     <input type="search" aria-label="Tìm học sinh" placeholder="Tìm học sinh hoặc mã số" value={term} onChange={e=>{search(e.target.value);go(0)}}/>
+     <select aria-label="Trạng thái học sinh" value={status} onChange={e=>{show(e.target.value);go(0)}}><option value="">Tất cả học sinh</option>{['Chưa vào','Sẵn sàng','Đang làm','Mất kết nối','Đã nộp','Vắng','Đã hủy'].map(k=><option key={k}>{k}</option>)}</select>
     </div>
-    <div className="er-row"><b>Học sinh</b><b>{end?'Điểm Testing':'Tiến độ'}</b><b>Trạng thái</b></div>
-    {rows.map(s=><div className="er-row" key={s.student}><b>{s.name} <small>#{s.student}</small></b>
-     {end?<span>{s.joined?s.correct+'/'+r.total+' · '+Math.round(100*s.correct/r.total)+'%':'—'}</span>:<span><progress max={r.total} value={s.answered}/> {s.answered}/{r.total}</span>}
-     <span className="er-chip" data-status={label(s)}>{label(s)}</span></div>)}
+    <div className="er-row exam-labels"><b>Học sinh</b><b>{end?'Điểm Testing':'Tiến độ'}</b>{end&&<b>Tỷ lệ đúng</b>}<b>Trạng thái</b></div>
+    {rows.slice(current*pageSize,(current+1)*pageSize).map(s=>{
+     const avatar=state.adminData?.users.find(u=>u.id===s.student)?.avatar;
+     const scored=s.joined&&s.correct!=null;
+     return <div className="er-row" key={s.student}>
+      <b><img src={avatar||'/assets/hv-avatar.png'} alt=""/><span>{s.name} <small>#{s.student}</small></span></b>
+      {end?<><span>{scored?s.correct+'/'+r.total:'—'}</span>
+       <span>{scored?<><progress aria-label="Tỷ lệ đúng" max={r.total} value={s.correct}/> {percent(s.correct,r.total)}%</>:'—'}</span></>:
+       <span><progress aria-label="Tiến độ" max={r.total} value={s.answered}/> {s.answered}/{r.total}</span>}
+      <span className="er-chip" data-status={label(s)}>{label(s)}</span>
+     </div>
+    })}
     {!rows.length&&<p>Không có học sinh phù hợp.</p>}
+    <div className="er-bar exam-pages">
+     <b>{rows.length} học sinh</b>
+     <button aria-label="Trang trước" disabled={!current} onClick={()=>go(current-1)}>{icon('left')}</button>
+     {current+1} / {pages}
+     <button aria-label="Trang sau" disabled={current+1>=pages} onClick={()=>go(current+1)}>{icon('right')}</button>
+    </div>
    </div>
   </>}
   </>}
