@@ -22,8 +22,13 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         return;
     const choices=classic?[equipped[1],equipped[0]]:equipped;
     const visual=choices.map(spriteRow);
-    const sheets=[first,second].map((im,i)=>classicPalette(im,choices[i]));
-    if(classic)runs.forEach((im,i)=>{runs[i]=classicPalette(im,choices[i])});
+    const sheets=[first,second];
+    if(classic){
+        await Promise.all(names.map(async(name,i)=>{
+            [sheets[i],runs[i]]=await classicSheets(name,choices[i],sheets[i],runs[i]);
+        }));
+        if(signal.aborted)return;
+    }
     // Vegeto uses one row per form. Rosé uses all four rows for poses.
     const cells = sheets.map((image, i) => ({
         columns: ninja ? 6 : classic || i === 0 ? 8 : 4,
@@ -1457,8 +1462,7 @@ export async function soloAtlas(team,sheet,choice=0){
     const g=atlas.getContext('2d');
     g.imageSmoothingEnabled=false;
     if(team==='classic'){
-        image=classicPalette(image,choice);
-        runner=classicPalette(runner,choice);
+        [image,runner]=await classicSheets(sheet,choice,image,runner);
     }
     if(rose)image=rosePalette(image)(row);
     const stride=createStride(g,fusion,runner,[image,image],()=>image);
@@ -1515,7 +1519,7 @@ export async function soloAtlas(team,sheet,choice=0){
             frame.width=frame.height=128;
             frame.getContext('2d').drawImage(atlas,x,y,128,128,0,0,128,128);
             g.clearRect(x,y,128,128);
-            g.drawImage(hairPalette(frame,128,tone),x,y);
+            g.drawImage(hairPalette(frame,tone,[sheet==='Vegeta'?palmHair:slot===3?overheadHair:chargeHair]),x,y);
         }
     }
     return atlas;
@@ -1559,28 +1563,94 @@ function rosePalette(source){
     return blackForm;
 }
 
-function hairPalette(image,cell,tone){
+// Hair boundaries in the original cells. Follow the fringe, ears and hands in
+// each pose so warm skin highlights never become part of the hair palette.
+const gokuHair=[
+    [20,44,30,42,36,33,40,32,46,40,50,37,54,45,69,45],
+    [30,41,33,33,38,30,44,34,48,40,53,36,56,43,77,43],
+    [32,43,36,35,42,32,47,40,52,37,55,44,78,44],
+    [42,30,49,25,58,25,62,32,66,39,86,42],
+    [9,43,16,42,21,35,27,32,32,35,35,42,39,39,44,41,46,49,69,46],
+    [23,37,31,35,35,40,45,38,51,42,57,39,60,44,76,43],
+    [35,30,41,35,45,28,48,26,52,30,56,34,60,31,62,40,79,40],
+    [22,39,28,32,34,31,40,43,46,38,51,45,75,43]
+];
+const vegetaHair=[
+    [29,43,41,43,43,35,47,36,48,30,51,28,55,30,59,36,63,31,67,34],
+    [24,41,37,41,39,35,43,36,44,30,47,27,51,29,55,36,59,31,66,36],
+    [12,43,26,43,28,35,32,36,34,30,37,27,41,29,45,36,49,30,56,31],
+    [11,43,31,40,34,34,32,24,35,18,41,18,50,21,54,22],
+    [37,42,58,49,62,44,68,46,71,37,75,36,84,47,89,53,94,30],
+    [27,38,39,39,40,33,44,34,46,28,49,26,53,28,57,35,60,32,66,31],
+    [30,44,43,41,45,35,49,36,51,30,54,28,58,30,62,37,66,30,72,32],
+    [24,41,35,42,37,35,41,36,43,30,46,28,50,30,54,36,58,32,65,32]
+];
+const gokuRunHair=[
+    [15,46,24,45,30,37,35,34,38,34,42,43,45,39,49,40,50,48,68,45],
+    [19,39,26,37,31,31,38,28,42,29,45,37,48,34,52,36,53,43,70,42],
+    [15,46,24,45,30,37,35,34,38,34,42,43,45,39,49,40,50,48,68,45],
+    [19,39,26,37,31,31,38,28,42,29,45,37,48,34,52,36,53,43,70,42]
+];
+const vegetaRunHair=[
+    [36,43,49,43,51,36,54,37,56,32,59,29,62,30,67,37,73,30],
+    [32,38,45,38,46,33,50,34,52,28,55,26,59,28,63,34,70,29],
+    [34,43,48,43,49,36,53,37,55,32,58,29,61,30,66,37,73,29],
+    [28,38,45,38,46,32,50,33,52,27,55,25,59,27,64,34,70,29]
+];
+const palmHair=[35,54,51,55,55,45,60,46,63,39,68,35,73,38,78,44,81,45,86,49,94,35];
+const overheadHair=[29,24,35,26,45,26,49,36,53,48,59,51,64,40,69,38,74,41,78,51,82,45,83,36,89,29];
+const chargeHair=[36,56,55,56,58,53,65,56,69,49,74,46,82,49,86,57,92,62,103,54];
+
+function hairPalette(image,tone,edges){
     const out=document.createElement('canvas');
     out.width=image.width;out.height=image.height;
     const g=out.getContext('2d');
     g.drawImage(image,0,0);
-    const pixels=g.getImageData(0,0,out.width,out.height),d=pixels.data;
+    const cell=out.width/edges.length;
+    const pixels=g.getImageData(0,0,out.width,cell),d=pixels.data;
     const rgb={dark:[.19,.17,.24],silver:[.91,.97,1.1],blue:[.15,.8,1.22],red:[1.05,.17,.22],purple:[.71,.23,1.1]}[tone];
-    for(let i=0;i<d.length;i+=4){
-        if(!d[i+3]||Math.floor(i/4/out.width)%cell>cell*.52)continue;
-        const r=d[i],green=d[i+1],b=d[i+2];
-        if(r<70||green-b<(r-b)*.565||green>r+3||b>green*.86)continue;
-        const level=(green*.7+r*.3);
-        for(let j=0;j<3;j++)d[i+j]=level*rgb[j];
-    }
+    edges.forEach((edge,col)=>{
+        for(let k=2;k<edge.length;k+=2){
+            const [left,top,right,bottom]=edge.slice(k-2,k+2);
+            for(let x=left;x<right;x++){
+                const limit=Math.round(top+(bottom-top)*(x-left)/(right-left));
+                // The raised hand splits the left edge into two separate locks.
+                const behindArm=edge===overheadHair&&x<42;
+                const end=behindArm?Math.round(54+(x-35)*.7):limit;
+                for(let y=0;y<end;y++){
+                    if(behindArm&&y>=limit&&y<40)continue;
+                    const i=(y*out.width+cell*col+x)*4;
+                    const r=d[i],green=d[i+1],b=d[i+2];
+                    if(!d[i+3]||r<65||green>r+6||green<b+12||green-b<(r-b)*.41)continue;
+                    const level=green*.7+r*.3;
+                    for(let j=0;j<3;j++)d[i+j]=level*rgb[j];
+                }
+            }
+        }
+    });
     g.putImageData(pixels,0,0);
     return out;
 }
 
-// The base, God and Blue palettes share the short-haired pose sheet.
 function spriteRow(choice){return choice>=0&&choice<4?choice:0}
 function hairTone(choice){return choice===-1?'dark':choice===4?'red':choice===5?'blue':null}
-function classicPalette(image,choice){
-    const tone=hairTone(choice)
-    return tone?hairPalette(image,96,tone):image
+async function classicSheets(name,choice,image,runner){
+    const tone=hairTone(choice);
+    if(!tone)return [image,runner];
+    const goku=name==='Goku';
+    const poses=hairPalette(image,tone,goku?gokuHair:vegetaHair);
+    const steps=hairPalette(runner,tone,goku?gokuRunHair:vegetaRunHair);
+    const id=goku?(choice===4?'skin-goku-4':choice===5?'skin-goku-5':'pet-goku'):'pet-vegeta';
+    const portrait=new Image();
+    portrait.src='/assets/'+id+'.webp?v=ff7d692';
+    try{await portrait.decode()}catch{return [poses,steps]}
+    const g=poses.getContext('2d');
+    g.clearRect(0,0,96,96);
+    // The Goku sheet faces left. Keep the feet at y=88 like the other poses.
+    g.save();
+    if(goku){g.translate(96,0);g.scale(-1,1)}
+    g.imageSmoothingQuality='high';
+    g.drawImage(portrait,4,4,88,88);
+    g.restore();
+    return [poses,steps];
 }
