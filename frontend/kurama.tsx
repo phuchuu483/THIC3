@@ -1,4 +1,4 @@
-import {emotion,orb,showShot,type Shot} from './kurama-fx'
+import {dazed,emotion,orb,showShot,type Shot} from './kurama-fx'
 import {useEffect, useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
 
@@ -47,7 +47,7 @@ export function Kurama({user,phone}:{user:number;phone:boolean}){
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
     <button type="button" className="kurama-grip" hidden aria-label="Kurama – Bắn Bom Vĩ Thú"
-      title="Kéo để quăng • Xoay tròn rồi thả để bắn 10 bom nhỏ • Bấm nhanh 3 lần để chọc giận • Giữ rồi rê để ngắm"/>
+      title="Kéo để quăng • Xoay tròn rồi thả để bắn 20 bom nhỏ trong 3 giây • Bấm nhanh 3 lần để chọc giận • Giữ rồi rê để ngắm"/>
   </div>,document.body):null
 }
 
@@ -55,6 +55,7 @@ const clamp=(x:number,min:number,max:number)=>Math.max(min,Math.min(max,x))
 const random=(min:number,max:number)=>min+Math.random()*(max-min)
 const bombFrames=Array.from({length:36},(_,i)=>i<14?90:i<19?70:i<27?40:i===27?140:60)
 const bombEnd=bombFrames.reduce<number[]>((a,ms)=>{a.push((a.at(-1)??0)+ms);return a},[])
+const burstCount=20,burstTime=3000,interval=burstTime/burstCount
 const runCycle=[4,5,6,7]
 type Action='sit'|'run'|'leap'|'cast'|'rest'|'drag'|'spin'|'burst'|'throw'|'press'|'charge'|'angry'|'dizzy'|'release'
 
@@ -177,7 +178,7 @@ function mountFox(canvas:HTMLCanvasElement){
       dir=x<W/2?1:-1
       volley=0
       vy=rotation=0
-      enter('burst',1300)
+      enter('burst',burstTime)
     }else if(action==='drag'){
       const speed=motion.matches?0:clamp(1-(e.timeStamp-p.time)/120,0,1)
       vx=clamp(vx*speed,-2.2,2.2)
@@ -214,14 +215,18 @@ function mountFox(canvas:HTMLCanvasElement){
     if(action==='burst'){
       vy+=.004*dt
       altitude=motion.matches?0:Math.max(0,altitude-vy*dt)
-      if(volley<10&&now-since>=70+volley*100){
-        const tx=dir===1?W*.95:W*.05
-        const ty=innerHeight*(.42+.12*Math.sin(volley*.72))-top
+      // Move away from the edge so the second shot has room to fly back.
+      const margin=Math.min(W*.33,Math.max(W*.2,size*1.5))
+      x+=(clamp(x,margin,W-margin)-x)*Math.min(1,dt/70)
+      while(volley<burstCount&&now-since>=(volley+.5)*interval){
+        if(volley)dir=-dir
+        const tx=dir>0?random(x+(W-x)*.66,W-12):random(12,x*.34)
+        const ty=random(.08,.84)*innerHeight-top
         launch(tx,ty,false)
         volley++
         canvas.dataset.volley=String(volley)
       }
-      if(now>=until&&volley===10&&altitude===0)enter('rest',850)
+      if(now>=until)enter('rest',850)
       return true
     }
     if(action==='throw'){
@@ -265,22 +270,22 @@ function mountFox(canvas:HTMLCanvasElement){
     }
     fx.setTransform(1,0,0,1,0,top)
     fx.clearRect(0,-top,innerWidth,innerHeight)
-    if(action==='drag'||action==='throw'||spinning||burst){
-      const phase=(now-since+30)%100
-      const recoil=burst&&!motion.matches&&volley>0&&now-since<1070?size*.07*(1-phase/100):0
-      const wobble=spinning&&!motion.matches ? .24*Math.sin(now*.023):0
-      fx.save();fx.translate(x,ground-altitude-size*.44);fx.rotate(rotation+wobble);fx.scale(dir,1)
+    if(action==='drag'||action==='throw'||burst){
+      const phase=now-since-(volley-.5)*interval
+      const recoil=burst&&!motion.matches&&volley>0?size*.07*(1-phase/interval):0
+      fx.save();fx.translate(x,ground-altitude-size*.44);fx.rotate(rotation);fx.scale(dir,1)
       fx.imageSmoothingEnabled=false
       if(burst){fx.shadowColor='#ff211b';fx.shadowBlur=14}
-      const frame=burst?(phase<60?10:9):spinning?15:13
+      const frame=burst?(volley&&phase<85?10:9):13
       fx.drawImage(sprites,frame%4*128,Math.floor(frame/4)*128,128,128,-size/2-recoil,-size/2,size,size)
       fx.restore()
     }
-    if(spinning||burst){
-      emotion(fx,x,Math.max(24-top,ground-altitude-size),size,motion.matches?0:now,burst)
-    }
-    if(action==='dizzy'||action==='angry'){
-      emotion(fx,x,ground-size*1.03,size,motion.matches?0:now,action==='angry')
+    const time=motion.matches?0:now-since
+    if(spinning||action==='dizzy'){
+      dazed(fx,sprites,x,ground-altitude,size,dir,time)
+      emotion(fx,x,Math.max(24-top,ground-altitude-size*1.12),size,time,false)
+    }else if(burst||action==='angry'){
+      emotion(fx,x,Math.max(24-top,ground-altitude-size),size,time,true)
     }
     if(action==='charge'&&press){
       const r=size*(.19+.49*charge()),m=muzzle(r)
@@ -363,7 +368,7 @@ function mountFox(canvas:HTMLCanvasElement){
     const leap=action==='leap'?Math.min(1,age/650):0
     const lift=Math.sin(leap*Math.PI)*size*.61
     const pose=action==='charge'?9:action==='angry'?(age%285<150?10:9):
-      action==='release'?10:action==='dizzy'?15:casting?(f<6?8:f<19?9:f<27?10:11):
+      action==='release'?10:casting?(f<6?8:f<19?9:f<27?10:11):
       action==='run'?runCycle[Math.floor(age/105)%4]:
       action==='leap'?(leap<.27?12:leap<.78?13:14):
       action==='rest'?15:(!motion.matches&&Math.floor(age/125)%15===5?1:0)
@@ -373,7 +378,7 @@ function mountFox(canvas:HTMLCanvasElement){
     hit.style.width=hit.style.height=size*.82+'px'
     hit.style.transform='translate('+Math.round(x-size*.41)+'px,'+Math.round(top+ground-altitude-lift-size*.85)+'px)'
     hit.style.cursor=action==='charge'?'crosshair':press?'grabbing':'grab'
-    if(action==='drag'||action==='throw'||action==='spin'||action==='burst')return
+    if(action==='drag'||action==='throw'||action==='spin'||action==='burst'||action==='dizzy')return
     ctx.save()
     ctx.translate(Math.round(x),Math.round(ground))
     ctx.scale(dir,1)
@@ -383,7 +388,6 @@ function mountFox(canvas:HTMLCanvasElement){
       const j=Math.floor(age/45)%36
       ctx.drawImage(dust,j%6*256,Math.floor(j/6)*128,256,128,-size*1.32,-size*.58,size*1.5,size*.75)
     }
-    if(action==='dizzy'&&!motion.matches)ctx.rotate(.13*Math.sin(age*.015))
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
     ctx.drawImage(sprites,pose%4*128,Math.floor(pose/4)*128,128,128,-size/2,-size*.94-lift,size,size)
     if(casting&&f>=0){
@@ -403,7 +407,7 @@ function mountFox(canvas:HTMLCanvasElement){
     if(controller.signal.aborted||document.hidden)return
     raf=requestAnimationFrame(tick)
     if(t-prev<32)return
-    const dt=Math.min(65,t-prev);prev=t
+    const dt=action==='burst'?t-prev:Math.min(65,t-prev);prev=t
     if(document.querySelector('dialog[open],[aria-modal=true]:not([hidden])'))return
     now+=dt
     update(dt)

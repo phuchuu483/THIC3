@@ -28,6 +28,43 @@ export function orb(c:Brush,x:number,y:number,r:number,time:number){
   }
   c.restore()
 }
+// Local coordinates follow the head on the seated and standing atlas frames.
+export function dazed(c:Brush,sprites:HTMLImageElement,x:number,feet:number,s:number,dir:number,t:number){
+  const wave=Math.sin(t*.012),step=Math.cos(t*.012)
+  const frame=step<-.15?0:2
+  c.save()
+  c.translate(x,feet)
+  c.scale(s/128,s/128)
+  c.fillStyle='#30134838'
+  c.beginPath();c.ellipse(0,0,42,5,0,0,tau);c.fill()
+  c.translate(wave*7,-Math.abs(wave)*5)
+  c.rotate(.25*wave+.06*Math.sin(t*.028))
+  c.scale(dir,1)
+  c.imageSmoothingEnabled=false
+  c.drawImage(sprites,frame*128,0,128,128,-64,-119,128,128)
+  c.save()
+  c.translate(frame===0?17:23,-56)
+  disc(c,14,'#361336')
+  disc(c,12,'#fffadd')
+  const spiral:number[]=[]
+  for(let j=0;j<=44;j++){
+    const a=t*.014+j*.285,r=1+j*.22
+    spiral.push(r*Math.cos(a),r*Math.sin(a))
+  }
+  line(c,spiral,'#57248f',2.8)
+  c.restore()
+  // Sweat drops and short tremor marks move with the face.
+  for(let i=0;i<2;i++){
+    c.save();c.translate(49+i*10,-76+((t*.047+i*20)%32))
+    c.rotate(.4)
+    line(c,[0,-6,0,2],'#13528c',6)
+    disc(c,4,'#51e9ff')
+    c.restore()
+    line(c,[-66-i*7,-76,-70-i*7,-64,-66-i*7,-52],'#603aa8',3)
+  }
+  c.restore()
+}
+
 export function emotion(c:Brush,x:number,y:number,s:number,t:number,angry:boolean){
   c.save();c.translate(x,y)
   if(angry){
@@ -38,15 +75,18 @@ export function emotion(c:Brush,x:number,y:number,s:number,t:number,angry:boolea
       line(c,p,'white',7);line(c,p,'#eb203e',4)
     }
   }else{
+    c.scale(s/100,s/100)
     for(let i=0;i<3;i++){
-      const a=t*.006+i*tau/3
-      c.save();c.translate(Math.cos(a)*s*.38,Math.sin(a)*s*.09)
+      const a=t*.008+i*tau/3
+      c.beginPath();c.ellipse(0,0,40,10,-.14,a-1.7,a)
+      c.lineWidth=4;c.strokeStyle=['#8b55ef','#ff9d24','#32bfea'][i];c.stroke()
+      c.save();c.rotate(-.14);c.translate(40*Math.cos(a),10*Math.sin(a));c.rotate(a)
       c.beginPath()
       for(let j=0;j<10;j++){
-        const b=t*.005+j*tau/10,r=j%2?5:12
+        const b=j*tau/10,r=j%2?4:10
         c.lineTo(Math.cos(b)*r,Math.sin(b)*r)
       }
-      c.closePath();c.lineWidth=2;c.strokeStyle='#9e500c';c.stroke();c.fillStyle='#ffeb38';c.fill();c.restore()
+      c.closePath();c.lineWidth=2;c.strokeStyle='#512776';c.stroke();c.fillStyle='#ffef60';c.fill();c.restore()
     }
   }
   c.restore()
