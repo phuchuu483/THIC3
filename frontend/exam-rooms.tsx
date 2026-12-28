@@ -317,43 +317,116 @@ function Clock({until,offset}:{until:number;offset:number}){
  const sec=Math.max(0,Math.ceil((until-tick-offset)/1000));
  return <strong className="er-clock">{Math.floor(sec/60)}:{String(sec%60).padStart(2,'0')}</strong>;
 }
+const scheduleSteps=['Thông tin ca thi','Chọn học sinh','Xác nhận'];
+const vnTime=(instant:number)=>new Date(instant+7*3600000).toISOString().slice(0,16);
+const shortDay=(local:string)=>local.slice(0,10).split('-').reverse().join('/');
+const searchKey=(v:string)=>v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d').trim();
+
 function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
  const courses=state.adminData?.courses.filter(c=>c.active&&c.total)??[];
  const [course,choose]=useState(courses[0]?.id);
  const [roster,set]=useState<Roster>();
  const [selected,pick]=useState<number[]>([]);
  const [busy,lock]=useState(false),[error,warn]=useState('');
+ const [step,move]=useState(0),[page,go]=useState(0),[term,search]=useState('');
+ const [title,setTitle]=useState(''),[lesson,changeLesson]=useState(0);
+ const [start,changeStart]=useState(initialTime),[minutes,duration]=useState('45');
+ const [retry,reload]=useState(0);
+ const heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{
   let ignore=false;
-  set(undefined);pick([]);warn('');
-  if(course)api<Roster>(admin+'?course='+course).then(r=>{if(!ignore)set(r)}).catch(e=>{if(!ignore)warn(e.message)});
+  set(undefined);pick([]);warn('');changeLesson(0);search('');go(0);
+  if(course)api<Roster>(admin+'?course='+course).then(r=>{
+   if(!ignore){set(r);changeLesson(r.lessons[0]?.number??0)}
+  }).catch(e=>{if(!ignore)warn(String(e))});
   return()=>{ignore=true};
- },[course]);
- return <form className="er-panel er-fields" onSubmit={async e=>{
-  e.preventDefault();e.stopPropagation();
-  if(busy)return;
-  const data=new FormData(e.currentTarget);
-  lock(true);
-  try{const result=await api<{id:number}>(admin,'POST',{action:'create',course,lesson:Number(data.get('lesson')),title:data.get('title'),
-   students:selected,starts:Date.parse(data.get('starts')+':00+07:00'),minutes:Number(data.get('minutes'))});
+ },[course,retry]);
+ useEffect(()=>{heading.current?.focus({preventScroll:true})},[step]);
+ const subject=courses.find(c=>c.id===course);
+ const unit=roster?.lessons.find(l=>l.number===lesson);
+ const starts=Date.parse(start+':00+07:00');
+ const validTime=Number.isFinite(starts)&&Number.isInteger(+minutes)&&+minutes>=1&&+minutes<=180;
+ const end=validTime?vnTime(starts+Number(minutes)*60000):'';
+ const students=roster?.students??[];
+ const chosen=new Set(selected);
+ const needle=searchKey(term);
+ const matches=students.filter(u=>step===2?chosen.has(u.id):searchKey(u.last+' '+u.first+' '+u.username).includes(needle));
+ const all=matches.length>0&&matches.every(u=>chosen.has(u.id));
+ const size=3,pages=Math.max(1,Math.ceil(matches.length/size));
+ const avatars=new Map(state.adminData?.users.map(u=>[u.id,u.avatar]));
+ const summary=[
+  ['clipboard','Tên ca thi',title.trim()],['book','Môn học',subject?.name],
+  ['grid','Bài thi',unit&&'Bài '+unit.number+' · '+unit.total+' câu'],
+  ['calendar','Ngày thi',shortDay(start)],
+  ['clock','Giờ thi',end&&start.slice(11)+' – '+end.slice(11)+(end.slice(0,10)!==start.slice(0,10)?' (hôm sau)':'')],
+  ['history','Thời lượng',minutes&&minutes+' phút']
+ ];
+ function navigate(next:number){
+  warn('');go(0);move(next);
+ }
+ async function advance(){
+  if(busy||!subject||!unit||!title.trim()||!validTime)return;
+  if(starts<Date.now()-59999||starts>Date.now()+366*86400000){
+   navigate(0);warn('Chọn giờ bắt đầu từ hiện tại đến 366 ngày tới theo giờ Việt Nam.');return;
+  }
+  if(step===0){navigate(1);return}
+  if(!selected.length)return;
+  if(step===1){navigate(2);return}
+  lock(true);warn('');
+  try{
+   const result=await api<{id:number}>(admin,'POST',{action:'create',course,lesson,title:title.trim(),students:selected,starts,minutes:Number(minutes)});
    close(result.id);
   }catch(e){warn(String(e));lock(false)}
- }}>
-  <h2>Tạo ca Testing</h2>
-  <div className="er-form">
-   <label>Tên ca thi<input name="title" required maxLength={120} placeholder="Ví dụ: Testing tuần 12 · Lớp 4A"/></label>
-   <label>Môn học<select value={course} onChange={e=>choose(+e.target.value)}>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-   <label>Bài<select key={course} name="lesson" required>{roster?.lessons.map(l=><option key={l.number} value={l.number}>Bài {l.number} · {l.total} câu</option>)}</select></label>
-   <label>Bắt đầu (giờ Việt Nam)<input type="datetime-local" required name="starts" defaultValue={initialTime()}/></label>
-   <label>Thời lượng (phút)<input type="number" name="minutes" min={1} max={180} defaultValue={45} required/></label>
+ }
+ return <form className="exam-wizard" aria-label="Tạo ca Testing" onSubmit={e=>{e.preventDefault();e.stopPropagation();void advance()}}>
+  <ol className="ew-steps">{scheduleSteps.map((label,i)=>
+   <li key={label} data-past={step>i} aria-current={step===i?'step':undefined}><span>{step>i?icon('check'):i+1}</span>{label}</li>
+  )}</ol>
+  <div className="ew-body">
+   <div className="ew-left">
+    <h2 ref={heading} tabIndex={-1}>{step===2?'Xác nhận lịch thi':scheduleSteps[step]}</h2>
+    {step===0?<div className="ew-fields">
+     <label>Tên ca thi<input required name="title" maxLength={120} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Ví dụ: Testing tuần 12 · Lớp 4A"/></label>
+     <label>Môn học<select value={course} onChange={e=>choose(+e.target.value)}>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+     <label>Bài thi<select required value={lesson} onChange={e=>changeLesson(+e.target.value)}>{roster?.lessons.map(l=><option key={l.number} value={l.number}>Bài {l.number} · {l.total} câu</option>)}</select></label>
+     <label>Thời lượng (phút)<input type="number" min="1" max="180" required value={minutes} onChange={e=>duration(e.target.value)}/></label>
+     <label>Bắt đầu (giờ Việt Nam)<input type="datetime-local" required value={start} onChange={e=>changeStart(e.target.value)}/></label>
+     {!courses.length?<p>Chưa có môn học đang mở có câu hỏi.</p>:!roster?error?<button type="button" onClick={()=>reload(n=>n+1)}>Tải lại</button>:<p>Đang tải dữ liệu…</p>:!unit&&<p>Môn này chưa có bài thi.</p>}
+    </div>:<>
+     <div className="ew-count"><strong aria-live="polite">Đã chọn {selected.length}/{students.length}</strong>
+      {step===2&&<button type="button" disabled={busy} onClick={()=>navigate(1)}>Sửa danh sách</button>}
+     </div>
+     {step===1&&<>
+      <label className="ew-search">{icon('search')}<input type="search" aria-label="Tìm tên hoặc tài khoản" placeholder="Tìm tên hoặc tài khoản" value={term}
+       onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}} onChange={e=>{search(e.target.value);go(0)}}/></label>
+      <label className="ew-all"><input type="checkbox" checked={all} disabled={!matches.length}
+       ref={el=>{if(el)el.indeterminate=!all&&matches.some(u=>chosen.has(u.id))}}
+       onChange={e=>{
+        const next=new Set(selected);
+        for(const u of matches)if(e.target.checked)next.add(u.id);else next.delete(u.id);
+        pick([...next]);
+       }}/>{term.trim()?'Chọn tất cả kết quả ('+matches.length+')':'Chọn tất cả'}</label>
+     </>}
+     {!matches.length&&<p>{students.length?'Không tìm thấy học sinh.':'Chưa có học sinh được cấp môn này.'}</p>}
+     {matches.slice(page*size,(page+1)*size).map(u=><label className="ew-student" key={u.id}>
+      {step===1&&<input type="checkbox" checked={chosen.has(u.id)} onChange={e=>pick(e.target.checked?[...selected,u.id]:selected.filter(id=>id!==u.id))}/>}
+      <img src={avatars.get(u.id)||'/assets/hv-avatar.png'} alt=""/>
+      <span>{u.last} {u.first}<small>{u.username}</small></span>
+     </label>)}
+     {pages>1&&<nav aria-label="Trang học sinh"><button type="button" aria-label="Trang trước" disabled={!page} onClick={()=>go(page-1)}>{icon('left')}</button>
+      {page+1} / {pages}<button type="button" aria-label="Trang sau" disabled={page+1===pages} onClick={()=>go(page+1)}>{icon('right')}</button></nav>}
+     {step===2&&<p>Phòng chờ mở trước giờ thi 5 phút. Điểm tự công bố khi thu bài hoặc hết giờ.</p>}
+    </>}
+   </div>
+   <section className="ew-summary">
+    <h2>Tóm tắt ca thi</h2>
+    {step!==0&&<button type="button" disabled={busy} onClick={()=>navigate(0)}>{icon('edit')} Chỉnh sửa</button>}
+    <dl>{summary.map(([symbol,label,value])=><div key={label}><dt>{icon(symbol!)}{label}</dt><dd>{value||'—'}</dd></div>)}</dl>
+   </section>
   </div>
-  <p>Học sinh vào phòng chờ ngay khi lưu lịch. Khi giáo viên thu bài hoặc hết giờ, hệ thống mở khóa phòng và tự công bố điểm.</p>
-  <div className="er-bar"><b>Học sinh được cấp môn · Đã chọn {selected.length}/{roster?.students.length??0}</b>
-   <button type="button" onClick={()=>pick(selected.length===roster?.students.length?[]:roster?.students.map(s=>s.id)??[])}>{selected.length===roster?.students.length?'Bỏ chọn':'Chọn tất cả'}</button></div>
-  <div className="er-roster">{roster?.students.map(u=><label key={u.id}><input type="checkbox" checked={selected.includes(u.id)} onChange={e=>pick(e.target.checked?[...selected,u.id]:selected.filter(id=>id!==u.id))}/>{u.last} {u.first} · {u.username}</label>)}</div>
-  {roster&&!roster.students.length&&<p>Chưa có học sinh được cấp môn này.</p>}
   {error&&<p role="alert">{error}</p>}
-  <div className="er-bar"><button type="button" disabled={busy} onClick={()=>close()}>Quay lại</button><button className="er-primary" type="submit" disabled={!selected.length||busy}>Lưu lịch thi</button></div>
+  <footer><button type="button" disabled={busy} onClick={()=>step?navigate(step-1):close()}>{icon('left')} Quay lại</button>
+   <button type="submit" disabled={!subject||!unit||!title.trim()||!validTime||(step>0&&!selected.length)||busy}>{busy?'Đang lưu…':step===2?'Lưu lịch thi':'Tiếp tục'}{icon(step===2?'calendar':'right')}</button></footer>
  </form>
 }
 
@@ -388,9 +461,8 @@ export function ExamAdmin({api}:{api:Api}){
  const [term,search]=useState(''),[page,go]=useState(0);
  useEffect(()=>{search('');go(0)},[r?.id]);
  useEffect(()=>{show('');go(0)},[phase]);
- const normalize=(v:string)=>v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d');
- const query=normalize(term.trim());
- const rows=seats.filter(s=>(!status||label(s)===status)&&normalize(s.name+' #'+s.student).includes(query));
+ const query=searchKey(term);
+ const rows=seats.filter(s=>(!status||label(s)===status)&&searchKey(s.name+' #'+s.student).includes(query));
  const pageSize=window.innerHeight<820?3:window.innerHeight<970?5:7,pages=Math.max(1,Math.ceil(rows.length/pageSize)),current=Math.min(page,pages-1);
  async function action(action:string,confirmText?:string){
   if(!r||busy||(confirmText&&!window.confirm(confirmText)))return;
