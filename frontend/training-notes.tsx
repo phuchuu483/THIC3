@@ -70,8 +70,9 @@ export function TrainingNotes({api,course,lesson,position,questionCount,portMobi
  const linked=direct?Object.keys(drafts).filter(id=>Number(id)>0&&Number(id)<=questionCount&&drafts[id].trim()):[];
  const others=Object.keys(drafts).filter(id=>id!==current&&!linked.includes(id));
  const label=(id:string)=>id==='general'?'Ghi chú chung':'Câu '+id;
- const body=Object.entries(drafts).filter(([,value])=>value.trim())
-  .map(([id,value])=>id==='general'?value.trim():label(id)+': '+value.trim()).join('\n');
+ const parts=Object.entries(drafts).filter(([,value])=>value.trim())
+  .map(([id,value])=>id==='general'?value.trim():label(id)+': '+value.trim());
+ const body=parts.join('\n');
  function save(next:Drafts){
   setDrafts(next);
   setSaved(false);
@@ -95,7 +96,7 @@ export function TrainingNotes({api,course,lesson,position,questionCount,portMobi
   if(!body||body.length>5000||busy)return;
   setBusy(true);
   try{
-   await api(path,'POST',{body});
+   await api(path,'POST',{body,parts});
    save({});
    setStatus('Đã gửi ghi chú cho admin.');
    refresh();
@@ -272,4 +273,78 @@ export function TrainingInbox({api}:{api:Api}){
    {current&&<Reply key={current.id} api={api} note={current} drafts={drafts.current}/>}
   </div>
  </div>;
+}
+
+// The lesson popup only reads sent notes. Drafts belong to the Training screen.
+export function TrainingHistory({api,course,lesson}:{api:Api;course:number;lesson:number}){
+ const {data,error,refresh}=useNotes<Note[]>(api,'/training-notes/'+course+'/'+lesson);
+ const [selected,select]=useState<number>();
+ const groups=new Map<number,Note[]>();
+ for(const note of data??[]){
+  const rows=groups.get(note.sent);
+  if(rows)rows.push(note);else groups.set(note.sent,[note]);
+ }
+ const times=[...groups.keys()];
+ const index=selected===undefined?0:Math.max(0,times.indexOf(selected));
+ const batch=groups.get(times[index]);
+ return <section className="training-notes sent-notes" aria-label="Lịch sử ghi chú">
+  {error&&<p role="alert">{error} <button type="button" onClick={refresh}>Thử lại</button></p>}
+  {!error&&!data&&<p role="status">Đang tải ghi chú…</p>}
+  {data&&!data.length&&<p>Chưa có ghi chú đã gửi. Em có thể gửi câu hỏi khi làm Training.</p>}
+  {batch&&<Submission key={times[index]} notes={batch.slice().reverse()} index={index} total={times.length}
+   change={i=>select(times[i])}/>}
+ </section>;
+}
+
+function Submission({notes,index,total,change}:{notes:Note[];index:number;total:number;change:(i:number)=>void}){
+ const [page,setPage]=useState(0);
+ const [expanded,expand]=useState<number|null|undefined>();
+ const pages=Math.ceil(notes.length/4);
+ const current=Math.min(page,pages-1);
+ const rows=notes.slice(current*4,current*4+4);
+ const open=expanded===undefined?rows.find(n=>n.reply)?.id:expanded;
+ const answered=notes.filter(n=>n.reply).length;
+ const legacy=notes.length===1&&/^Câu \d+:/.test(notes[0].body)&&/\nCâu \d+:/.test(notes[0].body);
+ const step=(delta:number)=>{
+  setPage(current+delta);
+  expand(undefined);
+ };
+ return <>
+  <div className="sent-summary">
+   <span>{icon('clock')}{fmtDate(notes[0].sent)}</span>
+   <span className="sent-meter" aria-live="polite">
+    {legacy?(answered?'Đã trả lời chung':'Chờ trả lời chung'):'Đã trả lời '+answered+'/'+notes.length+' câu'}
+    {!legacy&&<progress aria-label="Số câu đã trả lời" value={answered} max={notes.length}/>}
+   </span>
+   <nav aria-label="Lượt gửi">
+    <button type="button" aria-label="Lượt mới hơn" disabled={!index} onClick={()=>change(index-1)}>{icon('left')}</button>
+    {index+1} / {total}
+    <button type="button" aria-label="Lượt cũ hơn" disabled={index+1===total} onClick={()=>change(index+1)}>{icon('right')}</button>
+   </nav>
+  </div>
+  <div className="sent-list">
+   {rows.map(n=>{
+    const match=legacy?null:/^(Câu \d+):\s*/.exec(n.body);
+    const active=open===n.id;
+    return <article key={n.id}>
+     <button type="button" className="sent-question" aria-expanded={active}
+      onClick={()=>expand(active?null:n.id)}>
+      <strong>{match?.[1]??(legacy?'Nhiều câu':'Ghi chú')}</strong>
+      <span>{n.body.slice(match?.[0].length??0)}</span>
+      <b data-done={!!n.reply}>{icon(n.reply?'check':'clock')}{n.reply?'Đã trả lời':'Chờ trả lời'}</b>
+      {icon('chevron')}
+     </button>
+     {active&&(n.reply?<div className="sent-answer">
+      <strong>{icon('chat')} {legacy?'Admin · Phản hồi chung':'Admin'}</strong>
+      {n.replied&&<small>{fmtDate(n.replied)}</small>}<p>{n.reply}</p>
+     </div>:<p className="sent-wait">Admin chưa trả lời ghi chú này.</p>)}
+    </article>;
+   })}
+  </div>
+  {pages>1&&<nav aria-label="Trang câu hỏi">
+   <button type="button" aria-label="Trang trước" disabled={!current} onClick={()=>step(-1)}>{icon('left')}</button>
+   Trang {current+1} / {pages}
+   <button type="button" aria-label="Trang sau" disabled={current+1===pages} onClick={()=>step(1)}>{icon('right')}</button>
+  </nav>}
+ </>;
 }

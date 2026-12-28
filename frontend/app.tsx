@@ -14,7 +14,7 @@ import {studyPalette,StudyResult,studyNavigation} from './study-ui';
 import {suggestedLogo} from '../course-logos.mjs';
 import {CourseLogo,LogoPicker} from './course-logo';
 import {syncChatBadge} from './admin-alerts';
-import {TrainingNotes,usePendingNotes} from './training-notes';
+import {TrainingHistory,usePendingNotes} from './training-notes';
 import {choiceCount} from '../answer-code.mjs';
 import {BulkInput} from './bulk-input';
 import {parseBulkQuestions} from './bulk-questions';
@@ -2855,8 +2855,11 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       break;
     }
     case 'lesson-notes':
-      if(state.course)openModal('Ghi chú Training · Bài '+lesson,
-        <TrainingNotes api={api} course={state.course.id} lesson={lesson}/>,{type:'training-notes'});
+      if(state.course)openModal(<>
+        <small>{state.course.name} · Bài {lesson}</small>Ghi chú Training đã gửi
+        {!!state.home?.ui?.theme?.mascot&&<Companion/>}
+      </>,
+        <TrainingHistory api={api} course={state.course.id} lesson={lesson}/>,{type:'training-notes'});
       return;
     case 'start':
       return start(element.dataset.mode, Number.isFinite(lesson) ? lesson : null);

@@ -907,7 +907,18 @@ async function api(req,res,url,user,data) {
    if(!get("SELECT 1 FROM attempts WHERE user=? AND course=? AND lesson=? AND mode='training'",...scope))
     fail(400,'Hãy mở bài Training trước khi gửi ghi chú.');
    const body=required(data.body,'Ghi chú',5000);
-   run('INSERT INTO training_notes(owner,course,lesson,body,sent) VALUES(?,?,?,?,?)',...scope,body,now());
+   // One timestamp per submission, one independently answerable ticket per draft.
+   // Older clients submit only the combined body.
+   const parts=data.parts===undefined?[body]:data.parts;
+   if(!Array.isArray(parts)||!parts.length||parts.length>100||
+      parts.some(part=>typeof part!=='string'||!part.trim())||parts.join('\n')!==body)
+    fail(400,'Danh sách ghi chú không hợp lệ.');
+   transact(()=>{
+    const last=get('SELECT sent FROM training_notes WHERE owner=? AND course=? AND lesson=? ORDER BY id DESC LIMIT 1',...scope);
+    const sent=Math.max(now(),(last?.sent??0)+1);
+    for(const part of parts)
+     run('INSERT INTO training_notes(owner,course,lesson,body,sent) VALUES(?,?,?,?,?)',...scope,part,sent);
+   });
    notifyChat(user.id,'training-notes');
   }
   return query('SELECT id,body,sent,reply,replied FROM training_notes WHERE owner=? AND course=? AND lesson=? ORDER BY id DESC',...scope);

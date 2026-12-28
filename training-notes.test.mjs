@@ -100,6 +100,19 @@ test('Ghi chú Training theo học sinh và bài, phân quyền trả lời và 
     await bulk([b.id,history[0].id],'all');
     assert.deepEqual(await request(user,path),[]);
     assert.equal((await request(user,'/notices')).unread,0);
+    const parts=[5,6,7,11].map(i=>'Câu '+i+': Câu hỏi '+i);
+    const batch={parts,body:parts.join('\n')};
+    await request(user,path,{...batch,body:'Sai nội dung'},400);
+    assert.deepEqual(await request(user,path),[]);
+    const sent=await request(user,path,batch);
+    assert.deepEqual(sent.map(n=>n.body).reverse(),parts);
+    assert.equal(new Set(sent.map(n=>n.sent)).size,1);
+    for(const n of sent.slice(2))await request(admin,inbox+'/'+n.id,{reply:'Giải đáp '+n.id});
+    const notes=await request(user,path);
+    assert.equal(notes.filter(n=>n.reply).length,2);
+    assert.equal(notes[3].reply,'Giải đáp '+sent[3].id);
+    assert.equal((await request(admin,inbox+'?count=1')).pending,2);
+    assert.deepEqual(await request(admin,path),[]);
   } finally {
     server.closeAllConnections();
     await new Promise(resolve=>server.close(resolve));
