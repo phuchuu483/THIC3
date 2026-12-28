@@ -48,7 +48,7 @@ export function SoloPet({fighter,lane}:{fighter:Fighter;lane:number}){
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
     <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+fighter.skill}
-      title={fighter.name+' · Gần: '+skillFor(fighter,'near').name+' · Xa: '+skillFor(fighter,'far').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
+      title={fighter.name+' · Bấm: '+skillFor(fighter,'near').name+' · Nhấn giữ: '+skillFor(fighter,'far').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
   </div>,document.body)
 }
 
@@ -116,18 +116,28 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
   const range=()=>Math.min(2.5*size,W*.42)
-  function targeted(tx:number,ty:number){
+  let automatic=false
+  // Lock the move to the gesture. Pointer coordinates only steer the attack.
+  function selectedSkill(){
     if(!fighter)return
-    const distance=Math.hypot(tx-x,ty-ground+size*.45)
-    return skillFor(fighter,distance>range()?'far':'near')
+    return skillFor(fighter,action==='charge'||automatic?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
-    if(skill?.shape==='spirit')return {x,y:ground-size*1.05-r}
+    if(skill?.shape==='spirit')return {x:clamp(x,r,W-r),y:ground-size*.98-r}
     return {x:clamp(x+dir*(size*.42+r),r,innerWidth-r),
       y:ground-altitude-size*(fighter ? .44:.29)-r*.41}
   }
+  function chargingOrb(skill?:Skill){
+    const hand=skill?.shape==='beam'||skill?.shape==='bang'||skill?.shape==='nova'
+    if(hand){
+      const dx=fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : fighter?.sheet==='Vegeta' ? .035 : .14
+      return {x:x+dir*size*dx,y:ground-size*.30,r:size*(.058+.14*charge())}
+    }
+    const r=size*(.19+.49*charge())
+    return {...muzzle(r,skill),r}
+  }
   function launch(tx:number,ty:number,big:boolean){
-    const skill=big?targeted(tx,ty):fighter&&skillFor(fighter,'rapid')
+    const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid')
     const special=skill&&skill.shape!=='ki'?skill:undefined
     const r=big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1)
     const {x:sx,y:sy}=muzzle(r,skill)
@@ -135,7 +145,6 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     if(skill)canvas.dataset.skill=skill.name
     shots.push({skill:special,color:skill?.color,beam:skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
-  let automatic=false
   function castTarget(){
     return {tx:automatic?(dir>0?W-size*.35:size*.35):x+dir*range()*.88,ty:ground-size*.5}
   }
@@ -326,12 +335,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
       emotion(fx,x,Math.max(24-top,ground-altitude-size),size,time,true)
     }
     if(action==='charge'&&press){
-      const skill=targeted(press.px,press.py)
-      const r=size*(.19+.49*charge()),m=muzzle(r,skill)
+      const skill=selectedSkill()
+      const m=chargingOrb(skill),r=m.r
       if(skill){
         canvas.dataset.skill=skill.name
         projectile(fx,skill,m.x,m.y,r,motion.matches?0:now,Math.atan2(press.py-m.y,press.px-m.x))
-        aimLabel(fx,skill.name,press.px,press.py,top)
+        const close=Math.hypot(press.px-x,press.py-ground+size*.45)<size*1.2
+        aimLabel(fx,skill.name,close?x+(x<W/2?1:-1)*size*1.65:press.px,press.py,top)
       }else orb(fx,m.x,m.y,r,motion.matches?0:now)
       fx.beginPath();fx.arc(press.px,press.py,13,0,2*Math.PI)
       fx.strokeStyle='#9433f0';fx.lineWidth=3;fx.stroke()
@@ -368,7 +378,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     since=now
     until=now+duration
     canvas.dataset.action=value
-    if(value!=='release')delete canvas.dataset.skill
+    if(fighter&&(value==='cast'||value==='charge'))canvas.dataset.skill=selectedSkill()!.name
+    else if(value!=='release')delete canvas.dataset.skill
     if(value==='burst')canvas.dataset.volley='0'
   }
   function chooseRun(){
@@ -420,8 +431,10 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     const f=casting?bombEnd.findIndex(end=>end>age):-1
     const leap=action==='leap'?Math.min(1,age/650):0
     const lift=Math.sin(leap*Math.PI)*size*.61
-    const pose=action==='charge'?9:action==='angry'?(age%285<150?10:9):
-      action==='release'?10:casting?(f<6?8:f<19?9:f<27?10:11):
+    const charging=fighter&&(action==='charge'||(casting&&!launched))
+    const pose=charging?(selectedSkill()?.shape==='spirit'?3:9):
+      action==='charge'?9:action==='angry'?(age%285<150?10:9):
+      action==='release'||(fighter&&casting&&launched&&f<27)?10:casting?(f<6?8:f<19?9:f<27?10:11):
       action==='run'?runCycle[Math.floor(age/105)%4]:
       action==='leap'?(leap<.27?12:leap<.78?13:14):
       action==='rest'?15:(!motion.matches&&Math.floor(age/125)%15===5?1:0)
@@ -444,10 +457,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter?:Fighter,lane=0){
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
     ctx.drawImage(sprites,pose%4*128,Math.floor(pose/4)*128,128,128,-size/2,-size*.94-lift,size,size)
     if(fighter&&casting&&!launched){
-      const {tx,ty}=castTarget()
-      const skill=targeted(tx,ty)!
-      const r=size*(.19+.49*Math.min(age,1260)/2100)
-      const m=muzzle(r,skill)
+      const skill=selectedSkill()!
+      const m=chargingOrb(skill),r=m.r
       projectile(ctx,skill,(m.x-x)*dir,m.y-ground,r,motion.matches?0:now,0)
     }
     if(!fighter&&casting&&f>=0){
