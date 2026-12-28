@@ -276,7 +276,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         if (d.kind === 'laugh')
             return;
         let a = s - .22, col = color(q);
-        const melee=ninja && q.row===0;
+        const melee=ninja;
         if (!melee && a < .6) {
             q.x -= q.dir * Math.max(0, 1.6 * S - Math.abs(p.x - q.x)) * .11;
             bound(q);
@@ -440,51 +440,6 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
             stroke(w*.45,core);
         }
         const phase=(n,count)=>(n/count+t*1.5)%1;
-        if(ninja){
-            if(!p.i && p.row===1){
-                // Rasengan and the four wind blades of Rasenshuriken.
-                ray(.065,u=>.045*Math.sin(u*15-t*34));
-                ctx.translate(length,0);
-                ctx.rotate(t*19);
-                orb(0,0,S*.15,col);
-                for(let i=0;i<4;i++){
-                    ctx.rotate(tau/4);
-                    ctx.beginPath();
-                    ctx.moveTo(0,-S*.1);
-                    ctx.quadraticCurveTo(S*.2,-S*.14,S*.34,S*.04);
-                    ctx.quadraticCurveTo(S*.12,-S*.04,0,0);
-                    ctx.fillStyle='#ebffff';
-                    ctx.fill();
-                }
-            }else if(!p.i){
-                // Baryon chakra tails converge on impact.
-                for(let i=-2;i<=2;i++)ray(.052,u=>Math.sin(u*Math.PI)*(.095*i+.04*Math.sin(12*u+t*20+i)),'#ffbf39');
-            }else if(p.row===1){
-                // Amaterasu
-                ray(.14,()=>0,'#170b23');
-                for(let i=0;i<14;i++){
-                    const x=i*length/14,h=S*(.13+.14*phase(i,14));
-                    ctx.beginPath();
-                    ctx.moveTo(x,0);
-                    ctx.quadraticCurveTo(x-S*.09,-h*.5,x+S*.045,-h);
-                    ctx.lineTo(x+S*.075,0);
-                    ctx.fillStyle='#12071c';
-                    stroke(.025);
-                    ctx.fill();
-                }
-            }else{
-                // Susanoo arrow
-                ray(.095);
-                ctx.beginPath();
-                ctx.moveTo(length-S*.23,-S*.14);
-                ctx.lineTo(length,0);
-                ctx.lineTo(length-S*.23,S*.14);
-                stroke(.065);
-                stroke(.025,'white');
-            }
-            ctx.restore();
-            return;
-        }
         if(classic){
             // Vegeta's golden flash / Goku's blue wave retain their original sides.
             const core=p.i?'#87ecff':'#ffdc46';
@@ -646,14 +601,10 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         const [x,y]=palms[p.i][frame],r=S*.142*p.chakra;
         ctx.save();
         if(p.i)ctx.scale(-1,1);
-        ctx.translate(x*S,y*S);
-        ctx.scale(r,r);
-        ctx.lineCap=ctx.lineJoin='round';
-        if(p.i)lightning(now/1000);
-        else vortex(now/1000);
+        energy(p.i,p.row,now/1000,r,x*S,y*S);
         ctx.restore();
     }
-    function shockwave(center,cy,u){
+    function shockwave(center,cy,u,S){
         const wave=1-(1-u)**3;
         ctx.save();
         ctx.translate(center,cy-S*.02);
@@ -674,6 +625,45 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         }
         ctx.restore();
     }
+    function blackFire(t,level){
+     halo(2.25,[[0,'#fff'],[.37,'#e797ff'],[.55,'#9225ff80'],[1,'#6b23ff00']])
+     for(let k=0;k<20;k++){
+      ctx.save()
+      ctx.rotate(k*tau/20+.13*Math.sin(t*6+k))
+      const len=1.18+(.28+.15*level)*(1+Math.sin(t*9+k*37)),b=.35*Math.cos(t*7+k*3)
+      ctx.beginPath();ctx.moveTo(.54,-.3)
+      ctx.bezierCurveTo(.94,-.4,len*.71,b+.14,len,b-.33)
+      ctx.bezierCurveTo(len*.79,b+.35,1,.09,.6,.35)
+      ctx.fillStyle='#080316';traceEnergy(k%2?'#ac5cff':'#ffcaff',.065);ctx.fill()
+      ctx.restore()
+     }
+     halo(1,[[0,'#02020a'],[.74,'#09021b'],[1,'#10052200']])
+     for(let j=0;j<3;j++){
+      ctx.beginPath();ctx.arc(0,0,.33+j*.19,t*4+j*3,t*4+j*3+1.8)
+      traceEnergy(['#ffffff','#ac71ff','#5824ab'][j],.039)
+     }
+     if(level===2){ctx.globalAlpha*=.68;ctx.scale(.58,.58);lightning(t)}
+    }
+    function energy(right,level,t,r,x,y){
+     ctx.save();ctx.translate(x,y);ctx.scale(right?-r:r,r)
+     if(right){if(level)blackFire(t,level);else lightning(t)}
+     else{
+      if(level){
+       ctx.save();ctx.rotate(-t*5)
+       for(let j=0;j<4+level;j++){
+        ctx.rotate(tau/(4+level));ctx.beginPath();ctx.moveTo(.38,-.4)
+        ctx.quadraticCurveTo(1.24,-.42,1.82,.48);ctx.quadraticCurveTo(1.28,.04,.5,.39)
+        ctx.fillStyle=level===2?'#ffe996a0':'#79ffff94';ctx.fill();traceEnergy(level===2?'#ffe4a0':'#caffff',.025)
+       }
+       ctx.restore()
+      }
+      vortex(t)
+      if(level===2)for(let j=0;j<7;j++){
+        ctx.beginPath();ctx.arc(0,0,1.25+.14*Math.sin(j+t*5),j*tau/7+t*3,j*tau/7+t*3+.64);traceEnergy('#ffde83',.055)
+      }
+     }
+     ctx.restore()
+    }
     function rushPose(p,progress,power){
         p.chakra=power;
         p.stride=progress>0 && progress<.94;
@@ -684,100 +674,109 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         p.stride=false;
         delete p.pose;
     }
-    function clash(t,old,center,reach,cy){
-        const {pair,hp,leg}=round;
-        const hit=4.14, release=4.49;
-        const run=unit((t-3.4)/(hit-3.4));
-        const retreat=unit((t-release)/.66);
-        if(old<hit && t>=hit){
-            round.loser=leg===2 && hp[0]!==hp[1] ? Number(hp[1]<hp[0]) : Math.floor(Math.random()*2);
-            damage(0,6);
-            damage(1,6);
-            damage(round.loser,10);
-            if(leg===2)hp[round.loser]=0;
-            for(const p of pair)spray({x:center,y:cy},color(p),14);
-        }
-        for(const [j,p] of pair.entries()){
-            p.dir=j?-1:1;
-            const lost=j===round.loser;
-            const contact=S*(palms[p.i][3][0]+.085);
-            const knockback=lost?reach:mix(contact,reach,.53);
-            const distance=t<release?mix(reach,contact,run*(.36+.64*run)):mix(contact,knockback,1-(1-retreat)**3);
-            p.x=center-p.dir*distance;
-            p.y=cy-S*(lost?.34:.13)*Math.sin(Math.PI*retreat);
-            if(t<release){
-                rushPose(p,run,unit((t-2.65)/.62));
-                if(run>0 && run<.94){
-                    p.y-=S*.034*Math.abs(Math.sin(run*Math.PI*7));
-                    if(Math.floor(t*25)!==Math.floor(old*25))spray({x:p.x-p.dir*S*.23,y:cy+S*.4},'#b7d4e5',2);
-                }
-            }else{
-                clearRush(p);
-                p.pose=retreat<.65&&lost?3:retreat<1?5:0;
-            }
-            bound(p);
-        }
-        if(t>=hit && t<release){
-            const u=(t-hit)/(release-hit);
-            shockwave(center,cy,u);
-        }
+    const ninjaMoves=[
+     [[0,'jab','guard'],[0,'cross','slip'],[1,'cross','hit'],[1,'sweep','jump'],[0,'spin','guard'],[1,'high','duck']],
+     [[1,'jab','slip'],[0,'cross','guard'],[0,'spin','duck'],[1,'high','hit'],[1,'sweep','jump'],[0,'cross','hit']],
+     [[0,'jab','guard'],[0,'cross','hit'],[1,'high','duck'],[0,'spin','slip'],[1,'cross','guard'],[1,'sweep','jump']]
+    ]
+    function line(a,b,c,w){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);traceEnergy(c,w)}
+    function drawNinja(form,side,x,jump,action,q,clock,run,cast,hit){
+     const kick=['spin','high','sweep'].includes(action),strike=kick||action==='jab'||action==='cross'
+     const facing=side?-1:1
+     let pose=run>.12?1+(Math.floor(clock*11)%2):0
+     if(strike&&q>.36)pose=kick?4:3
+     if(cast&&!pose)pose=hit>=-.07?3:5
+     if(action==='jump'&&jump>10)pose=2
+     const low=(action==='duck'?.33:action==='land'?.19:action==='guard'?.065:0)*q
+     const lean=({hit:-.23,slip:-.27,guard:.045,high:-.10,sweep:.45,duck:.24,cross:.065}[action]||0)*q
+     const size=pose===0?170:182
+     const y=285-jump-2*Math.sin(clock*5)*(pose===0?1:0)-Math.abs(Math.sin(clock*17))*4*run
+     ctx.save();ctx.translate(x,285);ctx.scale(1,.105)
+     halo(95,[[0,side?'#c875ff9a':'#ffab3e95'],[1,'#00000000']]);ctx.restore()
+     ctx.save();ctx.translate(x,y-76);ctx.scale(facing,1);ctx.rotate(lean)
+     if(action==='spin'&&q>.05){
+      ctx.save();ctx.globalAlpha=q*.82
+      for(let i=0;i<3;i++){
+       ctx.beginPath();ctx.ellipse(10,-9+i*6,99,31,-.25,Math.PI*.85,Math.PI*(.85+q*1.23));traceEnergy(i?'#9beaff':'#ffffff',3-i)
+      }ctx.restore()
+     }
+     if(action==='sweep'&&q>.2)ctx.translate(0,24*q)
+     if(side&&pose!==0)ctx.scale(-1,1)
+     const h=size*(1-low)
+     const paint=()=>ctx.drawImage(sheets[side],pose*128,form*128,128,128,-size/2,76-h*.93,size,h)
+     if(run>.28){
+      ctx.save();for(let j=2;j>0;j--){ctx.save();ctx.translate((side?1:-1)*j*22*run,0);ctx.globalAlpha=.13*run/j;paint();ctx.restore()}ctx.restore()
+     }
+     paint();ctx.restore()
+     return [x+facing*(pose===5?80:pose===3?79:49),y-(pose===5?82:pose===3?78:72)]
     }
-    // Each exchange has four attacks per side. A duck avoids the high kick.
-    const exchanges=[
-        ['jab','cross','high','jab','kick','cross','lift','kick'],
-        ['kick','jab','cross','high','lift','kick','jab','cross'],
-        ['cross','kick','jab','lift','high','cross','kick','jab']
-    ];
-    const attackers=[[0,0,0,1,1,0,1,1],[1,0,0,1,1,0,1,0],[0,1,1,0,1,0,0,1]];
-    const approach=.42, beatTime=.30, meleeEnd=approach+8*beatTime;
-    function taijutsu(t,old,center,reach){
-        const {pair,cy,start,leg}=round;
-        const beat=Math.min(7,Math.floor((t-approach)/beatTime));
-        const move=exchanges[leg][beat];
-        const attacker=attackers[leg][Math.max(0,beat)]^(number%2);
-        const phase=(t-approach)/beatTime-beat;
-        const kick=move==='high'||move==='kick';
-        const dodge=move==='high';
-        const thrust=smooth(unit((phase-.14)/.24))*(1-smooth(unit((phase-.56)/.44)));
-        const stagger=Math.sin(Math.PI*unit((phase-.38)/.62));
-        const ready=S*.48;
-        const pivot=center+S*.29*Math.sin(tau*unit((t-approach)/(meleeEnd-approach)));
-        for(const [j,p] of pair.entries()){
-            const side=j?1:-1;
-            p.dir=-side;
-            p.pose=0;
-            p.stride=false;
-            p.y=cy;
-            if(t<approach){
-                const u=smooth(t/approach);
-                p.x=mix(start[j].x,center+side*ready,u);
-                p.y=mix(start[j].y,cy,u)-S*.12*Math.sin(Math.PI*u);
-                p.stride=u<.94;
-            }else if(t>=meleeEnd){
-                const u=smooth((t-meleeEnd)/.5);
-                p.x=center+side*mix(ready,reach,u);
-                p.y-=S*.33*Math.sin(u*Math.PI);
-                p.pose=5;
-            }else if(j===attacker){
-                const windup=Math.sin(Math.PI*unit(phase/.22));
-                p.x=pivot+side*(ready+S*(.065*windup-(kick?.26:.285)*thrust));
-                p.y-=S*(move==='lift'?.19:dodge?.14:kick?.06:0)*thrust;
-                p.pose=phase<.25?5:phase<.65?(kick?2:1):0;
-            }else{
-                p.x=pivot+side*(ready+S*(dodge?.055:kick?.22:.13)*stagger);
-                p.y-=S*(move==='lift'?.33:kick?.105:0)*stagger;
-                p.pose=dodge && phase>.14 && phase<.79?5:!dodge && stagger>.12?3:0;
-            }
-            bound(p);
-        }
-        const hit=approach+(beat+.38)*beatTime;
-        if(beat>=0 && old<hit && t>=hit && !dodge){
-            const target=pair[1-attacker];
-            damage(1-attacker,kick?5:move==='lift'?4:3);
-            const x=target.x+target.dir*S*.19,y=pair[attacker].y-S*(kick?.135:.015);
-            round.spark={x,y,hit};
-            spray({x,y},'#ffb43b',8);
-        }
+
+    // Play the approved 800 x 360 choreography at 2.5x in the home overlay.
+    // Map world positions back to the same canvas for dragging and KO states.
+    function ninjaBattle(dt){
+     const {pair,leg:form,cy,start,hp}=round
+     const old=round.t, clock=round.t+=dt*2.5
+     const ease=x=>smooth(unit(x))
+     const scale=Math.min(S/170,W/690,H/360)
+     const ox=W/2-400*scale,oy=cy-207*scale
+     ctx.save()
+     ctx.translate(ox,oy)
+     ctx.scale(scale,scale)
+     ctx.lineCap=ctx.lineJoin='round'
+     const t=clock-5.5,enter=ease(clock/.82)
+     const idx=Math.floor((clock-.82)/.78),u=(clock-.82)/.78-idx
+     const beat=ninjaMoves[form][idx],q=beat?ease(u/.43)*(1-ease((u-.51)/.49)):0
+     const back=ease(t/.82),charge=ease((t-.6)/1.65),rush=unit((t-2.45)/.86),hit=t-3.31,away=unit((hit-.33)/.86)
+     const dist=230-148*enter+165*back-(247-102-form*4)*rush**2+(128-form*4)*(1-(1-away)**3)
+     const r=(21+charge*(26+form*7))*(1-.27*rush)*(1-ease(away*2))*ease((t-.48)/.6)
+
+     const bursts=[]
+     const contact=.82+(idx+.4)*.78
+     if(beat&&old<contact&&clock>=contact&&['hit','guard'].includes(beat[2])){
+      damage(1-beat[0],beat[2]==='guard'?2:5)
+     }
+     if(old<8.81&&clock>=8.81){
+      round.loser=form===2&&hp[0]!==hp[1]?Number(hp[1]<hp[0]):Math.floor(Math.random()*2)
+      damage(0,6)
+      damage(1,6)
+      damage(round.loser,10)
+      if(form===2)hp[round.loser]=0
+     }
+     for(let side=0;side<2;side++){
+      const sign=side?1:-1,attack=beat&&beat[0]===side
+      let action=beat?(attack?beat[1]:beat[2]):'idle',power=q
+      if(away>.8){action='land';power=Math.sin((away-.8)*Math.PI*5)}
+      const run=Math.sin(Math.PI*enter)+Math.sin(Math.PI*rush)
+      const baseJump=action==='jump'?57*Math.sin(Math.PI*u):32*Math.sin(Math.PI*back)+59*Math.sin(Math.PI*away)
+      const targetX=400+sign*(dist+(attack?-26:action==='hit'?16:action==='slip'?9:0)*q)
+      const p=pair[side]
+      const x=mix((start[side].x-ox)/scale,targetX,enter)
+      const jump=baseJump+(cy-start[side].y)*(1-enter)/scale
+      p.x=ox+x*scale
+      p.y=cy-jump*scale
+      p.row=form
+      ctx.save()
+      if(overControl(p.x+edge,p.y+top))ctx.globalAlpha=.24
+      const hand=drawNinja(form,side,x,jump,action,power,clock,run,r>.1,hit)
+      ctx.restore()
+      if(r>.1)bursts.push([side,form,clock*.76,r*(.66-.09*form+(.34+.09*form)*rush),...hand])
+     }
+     for(const args of bursts)energy(...args)
+     if(beat&&['hit','guard'].includes(beat[2])&&u>.4&&u<.61){
+      const f=(u-.4)/.21
+      ctx.save();ctx.translate(400+(beat[0]?-1:1)*(beat[2]==='guard'?18:45),beat[1]==='high'?180:205)
+      ctx.globalAlpha=1-f;halo(32,[[0,'#fff'],[1,'#ffc45000']])
+      for(let i=0;i<9;i++){ctx.rotate(tau/9);line([5+f*14,0],[17+22*f,0],'#ffe4b1',2)}
+      ctx.restore()
+     }
+     if(hit>=0&&hit<.72)shockwave(400,207,hit/.72,198)
+
+     ctx.restore()
+     if(clock>=10.5){
+      const overflow=clock-10.5
+      finishLeg()
+      if(round)round.t=overflow
+     }
     }
     function faceOpponent(pair){
         const [a,b]=pair;
@@ -791,29 +790,19 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
             if(wait>0 || pets.some(p=>p.state!=='idle'))return;
             number++;
             pets.forEach(leavePath);
-            const pair=[...pets].sort((a,b)=>classic?a.i-b.i:a.x-b.x);
+            const pair=[...pets].sort((a,b)=>classic||ninja?a.i-b.i:a.x-b.x);
             round={pair, hp:[100,100], t:0, leg:0,
                 cy:clamp(H*lane,S*1.2,H-S*.6),
                 start:pair.map(p=>({x:p.x,y:p.y})), loser:0};
         }
         const {pair,hp,cy,leg,start}=round;
-        // Preserve the original special-move timeline after the longer ninja melee.
-        const offset=ninja?meleeEnd-2.15:0;
-        const old=round.t-offset, t=(round.t+=dt)-offset;
+        if(ninja)return ninjaBattle(dt);
+        const old=round.t, t=round.t+=dt;
         const crossed = at => old<at && t>=at;
-        const center=W/2, reach=ninja && pair[0].row===0?Math.min(S*2.75,W/2-S*.53):Math.min(S*1.38,W*.32), close=S*.29;
+        const center=W/2, reach=Math.min(S*1.38,W*.32), close=S*.29;
         const sign = j=>j?1:-1;
         const far = j=>center+sign(j)*reach;
         const kind=pair[0].row;
-        if(ninja && t<2.65){
-            taijutsu(round.t,round.t-dt,center,reach);
-            return;
-        }
-        if(ninja && kind===0 && t>=2.65){
-            clash(t,old,center,reach,cy);
-            if(t>=legDuration)finishLeg();
-            return;
-        }
         const beat=Math.floor((t-.65)/hitTime);
         const phase=(t-.65)/hitTime-beat;
         const attacker=turns[kind][beat] ^ ((number + Number(classic))%2);
@@ -898,7 +887,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
     function finishLeg(){
         const {leg,pair}=round;
         if(leg<2){
-            transformPair();
+            if(!ninja)transformPair();
             round.leg++;
             round.t=0;
             round.start=pair.map(p=>({x:p.x,y:p.y}));
@@ -1313,8 +1302,7 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
         react();
         if(ninja && round)faceOpponent(round.pair);
         if(ninja && drag?.rival)faceOpponent([drag.p,drag.rival]);
-        for (let p of pets)
-            draw(p);
+        if(!ninja || !round)for (let p of pets)draw(p);
         for (let q of fx) {
             q.x += dt * q.vx;
             q.y += dt * q.vy;
@@ -1324,12 +1312,6 @@ async function mountPair(root,enabled,signal,overControl,shared,team){
             ctx.fillRect(q.x, q.y, q.t * 10, q.t * 10);
         }
         fx = fx.filter(q => q.t > 0);
-        if(round?.spark){
-            const {x,y,hit}=round.spark;
-            const u=unit((round.t-hit)/.135);
-            if(u<1)star(x,y,S*.155*(1-u));
-            else delete round.spark;
-        }
         if (round) health();
     }
     function visibility() {
