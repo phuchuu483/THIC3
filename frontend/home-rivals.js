@@ -26,9 +26,9 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     const originals=[first,second], originalRuns=runs.slice();
     const visual=choices.map(spriteRow);
     const sheets=[first,second];
-    if(classic){
+    if(classic||fusion){
         await Promise.all(names.map(async(name,i)=>{
-            [sheets[i],runs[i]]=await classicSheets(name,choices[i],sheets[i],runs[i]);
+            [sheets[i],runs[i]]=await fighterSheets(name,choices[i],sheets[i],runs[i]);
         }));
         if(signal.aborted)return;
     }
@@ -78,11 +78,12 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     const floorY=()=>H-S*.445-3;
     function bound(p) { p.x = clamp(p.x, S * .45, W - S * .45); p.y = clamp(p.y, S * .53 + 12, floorY()); }
     function reset() { pets = names.map((name, i) => ({ i, name, x: W * (i ? .76 : .24), y: floorY(), dir: i ? -1 : 1, row: 0, state: 'idle', until: 0, since: 0, vx: 0, vy: 0, tap: -500, tilt: 0, goal: 0 })); pets.forEach(bound); }
-    const pairedStride=createStride(ctx,fusion,runs[0],sheets,blackForm);
-    // All Goku forms use right-facing, foot-aligned poses. Keep simulation rows
+    const pairedStride=createStride(ctx,fusion,originalRuns[0],sheets,blackForm);
+    // Full pose sheets use right-facing, foot-aligned poses. Keep simulation rows
     // independent of artwork so changing form never resets HP or attack timing.
-    const usesGokuAtlas=p=>gokuSheets.has(sheets[p.i]);
-    function paintGoku(p,idx){
+    const usesPoses=p=>poseSheets.has(sheets[p.i]);
+    const canCastSpirit=p=>p.name==='Goku'&&usesPoses(p);
+    function paintPoses(p,idx){
         const image=sheets[p.i];
         const elapsed=(now-p.since)/1000;
         let frame=[0,13,26,28,9,3,15,18][idx]??0;
@@ -108,7 +109,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
         ctx.save();
         // The back kick is drawn facing the opposite direction.
-        ctx.scale(frame===14?1:-1,1);
+        ctx.scale((p.i===1?-1:1)*(frame===14?-1:1),1);
         ctx.imageSmoothingEnabled=true;
         if(frame===24){
             ctx.globalAlpha*=.6+.4*Math.cos((round.t-2.15)*30);
@@ -116,11 +117,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             for(let j=0;j<9;j++)ctx.fillRect((j-4)*S*.075,-S*.44+Math.sin(j*7+now*.02)*S*.12,2,S*.56);
         }
         ctx.drawImage(image,frame%4*160,(frame>>2)*160,160,160,-S*.48,-S*.485,S*.96,S*.96);
-        if(frame===16||frame===17)orb(-S*.24,S*.18,S*.105,'#21cfff');
+        if((frame===16||frame===17)&&p.state!=='charge')orb(-S*.24,S*.18,S*.105,color(p));
         ctx.restore();
     }
     function paintSprite(p,idx,rose){
-        if(usesGokuAtlas(p)){paintGoku(p,idx);return}
+        if(usesPoses(p)){paintPoses(p,idx);return}
         p={...p,row:visual[p.i]};
         const cell=cells[p.i];
         const fitted=classic&&sheets[p.i].height===cell.height;
@@ -265,7 +266,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     let grabs = 0;
     function react() {
         const d = drag;
-        if (!d?.rival || d.spirit || (!d.moved&&usesGokuAtlas(d.p)))
+        if (!d?.rival || d.spirit || (!d.moved&&canCastSpirit(d.p)))
             return;
         const p = d.p, q = d.rival, s = (now - d.start) / 1000;
         if (s < .22)
@@ -300,7 +301,9 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             rushPose(q,u,unit(a/.45));
             if(u===1)star(p.x+side*S*.14,p.y,S*.2);
         }else{
-            let X = q.x + q.dir * S * .31, Y = q.y + S * .012, dx = p.x - X, dy = p.y - Y, L = dist(dx, dy);
+            const cupped=usesPoses(q)&&a<=.87;
+            const X=q.x+q.dir*S*(cupped ? -.24 : .31),Y=q.y+S*(cupped ? .18 : .012);
+            const dx=p.x-X,dy=p.y-Y,L=dist(dx,dy);
             q.aim = Math.atan2(dy * q.dir, dx * q.dir);
             if (a > .87)
                 act(q, 'fire', 350);
@@ -386,7 +389,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     const mix = (a,b,t) => a + (b-a)*t;
     const unit = t => clamp(t,0,1);
     const smooth = t => t*t*(3-2*t);
-    const pose = (p,v,r) => fusion && p.i ? r : v;
+    const pose = (p,v,r) => fusion && p.i && !usesPoses(p) ? r : v;
     const hitTime = .25;
     const legDuration = 5.4;
 
@@ -855,11 +858,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 p.x=x;
             }else if(t<2.15){
                 const attack=attacker===j;
-                if(usesGokuAtlas(p))p.sweep=move==='sweep';
+                if(usesPoses(p))p.sweep=move==='sweep';
                 const thrust=phase<.28?phase/.28:1-(phase-.28)/.72;
                 p.x=pivot+side*(close+S*(attack?-.055:.085)*thrust);
                 if(move==='lift'&&!attack)p.y-=S*.19*thrust;
-                if(attack) p.pose=phase<.76?strikes[move][fusion?p.i:0]:0;
+                if(attack) p.pose=phase<.76?strikes[move][fusion&&!usesPoses(p)?p.i:0]:0;
                 else p.pose=phase<.27?pose(p,5,4):phase<.72?pose(p,3,14):0;
             }else if(t<2.65){
                 const q=smooth((t-2.15)/.5);
@@ -900,7 +903,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const y=cy+.015*S;
             const mid=center+S*.15*Math.sin(t*15)+sign(round.loser)*(reach-S*.45)*unit((t-4.58)/.37);
             for(const p of pair){
-                if(usesGokuAtlas(p)&&t<3.95)continue;
+                if(usesPoses(p)&&t<3.95)continue;
                 const x=p.x+p.dir*S*.31;
                 if(t>=3.95)finisher(p,x,y,mix(x,mid,unit((t-3.95)/.11)),t);
                 orb(x,y,S*(.045+.09*unit((t-3.37)/.58)+.009*Math.sin(t*36)),color(p));
@@ -943,7 +946,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     const main = document.getElementById('main-content');
     if (main) observer.observe(main);
     if (taskbar) observer.observe(taskbar);
-    function color(p) { return usesGokuAtlas(p)?sheets[p.i].dataset.aura:colors[p.i][p.row]; }
+    function color(p) { return usesPoses(p)?sheets[p.i].dataset.aura:colors[p.i][p.row]; }
     // Pause combat while both fighters brace, gather ki, burst and recover.
     let morph=null,recover=false;
     function transformPair() {
@@ -1012,11 +1015,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         async function swap(i,choice){
             const request=++requests[i];
             choices[i]=choice;
-            const frames=classic?await classicSheets(names[i],choice,originals[i],originalRuns[i]):null;
+            const frames=ninja?null:await fighterSheets(names[i],choice,originals[i],originalRuns[i]);
             if(signal.aborted||requests[i]!==request)return;
             const p=pets.find(p=>p.i===i);
             const sheet=fusion&&i?'Rose':names[i];
-            const art=(image,row)=>formStances(sheet,sheet==='Rose'?blackForm(row):image,row);
+            const art=(image,row)=>formStances(sheet,sheet==='Rose'&&!poseSheets.has(image)?blackForm(row):image,row);
             const next=spriteRow(choice);
             p.change=formChange(sheet,choice,art(sheets[i],visual[i]),art(frames?.[0]??sheets[i],next),()=>{
                 if(frames){
@@ -1233,7 +1236,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
     }
     function update(p, dt) {
-        if(drag?.p===p&&!drag.moved&&!drag.spirit&&usesGokuAtlas(p)&&now-drag.start>=340){
+        if(drag?.p===p&&!drag.moved&&!drag.spirit&&canCastSpirit(p)&&now-drag.start>=340){
             if(drag.kind==='charge'){clearRush(drag.rival);act(drag.rival,'land',240)}
             drag.kind=null;
             drag.spirit=true;
@@ -1318,7 +1321,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
         if (s === 'ko') {
             idx = 3;
-            roll = usesGokuAtlas(p)?0:-p.dir * 1.54 * Math.min(1, a / .52, (3 - a) / .32);
+            roll = usesPoses(p)?0:-p.dir * 1.54 * Math.min(1, a / .52, (3 - a) / .32);
         }
         if (mad && a * 7 % 2 < 1)
             idx = b ? 2 : 5;
@@ -1600,8 +1603,8 @@ function createStride(ctx,fusion,runner,sheets,blackForm){
 
 // Adapt the existing duel frames to the single-pet controller's 4 x 4 pose order.
 export async function soloAtlas(team,sheet,choice=0){
-    if(team==='classic'&&sheet==='Goku'){
-        const atlas=await loadGoku(choice);
+    if(team==='classic'||team==='fusion'){
+        const atlas=await loadPoses(sheet,choice);
         if(atlas)return atlas;
     }
     const row=spriteRow(choice);
@@ -1619,7 +1622,7 @@ export async function soloAtlas(team,sheet,choice=0){
     g.imageSmoothingEnabled=false;
     let skin;
     if(team==='classic'){
-        [image,runner,skin]=await classicSheets(sheet,choice,image,runner,false);
+        [image,runner,skin]=await classicSheets(sheet,choice,image,runner);
         if(skin)g.imageSmoothingEnabled=true;
     }
     if(rose)image=rosePalette(image)(row);
@@ -1863,29 +1866,37 @@ function costumeStrip(source,skin,poses){
 
 // 32 full poses, four columns of 160px. Decoded lazily, with the previous
 // costume as a fallback for clients that have not yet received the new file.
-const gokuSheets=new WeakSet();
+const poseSheets=new WeakSet();
 // The roster uses row 3 for Ultra Instinct even though it unlocks last.
 const gokuForms={
     '-1':['base',0,'#70bcff'],0:['ssj2',1,'#ffcf17'],1:['ssj3',2,'#ff9827'],
     2:['ssj4',3,'#fa324b'],3:['ui',6,'#c5eaff'],4:['god',4,'#ff354e'],5:['blue',5,'#21cfff']
 };
-const gokuAssets=new Map();
-function loadGoku(choice){
-    if(!Object.hasOwn(gokuForms,choice))return null;
-    if(gokuAssets.has(choice))return gokuAssets.get(choice);
-    const [form,id,aura]=gokuForms[choice];
+const extraForms={
+    Vegeta:{'-1':['vegeta-base','pet-vegeta','#ffbc29']},
+    Vegeto:{0:['vegeto-gold','pet-vegeto','#ffd65c'],2:['vegeto-blue','skin-vegeto-2','#3feaff']},
+    Rose:{0:['rose-base','pet-black-goku','#ff409d']}
+};
+const poseAssets=new Map();
+function loadPoses(sheet,choice){
+    const goku=sheet==='Goku';
+    const entry=goku?gokuForms[choice]:extraForms[sheet==='Black Goku'?'Rose':sheet]?.[choice];
+    if(!entry)return null;
+    const [form,id,aura]=entry;
+    const key=goku?'goku-'+form:form;
+    if(poseAssets.has(key))return poseAssets.get(key);
     const pending=(async()=>{
         const image=new Image();
-        image.src='/assets/duo-goku-'+form+'.webp?v='+(id===5?'510cd857263c':'goku32-1');
+        image.src='/assets/duo-'+key+'.webp?v='+(goku?(id===5?'510cd857263c':'goku32-1'):'fighters32-1');
         await image.decode();
-        if(image.width!==640||image.height!==1280)throw Error('Invalid Goku atlas');
+        if(image.width!==640||image.height!==1280)throw Error('Invalid fighter atlas');
         const atlas=document.createElement('canvas');
         atlas.width=640;atlas.height=1280;
         atlas.getContext('2d').drawImage(image,0,0);
-        atlas.dataset.skin=id?'skin-goku-'+id:'pet-goku';
-        atlas.dataset.poses='goku';
+        atlas.dataset.skin=goku?(id?'skin-goku-'+id:'pet-goku'):id;
+        atlas.dataset.poses=goku?'goku':'fighter';
         atlas.dataset.aura=aura;
-        gokuSheets.add(atlas);
+        poseSheets.add(atlas);
         const strip=document.createElement('canvas');
         strip.width=384;strip.height=128;
         const g=strip.getContext('2d');
@@ -1893,15 +1904,17 @@ function loadGoku(choice){
         g.drawImage(atlas,0,0,480,160,0,0,384,128);
         stances.set(atlas,strip);
         return atlas;
-    })().catch(()=>{gokuAssets.delete(choice);return null});
-    gokuAssets.set(choice,pending);
+    })().catch(()=>{poseAssets.delete(key);return null});
+    poseAssets.set(key,pending);
     return pending;
 }
-async function classicSheets(name,choice,image,runner,tryGoku=true){
-    if(tryGoku&&name==='Goku'){
-        const atlas=await loadGoku(choice);
-        if(atlas)return [atlas,atlas];
-    }
+async function fighterSheets(name,choice,image,runner){
+    const atlas=await loadPoses(name,choice);
+    if(atlas)return [atlas,runner];
+    if(name==='Goku'||name==='Vegeta')return classicSheets(name,choice,image,runner);
+    return [image,runner];
+}
+async function classicSheets(name,choice,image,runner){
     if(choice!==-1&&choice!==4&&choice!==5)return [image,runner];
     const goku=name==='Goku';
     const id=goku?(choice===4?'skin-goku-4':choice===5?'skin-goku-5':'pet-goku'):'pet-vegeta';
@@ -1944,7 +1957,7 @@ function seal(g,sheet,row){
 }
 const stances=new WeakMap();
 function formStances(sheet,image,row){
-    if(gokuSheets.has(image))return stances.get(image);
+    if(poseSheets.has(image))return stances.get(image);
     const ninja=sheet==='Naruto'||sheet==='Sasuke',rose=sheet==='Rose';
     const columns=ninja?6:rose?4:8;
     const cell=image.width/columns;

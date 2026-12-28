@@ -6,6 +6,7 @@ import type {SkinControls} from './home-rivals.js'
 import {projectile,skillFor} from './pet-skills'
 import {SoloPet} from './kurama'
 
+const newPortraits=new Set(['pet-vegeta','pet-black-goku','pet-vegeto','skin-vegeto-2'])
 type Pair=Fighter['team']
 export function DuoSettings({user,close}:{user:number,close:()=>void}){
   const {ready,owned,active,team,toggle,available,equipped,equip}=useRoster(user)
@@ -18,7 +19,7 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
         const image=equipped(p.id)?.id??(p.team==='solo'?'kurama-pet':p.id)
         return <button key={p.id} type="button" aria-pressed={on} disabled={locked||(!on&&active.length===2)}
           onClick={()=>toggle(p.id)} title={p.skill}>
-          <img src={'/assets/'+image+'.webp'+(p.sheet==='Goku'?'?v=goku32-1':'')} alt=""/>
+          <img src={'/assets/'+image+'.webp'+(p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(image)?'?v=fighters32-1':'')} alt=""/>
           <strong>{p.name}</strong><small>{locked?'Chưa sở hữu':on?'Đang bật':'Bật'}</small>
         </button>
       })}</div>

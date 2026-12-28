@@ -74,7 +74,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
   let rangedCast=false
-  const gokuAtlas=()=>sprites.dataset.poses==='goku'
+  const hasPoses=()=>!!sprites.dataset.poses
   let releaseHeight=0
   // The main canvas only covers the footer. Use the full-screen effects
   // layer for the ascent, the throw and the return to the same lane.
@@ -89,8 +89,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   }
   let crossings=0
   function sprite(g:CanvasRenderingContext2D,frame:number,dx:number,dy:number){
-    const cell=gokuAtlas()?160:128
-    if(gokuAtlas())g.imageSmoothingEnabled=true
+    const cell=hasPoses()?160:128
+    if(hasPoses())g.imageSmoothingEnabled=true
     g.drawImage(sprites,frame%4*cell,(frame>>2)*cell,cell,cell,dx,dy,size,size)
   }
   // Lock the move to the gesture. Pointer coordinates only steer the attack.
@@ -99,7 +99,11 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
-    if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
+    if(hasPoses()&&action==='charge'&&fighter?.sheet!=='Goku'){
+      const r=size*(.11+.23*charge())
+      return {x:clamp(x,r,W-r),y:ground-size*.97-r,r}
+    }
+    if(skill?.shape==='bang'||(!hasPoses()&&fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const reach=fighter?.sheet==='Vegeta' ? .34 : .32
       return {x:x+dir*(size*reach+r),y:ground-size*.49}
     }
@@ -123,13 +127,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       const r=size*(.068+.23*charge())
       return {...muzzle(r,skill),r}
     }
-    if(fighter?.sheet==='Rose'&&skill?.shape==='beam'){
+    if(!hasPoses()&&fighter?.sheet==='Rose'&&skill?.shape==='beam'){
       // The right-facing atlas mirrors the cupped hands behind the torso.
       return {x:x-dir*size*.134,y:ground-size*.312,r:size*(.042+.105*charge())}
     }
     const hand=skill?.shape==='beam'||skill?.shape==='nova'
     if(hand){
-      const dx=gokuAtlas()?-.245:fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : .14
+      const dx=hasPoses()?-.245:fighter?.sheet==='Goku' ? -.15 : fighter?.sheet==='Vegeto' ? -.09 : .14
       return {x:x+dir*size*dx,y:ground-size*.30,r:size*(.058+.14*charge())}
     }
     const r=size*(.19+.49*charge())
@@ -138,8 +142,12 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   function launch(tx:number,ty:number,big:boolean){
     const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid')
     const special=skill&&skill.shape!=='ki'?skill:undefined
-    const r=big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1)
-    const {x:sx,y:sy}=fighter?.sheet==='Vegeta'&&skill?.shape==='beam'?{x:x+dir*size*.34,y:ground-size*.49}:skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill)
+    // A held energy ball leaves from its last visible position.
+    const held=big&&action==='charge'&&sprites.dataset.poses==='fighter'?chargingOrb(skill):null
+    const r=held?.r??(big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1))
+    const {x:sx,y:sy}=held??(fighter?.sheet==='Vegeta'&&skill?.shape==='beam'
+      ? {x:x+dir*size*.34,y:ground-size*.49}
+      : skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill))
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
     canvas.dataset.skill=skill?.name??'Bom Vĩ Thú'
     shots.push({skill:special,color:skill?.color,beam:skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
@@ -317,7 +325,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       fx.imageSmoothingEnabled=false
       if(burst){fx.shadowColor='#ff211b';fx.shadowBlur=14}
       const firing=volley&&phase<85
-      const frame=gokuAtlas()?(burst?(firing?27:12):29):burst?(firing?10:9):13
+      const frame=hasPoses()?(burst?(firing?27:12):29):burst?(firing?10:9):13
       sprite(fx,frame,-size/2-recoil,-size/2)
       fx.restore()
     }
@@ -328,7 +336,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
         fx.translate(x,ground-altitude)
         fx.rotate(.26*Math.sin(time*.014))
         fx.scale(dir,1)
-        sprite(fx,gokuAtlas()?(spinning?29:30):2,-size*.5,-size*.94)
+        sprite(fx,hasPoses()?(spinning?29:30):2,-size*.5,-size*.94)
         fx.restore()
       }else dazed(fx,body,x,ground-altitude,size,dir,time)
       emotion(fx,x,Math.max(24-top,ground-altitude-size*1.12),size,time,false)
@@ -386,7 +394,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     target=x<W/2?W-size*.55:size*.55
     target=clamp(target,size*.55,W-size*.55)
     dir=target>x?1:-1
-    if(gokuAtlas())crossings++
+    if(hasPoses())crossings++
     enter('run',Math.abs(target-x)*1000/(size*1.62))
   }
   function update(dt:number){
@@ -417,12 +425,12 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(motion.matches){if(action!=='sit')enter('sit',900);return}
     if(action==='run'){
       const age=now-since
-      const teleport=gokuAtlas()&&crossings%3===0
+      const teleport=hasPoses()&&crossings%3===0
       if(teleport&&age<290)return
       if(teleport&&age<470&&Math.abs(target-x)>size*1.5){
         x=target-dir*size*.75
       }
-      const step=dt*size*(gokuAtlas()&&crossings%3===2 ? .0036 : .00162)
+      const step=dt*size*(hasPoses()&&crossings%3===2 ? .0036 : .00162)
       if(Math.abs(target-x)>step){x+=dir*step;return}
       x=target
       if(Math.random()<.6){dir=x<W/2?1:-1;enter('leap',650)}
@@ -432,8 +440,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       else chooseRun()
     }
   }
-  // Shared Goku poses, keyed to the existing launch and hit windows.
-  function gokuPose(age:number,leap:number,charging:boolean,firing:boolean){
+  // Shared fighter poses, keyed to the existing launch and hit windows.
+  function fighterPose(age:number,leap:number,charging:boolean,firing:boolean){
     if(action==='run'){
       const remaining=Math.abs(target-x)/size
       if(crossings%3===0&&age<470)return age<290?24:25
@@ -443,11 +451,12 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(action==='leap')return leap<.25?8:leap<.76?9:11
     if(action==='angry')return age%285<155?12:27
     if(charging){
-      if(selectedSkill()?.shape==='spirit')return age<230?20:age<880?21:22
+      if(action==='charge'||selectedSkill()?.shape==='spirit')return age<230?20:age<880?21:22
+      if(selectedSkill()?.shape==='bang')return 27
       return age<380?16:17
     }
     if(action==='release'&&age>480)return 11
-    if(firing)return selectedSkill()?.shape==='spirit'?23:18
+    if(firing)return action==='release'||selectedSkill()?.shape==='spirit'?23:selectedSkill()?.shape==='bang'?27:18
     if(action==='cast')return 19
     if(action==='rest')return age<200?19:age<1050?31:11
     if(action==='press')return 1
@@ -458,7 +467,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const casting=action==='cast'
     const f=casting?bombEnd.findIndex(end=>end>age):-1
     const leap=action==='leap'?Math.min(1,age/650):0
-    const flying=gokuAtlas()&&action==='run'&&crossings%3===2
+    const flying=hasPoses()&&action==='run'&&crossings%3===2
     const lift=flying?size*.86*Math.min(1,age/330,Math.abs(target-x)/size):Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
     const firing=action==='release'||(casting&&launched&&f<27)
@@ -492,22 +501,22 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return
     }
     if(action==='angry'){ctx.shadowColor='#ff211b';ctx.shadowBlur=13}
-    const frame=gokuAtlas()?gokuPose(age,leap,!!charging,firing):pose
+    const frame=hasPoses()?fighterPose(age,leap,!!charging,firing):pose
     if(rise>0){
       ctx.restore()
       fx.save()
       fx.translate(x,ground-rise)
       fx.scale(dir,1)
-      sprite(fx,frame,-size/2,-size*(gokuAtlas() ? .969 : .94))
+      sprite(fx,frame,-size/2,-size*(hasPoses() ? .969 : .94))
       fx.restore()
       return
     }
-    if(gokuAtlas()&&frame===24){
+    if(hasPoses()&&frame===24){
       ctx.globalAlpha=1-clamp((age-140)/150,0,1)
       ctx.fillStyle='#98edff'
       for(let j=0;j<10;j++)ctx.fillRect((j-5)*size*.07,-size*(.9-.2*Math.sin(j+age*.03)),2,size*.46)
     }
-    sprite(ctx,frame,-size/2,-size*(gokuAtlas() ? .969 : .94)-lift)
+    sprite(ctx,frame,-size/2,-size*(hasPoses() ? .969 : .94)-lift)
     if(fighter&&casting&&!launched){
       const skill=selectedSkill()!
       const m=chargingOrb(skill),r=m.r
