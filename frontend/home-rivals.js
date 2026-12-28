@@ -7,13 +7,12 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         return !covered;
     }
     const classic=team==='classic', ninja=team==='ninja', fusion=team==='fusion';
-    const lane=.5;
     const options = { signal }, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     const names = ninja ? ['Naruto','Sasuke'] : classic ? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
     // Remember a duel requested while the selected sprite sheets decode.
-    let wait = ninja ? 8 : classic ? 15 + Math.random()*15 : 3;
-    window.addEventListener('lumi-duel', () => { wait = 0; }, options);
-    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?['Vegeta','Goku','run-v','run-g']:['Vegeto','Rose','run-v']).map(async (name) => {
+    let duelRequested=false;
+    window.addEventListener('lumi-duel', () => { duelRequested=enabled; }, options);
+    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?['Vegeta','Goku','run-v','run-g']:['Vegeto','Rose','run-g']).map(async (name) => {
         const im = new Image();
         im.src = '/assets/duo-' + name + '.webp';
         await im.decode();
@@ -137,7 +136,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     // Reuse the four Goku footfalls, with a palette matched to each outfit.
     const strideSheets=new Map();
     function strideSheet(side,row){
-        const palette=side?'indigo':row===1?'gold':'orange';
+        const palette=fusion?(side?'black':'navy'):side?'indigo':row===1?'gold':'orange';
         if(strideSheets.has(palette))return strideSheets.get(palette);
         const atlas=document.createElement('canvas');
         atlas.width=384;atlas.height=96;
@@ -149,11 +148,16 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         g.clearRect(192,0,42,68);
         g.clearRect(288,0,39,61);
         const pixels=g.getImageData(0,0,384,96), data=pixels.data;
-        const shade=side?[.49,.44,.74]:row===1?[1.45,1.02,.24]:[.68,.61,.78];
+        const shade=fusion?(side?[.39,.36,.45]:[.16,.37,.73]):side?[.49,.44,.74]:row===1?[1.45,1.02,.24]:[.68,.61,.78];
         for(let i=0;i<data.length;i+=4){
             if(!data[i+3])continue;
             const r=data[i], green=data[i+1], b=data[i+2];
             const light=.4*r+.45*green+.15*b;
+            if(fusion && b>r && b>green){
+                const boot=light*2.2;
+                data[i]=boot;data[i+1]=boot;data[i+2]=boot*1.1;
+                continue;
+            }
             if(palette==='orange' && r>green*1.32 && green>b)continue;
             for(let j=0;j<3;j++)data[i+j]=light*shade[j];
         }
@@ -161,7 +165,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         strideSheets.set(palette,atlas);
         return atlas;
     }
-    function ninjaStride(side,row,step,size,sole){
+    function pairedStride(side,row,step,size,sole){
         const frame=Math.floor(step)%4;
         // Belt and foot anchors in the 96px stride cells.
         const belt=[64,60,64,57][frame], hip=[49,54,49,51][frame];
@@ -174,6 +178,15 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         ctx.drawImage(strideSheet(side,row),96*frame,belt,96,88-belt,
             -hip*scale,waist-115,96*scale,115-waist);
         ctx.restore();
+        if(fusion){
+            const image=side?blackForm(row):sheets[0];
+            const [x,y,w,h]=spriteBounds(image,0,side?0:row*128,128,128);
+            ctx.translate(0,waist-115);
+            ctx.rotate(side?-.19:.19);
+            ctx.drawImage(image,x,y,w,h*.69,-39,-73,78,78);
+            ctx.restore();
+            return;
+        }
         // Clip along the character's own belt and cloak, retaining the wings.
         ctx.translate(side?-63:-59,waist-115);
         ctx.translate(0,-80);
@@ -194,7 +207,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const cell=cells[p.i];
         if(ninja){
             if(p.running && !p.stride && p.state==='idle' && !round && !morph){
-                ninjaStride(p.i,p.row,p.step,S,S*.445);
+                pairedStride(p.i,p.row,p.step,S,S*.445);
                 return;
             }
             // Atlas columns: guard, stride A/B, punch, kick, cast.
@@ -217,31 +230,20 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const row=rose?Math.floor(idx/cell.columns):p.row;
         const image=rose?blackForm(p.row):sheets[p.i];
         const [x,y,w,h]=spriteBounds(image,idx%cell.columns*cell.width,row*cell.height,cell.width,cell.height);
-        const running=p.running && p.state==='idle' && !round && !morph;
+        if(p.running && p.state==='idle' && !morph){
+            if(fusion)pairedStride(p.i,p.row,p.step,S,S*.445);
+            else{
+                const frame=Math.floor(p.step)%4;
+                const runner=runs[p.i];
+                const [rx,ry,rw,rh,dw,dh]=runFrame(runner,p.row,frame,96,96,0,4);
+                ctx.drawImage(runner,rx,ry,rw,rh,-S*dw/2,S*(.445-dh),S*dw,S*dh);
+            }
+            return;
+        }
         const flying=idx===(rose?12:4);
         const height=S*(flying?.82:.89);
         const width=S*(flying?.97:idx===0?.64:clamp(w/h*.91,.62,1.04));
-        if(!running){
-            ctx.drawImage(image,x,y,w,h,-width/2,-height/2,width,height);
-            return;
-        }
-        const frame=Math.floor(p.step)%4;
-        const runner=classic?runs[p.i]:runs[0];
-        const [rx,ry,rw,rh,dw,dh]=runFrame(runner,classic?p.row:0,frame,96,96,0,4);
-        if(classic){
-            ctx.drawImage(runner,rx,ry,rw,rh,-S*dw/2,S*(.445-dh),S*dw,S*dh);
-        }else{
-            const waist=height*.16;
-            ctx.save();
-            if(rose){ctx.scale(-1,1);ctx.filter='grayscale(1) brightness(0.82)'}
-            ctx.drawImage(runner,rx,ry+rh*.65,rw,rh*.35,-S*dw/2,waist,S*dw,height/2-waist);
-            ctx.restore();
-            ctx.save();
-            ctx.translate(0,waist);
-            ctx.rotate(rose?-.12:.12);
-            ctx.drawImage(image,x,y,w,h*.69,-width/2,-height*.67,width,height*.69);
-            ctx.restore();
-        }
+        ctx.drawImage(image,x,y,w,h,-width/2,-height/2,width,height);
     }
     function stopRunning(p){
         p.running=false;
@@ -271,10 +273,12 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             endFlight();
         }
     }
+    const contactRadius=()=>S*.41;
     function roam(dt){
         if(round)return;
         // Stay in canvas coordinates even while the course cards scroll.
-        if(!ninja && !flight && !drag && nextFlight<=0 && (!enabled || wait>0)
+        if(duelRequested && flight)endFlight();
+        if(!ninja && !flight && !drag && nextFlight<=0 && !duelRequested && !recover
             && pets.every(p=>p.state==='idle' && p.y===floorY())){
             const p=pets.find(p=>p.i===pilot);
             pilot^=1;
@@ -285,6 +289,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
         const home=p=>flight?.p===p?flight.x:p.x;
         const leftPet=home(pets[0])<=home(pets[1])?pets[0]:pets[1];
+        const approach=enabled && !flight && !drag && !recover && pets.every(p=>p.state==='idle');
         for(const p of pets){
             if(flight?.p===p){flyLoop(dt);continue}
             if(p.state!=='idle'||drag?.p===p){stopRunning(p);continue}
@@ -295,9 +300,22 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 continue;
             }
             const margin=.62*S;
-            const left=p===leftPet?margin:W/2+margin;
-            const right=p===leftPet?W/2-margin:W-margin;
-            if(p.x<left || p.x>right){
+            const inward=p===leftPet?1:-1;
+            const inner=approach ? contactRadius() : margin;
+            const left=p===leftPet?margin:W/2+inner;
+            const right=p===leftPet?W/2-inner:W-margin;
+            const meetingX=W/2-inward*inner;
+            if(approach && Math.abs(meetingX-p.x)<.001){
+                p.dir=inward;
+                stopRunning(p);
+                continue;
+            }
+            // A landing or drag can leave both fighters on the same side.
+            const joining=approach && (duelRequested || (p.x-meetingX)*inward>0);
+            if(joining){
+                p.dir=Math.sign(meetingX-p.x);
+                p.pause=0;
+            }else if(p.x<left || p.x>right){
                 p.dir=p.x<left?1:-1;
                 p.pause=0;
             }
@@ -306,10 +324,10 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 if(p.pause<=0)p.dir*=-1;
                 continue;
             }
-            const target=p.dir>0?right:left;
+            const target=joining?meetingX:p.dir>0?right:left;
             const distance=Math.abs(target-p.x);
-            const acceleration=8*S;
-            p.speed=Math.min(1.55*S,(p.speed||0)+acceleration*dt,Math.sqrt(2*acceleration*distance));
+            const acceleration=(duelRequested?16:8)*S;
+            p.speed=Math.min((duelRequested?3:1.55)*S,(p.speed||0)+acceleration*dt,Math.sqrt(2*acceleration*distance));
             const travel=Math.min(distance,p.speed*dt);
             p.x+=p.dir*travel;
             p.step=((p.step||0)+travel/(S*.155))%4;
@@ -402,7 +420,6 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             spray(p, col, 42);
             spray(p, '#ffcb49', 16);
             act(q, 'fire', 180);
-            wait = 3;
         }
     }
     function fall(p) {
@@ -422,8 +439,9 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         endFlight();
         morph=null;
         round = null;
-        wait = 3;
+        duelRequested=false;
         for (let p of pets) {
+            stopRunning(p);
             clearRush(p);
             if (p.state === 'idle')
                 p.tilt = 0;
@@ -461,7 +479,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             ctx.fillStyle='#15243fbc';
             ctx.fillRect(x,y,width,7);
             ctx.fillStyle=i ? '#ffb733' : '#ba99ff';
-            ctx.fillRect(x+1,y+1,Math.round(round.hp[i]*(width-2)/100),5);
+            ctx.fillRect(x+1,y+1,Math.round(round.hp[round.mirrored?1-i:i]*(width-2)/100),5);
         }
     }
     function orb(x,y,r,col) {
@@ -766,7 +784,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      if(side&&pose!==0)ctx.scale(-1,1)
      const h=size*(1-low)
      const paint=()=>run>.12 && !cast && (pose===1 || pose===2)
-        ? ninjaStride(side,form,clock*4,170,76)
+        ? pairedStride(side,form,clock*4,170,76)
         : ctx.drawImage(sheets[side],pose*128,form*128,128,128,-size/2,76-h*.93,size,h)
      if(strike && q>.25){
       ctx.save()
@@ -800,6 +818,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      const scale=Math.min(S/170,W/690,H/360)
      const ox=W/2-400*scale,oy=cy-207*scale
      ctx.save()
+     if(round.mirrored){ctx.translate(W,0);ctx.scale(-1,1)}
      ctx.translate(ox,oy)
      ctx.scale(scale,scale)
      ctx.lineCap=ctx.lineJoin='round'
@@ -807,7 +826,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
      const idx=Math.floor((clock-.82)/.78),u=(clock-.82)/.78-idx
      const beat=ninjaMoves[form][idx],q=beat?ease(u/.36)*(1-ease((u-.47)/.53)):0
      const back=ease(t/.82),charge=ease((t-.6)/1.65),rush=unit((t-2.45)/.86),hit=t-3.31,away=unit((hit-.33)/.86)
-     const dist=230-148*enter+165*back-(247-102-form*4)*rush**2+(128-form*4)*(1-(1-away)**3)
+     const dist=82+165*back-(247-102-form*4)*rush**2+(128-form*4)*(1-(1-away)**3)
      const r=(21+charge*(26+form*7))*(1-.27*rush)*(1-ease(away*2))*ease((t-.48)/.6)
 
      const bursts=[]
@@ -826,13 +845,14 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
       const sign=side?1:-1,attack=beat&&beat[0]===side
       let action=beat?(attack?beat[1]:beat[2]):'idle',power=q
       if(away>.8){action='land';power=Math.sin((away-.8)*Math.PI*5)}
-      const run=Math.sin(Math.PI*enter)+Math.sin(Math.PI*rush)
+      const run=(form?Math.sin(Math.PI*enter):0)+Math.sin(Math.PI*rush)
       const baseJump=action==='jump'?57*Math.sin(Math.PI*u):32*Math.sin(Math.PI*back)+59*Math.sin(Math.PI*away)
       const targetX=400+sign*(dist+(attack?-38:action==='hit'?22:action==='slip'?16:0)*q)
       const p=pair[side]
-      const x=mix((start[side].x-ox)/scale,targetX,enter)
+      const sx=round.mirrored?W-start[side].x:start[side].x
+      const x=mix((sx-ox)/scale,targetX,enter)
       const jump=baseJump+(cy-start[side].y)*(1-enter)/scale
-      p.x=ox+x*scale
+      p.x=round.mirrored?W-(ox+x*scale):ox+x*scale
       p.y=cy-jump*scale
       p.row=form
       ctx.save()
@@ -866,15 +886,16 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function battle(dt) {
         if(!enabled || drag || document.hidden) return;
         if(!round){
-            if(flight && wait>0)return;
-            wait-=dt;
-            if(wait>0 || pets.some(p=>p.state!=='idle'))return;
-            endFlight();
+            if(flight || recover || pets.some(p=>p.state!=='idle' || p.y!==floorY()))return;
+            const [left,right]=[...pets].sort((a,b)=>a.x-b.x);
+            if(left.dir!==1 || right.dir!==-1 || right.x-left.x>2*contactRadius()+.01)return;
+            duelRequested=false;
             number++;
             pets.forEach(stopRunning);
-            const pair=[...pets].sort((a,b)=>classic||ninja?a.i-b.i:a.x-b.x);
-            round={pair, hp:[100,100], t:0, leg:0,
-                cy:clamp(H*lane,S*1.2,H-S*.6),
+            // Ninja effects are indexed by identity; mirror the arena if dragged across.
+            const pair=ninja && left.i===1?[right,left]:[left,right];
+            round={pair, hp:[100,100], t:0, leg:0, mirrored:pair[0]!==left,
+                cy:floorY(),
                 start:pair.map(p=>({x:p.x,y:p.y})), loser:0};
         }
         const {pair,hp,cy,leg,start}=round;
@@ -901,25 +922,24 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const side=sign(j);
             p.dir=-side;
             p.pose=0;
+            p.running=false;
             p.y=cy;
             if(t<.65){
                 const q=smooth(t/.65);
-                p.x=mix(start[j].x,center+side*close,q);
-                p.y=mix(start[j].y,cy,q)-Math.sin(q*Math.PI)*S*.32;
-                p.pose=pose(p,4,12);
-                p.dir=Math.sign(center+side*close-start[j].x)||-side;
+                const x=mix(start[j].x,center+side*close,q);
+                p.running=leg>0 && q>.01 && q<.99;
+                p.step=Math.abs(x-start[j].x)/(S*.155);
+                p.x=x;
             }else if(t<2.15){
                 const attack=attacker===j;
                 const thrust=phase<.28?phase/.28:1-(phase-.28)/.72;
-                const height=[.08,.39,.26,.17][kind]*Math.sin(Math.PI*(t-.65)/1.5)**2;
                 p.x=pivot+side*(close+S*(attack?-.055:.085)*thrust);
-                p.y-=S*(height+(move==='lift'&&!attack?.19*thrust:0));
+                if(move==='lift'&&!attack)p.y-=S*.19*thrust;
                 if(attack) p.pose=phase<.76?strikes[move][fusion?p.i:0]:0;
                 else p.pose=phase<.27?pose(p,5,4):phase<.72?pose(p,3,14):0;
             }else if(t<2.65){
                 const q=smooth((t-2.15)/.5);
                 p.x=mix(center+side*close,far(j),q);
-                p.y-=Math.sin(q*Math.PI)*S*.31;
                 p.pose=pose(p,5,4);
             }else{
                 p.x=far(j);
@@ -986,7 +1006,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             loser.drop=[loser.x,loser.y,-loser.dir];
             stopFight();
             act(loser,'ko',3000);
-            wait=ninja?10:classic?15+Math.random()*15:5;
+            // Separate after a KO. The next bout needs a fresh approach.
+            for(const p of pair)p.dir=p.x<W/2?-1:1;
             if(!fusion)recover=true;
         }
     }
@@ -1171,7 +1192,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             clearRush(d.rival);
             act(d.rival, 'land', 240);
         }
-        wait = 3;
+        duelRequested=false;
         drag = null;
         canvas.style.cursor = 'grab';
         let p = d.p, t = performance.now(), v = dist(p.vx, p.vy);
@@ -1331,7 +1352,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         if(p.running && s==='idle' && !round && !morph){
             // Pivot at the soles, with continuous weight transfer between strides.
             const phase=p.step*Math.PI;
-            const weight=p.speed/(1.55*S);
+            const weight=Math.min(1,p.speed/(1.55*S));
             const push=(1-Math.cos(phase))*.5*weight;
             ctx.fillStyle='rgba(24,40,80,.18)';
             ctx.beginPath();ctx.ellipse(0,S*.445,S*(.32-.05*push),S*.027,0,0,tau);ctx.fill();
@@ -1403,6 +1424,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         let dt = clamp((t - prev) / 1000, 0, .05);
         prev = t;
         if(!ninja && !flight)nextFlight-=dt;
+        if(round){round.cy=floorY();duelRequested=false}
         ctx.clearRect(0, 0, W, H);
         for (let p of pets)
             update(p, dt);
