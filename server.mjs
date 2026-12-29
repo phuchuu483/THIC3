@@ -1,7 +1,7 @@
 import {setupRooms,examRooms} from './exam-rooms.mjs';
 import {petSeed} from './pixel-pets.mjs';
 import {profileSchema,rewardPeriodIndex} from './profiles.mjs';
-import {existsSync} from 'node:fs';
+import {existsSync,statSync} from 'node:fs';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
@@ -15,7 +15,20 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sampleQuestions } from './seed.mjs';
 
+import {recoverRelease} from './repair-entry.mjs';
 const root = new URL('./', import.meta.url);
+// Recheck after a local pull without affecting API requests or the Git index.
+let entryStamp, recovered;
+function recoveredEntry(asset){
+ if(asset!=='/index.html' && asset!=='/version.json')return;
+ const file=name=>new URL('public/'+name,root);
+ const stamp=['index.html','version.json'].map(name=>statSync(file(name)).mtimeMs).join(':');
+ if(stamp!==entryStamp){
+  recovered=recoverRelease(name=>readFileSync(file(name),'utf8'));
+  entryStamp=stamp;
+ }
+ return recovered?.[asset];
+}
 const defaultFile = fileURLToPath(new URL('data/study.sqlite', root));
 const file = process.env.STUDY_DB || defaultFile;
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
@@ -204,6 +217,11 @@ export async function handleRequest(req,res,backend) {
   const immutable=asset.startsWith('/chunks/')||/^\/assets\/opt-[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(asset);
   const policy=immutable?'public, max-age=31536000, immutable':
     asset.startsWith('/assets/')?'public, max-age=3600':asset==='/version.json'?'no-store':'no-cache';
+  const body=recoveredEntry(asset);
+  if(body){
+   res.writeHead(200,{'Content-Type':mime[asset.split('.').at(-1)],'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});
+   return res.end(req.method==='HEAD'?undefined:body);
+  }
   try {return await sendFile(req,res,new URL('public'+asset,root),mime[asset.split('.').at(-1)],policy,asset.startsWith('/assets/')?media:undefined)}
   catch(e){
    if(res.headersSent||res.destroyed)return res.destroy();

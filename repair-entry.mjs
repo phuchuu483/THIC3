@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 // Only generated asset hashes can be discarded. Leave all authored HTML intact.
 export function cleanAssetConflict(html) {
   const normalize = block => block
@@ -22,4 +23,28 @@ if(import.meta.main){
     console.log('Lumi: rebuilding merged frontend assets...');
     await build({root:import.meta.dirname});
   }
+}
+
+// Resolve only generated version disagreements. Never serve conflict markers,
+// guess a release policy or rewrite the working tree on server startup.
+export function recoverRelease(read) {
+  const html=read('index.html'), metadata=read('version.json');
+  const markers=/^(?:<{7}|={7}|>{7}|\|{7})/m;
+  if(!markers.test(html)&&!markers.test(metadata))return null;
+  const clean=cleanAssetConflict(html);
+  const app=read('app.js'), css=read('style.css');
+  if(markers.test(app)||markers.test(css))throw Error('Unresolved asset conflict. Run npm run build.');
+  const version=createHash('sha256').update(app).update(css).digest('hex').slice(0,12);
+  const common=app.match(/chunks\/common-[\w-]{8}\.js/)?.[0];
+  if(!common)throw Error('Missing common chunk. Run npm run build.');
+  const json=metadata.replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\r?\n([\s\S]*?)^>>>>>>> [^\n]*(?:\n|$)/gm,
+    (_,left,right)=>{
+      const a=JSON.parse(left),b=JSON.parse(right);
+      if(JSON.stringify({...a,version})!==JSON.stringify({...b,version}))
+        throw Error('Resolve release policy conflict in public/version.json');
+      return left;
+    });
+  const entry=clean.replace(/"(\/(?:app\.js|style\.css))\?v=[a-f0-9]+"/g,'"$1?v='+version+'"')
+    .replace(/href="\/chunks\/common-[\w-]+\.js"/g,'href="/'+common+'"');
+  return {'/index.html':entry,'/version.json':JSON.stringify({...JSON.parse(json),version})+'\n'};
 }
