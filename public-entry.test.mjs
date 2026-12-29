@@ -53,7 +53,7 @@ test('Rebuild conflicts involving only generated URLs, preserving manual HTML co
 });
 
 import {createHash} from 'node:crypto';
-import {recoverRelease} from './repair-entry.mjs';
+import {recoverRelease,needsReleaseBuild} from './repair-entry.mjs';
 
 test('release ID matches the JavaScript and CSS served together',()=>{
  const read=name=>readFileSync(new URL('./public/'+name,import.meta.url));
@@ -66,6 +66,9 @@ test('local startup recovers both release files without choosing a merge side',(
  const {version}=JSON.parse(read('version.json'));
  const conflict=(a,b)=>['<<<<<<< HEAD',a.trimEnd(),'=======',b.trimEnd(),'>>>>>>> incoming',''].join('\n');
  assert.equal(recoverRelease(read),null);
+ assert.equal(needsReleaseBuild(read),false);
+ const badApp=name=>name==='app.js'?conflict('const a=1','const a=2'):read(name);
+ assert.equal(needsReleaseBuild(badApp),true);
  const files={};
  for(const name of ['index.html','version.json']){
   const side=id=>read(name).replaceAll(version,id);
@@ -73,8 +76,10 @@ test('local startup recovers both release files without choosing a merge side',(
  }
  const load=name=>files[name]??read(name);
  const output=recoverRelease(load);
+ assert.equal(needsReleaseBuild(name=>name==='app.js'?badApp(name):load(name)),true);
  assert.equal(output['/index.html'],read('index.html'));
  assert.equal(output['/version.json'],read('version.json'));
  files['version.json']=files['version.json'].replace('"prefetch":true','"prefetch":false');
  assert.throws(()=>recoverRelease(load),/policy conflict/);
+ assert.throws(()=>needsReleaseBuild(load),/policy conflict/);
 });

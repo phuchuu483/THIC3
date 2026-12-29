@@ -12,12 +12,29 @@ export function cleanAssetConflict(html) {
   return result;
 }
 
+const markers=/^(?:<{7}|={7}|>{7}|\|{7})/m;
+function cleanMetadata(metadata){
+  return metadata.replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\r?\n([\s\S]*?)^>>>>>>> [^\n]*(?:\n|$)/gm,
+    (_,left,right)=>{
+      const a=JSON.parse(left),b=JSON.parse(right);
+      if(JSON.stringify({...a,version:null})!==JSON.stringify({...b,version:null}))
+        throw Error('Resolve release policy conflict in public/version.json');
+      return left;
+    });
+}
+
+export function needsReleaseBuild(read){
+  const html=read('index.html'), metadata=read('version.json');
+  const clean=cleanAssetConflict(html);
+  JSON.parse(cleanMetadata(metadata));
+  return clean!==html||markers.test(metadata)||markers.test(read('app.js'));
+}
+
 // The local launcher can recover a merged build without modifying Git's index.
 if(import.meta.main){
   const {readFileSync}=await import('node:fs');
   const read=name=>readFileSync(new URL('./public/'+name,import.meta.url),'utf8');
-  const html=read('index.html');
-  if(cleanAssetConflict(html)!==html){
+  if(needsReleaseBuild(read)){
     process.chdir(import.meta.dirname);
     const {build}=await import('vite');
     console.log('Lumi: rebuilding merged frontend assets...');
@@ -29,7 +46,6 @@ if(import.meta.main){
 // guess a release policy or rewrite the working tree on server startup.
 export function recoverRelease(read) {
   const html=read('index.html'), metadata=read('version.json');
-  const markers=/^(?:<{7}|={7}|>{7}|\|{7})/m;
   if(!markers.test(html)&&!markers.test(metadata))return null;
   const clean=cleanAssetConflict(html);
   const app=read('app.js'), css=read('style.css');
@@ -37,13 +53,7 @@ export function recoverRelease(read) {
   const version=createHash('sha256').update(app).update(css).digest('hex').slice(0,12);
   const common=app.match(/chunks\/common-[\w-]{8}\.js/)?.[0];
   if(!common)throw Error('Missing common chunk. Run npm run build.');
-  const json=metadata.replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\r?\n([\s\S]*?)^>>>>>>> [^\n]*(?:\n|$)/gm,
-    (_,left,right)=>{
-      const a=JSON.parse(left),b=JSON.parse(right);
-      if(JSON.stringify({...a,version})!==JSON.stringify({...b,version}))
-        throw Error('Resolve release policy conflict in public/version.json');
-      return left;
-    });
+  const json=cleanMetadata(metadata);
   const entry=clean.replace(/"(\/(?:app\.js|style\.css))\?v=[a-f0-9]+"/g,'"$1?v='+version+'"')
     .replace(/href="\/chunks\/common-[\w-]+\.js"/g,'href="/'+common+'"');
   return {'/index.html':entry,'/version.json':JSON.stringify({...JSON.parse(json),version})+'\n'};

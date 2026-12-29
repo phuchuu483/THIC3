@@ -27,7 +27,9 @@
     "storage:sync": "node --env-file=.env.storage storage/mirror.mjs sync",
     "storage:restore": "node --env-file=.env.storage storage/mirror.mjs restore",
     "storage:bench": "node storage/bench.mjs",
+    "prestart": "node repair-entry.mjs",
     "start": "node local-server.mjs",
+    "predev": "node repair-entry.mjs",
     "dev": "node --watch local-server.mjs",
     "check": "node --test public-entry.test.mjs && node --check server.mjs && node --check local-server.mjs && node --check public/app.js && tsc --noEmit",
     "build": "vite build"
