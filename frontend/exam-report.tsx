@@ -27,7 +27,7 @@ export function ExamReport({room,report,close}:{room:ReportRoom;report:Report;cl
   });
  };
  return <section className="lr-panel" aria-label="Kết quả thi thử" data-pass={passed}>
-  {certificate&&passed?<Certificate room={room} name={name} points={points} date={date} correct={correct} subject={subject} back={e=>setView(false,e)}/>:<>
+  {certificate&&passed?<Certificate room={room} name={name} points={points} correct={correct} subject={subject} back={e=>setView(false,e)}/>:<>
    <div className="lr-head">
     <div><small>LUMI　/　PHIẾU ĐIỂM THI THỬ</small><h2>{subject}</h2></div>
     <strong>{passed?'✓ Đạt':'Chưa đạt'}</strong>

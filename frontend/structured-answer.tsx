@@ -125,10 +125,10 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':binary?' matrix-answer binary-answer':wide?' matrix-answer matrix-wide':spec.kind==='matrix'?' matrix-answer':'')}>
  {!editing&&(ad?<div className="lv-scene"><div className="lv-window lv-popup"><div className="lv-tabs">🎮　Get your Free Game!<span className="lv-flex"/>×</div>
      <div className="lv-ad" aria-hidden="true"><span>Your email address</span><span>Create a password</span><u>Get More Free Games!!!</u></div></div></div>:<QuestionImage q={q}/>)}
- {multi&&!locked&&<small className="muted">Chọn {spec.limit} câu · Đã chọn {values.length}/{spec.limit}</small>}
- {multi ? spec.labels.map((label,i)=><div className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
+ {multi&&!locked&&<small className="muted" aria-live="polite">Chọn {spec.limit} đáp án · Đã chọn {values.length}/{spec.limit}</small>}
+ {multi ? spec.labels.map((label,i)=><label className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
  disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>
- {expected.length>0 && (expected.includes(i) || values.includes(i)) ? <AnswerMark right={expected.includes(i)} chosen={values.includes(i)} label={label}/> : <span>{label}</span>}</div>):
+ {expected.length>0 && (expected.includes(i) || values.includes(i)) ? <AnswerMark right={expected.includes(i)} chosen={values.includes(i)} label={label}/> : <span>{label}</span>}</label>):
  <table style={wide?{minWidth:(13+columns.length*6.2)+"rem"}:undefined}><thead><tr><th scope="col" style={wide?{width:"13rem"}:undefined}>Nội dung</th>{spec.kind==='matrix'?columns.map(j=><th key={j} scope="col">{spec.labels[j]}</th>):<th scope="col">Lựa chọn</th>}</tr></thead>
  <tbody>{spec.rows.map((row,i)=><tr key={i}><th scope="row">{row}</th>{spec.kind==='matrix'?columns.map(j=><td key={j}>
  {expected[i]!==undefined && (j===expected[i] || j===values[i])?

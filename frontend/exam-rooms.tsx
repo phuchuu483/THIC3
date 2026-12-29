@@ -290,6 +290,7 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
  const missing=answers.flatMap((v,i)=>v===null?[i]:[]);
  const nextMissing=missing.find(i=>i>index)??missing[0];
  const revisit=stage==='revise'&&missing.some(i=>i!==index);
+ const last=index===r.total-1;
  function revise(i:number){jump(i);changeStage('revise')}
  return <dialog ref={modal} className="er er-student" data-exam={playing?'testing':mandatory?'waiting':'result'} onCancel={e=>e.preventDefault()} onKeyDown={e=>e.stopPropagation()}>
   {mandatory&&!playing&&<div className="er-bar"><b>✦ Lumi　/　Phòng thi</b><span>{user.last} {user.first}</span></div>}
@@ -315,7 +316,7 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
     <footer className="er-bar er-footer">
      <button onClick={()=>revise(index)}>← Trở lại bài thi</button>
      {missing.length?<button className="er-primary" onClick={()=>revise(missing[0])}>Làm tiếp câu {missing[0]+1} →</button>:
-      <button className="er-primary" disabled={saving} onClick={()=>write('submit')}>Nộp bài</button>}
+      <button className="er-primary" disabled={saving} onClick={()=>write('submit')}>Kết thúc bài thi</button>}
     </footer>
    </section>:<>
     <nav className="er-nav" aria-label="Danh sách câu hỏi">
@@ -331,8 +332,8 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
       {choices(q,answers[index],null,'',saving,v=>write('answer',v),owner.current)}
       <footer className="er-bar er-footer">
        <div><button data-nav="ArrowLeft" disabled={!index} onClick={()=>jump(index-1)}>← Câu trước</button>
-        <button data-nav="ArrowRight" disabled={!revisit&&index===r.total-1} onClick={()=>jump(revisit?nextMissing:index+1)}>{revisit?'Câu còn thiếu':'Câu tiếp'} →</button></div>
-       <button className="er-primary" disabled={saving} onClick={()=>changeStage('review')}>{icon('clipboard')}{stage==='revise'?'Kiểm tra lại':'Nộp bài'}</button>
+        {(!last||revisit)&&<button data-nav="ArrowRight" onClick={()=>jump(revisit?nextMissing:index+1)}>{revisit?'Câu còn thiếu':'Câu tiếp'} →</button>}</div>
+       {(last||stage==='revise')&&<button className="er-primary" disabled={saving} onClick={()=>changeStage('review')}>{icon('clipboard')}{last?'Nộp bài':'Kiểm tra lại'}</button>}
       </footer>
      </section>
     </div>

@@ -28,14 +28,17 @@ function download(canvas:HTMLCanvasElement,id:number){
  write('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+index+'\n%%EOF');
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob(chunks,{type:'application/pdf'}));
- link.download='Lumi-thi-thu-'+id+'.pdf';link.click();
+ link.download='Lumi-Certificate-'+id+'.pdf';link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 
-export function Certificate({room,name,points,date,correct,subject,back}:{
- room:ReportRoom;name:string;points:number;date:string;correct:number;subject:string;back:(el:HTMLElement)=>void
+export function Certificate({room,name,points,correct,subject,back}:{
+ room:ReportRoom;name:string;points:number;correct:number;subject:string;back:(el:HTMLElement)=>void
 }){
  const ref=useRef<HTMLCanvasElement>(null);
+ const date=new Date(room.ends).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'numeric',month:'long',year:'numeric'});
+ const details=room.title+'  ·  '+sourceName(room,'en');
+ const score=points.toLocaleString('en-US')+' / 1,000 points     ·     '+correct+'/'+room.total+' correct '+(correct===1?'answer':'answers');
  useLayoutEffect(()=>{
   const ctx=ref.current!.getContext('2d')!;
   ctx.setTransform(2,0,0,2,0,0);
@@ -59,8 +62,8 @@ export function Certificate({room,name,points,date,correct,subject,back}:{
   }
   ctx.restore();
   const ic3=/^IC3 Spark/i.test(subject);
-  text(ic3?'LUMI     /     TIN HỌC QUỐC TẾ':'LUMI     /     PHÒNG THI',78,78,23,green,700);
-  text('Chứng chỉ thi thử',76,162,68,ink,700,710,'Georgia');
+  text(ic3?'LUMI     /     INTERNATIONAL COMPUTING':'LUMI     /     EXAM ROOM',78,82,23,green,700);
+  text('Mock Exam Certificate',76,168,68,ink,700,724,'Georgia, serif');
   ctx.save();ctx.translate(986,223);
   const tau=Math.PI*2;
   ctx.fillStyle='#63b847';ctx.beginPath();
@@ -79,30 +82,41 @@ export function Certificate({room,name,points,date,correct,subject,back}:{
   ctx.strokeStyle=green;ctx.lineWidth=14;ctx.lineCap='round';ctx.lineJoin='round';
   ctx.stroke(new Path2D('M-39 0 L-13 26 L40 -31'));
   ctx.textAlign='center';
-  for(const [label,sign] of [['LUMI EDUCATION',1],[ic3?'DIGITAL SKILLS':'ACHIEVEMENT',-1]] as const){
+  for(const [label,sign] of [['LUMI CERTIFICATE',1],[ic3?'DIGITAL SKILLS':'ACHIEVEMENT',-1]] as const){
    Array.from(label).forEach((letter,i)=>{
     ctx.save();ctx.rotate(sign*(i-(label.length-1)/2)*.16);
     text(letter,0,-sign*101+6,17,'white',700);ctx.restore();
    });
   }
   ctx.restore();
-  text('LUMI CHỨNG NHẬN',80,308,21,green,700);
-  text(name,77,391,60,ink,700,990,'Georgia');
-  text(ic3?'Đã đạt yêu cầu trong kỳ thi thử kỹ năng số':'Đã đạt yêu cầu trong kỳ thi thử',80,455,27,ink,400);
-  text(subject,79,511,42,green,700);
-  text(room.title+'  ·  '+sourceName(room),80,553,25,ink,400);
-  text(points.toLocaleString('vi-VN')+' / 1.000 điểm     ·     '+correct+'/'+room.total+' câu đúng',80,600,26);
+  text('LUMI CERTIFIES THAT',80,308,22,green,700);
+  text(name,77,394,60,ink,700,1035,'Georgia, serif');
+  text(ic3?'has passed the digital skills mock exam for':'has passed the mock exam for',80,453,27,ink,400);
+  text(subject,79,510,42,green,700);
+  ctx.font='400 25px Arial';
+  if(ctx.measureText(details).width<=1100){
+   text(details,80,553,25,ink,400,1040);
+  }else{
+   // Keep long exam titles and skill lists clear of the score and signature.
+   const mid=details.lastIndexOf(' ',Math.ceil(details.length/2));
+   const cut=mid>0?mid:Math.ceil(details.length/2);
+   text(details.slice(0,cut),80,538,21,ink,400,1040);
+   text(details.slice(cut).trimStart(),80,564,21,ink,400,1040);
+  }
+  text(score,80,600,26,ink,700);
   ctx.save();ctx.translate(77,618);ctx.scale(1.45,1.38);ctx.lineWidth=2.8;ctx.lineCap='round';ctx.strokeStyle=ink;
   ctx.stroke(new Path2D('M8 41C39 27 51 -6 39 5S28 56 8 50Q0 44 20 44T59 49M54 27Q37 61 70 26Q52 60 85 25L77 43Q104 10 91 41Q116 9 105 38Q104 45 119 28Q109 47 138 30M124 18l-2 4M17 57Q83 46 145 51'));ctx.restore();
   text('LUMI',84,730,19,green);
-  text(date,903,687,30);ctx.fillStyle=green;ctx.fillRect(903,701,206,2);
-  text('NGÀY CẤP',903,731,19,green);
+  text(date,860,687,30,ink,700,272);ctx.fillStyle=green;ctx.fillRect(860,701,276,2);
+  text('DATE OF ISSUE',860,731,19,green);
   text('LUMI',80,822,23,'white',700);
-  text('CHỨNG NHẬN NỘI BỘ  ·  THI THỬ',765,821,19,'#e6f4f0');
- },[room.title,room.total,room.lesson,subject,name,points,correct,date]);
+  ctx.save();ctx.textAlign='right';
+  text('INTERNAL CERTIFICATE  ·  MOCK EXAM',1120,821,19,'#e6f4f0',700);
+  ctx.restore();
+ },[details,subject,name,score,date]);
  return <>
-  <canvas ref={ref} width={2400} height={1696} role="img" aria-label={'Chứng chỉ thi thử nội bộ Lumi, '+name+', '+subject+', '+points+' điểm, ngày '+date}/>
-  <div className="lr-actions"><button data-toggle-report onClick={e=>back(e.currentTarget)}>← Phiếu điểm</button>
-   <button className="lr-main" onClick={()=>download(ref.current!,room.id)}>Tải chứng chỉ PDF</button></div>
+  <canvas ref={ref} width={2400} height={1696} role="img" lang="en" aria-label={['Lumi Mock Exam Certificate',name,subject,details,score,'Date of issue '+date].join(', ')}/>
+  <div className="lr-actions" lang="en"><button data-toggle-report onClick={e=>back(e.currentTarget)}>← Score Report</button>
+   <button className="lr-main" onClick={()=>download(ref.current!,room.id)}>Download Certificate (PDF)</button></div>
  </>;
 }

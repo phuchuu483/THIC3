@@ -9921,7 +9921,11 @@ dialog.er-student[open][data-exam=testing]{padding:0;color:#192d40;background:wh
  & .exercise{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,2vh,24px);padding:0 2%;border:1px solid var(--exam-line);border-radius:5px}
  & .exercise header{margin:0;color:#163e65;padding:12px 0;border-bottom:1px solid var(--exam-line);font-size:clamp(16px,1.3vw,21px)}
  & .exercise h2{font-size:clamp(18px,1.55vw,25px);line-height:1.4;margin:0;outline:none}
- & .exercise .choice{display:flex;align-items:center;gap:12px;min-height:52px;padding:13px 17px;border-radius:5px;font-size:clamp(16px,1.25vw,21px);line-height:1.4}
+ & .exercise :is(.choice,.multi-option){display:flex;align-items:center;gap:12px;min-height:52px;padding:13px 17px;border-radius:5px;font-size:clamp(16px,1.25vw,21px);line-height:1.4}
+ & .exercise .multi-option{border:1px solid var(--exam-line);color:#102952;background:white;overflow-wrap:anywhere}
+ & .exercise .multi-option:has(input:enabled){cursor:pointer}
+ & .exercise .multi-option input{width:19px;height:19px;flex:none;margin:0;accent-color:#17834b}
+ & .exercise .multi-option:has(input:focus-visible){outline:2px solid #105da6;outline-offset:2px}
  & .exercise .choice:before{content:"";width:17px;height:17px;box-sizing:border-box;flex:none;border:2px solid #72879b;border-radius:50%;background:white}
  & .exercise .choice.picked:before{border-color:#17834b;background:#17834b;box-shadow:inset 0 0 0 3px white}
  & .er-numbers button:not([aria-current]):hover,& .er-bar button:not(.er-primary):enabled:hover{background:#e1f2ff;border-color:#077aff;color:#00255b}
@@ -9953,7 +9957,7 @@ dialog.er-student[open][data-exam=testing]{padding:0;color:#192d40;background:wh
   & .er-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   & .er-footer>div{width:100%}
   & .er-footer button{flex:1;padding:8px;font-size:14px}
-  & .exercise .choice{padding:12px 8px;gap:6px}
+  & .exercise :is(.choice,.multi-option){padding:12px 10px;gap:10px}
   & .er-legend{gap:8px}
   & .er-legend span{font-size:12px}
  }
