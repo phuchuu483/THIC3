@@ -1,3 +1,4 @@
+import {bladeTrail} from './ichigo'
 import {solarFlare,darkFlame,projectile,type Skill} from './pet-skills'
 type Brush=CanvasRenderingContext2D
 const tau=Math.PI*2
@@ -120,7 +121,9 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
   if(age<0){
     const dx=b.tx-b.x,dy=b.ty-b.y,x=b.x+t*dx,y=b.y+t*dy
     if(!reduced){
-      if(b.skill?.shape==='blackfire'){
+      if(b.skill?.blade){
+        bladeTrail(c,b.skill,x,y,Math.atan2(dy,dx),b.r,t*Math.hypot(dx,dy),now)
+      }else if(b.skill?.shape==='blackfire'){
         for(let i=1;i<=5;i++){
           const lag=Math.min(t,.034*i)
           c.save();c.translate(x-dx*lag,y-dy*lag)

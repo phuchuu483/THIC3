@@ -5,6 +5,14 @@ import {progression} from './progression.mjs';
 import {shopPrices} from './shop-policy.mjs';
 // Keep stored product URLs editable. Only invalidate replaced default portraits.
 const portraitVersions=new Map([
+ ['/assets/pet-ichigo.webp','f159b6795a57'],
+ ['/assets/skin-ichigo-1.webp','e8c605499fbb'],
+ ['/assets/skin-ichigo-2.webp','d6a2fc02fa2c'],
+ ['/assets/skin-ichigo-3.webp','b72db913958e'],
+ ['/assets/skin-ichigo-4.webp','0703306b6079'],
+ ['/assets/skin-ichigo-5.webp','e511fc51f4bf'],
+ ['/assets/skin-ichigo-6.webp','952e642dff18'],
+ ['/assets/skin-ichigo-7.webp','29ca00b5237e'],
  ['/assets/pet-cell.webp','fa66db112b40'],
  ['/assets/skin-cell-1.webp','f00d02e535f8'],
  ['/assets/skin-cell-2.webp','9499f79673b5'],

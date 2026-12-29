@@ -1,7 +1,8 @@
+import {bladeArt,technique,type BladePattern} from './ichigo'
 import {arrow} from './indora'
 import type {Fighter} from '../pixel-pets.mjs'
 
-export type Skill={name:string;color:string;shape:'death'|'solar'|'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
+export type Skill={name:string;color:string;blade?:{pattern:BladePattern;count:number;row:number;slot:number};shape:'zanpakuto'|'death'|'solar'|'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
 const wind:Skill={name:'Rasenshuriken',shape:'wind',color:'#13cfff'}
 const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill}>={
   Cell:{near:'beam',far:{name:'Death Beam',shape:'death',color:'#ff228d'},
@@ -20,7 +21,8 @@ const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill
     hold:{name:'Big Bang Attack Rosé',shape:'bang',color:'#ff3299'},
     rapid:{name:'Lưỡi liềm Rosé',shape:'crescent',color:'#ff48bb'}}
 }
-export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid'):Skill{
+export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid',row=0):Skill{
+  if(p.sheet==='Ichigo')return technique(row,mode)
   const kit=kits[p.sheet]
   if(mode==='rapid')return kit.rapid??{name:'Ki liên thanh',color:p.color,shape:'ki'}
   if(mode==='hold')return kit.hold??kit.far
@@ -53,6 +55,7 @@ export function projectile(c:Brush,skill:Skill,x:number,y:number,r:number,time:n
   const t=time*.001
   c.save();c.translate(x,y);c.rotate(angle)
   c.shadowColor=color;c.shadowBlur=Math.min(14,r*.55)
+  if(skill.blade){c.scale(r,r);bladeArt(c,skill,time);c.restore();return}
   if(shape==='crescent'){
     c.scale(r,r)
     c.beginPath();c.moveTo(-.94,-1.65);c.quadraticCurveTo(1.84,0,-.94,1.65)
