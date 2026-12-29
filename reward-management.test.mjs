@@ -301,11 +301,11 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       await request(admin,route(first),pending[0]);
       assert.equal((await find(first)).access.pending,false);
       await submit();
-      await request(admin,path,{action:'gift',target:first,adminPassword:'1',version:p.version});
+      await request(admin,path,{action:'gift',target:first,adminPassword,version:p.version});
       assert.equal((await find(first)).owned,true);
       assert.equal((await request(admin,route(first))).issues[0].channel,'review');
       await claim(skin);
-      const other=await login('no-credit','abc');
+      const other=await login('no-credit',newPassword);
       await save(id,base);
       const full=await catalog(id);
       const entry={id,version:full.version,action:'claim-item'};
