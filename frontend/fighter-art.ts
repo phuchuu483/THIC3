@@ -66,7 +66,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
   const cell=im.width/3
   const run=pose>=4&&pose<=9
   const index=run?1+(pose===9?Math.floor(time/106):pose)%2:
-   pose===30?7:pose===31||pose===1?6:pose===27||pose===2?8:
+   pose===30?7:pose===31||pose===28?6:pose===27||pose===2?8:
    pose===16?3:pose===18?4:pose>=12?5:0
   const lift=run?3+3*sin(time*.03):index===0?1.6*sin(time*.004):0
   c.drawImage(im,index%3*cell,Math.floor(index/3)*cell,cell,cell,-53,-99-lift,106,106)
@@ -80,17 +80,18 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
-type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean}
+type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean}
 export function paintFighter(c:C,o:Params){
  const {fighter,art,row,pos,dir,size,time:t,quality,shot,morph=-1,hp=100}=o
  const n=fighter.sheet,fox=n==='Kurama',armor=n==='Susanoo',saiyan=base(fighter)===-1
  const evolved=(fox||armor)&&row===1
  const slot=shot?.slot??0,skill=shot?.special??moveFor(fighter,row,slot),{color,kind,shape}=skill
  const age=shot?.age??0,charge=unit(age/release),u=unit((age-release)/(contact-release))
- const after=unit((age-contact)/(end-contact)),power=charge*(1-unit((after-.34)*1.8))
+ const after=unit((age-contact)/(end-contact))
+ const power=charge*(1-(shot?.clash?unit((age-contact-100)/315):unit((after-.34)*1.8)))
  const fire=age>=release,fx=art[10]
  const dx=shot?(shot.target.x-pos.x)*dir*100/size:0,dy=shot?(shot.target.y-pos.y)*100/size:0
- const hovering=n==='Frieza'&&o.frame!==30&&o.frame!==31
+ const hovering=!o.melee&&n==='Frieza'&&o.frame!==30&&o.frame!==31
  const high=kind==='nova'&&!fox||shape==='spirit'&&!!(skill.frieza!==undefined||skill.gogeta)
  const rush=kind==='rush'||kind==='meteor'||kind==='flash'||shape==='breaker'||skill.name==='Meteor Explosion'
  const advance=rush?power*(kind==='flash'||shape==='breaker'?unit((u-.65)*8):u):0
@@ -322,7 +323,7 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
   projectile(c,m,x,y,w*.71,t,angle)
  }else if(kind==='meteor'||kind==='rush'||shape==='breaker'||name==='Meteor Explosion'){
   for(let i=0;i<4;i++)line(c,color,2,a-73,b+i*9,a-12,b+i*6)
-  if(u>.8)burst(c,dx,dy,64,(u-.8)*2+after,color)
+  if(!o.shot?.clash&&u>.8)burst(c,dx,dy,64,(u-.8)*2+after,color)
  }else if(kind!=='tail'){
   const k=shape==='saucer'?1-unit(after*2):1
   projectile(c,m,a+(x-a)*k,b+(y-b)*k,r,t,angle)

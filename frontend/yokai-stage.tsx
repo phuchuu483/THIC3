@@ -1,3 +1,4 @@
+import {approachTime,comboEnd,evades,exchange,meleePose} from './duel-motion'
 import {MotionPath,bounce,volleySize,volleyDuration,volleyCount,volleyAngle,finishEnd,finishHit,type Flight} from './fighter-motion'
 import {dizzy,fury,execution} from './fighter-gestures'
 import {paintFighter,loadForm,moveFor,fighterSize} from './fighter-art'
@@ -30,7 +31,8 @@ export function FighterStage(props:Props){
   const skill=(sheet:string,row:number,slot:number)=>standard?moveFor(cast.find(m=>m.fighter.sheet===sheet)!.fighter,row,slot):
    shinobi?ninjaSkill(sheet,row,slot):yokaiSkill(sheet,row,slot)
   const launch=shinobi||standard?release:releaseAt
-  let combo=-1,duelStart=-1
+  let lastStrike=-1,combo=-1,duelStart=-1
+  let stroke:ReturnType<typeof exchange>|undefined
   let fencing=-1,swordClash=-1
   const rest=new Image()
   if(cast.some(p=>['Naruto','Sasuke','Ichigo','Inuyasha'].includes(p.fighter.sheet)))rest.src='/assets/action-rest.webp'
@@ -174,6 +176,10 @@ export function FighterStage(props:Props){
    p.x+=p.dir*step;p.step+=step/(S*.24)
    return true
   }
+  function advance(dt:number){
+   stroke=undefined
+   update(dt)
+  }
   function update(dt:number){
    if(finish){
     const {attacker,victim,start}=finish,age=clock-start
@@ -235,7 +241,7 @@ export function FighterStage(props:Props){
        }
       }
      }
-     if(elapsed>(shinobi?end:castEnd)){p.shot=null;delete p.button.dataset.skill}
+     if(elapsed>(shinobi||standard?end:castEnd)){p.shot=null;delete p.button.dataset.skill}
     }
    }
    if(busy||reduced||pets.some(p=>p.press||clock-p.change<1000))return
@@ -313,16 +319,19 @@ export function FighterStage(props:Props){
     if(approaching.some(Boolean))return
     pets[0].dir=1;pets[1].dir=-1
     if(!round&&cast[0].fighter.team!=='solo')for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
-    combo=clock+(pets.some(p=>clock-p.change<1000)?1000:0)+270;beat=0
+    lastStrike=-1;combo=clock+Math.max(0,...pets.map(p=>1000-clock+p.change))+approachTime;beat=0
     return
    }
    if(beat===0){
-    const step=Math.floor((clock-combo)/450)
-    if(clock-combo<2970){
-     if(step>=0&&step<6&&(clock-combo)%450>=215){
-      const victim=pets[1-step%2]
-      if(victim.hit<combo+step*450&&!(victim.sheet==='Goku'&&victim.row===3)){
-       victim.hit=clock;victim.hp=Math.max(1,victim.hp-(standard?Math.max(1,Math.floor(15/rounds)):4))
+    if(clock-combo<comboEnd){
+     const hit=exchange(clock-combo,leader)
+     stroke=hit
+     if(hit.contact&&hit.index!==lastStrike){
+      lastStrike=hit.index
+      const victim=pets[1-hit.attacker]
+      if(!evades(victim)){
+       victim.hit=clock
+       victim.hp=Math.max(1,victim.hp-(standard?Math.max(1,Math.floor(15/rounds)):4))
       }
      }
      return
@@ -370,17 +379,23 @@ export function FighterStage(props:Props){
    for(const p of [defender,attacker]){
     const attacking=p===attacker
     const frame=(p.sheet==='Sesshomaru'?8:0)+(attacking?move.attacker:move.defender)
-    const x=p.x+p.dir*S*move.close*(attacking? .7:.3)
+    const closure=move.close*S+Math.abs(attacker.x-defender.x)-1.12*S
+    const x=p.x+p.dir*closure*(attacking? .7:.3)
     const y=p.y-(attacking?move.jump*S:0)
     actor(c,swords,frame,x,y,S,p.dir)
     p.button.dataset.action="duel";p.visibleX=x;p.visibleY=y;p.button.dataset.frame=String(32+frame%8)
     p.button.style.transform='translate('+(x-S*.44)+'px,'+(y-S*.91)+'px)'
     c.fillStyle='#4be6a1';c.fillRect(x-S*.4,y-S-5,S*.8,5)
    }
-   if(move.flash>=0)sparks(c,attacker.x+attacker.dir*S*(move.close*.7+move.reach),
+   if(move.flash>=0)sparks(c,attacker.visibleX+attacker.dir*S*move.reach,
     attacker.y-S*move.height,S,move.flash)
   }
-  function smoothStep(v:number){const q=unit(v);return q*q*(3-2*q)}
+  function impact(hit:ReturnType<typeof exchange>){
+   if(hit.flash<0||evades(pets[1-hit.attacker]))return
+   const attacker=pets[hit.attacker]
+   const pose=meleePose(attacker,size(attacker),W/2,true,shinobi,hit)
+   sparks(c,pose.hitX,pose.hitY,S,hit.flash)
+  }
   function paint(p:Pet,t:number){
    const b=p.button,s=size(p),a=p.press,shot=p.shot,f=form(p)
    const margin=s*(shinobi&&p.row===2&&!p.flight ? .88 : .46)
@@ -404,17 +419,12 @@ export function FighterStage(props:Props){
     c.save();c.translate(x,y);c.scale(p.dir,1)
     c.drawImage(rest,frame*160,restRow*160,160,160,-s*.5,-s*.98,s,s);c.restore()
    }else if(shinobi||standard){
-    const i=pets.indexOf(p),age=clock-combo
+    const i=pets.indexOf(p)
     frame=0
-    if(combo>=0&&!changing){
-     const step=Math.floor(age/450),q=(age%450)/450
-     const attack=step>=0&&step<6&&step%2===i
-     const lunge=smoothStep(q/.48)*(1-smoothStep((q-.6)/.4))
-     const approach=smoothStep((age+270)/270)*(1-smoothStep((age-2700)/270))
-     const jump=step===4&&attack?Math.sin(Math.PI*q):0
-     x+=p.dir*((Math.abs(W/2-p.x)-s*.64)*approach+(attack?s*.48*lunge:0))
-     y-=jump*s*.38
-     frame=step<0?6+Math.floor((age+270)/60)%4:step>=6?(i?29:28):attack?(q<.28?(i?24:2):[12,26,14,28,25,27][step]):q<.48?16:17
+    if(stroke&&!changing){
+     const hit=stroke
+     const pose=meleePose(p,s,W/2,hit.attacker===i,shinobi,hit)
+     x=pose.x;y=pose.y;frame=pose.frame
     }else if(duelStart>=0&&clock-duelStart>=contact+425){
      x-=p.dir*Math.min(s*.56,W*.14)*Math.sin(Math.PI*unit((clock-duelStart-contact-425)/740))
      frame=p.hp?17:5
@@ -423,11 +433,7 @@ export function FighterStage(props:Props){
     else if(p.running)frame=6+Math.floor(p.step)%6
     else if(p.sheet==='Sasuke')frame=p.row===2?18:p.row===0?26:0
     if(standard){
-     if(combo>=0&&age>=0&&age<2700){
-      const step=Math.floor(age/450),attacking=step%2===i
-      frame=attacking?([13,14,26,13,15,14][step]):(p.sheet==='Goku'&&p.row===3?35+step%2:1)
-      if(!attacking&&p.sheet==='Vegeto'&&step===4)frame=14
-     }else if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?1:31
+     if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
      else if(p.running){
       const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||p.sheet!=='Kurama'&&p.slot%3===2
       frame=fly?9:4+Math.floor(p.step)%4
@@ -446,7 +452,7 @@ export function FighterStage(props:Props){
     const cast=hold&&a?{age:Math.min(release-1,t-a.start-340),target:a.aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
-      frame,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1)
+      frame,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
     x=drawn.x;y=drawn.y;frame=drawn.frame
     if(hold&&a){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
@@ -456,7 +462,7 @@ export function FighterStage(props:Props){
     if(changing)frame=phase<.25?28:phase<.5?29:phase<.82?30:31
     else if(hold&&a)frame=castPose(f,2,Math.min(releaseAt-1,t-a.start-340))
     else if(a?.drag)frame=9
-    else if(shot){
+    else if(shot&&(shot.start>=p.hit||clock-p.hit>=540)){
      const age=clock-shot.start
      frame=castPose(f,shot.slot,age)
      if(!reduced&&f===3&&shot.slot===0){
@@ -478,15 +484,16 @@ export function FighterStage(props:Props){
      technique(c,f,2,Math.min(releaseAt-1,t-a.start-340),p,a.aim,p.dir,S,W,H)
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2;c.beginPath();c.arc(a.aim.x,a.aim.y,10,0,Math.PI*2);c.stroke()
     }
-    if(shot)technique(c,f,shot.slot,clock-shot.start,p,shot.target,p.dir,S,W,H)
+    if(shot)technique(c,f,shot.slot,clock-shot.start,{x,y},shot.target,p.dir,S,W,H)
    }
    if(p.flight&&!reduced)c.restore()
    if(dizzyNow)dizzy(c,p,s,clock)
    if(p.rage>=0)fury(c,{x,y,dir:p.dir},s,clock-p.rage,skill(p.sheet,p.row,0).color,volleySize(p.sheet,p.row),p.sheet==='Susanoo'&&p.row===1)
    if(pair&&(beat>=0||finish)){
     const bar=y-s*(shinobi&&p.row===2?1.41:1)-5
-    c.fillStyle='#192537';c.fillRect(x-S*.4,bar,S*.8,5)
-    c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(x-S*.4,bar,S*.008*p.hp,5)
+    const middle=stroke?x-p.dir*Math.max(0,S*.46-Math.abs(x-W/2)):x
+    c.fillStyle='#192537';c.fillRect(middle-S*.4,bar,S*.8,5)
+    c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(middle-S*.4,bar,S*.008*p.hp,5)
    }
    if(b.dataset.form!==String(p.row)){
     b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':'')+' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần'
@@ -503,9 +510,14 @@ export function FighterStage(props:Props){
    const dt=Math.min(70,t-last);last=t
    if(document.querySelector('dialog[open],[aria-modal=true]:not([hidden])'))return
    if(reduced&&!finish&&pets.every((p,i)=>p.button.dataset.form===String(latest.current.cast[i].row)&&!p.press&&!p.shot&&!p.flight&&p.daze<clock&&p.rage<0&&!p.button.dataset.skill&&p.button.dataset.action==='idle'))return
-   clock+=dt;update(dt);c.clearRect(0,0,W,H)
+   clock+=dt;advance(dt);c.clearRect(0,0,W,H)
    if(fencing>=0)paintSwords()
-   else for(const p of pets)paint(p,t)
+   else if(stroke){
+    const hit=stroke
+    paint(pets[1-hit.attacker],t)
+    paint(pets[hit.attacker],t)
+    impact(hit)
+   }else for(const p of pets)paint(p,t)
    if(swordClash>=0)clash(c,W/2,H-6-S*.45,S,clock-swordClash+300,0,['#ffbc42','#53ff88'])
    if(duelStart>=0)clash(c,W/2,H-6-S*.58,S,clock-duelStart,round%3,
     pets.map(p=>p.shot?.special?.color??skill(p.sheet,p.row,p.shot?.slot??2).color))
