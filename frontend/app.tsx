@@ -399,12 +399,15 @@ function AccountMenu({phone=false}:{phone?:boolean}){
 
 function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compact?:boolean}) {
   const panel=useRef<HTMLDialogElement>(null);
+  const [view,setView]=useState<'pets'|'calendar'|'activity'>('pets');
+  const pets=!state.admin&&state.page==='home'&&state.user;
+  const current=view==='activity'?'activity':view==='calendar'&&showCalendar?'calendar':pets?'pets':showCalendar?'calendar':'activity';
   const admin=state.user?.role==='admin';
   return <div className="wh-settings">
     <button className={compact?'ph-settings':'nav-entry'} aria-label="Cài đặt" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
       {icon('gear')} {!compact&&'Cài đặt'}
     </button>
-    <dialog className="settings-dialog" ref={panel} aria-labelledby="settings-title"
+    <dialog className="settings-dialog lumi-prefs" ref={panel} aria-labelledby="settings-title"
       onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close();}}>
       <div>
         <header>
@@ -418,16 +421,24 @@ function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compa
               <div><b>{titleName()}</b><small>{admin?'Quản trị viên':'Học viên'}</small></div>
             </div>
             <button data-action="personal-profile">{icon('user')} Hồ sơ</button>
-            {admin&&<a href="/admin">{icon('shield')} Trang admin</a>}
-            {installButton(true)}
+            {pets&&<button aria-pressed={current==='pets'} onClick={()=>setView('pets')}>{icon('game')} Nhân vật</button>}
+            {showCalendar&&<button aria-pressed={current==='calendar'} onClick={()=>setView('calendar')}>{icon('calendar')} Lịch Training</button>}
+            <button aria-pressed={current==='activity'} onClick={()=>setView('activity')}>
+              {icon(pets?'trophy':'group')} {pets?'Đấu ngay':'Hoạt động'}
+            </button>
             <button data-action="sound" role="switch" aria-checked={state.sound}>
               {icon('audio')} Nhạc nền <span aria-hidden="true"/>
             </button>
-            {!state.admin&&state.page==="home"&&state.user&&<DuoSettings key={state.user.id} user={state.user.id} close={()=>panel.current?.close()}/>}
-            {presenceMarkup()}
+            {installButton(true)}
+            {admin&&<a href="/admin">{icon('shield')} Trang admin</a>}
             <button data-action="logout">{icon('logout')} Đăng xuất</button>
           </div>
-          {showCalendar&&calendar()}
+          <div className="prefs-content" key={current}>
+            {current==='calendar'?calendar():<>
+              {pets&&<DuoSettings key={pets.id} user={pets.id} duel={current==='activity'} close={()=>panel.current?.close()}/>}
+              {current==='activity'&&<><h3>Hoạt động trên Lumi</h3>{presenceMarkup()}</>}
+            </>}
+          </div>
         </div>
       </div>
     </dialog>

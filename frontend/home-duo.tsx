@@ -4,37 +4,60 @@ import {fighters,type Fighter} from '../pixel-pets.mjs'
 import {baseRow,useRoster} from './pet-roster'
 import type {SkinControls} from './home-rivals.js'
 import {projectile,skillFor} from './pet-skills'
+import {icon} from './shared'
 import {SoloPet} from './kurama'
 
 const newPortraits=new Set(['Vegeta','Vegeto','Rose'])
 type Pair=Fighter['team']
-export function DuoSettings({user,close}:{user:number,close:()=>void}){
+function portrait(p:Fighter,skin?:string){
+  const image=skin??(p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id)
+  return '/assets/'+image+'.webp'+(p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
+}
+
+// Keep the switches in place when changing the active pair.
+const displayOrder=[...fighters.filter(p=>p.team==='solo'),...fighters.filter(p=>p.team!=='solo')]
+export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:boolean}){
   const {ready,owned,active,team,toggle,available,equipped,equip}=useRoster(user)
-  return <>
-    <fieldset className="pet-roster">
-      <legend>Nhân vật · {active.length}/2</legend>
-      <small>{!ready?'Đang tải kho…':team?'Đã ghép cặp · Tự động giao đấu':active.length===2?'Hai nhân vật đi riêng. Tắt một để đổi.':'Bật hai nhân vật cùng hàng để giao đấu. Kurama và Susanoo luôn đi riêng.'}</small>
-      <div>{fighters.map(p=>{
-        const on=active.includes(p),locked=!owned.includes(p)
-        const image=equipped(p.id)?.id??(p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id)
-        return <button key={p.id} type="button" aria-pressed={on} disabled={locked||(!on&&active.length===2)}
-          onClick={()=>toggle(p.id)} title={p.skill}>
-          <img src={'/assets/'+image+'.webp'+(p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')} alt=""/>
-          <strong>{p.name}</strong><small>{locked?'Chưa sở hữu':on?'Đang bật':'Bật'}</small>
-        </button>
+  const full=active.length===2
+  if(duel){
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+    return <section className="prefs-duel">
+      <h3>Đấu ngay</h3>
+      <div>{[0,1].map(i=>{
+        const p=active[i]
+        return <div key={i}>{p?<><img src={portrait(p,equipped(p.id)?.id)} alt=""/>{p.name}</>:'Chưa chọn'}</div>
       })}</div>
-      {available.length>0&&<small>Nhấp chuột phải vào nhân vật trên Trang chủ để đổi lần lượt các skin đã mở khóa.</small>}
-      {owned.map(p=>available.some(s=>s.owner===p.id)&&<label className="skin-choice" key={p.id}>
-        {p.name}
-        <select aria-label={'Skin '+p.name} value={equipped(p.id)?.id??''} onChange={e=>equip(p.id,e.target.value)}>
-          <option value="">{p.sheet==='Vegeto'?'SSJ2':'Mặc định'}</option>
-          {available.filter(s=>s.owner===p.id).map(s=><option value={s.id} key={s.id}>{s.name}</option>)}
-        </select>
-      </label>)}
-      {ready&&<button type="button" data-action="rewards-shop" onClick={close}>Mở cửa hàng</button>}
-    </fieldset>
-    {team&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&<button type="button" onClick={()=>{close();window.dispatchEvent(new Event('lumi-duel'))}}>⚡ Đấu ngay</button>}
-  </>
+      {!ready?<p>Đang tải kho…</p>:reduced?<p>Hiệu ứng giao đấu đang tắt theo cài đặt giảm chuyển động của thiết bị.</p>:team?
+        <button type="button" onClick={()=>{close();window.dispatchEvent(new Event('lumi-duel'))}}>{icon('trophy')} Bắt đầu giao đấu</button>:
+        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Naruto và Sasuke, Vegeto và Black Goku.</p>}
+    </section>
+  }
+  return <section className="prefs-pets">
+    <div className="prefs-heading">
+      <h3>Nhân vật đồng hành <span aria-live="polite">{active.length}/2</span></h3>
+      {ready&&<button type="button" data-action="rewards-shop" onClick={close}>{icon('store')} Mở cửa hàng</button>}
+    </div>
+    <p>{!ready?'Đang tải kho…':full?(team?'Đã ghép cặp tự động. ':'')+'Tắt một nhân vật để chọn bạn đồng hành khác.':'Chọn tối đa hai nhân vật để đồng hành trên Trang chủ.'}</p>
+    <div className="prefs-grid">{displayOrder.map(p=>{
+      const on=active.includes(p),locked=!owned.includes(p),skin=equipped(p.id)
+      const options=available.filter(s=>s.owner===p.id)
+      return <div key={p.id} data-active={on} data-locked={locked}>
+        <button type="button" role="switch" aria-checked={on} aria-label={p.name} disabled={locked||(!on&&full)}
+          onClick={()=>toggle(p.id)} title={p.skill}>
+          <span aria-hidden="true"/>
+          <img src={portrait(p,skin?.id)} alt=""/>
+          <strong>{p.name}</strong>
+        </button>
+        {!locked&&options.length>0?
+          <select aria-label={'Skin '+p.name} value={skin?.id??''} onChange={e=>equip(p.id,e.target.value)}>
+            <option value="">{p.sheet==='Vegeto'?'SSJ2':'Mặc định'}</option>
+            {options.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}
+          </select>:
+          <small>{!ready?'…':locked?<>{icon('locked')} Chưa sở hữu</>:on?<>{icon('check')} Đang bật</>:'Đang tắt'}</small>}
+      </div>
+    })}</div>
+    {available.length>0&&<div className="prefs-tip">{icon('bulb')} Nhấp chuột phải vào nhân vật trên Trang chủ để đổi skin đã mở khóa.</div>}
+  </section>
 }
 
 export function HomeDuo({user}:{user:number}){

@@ -9722,22 +9722,78 @@ body:has(dialog[open],[aria-modal=true]:not([hidden])) .kurama-stage{visibility:
 .kurama-grip:hover,.kurama-grip:active{background:transparent;box-shadow:none}
 .kurama-grip:focus-visible{outline:3px solid #803bdd}
 
-.settings-account .pet-roster{border:0;padding:6px;margin:4px 0;min-width:0}
-.pet-roster legend{font-weight:800;font-size:14px}
-.pet-roster>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
-.pet-roster button{border:1px solid #dae7e4;border-radius:12px;color:#23415c;background:#fff;cursor:pointer;padding:6px;font:inherit}
-.pet-roster>div button{display:grid;grid-template-columns:34px 1fr;text-align:left;align-items:center;column-gap:4px;font-size:12px}
-.pet-roster img{width:34px;grid-row:span 2;image-rendering:pixelated}
-.pet-roster button:disabled{background:#f3f5f6;color:#687783;cursor:default}
-.pet-roster button:disabled img{filter:grayscale(.72)}
-.pet-roster button[aria-pressed=true]{border-color:#36b797;background:#e0fbef;color:#096451}
-.pet-roster>button{width:100%;font-size:13px;font-weight:700}
-.pet-roster small{font-size:11px;line-height:1.35}
-.pet-roster>div button:not(:disabled):hover{border-color:#148461}
-@media(max-width:440px){.pet-roster>div button{display:flex;flex-direction:column;text-align:center}}
-
-.pet-roster .skin-choice{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;font-size:12px;font-weight:700}
-.pet-roster .skin-choice select{min-width:0;width:58%;padding:6px;border:1px solid #b8dbd0;border-radius:9px;font:inherit;color:#075e50;background:#f5fffb}
+/* Lumi settings */
+dialog.settings-dialog.lumi-prefs{
+ --blue:#065fe9;--edge:#d5e4f5;--muted:#465d7c;--settings-tint:#e5f1ff;
+ width:min(1120px,calc(100vw - 24px));padding:0;color:#0c2249;
+ font:600 16px/1.4 LumiNunito,"Segoe UI",sans-serif;text-align:left
+}
+.lumi-prefs .settings-body,.lumi-prefs .settings-body:has(.calendar){
+ grid-template-columns:clamp(220px,23vw,270px) minmax(0,1fr);gap:0;padding:0
+}
+.lumi-prefs .settings-account{background:linear-gradient(135deg,#eff8ff,#f6f8ff);padding:14px;gap:5px}
+.lumi-prefs .settings-account>[aria-pressed=true]{color:white;background:linear-gradient(115deg,#0782ff,#064ae4);box-shadow:0 4px 10px #005fee25}
+.lumi-prefs .settings-account>[data-action=logout]{margin-top:auto}
+.lumi-prefs .settings-user{padding:10px;gap:8px}
+.lumi-prefs .settings-user>div{min-width:0}
+.lumi-prefs .settings-user .student-avatar{flex:none;width:54px;height:54px}
+.lumi-prefs .settings-account [role=switch]{border-top:1px solid var(--edge);border-radius:0;margin-top:5px}
+.lumi-prefs .settings-account [aria-checked=true] span{background:var(--blue)}
+.lumi-prefs .prefs-content{min-width:0;padding:clamp(14px,2vw,26px)}
+.lumi-prefs h3{margin:0;color:inherit;font-size:clamp(21px,2vw,28px);font-weight:900}
+.prefs-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.prefs-heading span{display:inline-block;font-size:16px;padding:2px 12px;background:var(--blue);color:white;border-radius:18px;vertical-align:middle}
+.prefs-heading button,.prefs-duel button{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--blue);background:white;border-radius:11px;color:var(--blue);font:inherit;cursor:pointer}
+.prefs-heading button:hover,.prefs-duel button{background:var(--blue);color:white}
+.lumi-prefs .prefs-content p{margin:6px 0 14px;font-size:14px;color:var(--muted)}
+.prefs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.prefs-grid>div{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;border-radius:16px;padding:0 9px 10px;border:1px solid var(--edge);background:linear-gradient(#f6faff,white);box-shadow:0 3px 8px #124f9210}
+.prefs-grid>[data-active=true]{background:linear-gradient(#edfaff,#daf1ff);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.prefs-grid button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:22px 0 0;flex:1;gap:3px}
+.prefs-grid button:disabled{cursor:default;opacity:1}
+.prefs-grid button span{position:absolute;top:9px;right:1px;background:#a3b1c5;border-radius:15px;padding:3px;width:34px}
+.prefs-grid button span::before{content:"";display:block;background:white;width:14px;height:14px;border-radius:50%}
+.prefs-grid [aria-checked=true] span{background:var(--blue)}
+.prefs-grid [aria-checked=true] span::before{transform:translateX(14px)}
+.prefs-grid img,.prefs-duel img{width:100%;height:clamp(74px,13dvh,126px);object-fit:contain;image-rendering:pixelated;background:radial-gradient(closest-side,#d8eaff,transparent)}
+.prefs-grid [data-locked=true] img{filter:grayscale(.8);opacity:.65}
+.prefs-grid>div:has(button:enabled:hover){border-color:var(--blue)}
+.prefs-grid select,.prefs-grid small{font-size:14px;font-weight:700;min-height:33px;text-align:center}
+.prefs-grid select{min-width:0;width:100%;border-radius:8px;border:1px solid #b5cee9;background:white;color:inherit;padding:4px 1px;font:inherit;font-size:14px}
+.prefs-grid small,.prefs-tip{display:flex;align-items:center;gap:5px;color:var(--muted);justify-content:center}
+.prefs-grid [data-active=true] small{color:#047748}
+.prefs-tip{margin-top:14px;background:#eaf5ff;color:#19406b;font-size:14px;border-radius:10px;padding:10px}
+.prefs-tip svg{flex:none}
+.prefs-duel{text-align:center;background:#f2f7ff;border-radius:16px;padding:18px;margin-bottom:20px}
+.prefs-duel>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.prefs-duel>div>div{display:grid;place-items:center;border-radius:14px;background:white;padding:12px}
+.lumi-prefs .presence{margin-top:12px}
+@media(max-height:740px) and (min-width:851px){
+ .lumi-prefs header{padding-block:7px}
+ .lumi-prefs .prefs-content,.lumi-prefs .settings-account{padding:12px}
+ .lumi-prefs .settings-account>:is(button,a){min-height:38px;padding-block:6px}
+ .lumi-prefs .prefs-grid img{height:11dvh}
+ .prefs-grid{gap:8px}
+ .prefs-tip{margin-top:8px;padding:6px}
+}
+@media(max-width:850px){
+ .lumi-prefs .settings-body,.lumi-prefs .settings-body:has(.calendar){grid-template-columns:minmax(0,1fr)}
+ .lumi-prefs .settings-account{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;font-size:14px}
+ .lumi-prefs .settings-user{grid-column:1/-1;margin:0;padding:4px 8px}
+ .lumi-prefs .settings-account>:is(button,a){margin:0;border:0;border-radius:10px;padding:6px;gap:6px;min-height:40px}
+ .lumi-prefs .settings-account [role=switch] svg{display:none}
+ .prefs-grid{gap:8px}
+ .prefs-tip{display:none}
+}
+@media(max-width:690px){
+ .lumi-prefs .settings-account,.prefs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lumi-prefs .prefs-content{padding:10px}
+ .prefs-heading button{font-size:14px;padding:5px 10px}
+ .prefs-grid img{height:88px}
+ .prefs-grid select{font-size:13px}
+ .lumi-prefs .settings-account{font-size:13px}
+ .lumi-prefs .settings-account [role=switch] span{flex:none}
+}
 
 /* Local synchronized Testing rooms */
 .er{--er-line:#c8dff8;display:grid;gap:16px;min-width:0;color:#0a2952;font:500 16px/1.5 "Segoe UI",sans-serif;overflow-wrap:anywhere}
