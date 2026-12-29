@@ -107,12 +107,12 @@ export function CharacterCollection({roster,close,control}:Props){
     <div className="prefs-heading">
       <h3>Bộ sưu tập nhân vật</h3>
       {active.length>0&&<div className="pc-selected" role="group" aria-label="Nhân vật đang chọn">
-        {active.map(p=><div key={p.id} className="pc-chip">
+        {active.map(p=><button type="button" key={p.id} className="pc-chip"
+          aria-label={'Bỏ chọn '+p.name} title={'Bỏ chọn '+p.name}
+          onClick={()=>{toggle(p.id);notify('')}}>
           <span className="pc-face"><img src={portrait(p,equipped(p.id)?.id)} alt=""/></span>
           <strong>{p.name}</strong>
-          <button type="button" aria-label={'Bỏ chọn '+p.name} title={'Bỏ chọn '+p.name}
-            onClick={()=>{toggle(p.id);notify('')}}>{icon('cross')}</button>
-        </div>)}
+        </button>)}
       </div>}
       <button type="button" data-action="rewards-shop" onClick={close}>{icon('store')} Cửa hàng</button>
     </div>

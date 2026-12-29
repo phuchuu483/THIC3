@@ -10221,7 +10221,7 @@ dialog.er-grades > :not(dialog) {flex:none;min-width:0}
 .grade-score>div {display:grid;place-items:center;width:clamp(84px,8vw,136px);aspect-ratio:1;border-radius:50%}
 .grade-score b {background:#f8fcff;width:80%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:1.32em}
 .grade-score strong {background:#ffffffd4;padding:6px 14px;border-radius:14px}
-.er-grades .er-review {display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:16px}
+.er-grades .er-review {display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:16px}
 .er-grades .er-panel {padding:clamp(12px,1.3vw,24px)}
 .er-grades .grade-list {display:grid;align-content:start;gap:14px}
 .grade-list svg {color:#0268ea}
@@ -10581,16 +10581,15 @@ dialog.reward-editor{width:min(650px,calc(100% - 20px));overscroll-behavior:cont
 .lumi-prefs .prefs-section{display:flex;align-items:center;gap:12px;background:linear-gradient(115deg,#0782ff,#064ae4);color:white;padding:12px 14px;border-radius:12px;font-weight:800;box-shadow:0 4px 10px #005fee25}
 .pc .prefs-heading>button{margin-left:auto}
 .pc .pc-selected{display:flex;align-items:center;gap:8px;margin-left:6px;padding-left:16px;border-left:2px solid #c1d5ee}
-.pc .pc-chip{display:flex;align-items:center;gap:6px;padding:3px 5px 3px 4px;border-radius:30px;background:linear-gradient(#f5fbff,#e0efff);border:1px solid #579aff;color:#0c2754;font-size:clamp(14px,1.55cqw,18px)}
-.pc .pc-face{padding:0;display:block;width:38px;height:38px;overflow:hidden;border-radius:50%;background:white}
-.pc .pc-face img{width:100%;height:100%;object-fit:contain;transform:scale(1.65);transform-origin:50% 15%}
-.pc .pc-chip button{border:none;border-radius:50%;width:30px;height:30px;padding:6px;color:#3d608d;background:transparent}
-.pc .pc-chip button:hover,.pc .pc-chip button:focus-visible{background:white;color:#b5263a}
-.pc .pc-chip svg{width:18px;height:18px}
+.pc .pc-selected .pc-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:3px 14px 3px 4px;border-radius:30px;background:linear-gradient(#f5fbff,#e0efff);border:1px solid #88b7ff;color:#0c2754;font-size:clamp(14px,1.55cqw,18px);cursor:pointer}
+.pc .pc-face{padding:0;display:block;width:40px;height:40px;overflow:hidden;border-radius:50%;background:white}
+.pc .pc-face img{display:block;width:100%;height:100%;object-fit:contain;transform:scale(1.65);transform-origin:50% 15%}
+.pc .pc-selected .pc-chip:is(:hover,:focus-visible){background:#fff4f2;color:#a92533;border-color:#ef9b99}
+.pc .pc-selected .pc-chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @container(max-width:860px){
  .pc .pc-selected{order:3;width:100%;margin:0;padding:0;border:none;flex-wrap:wrap}
- .pc .pc-chip{gap:3px;font-size:13px}
- .pc .pc-face{width:29px;height:29px}
+ .pc .pc-selected .pc-chip{gap:5px;padding-right:9px;font-size:13px}
+ .pc .pc-face{width:33px;height:33px}
 }
 @media(max-width:840px){
  .lumi-prefs .prefs-section{padding:6px;gap:6px;justify-content:center}
@@ -10616,9 +10615,9 @@ dialog.reward-editor{width:min(650px,calc(100% - 20px));overscroll-behavior:cont
 .pc .pc-pager button{padding:4px 8px;color:var(--blue)}
 .pc .pc-pager svg{width:17px;height:17px}
 .pc .pc-hint{font-size:12px;color:#476186;text-align:center;margin-top:auto}
-dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1450px,calc(100vw - 36px));border-radius:24px}
-.lumi-prefs .prefs-pets.pc{--pc-art:clamp(158px,32dvh,342px);container-type:inline-size}
-.pc .pc-columns{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:clamp(12px,1.5vw,24px)}
+dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1510px,calc(100vw - 36px));border-radius:24px}
+.lumi-prefs .prefs-pets.pc{--pc-art:clamp(235px,calc(65dvh - 223px),460px);container-type:inline-size}
+.pc .pc-columns{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:clamp(12px,1.5vw,24px)}
 .pc .pc-detail{padding:0;border:none;box-shadow:none;gap:12px}
 .pc .pc-library{background:#fbfdff}
 .pc .pc-cards{gap:9px;flex:1;grid-template-rows:repeat(3,minmax(0,1fr))}
@@ -10629,7 +10628,7 @@ dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1450px,calc(100vw - 36px));
 .pc .pc-library label:focus-within{border-color:var(--blue)}
 .pc .pc-banner{position:relative;border-radius:19px;isolation:isolate;overflow:hidden;background:linear-gradient(105deg,#002568b8,transparent 51%),url(/assets/collection-sky.webp) center/cover}
 .pc .cm-preview{position:relative;height:calc(var(--pc-art) + 54px);display:flex;align-items:center;justify-content:center;padding-bottom:48px}
-.pc .cm-preview img{position:absolute;left:61%;bottom:19%;transform:translateX(-50%);height:76%;width:49%;object-fit:contain;filter:drop-shadow(0 0 3px #fffbd9) drop-shadow(0 0 11px #ffbc16)}
+.pc .cm-preview img{position:absolute;left:62%;bottom:15%;transform:translateX(-50%);height:84%;width:54%;object-fit:contain;filter:drop-shadow(0 0 3px #fffbd9) drop-shadow(0 0 11px #ffbc16)}
 .pc .cm-preview:has(img)::before{content:"";position:absolute;inset:0 9% 12% 31%;background:radial-gradient(ellipse closest-side,#fff7cb 10%,#ffde6099 55%,transparent)}
 .pc .cm-preview canvas{width:100%;height:100%;object-fit:contain;max-width:none}
 .pc .cm-preview>div{position:absolute;bottom:10px;inset-inline:3%;gap:2%;flex-wrap:nowrap}
@@ -10668,11 +10667,12 @@ dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1450px,calc(100vw - 36px));
  .lumi-prefs:has(.pc) .prefs-content{padding:12px 16px}
  .pc .pc-detail{gap:7px}
  .pc .pc-filter{margin:8px 0}
- .lumi-prefs .prefs-pets.pc{--pc-art:clamp(150px,29dvh,215px)}
+ .lumi-prefs .prefs-pets.pc{--pc-art:clamp(155px,calc(76dvh - 288px),315px)}
  .pc .pc-list img{height:7.6dvh}
  .pc .pc-cards img{height:8dvh}
 }
 @container(max-width:850px){
+ .pc .cm-preview{height:clamp(245px,39dvh,390px)}
  .pc .pc-filter button{padding:7px 10px}
  .pc .pc-list{gap:4px}
  .pc .pc-list[data-many=true]{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -10689,7 +10689,8 @@ dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1450px,calc(100vw - 36px));
  .pc .pc-filter button{font-size:12px;padding:6px 8px}
  .pc .pc-filter button:not(:first-child)::before{display:none}
  .pc .pc-title small{font-size:11px}
- .pc .cm-preview{height:221px}
+ .pc .cm-preview{height:clamp(255px,77cqw,355px)}
+ .pc .cm-preview img{bottom:18%;height:81%;width:61%;left:65%}
  .pc .cm-preview button.button{flex:1;padding:4px 1px;font-size:11px}
  .pc .pc-caption{font-size:clamp(17px,5.5cqw,26px)}
  .pc .pc-hint{font-size:11px}
@@ -10703,8 +10704,3 @@ dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1450px,calc(100vw - 36px));
 .lp-lesson-screen canvas{flex:1;min-height:0;object-fit:contain;width:100%;height:0}
 .lp-lesson-screen [hidden]{display:none!important}
 
-.pc .pc-fx{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:8px 0;font-size:13px;line-height:1.4}
-.pc .pc-fx label{display:flex;align-items:center;gap:8px;font-weight:800}
-.pc .pc-fx select{background:white;border:1px solid var(--edge);border-radius:9px;color:#123762;font:inherit;padding:5px 9px;cursor:pointer}
-.pc .pc-fx span{flex:1 1 290px;color:#516782}
-@media(max-width:640px){.pc .pc-fx span{font-size:12px}}
