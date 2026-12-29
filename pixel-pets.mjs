@@ -11,11 +11,15 @@ export const fighters=[
  {id:'pet-gogeta',name:'Gogeta',sheet:'Gogeta',team:'fusion',skill:'Thunder Kamehameha',color:'#ffb000'},
  {id:'pet-ichigo',name:'Ichigo',sheet:'Ichigo',team:'solo',skill:'Nguyệt Trảm',color:'#009fea'},
  {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'},
- {id:'pet-susanoo',name:'Susanoo',sheet:'Susanoo',team:'solo',skill:'Trảm kích',color:'#a447ff'}
+ {id:'pet-susanoo',name:'Susanoo',sheet:'Susanoo',team:'solo',skill:'Trảm kích',color:'#a447ff'},
+ {id:'pet-inuyasha',name:'Inuyasha',sheet:'Inuyasha',team:'yokai',skill:'Phong Thương',color:'#ffad18'},
+ {id:'pet-sesshomaru',name:'Sesshomaru',sheet:'Sesshomaru',team:'yokai',skill:'Minh Đạo Tàn Nguyệt Phá',color:'#995cff'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const forms={
+ Inuyasha:[['Yêu hóa',1]],
+ Sesshomaru:[['Đại Bạch Khuyển',1]],
  Goku:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4],['SSJ Blue',5],['Ultra Instinct',3]],
  // Keep the original Ultra Ego row and product ID for existing inventories.
  Vegeta:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4,5],['SSJ Blue',5,6],['Ultra Ego',3,4]],

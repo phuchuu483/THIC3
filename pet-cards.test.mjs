@@ -12,9 +12,9 @@ const {cardDescription}=await import('./frontend/pet-skills.ts');
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
- assert.equal(skins.length,35);
+ assert.equal(skins.length,37);
  for(const f of fighters){
   let previous=petCardName(f.id);
   assert.equal(petCardRequirement(f.id,()=>false),undefined);

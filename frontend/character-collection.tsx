@@ -12,13 +12,14 @@ export function portrait(p:Fighter,skin?:string){
   return '/assets/'+image+'.webp'+(p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
 }
 
-const series=['Tất cả','Dragon Ball','Naruto','Bleach']
+const series=['Tất cả','Dragon Ball','Naruto','Bleach','Inuyasha']
 function group(p:Fighter){
+  if(p.team==='yokai')return 'Inuyasha'
   if(p.sheet==='Ichigo')return 'Bleach'
   if(['Naruto','Sasuke','Kurama','Susanoo'].includes(p.sheet))return 'Naruto'
   return 'Dragon Ball'
 }
-const baseNames:Record<string,string>={Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}
+const baseNames:Record<string,string>={Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}
 const size=6,skinSize=4
 
 function saleStatus(p:Product|undefined,balance:number){
