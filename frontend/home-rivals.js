@@ -2141,7 +2141,11 @@ function seal(g,sheet,row){
     const [left,ly,right,ry,x,y,sleeve]=naruto?[
         [51,74,97,66,76,70,'#a12527'],[47,75,94,71,72,70,'#ffaf20'],
         [58,81,99,70,78,75,'#bc2c19']
-    ][row]:[[46,86,88,75,72,73,'#80618e'],[39,80,92,72,68,69,'#a689c8']][row];
+    ][row]:[
+        [46,86,88,75,72,73,'#80618e'],
+        [39,80,92,72,68,69,'#a689c8'],
+        [47,88,92,81,71,79,'#9473be'] // Susanoo's armor places Sasuke lower in the frame.
+    ][row];
     const dark='#20152e',shade='#bd6847',skin='#ffd198';
     g.save();
     g.translate(128,0);
