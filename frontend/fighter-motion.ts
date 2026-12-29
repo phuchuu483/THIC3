@@ -2,10 +2,12 @@ export type Point={x:number;y:number}
 type Sample=Point&{t:number}
 export const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v))
 export const shotCount=10,interval=120
-export const furyTime=shotCount*interval+660
+export const volleySize=(sheet:string,row:number)=>row===1&&(sheet==='Kurama'||sheet==='Susanoo')?20:shotCount
+export const volleyDuration=(count:number)=>count===20?3000:count*interval+660
+export const furyTime=volleyDuration(shotCount)
 export const finishHit=440,finishEnd=2080
-export const volleyCount=(age:number)=>clamp(Math.floor((age-140)/interval)+1,0,shotCount)
-export const volleyAngle=(i:number)=>2*Math.PI*i/shotCount-Math.PI*.5
+export const volleyCount=(age:number,count=shotCount)=>clamp(Math.floor((age-140)/interval)+1,0,count)
+export const volleyAngle=(i:number,count=shotCount)=>2*Math.PI*i/count-Math.PI*.5
 
 // Integrate signed area over a rolling path. Retracing a straight drag contributes no area.
 export class MotionPath{

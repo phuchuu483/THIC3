@@ -1,5 +1,5 @@
 import type {Skill} from './pet-skills'
-type Kind='beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'|'sword'|'rift'|'lasso'|'drain'|'tail'|'split'|'nova'|'roar'|'claw'|'rings'|'bow'|'fuse'|'hakai'|'pulse'
+type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'|'sword'|'rift'|'lasso'|'drain'|'tail'|'split'|'nova'|'roar'|'claw'|'rings'|'bow'|'fuse'|'hakai'|'pulse'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move]
 const kits:Record<string,Record<number,Form>>={
@@ -38,8 +38,10 @@ const kits:Record<string,Record<number,Form>>={
   1:['#45c855',['Big Bang Crash','blast','#ff6522'],['Death Beam','beam','#ff278f'],['Self Destruction','pulse']],
   2:['#bbf341',['Perfect Kamehameha','beam','#12ceff'],['Cell Junior','split','#377cff'],['Solar Kamehameha','beam']]
  },
- Kurama:{0:['#ff7c0a',['Vĩ Thú Trảo','claw'],['Cửu Vĩ Gầm Thét','roar'],['Bom Vĩ Thú','nova','#732aff']]},
- Susanoo:{0:['#a24aff',['Chakra Sword – Song Kiếm Trảm','sword'],['Yasaka Magatama','rings'],['Indra no Ya','bow']]}
+ Kurama:{0:['#ff7c0a',['Vĩ Thú Trảo','claw'],['Cửu Vĩ Gầm Thét','roar'],['Bom Vĩ Thú','nova','#732aff']],
+  1:['#ffb21b',['Bom Vĩ Thú Asura','blast','#8536e0'],['Trảo Chakra Asura','claw'],['Song Rasenshuriken','twin']]},
+ Susanoo:{0:['#a24aff',['Chakra Sword – Song Kiếm Trảm','sword'],['Yasaka Magatama','rings'],['Indra no Ya','bow']],
+  1:['#43eaff',['Lôi Kiếm','sword'],['Lôi Ngọc Kagutsuchi','rings','#ac60ff'],['Indra no Ya · Lôi Thần','bow']]}
 }
 export function formSkill(sheet:string,row:number,slot:number):Skill|undefined{
  const kit=kits[sheet]?.[row]

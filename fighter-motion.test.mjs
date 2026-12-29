@@ -48,3 +48,20 @@ test('Mỗi dạng có ba chiêu, đúng thứ tự bậc cũ trong kho',()=>{
   assert.equal(new Set(names).size,rows.length*3);
  }
 });
+
+test('Asura và Indra cần đúng nhân vật gốc, có 20 hướng bắn riêng',async()=>{
+ const {missingSkinRequirement,petSeed}=await import('./pixel-pets.mjs');
+ const {volleySize}=await import('./frontend/fighter-motion.ts');
+ for(const sheet of ['Kurama','Susanoo']){
+  const owner='pet-'+sheet.toLowerCase();
+  const skin=skins.find(s=>s.owner===owner);
+  assert.equal(missingSkinRequirement(skin.id,()=>false),sheet);
+  assert.equal(missingSkinRequirement(skin.id,id=>id===owner),undefined);
+  assert.ok(petSeed.includes('/assets/'+skin.id+'.webp'));
+  const count=volleySize(sheet,skin.row);
+  assert.equal(count,20);
+  assert.equal(volleySize(sheet,0),10);
+  assert.equal(volleyCount(3000,count),20);
+  assert.equal(new Set(Array.from({length:count},(_,i)=>volleyAngle(i,count)%(2*Math.PI))).size,20);
+ }
+});

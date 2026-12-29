@@ -18,6 +18,8 @@ export const fighters=[
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const forms={
+ Kurama:[['Asura Kurama Mode',1]],
+ Susanoo:[['Indra Susanoo Mode',1]],
  Inuyasha:[['Yêu hóa',1]],
  Sesshomaru:[['Đại Bạch Khuyển',1]],
  Goku:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4],['SSJ Blue',5],['Ultra Instinct',3]],
@@ -80,11 +82,14 @@ const catalog=fighters.map(p=>{
 for(const s of skins){
  const previous=s.requires.at(-1);
  const title=catalog.find(([id])=>id===previous)[1];
- catalog.push([s.id,s.title,s.id,'Skin nhân vật','Bậc '+s.requires.length+' · Mở sau '+title+'.']);
+ const rival=s.owner==='pet-kurama'?'Indra Susanoo Mode':s.owner==='pet-susanoo'?'Asura Kurama Mode':'';
+ const note=rival?'. Xoay rồi thả để bắn 20 phát trong 3 giây · Trang bị cùng '+rival+' để giao đấu.':'.';
+ catalog.push([s.id,s.title,s.id,'Skin nhân vật','Bậc '+s.requires.length+' · Mở sau '+title+note]);
 }
 // Card labels use the full base form and avoid repeating names like "Frieza · Golden Frieza".
 export function petCardName(id){
  const skin=skins.find(s=>s.id===id);
+ if(skin?.name.endsWith(' Mode'))return skin.name;
  if(skin&&skin.name.endsWith(' '+skin.title.split(' · ')[0]))return skin.name;
  return catalog.find(row=>row[0]===id)?.[1].replace(' · ',' ');
 }
@@ -99,6 +104,7 @@ export function petCardRequirement(id,owns){
 export function petCardNote(id,text){
  const row=catalog.find(item=>item[0]===id);
  if(!row)return text;
+ if(text===row[4]&&row[4].includes('20 phát'))return text.slice(text.indexOf('.')+1).trim();
  if(text===row[4]||text===obsoleteNotes.get(id)||text===row[4].replace("để giao đấu.","để giao đấu trên Trang chủ."))return '';
  return text.replace(/^(\[(?:Sự kiện|Giới hạn)\]\s*)?Bậc \d+\s*·\s*Mở sau [^.\n]+\.[ \t]*/,'$1').trim();
 }
