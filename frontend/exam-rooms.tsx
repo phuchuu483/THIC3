@@ -9,11 +9,13 @@ import {choices} from './student';
 import {hasDeviceChoices} from './device-choices';
 
 const path='/exam-rooms',admin=path+'/admin';
+import {useExamPlan,type Bank} from './exam-planner';
+import {sourceName} from './exam-source';
 const phases={scheduled:'Đã lên lịch',wait:'Phòng chờ',live:'Đang thi',end:'Đã kết thúc',cancelled:'Đã hủy'};
-type Room={id:number;title:string;subject:string;lesson:number;starts:number;ends:number;total:number;phase:keyof typeof phases;released:number;passScore:number};
+type Room={id:number;title:string;subject:string;lesson:number;plan?:import("./types").ExamPlan|null;starts:number;ends:number;total:number;phase:keyof typeof phases;released:number;passScore:number};
 type Seat={student:number;name:string;answered:number;seen:number;joined:number;submitted:number;correct:number;exits:number;lastExit:number|null;hides:number;lastHide:number|null;current:number|'review'|null;filled?:boolean[]};
 type Monitor={rooms:Room[];seats:Seat[];id:number;now:number};
-type Roster={students:User[];lessons:{number:number;total:number}[]};
+type Roster=Bank&{students:User[]};
 type Paper={room:Room|null;questions?:Question[];answers?:(number|null)[];version:number;submitted:number;answered:number;now:number;correct?:number;absent?:boolean;report?:Report};
 type MyRoom=Room&{joined:number;submitted:number;correct:number|null};
 type Review={questions:(Question&{answer:number})[];answers:(number|null)[];report:Report};
@@ -92,13 +94,13 @@ function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
     {[...new Set(rooms.map(x=>x.subject))].map(s=><option key={s}>{s}</option>)}
    </select></label>
    {list.map(x=><button className="paper-item" key={x.id} aria-current={room?.id===x.id} onClick={()=>{apply(subject);pick(x.id);picker.current?.close()}}>
-    <span><b>{x.title}</b><small>{x.subject} · Bài {x.lesson} · {date(x.starts)}</small></span>
+    <span><b>{x.title}</b><small>{x.subject} · {sourceName(x)} · {date(x.starts)}</small></span>
     <strong>{resultText(x)}{published(x)&&' · '+percent(x.correct!,x.total)+'%'}</strong>
    </button>)}
   </dialog>
   {!room?<p>Chưa có ca thi nào kết thúc.</p>:<>
    <div className="grade-banner">
-    <div><h2>{room.title}</h2><b>{room.subject} · Testing · Bài {room.lesson}</b>
+    <div><h2>{room.title}</h2><b>{room.subject} · Testing · {sourceName(room)}</b>
      <p>{date(room.starts)} – {date(room.ends)}</p>
      <div className="grade-arrows">
       <button disabled={!previous} onClick={()=>pick(previous.id)}>{icon('left')} Bài thi trước</button>
@@ -337,7 +339,7 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
    </>}
   </div>:!mandatory&&paper.report?<ExamReport key={r.id} room={r} report={paper.report} close={()=>showResult(undefined)}/>:<section className="er-hero er-wait">
    <img src="/assets/opt-hv-ic3-headphones-web-eb7c8bce8404.webp" alt=""/>
-   <div><h2>{r.title}</h2><p>{r.subject} · Testing · Bài {r.lesson} · {r.total} câu</p>
+   <div><h2>{r.title}</h2><p>{r.subject} · Testing · {sourceName(r)} · {r.total} câu</p>
     {waiting?<><b>Phòng thi bắt buộc · Bắt đầu sau</b><Clock until={r.starts} offset={offset.current}/><p>{date(r.starts)} · {(r.ends-r.starts)/60000} phút</p><p>Em đã vào phòng. Đề sẽ tự mở khi đến giờ.</p></>:
      holding?<div role="status"><h2>Đã nộp bài</h2><p>{paper.answered}/{r.total} câu đã trả lời</p><b>Em hãy chờ giáo viên thu bài.</b><p>Bàn phím vẫn bị khóa trong trang thi. Em hãy giữ toàn màn hình đến khi giáo viên thu bài hoặc hết giờ.</p><Clock until={r.ends} offset={offset.current}/></div>:
      <><h2>{paper.absent?'Vắng mặt':paper.correct!=null?paper.correct+'/'+r.total+' câu đúng · '+Math.round(paper.correct*100/r.total)+'%':paper.submitted?'Đã thu bài':'Ca thi đã kết thúc'}</h2>
@@ -365,22 +367,22 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
  const [selected,pick]=useState<number[]>([]);
  const [busy,lock]=useState(false),[error,warn]=useState('');
  const [step,move]=useState(0),[page,go]=useState(0),[term,search]=useState('');
- const [title,setTitle]=useState(''),[lesson,changeLesson]=useState(0);
+ const [title,setTitle]=useState('');
+ const {reset,total,available,validTotal,plan,controls,preview,mode}=useExamPlan(roster);
  const [start,changeStart]=useState(initialTime),[minutes,duration]=useState('45');
  const [threshold,setThreshold]=useState('700');
  const [retry,reload]=useState(0);
  const heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{
   let ignore=false;
-  set(undefined);pick([]);warn('');changeLesson(0);search('');go(0);
+  set(undefined);pick([]);warn('');reset();search('');go(0);
   if(course)api<Roster>(admin+'?course='+course).then(r=>{
-   if(!ignore){set(r);changeLesson(r.lessons[0]?.number??0)}
+   if(!ignore){set(r);reset(r.lessons[0]?.total)}
   }).catch(e=>{if(!ignore)warn(String(e))});
   return()=>{ignore=true};
  },[course,retry]);
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[step]);
  const subject=courses.find(c=>c.id===course);
- const unit=roster?.lessons.find(l=>l.number===lesson);
  const starts=Date.parse(start+':00+07:00');
  const validTime=Number.isFinite(starts)&&Number.isInteger(+minutes)&&+minutes>=1&&+minutes<=180;
  const end=validTime?vnTime(starts+Number(minutes)*60000):'';
@@ -393,7 +395,7 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
  const avatars=new Map(state.adminData?.users.map(u=>[u.id,u.avatar]));
  const summary=[
   ['clipboard','Tên ca thi',title.trim()],['book','Môn học',subject?.name],
-  ['grid','Bài thi',unit&&'Bài '+unit.number+' · '+unit.total+' câu'],
+  ['grid','Đề thi',available?sourceName({lesson:0,plan})+' · '+mode+' · '+(validTotal?total+' / '+available+' câu':'Chọn số câu'):''],
   ['calendar','Ngày thi',shortDay(start)],
   ['clock','Giờ thi',end&&start.slice(11)+' – '+end.slice(11)+(end.slice(0,10)!==start.slice(0,10)?' (hôm sau)':'')],
   ['history','Thời lượng',minutes&&minutes+' phút'],
@@ -403,7 +405,7 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
   warn('');go(0);move(next);
  }
  async function advance(){
-  if(busy||!subject||!unit||!title.trim()||!validTime)return;
+  if(busy||!subject||!validTotal||!title.trim()||!validTime)return;
   if(starts<Date.now()-59999||starts>Date.now()+366*86400000){
    navigate(0);warn('Chọn giờ bắt đầu từ hiện tại đến 366 ngày tới theo giờ Việt Nam.');return;
   }
@@ -412,7 +414,7 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
   if(step===1){navigate(2);return}
   lock(true);warn('');
   try{
-   const result=await api<{id:number}>(admin,'POST',{action:'create',course,lesson,title:title.trim(),students:selected,starts,minutes:Number(minutes),passScore:Number(threshold)});
+   const result=await api<{id:number}>(admin,'POST',{action:'create',course,...plan,total,title:title.trim(),students:selected,starts,minutes:Number(minutes),passScore:Number(threshold)});
    close(result.id);
   }catch(e){warn(String(e));lock(false)}
  }
@@ -420,17 +422,19 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
   <ol className="ew-steps">{scheduleSteps.map((label,i)=>
    <li key={label} data-past={step>i} aria-current={step===i?'step':undefined}><span>{step>i?icon('check'):i+1}</span>{label}</li>
   )}</ol>
-  <div className="ew-body">
+  <div className="ew-body" data-planning={step===0}>
    <div className="ew-left">
     <h2 ref={heading} tabIndex={-1}>{step===2?'Xác nhận lịch thi':scheduleSteps[step]}</h2>
     {step===0?<div className="ew-fields">
      <label>Tên ca thi<input required name="title" maxLength={120} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Ví dụ: Testing tuần 12 · Lớp 4A"/></label>
      <label>Môn học<select value={course} onChange={e=>choose(+e.target.value)}>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-     <label>Bài thi<select required value={lesson} onChange={e=>changeLesson(+e.target.value)}>{roster?.lessons.map(l=><option key={l.number} value={l.number}>Bài {l.number} · {l.total} câu</option>)}</select></label>
-     <label>Thời lượng (phút)<input type="number" min="1" max="180" required value={minutes} onChange={e=>duration(e.target.value)}/></label>
+     {roster&&controls}
+     <div className="ep-schedule">
      <label>Bắt đầu (giờ Việt Nam)<input type="datetime-local" required value={start} onChange={e=>changeStart(e.target.value)}/></label>
+     <label>Thời lượng (phút)<input type="number" min="1" max="180" required value={minutes} onChange={e=>duration(e.target.value)}/></label>
      <label>Điểm đạt (thang 1.000)<input type="number" name="passScore" min="1" max="1000" required value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
-     {!courses.length?<p>Chưa có môn học đang mở có câu hỏi.</p>:!roster?error?<button type="button" onClick={()=>reload(n=>n+1)}>Tải lại</button>:<p>Đang tải dữ liệu…</p>:!unit&&<p>Môn này chưa có bài thi.</p>}
+     </div>
+     {!courses.length?<p>Chưa có môn học đang mở có câu hỏi.</p>:!roster?error?<button type="button" onClick={()=>reload(n=>n+1)}>Tải lại</button>:<p>Đang tải dữ liệu…</p>:null}
     </div>:<>
      <div className="ew-count"><strong aria-live="polite">Đã chọn {selected.length}/{students.length}</strong>
       {step===2&&<button type="button" disabled={busy} onClick={()=>navigate(1)}>Sửa danh sách</button>}
@@ -460,12 +464,12 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
    <section className="ew-summary">
     <h2>Tóm tắt ca thi</h2>
     {step!==0&&<button type="button" disabled={busy} onClick={()=>navigate(0)}>{icon('edit')} Chỉnh sửa</button>}
-    <dl>{summary.map(([symbol,label,value])=><div key={label}><dt>{icon(symbol!)}{label}</dt><dd>{value||'—'}</dd></div>)}</dl>
+    {step===0?preview:<dl>{summary.map(([symbol,label,value])=><div key={label}><dt>{icon(symbol!)}{label}</dt><dd>{value||'—'}</dd></div>)}</dl>}
    </section>
   </div>
   {error&&<p role="alert">{error}</p>}
   <footer><button type="button" disabled={busy} onClick={()=>step?navigate(step-1):close()}>{icon('left')} Quay lại</button>
-   <button type="submit" disabled={!subject||!unit||!title.trim()||!validTime||(step>0&&!selected.length)||busy}>{busy?'Đang lưu…':step===2?'Lưu lịch thi':'Tiếp tục'}{icon(step===2?'calendar':'right')}</button></footer>
+   <button type="submit" disabled={!subject||!validTotal||!title.trim()||!validTime||(step>0&&!selected.length)||busy}>{busy?'Đang lưu…':step===2?'Lưu lịch thi':'Tiếp tục'}{icon(step===2?'calendar':'right')}</button></footer>
  </form>
 }
 
@@ -524,7 +528,7 @@ export function ExamAdmin({api}:{api:Api}){
    <div className="er-bar er-hero"><div><span className="er-chip">{phases[r.phase]}</span>
     {end&&<span className="er-chip" data-status="Đã nộp">{r.released?'Đã công bố điểm':'Chờ công bố'}</span>}<h2>{r.title}</h2>
     <p>Điểm đạt {r.passScore}/1.000</p>
-    <b>{r.subject} · Testing · Bài {r.lesson} · {r.total} câu</b><p>{date(r.starts)} – {date(r.ends)}</p></div>
+    <b>{r.subject} · Testing · {sourceName(r)} · {r.total} câu</b><p>{date(r.starts)} – {date(r.ends)}</p></div>
     {!end&&phase!=='cancelled'&&<div><small>{live?'Còn lại':'Bắt đầu sau'}</small><Clock until={live?r.ends:r.starts} offset={(data?.now??Date.now())-Date.now()}/></div>}
     {!end&&phase!=='cancelled'&&<div className="er-bar">{live?<><button disabled={busy} onClick={()=>action('extend')}>+ 5 phút</button><button className="er-primary" disabled={busy} onClick={()=>action('collect','Thu bài cả lớp và kết thúc ca thi ngay?')}>Thu bài</button></>:<>
       <button disabled={busy} onClick={()=>action('cancel','Hủy ca thi này?')}>Hủy ca</button><button disabled={busy} className="er-primary" onClick={()=>action('start','Bắt đầu ngay cho cả lớp?')}>Bắt đầu ngay</button></>}</div>}

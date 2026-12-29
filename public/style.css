@@ -10278,7 +10278,56 @@ body:has(.exam-wizard) .admin-banner-title h1::after {content:"  ›  Tạo ca T
 .ew-count {color:#485d82;margin-top:-4px}
 .ew-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:6px}
 .ew-fields label {display:grid;gap:5px;min-width:0}
-.ew-fields>:not(:nth-child(3),:nth-child(4)) {grid-column:1/-1}
+.ew-fields>:is(.ep-controls,.ep-schedule,p,button){grid-column:1/-1}
+.ew-body[data-planning=true] .ew-left{container-type:inline-size}
+.ew-body[data-planning=true] .ew-summary:before{top:1%;height:16%;width:28%}
+.ew-summary dd{min-width:0;overflow-wrap:anywhere}
+@media(min-width:901px){.ew-body[data-planning=true]{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+.ep-controls,.ep-preview,.ep-card,.ep-legend{display:grid;gap:10px;min-width:0}
+.ep-schedule,.ep-row,.ep-list,.ep-options,.ep-step{display:grid;gap:8px;min-width:0}
+.ep-schedule{grid-template-columns:1.5fr 1fr 1fr;align-items:end}
+.ep-row{grid-template-columns:145px minmax(0,1fr);gap:16px}
+.ep-row>div{display:grid;gap:5px}
+.ep-options{grid-template-columns:repeat(3,minmax(0,1fr));background:#eef4fc;padding:4px;border-radius:13px;gap:3px}
+.exam-wizard .ep-controls button{font:inherit;font-size:.93em;color:#365077;min-width:0;min-height:38px;padding:5px;border:0;background:transparent;border-radius:10px;box-shadow:none;white-space:normal}
+.exam-wizard .ep-controls button:hover{background:#dceaff}
+.exam-wizard .ep-controls button[aria-pressed=true]{background:var(--ew-blue);color:white;box-shadow:0 2px 6px #065ce636}
+.ep-caption{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.93em}
+.exam-wizard .ep-caption button{color:#0557cc;padding:0 4px;min-height:28px}
+.ep-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:190px;overflow:auto;padding:2px}
+.ep-item{display:flex;align-items:center;border:1px solid #ccd9ef;border-radius:11px;padding-right:7px}
+.ep-item[data-active=true]{background:#eff6ff;color:#004cbf;border-color:#478cff}
+.ew-fields .ep-item label{display:flex;gap:9px;align-items:center;cursor:pointer;padding:10px;flex:1;height:100%}
+.ep-item small,.ep-note{color:#52698d;font-size:.9em}
+.ep-note[data-error=true]{color:#ac401b}
+body .exam-wizard .ew-fields .ep-item input[type=checkbox]{width:18px;height:18px;flex:none;min-height:0;padding:0;accent-color:var(--ew-blue)}
+body .exam-wizard .ew-fields .ep-item input[type=number]{width:4.6em;min-height:34px;padding:4px;background:white}
+.ep-step{grid-template-columns:38px 1fr 38px;gap:0;align-items:center;border:1px solid #c6d4ea;border-radius:12px}
+body .exam-wizard .ep-step input{padding:0;border:none;text-align:center;background:white;appearance:textfield;font-weight:800}
+.ep-step input::-webkit-inner-spin-button{appearance:none}
+.exam-wizard .ep-step button{font-size:1.3em;color:#065ce6}
+.ep-preview{margin-top:14px;gap:13px}
+.ep-preview strong{font-size:2.6em;line-height:1}
+.ep-card{background:white;border-radius:16px;padding:16px;color:#132e60;margin:6px 0}
+.ep-card small{color:#52698d}
+.ep-bar{display:flex;height:14px;border-radius:7px;overflow:hidden}
+.ep-card i{background:#1464ed}
+.ep-card i[data-tone="1"]{background:#00ac91}
+.ep-card i[data-tone="2"]{background:#9960ea}
+.ep-card i[data-tone="3"]{background:#f99a31}
+.ep-card i[data-tone="4"]{background:#df527b}
+.ep-card i[data-tone="5"]{background:#288ab1}
+.ep-legend{max-height:210px;overflow:auto;font-size:.94em}
+.ep-legend>div{display:grid;grid-template-columns:10px 1fr auto 3em;gap:8px;align-items:center}
+.ep-legend i{height:10px;border-radius:50%}
+.ep-legend span:last-child{text-align:right;color:#52698d}
+@container(max-width:580px){
+ .ep-schedule{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ep-schedule label:first-child{grid-column:1/-1}
+ .ep-row{grid-template-columns:1fr;gap:8px}
+ .ep-step{max-width:160px}
+ .ep-list{grid-template-columns:minmax(0,1fr)}
+}
 body .exam-wizard .ew-fields :is(input,select),body .exam-wizard .ew-search input {
  min-width:0;width:100%;padding:10px 13px;min-height:44px;border:1px solid #c6d4ea;border-radius:12px;background:#f8faff;color:#10244b;box-shadow:none;font:inherit;margin:0}
 .ew-search {position:relative;display:flex;align-items:center}
@@ -10331,7 +10380,7 @@ body.admin-theme .ew-left input[type=checkbox] {width:21px;height:21px;min-heigh
 }
 @media(max-width:540px){
  .er .exam-wizard,.ew-body {padding:9px;border-radius:15px}
- .ew-fields {grid-template-columns:1fr}
+ .ew-fields {grid-template-columns:minmax(0,1fr)}
  .ew-summary {padding:14px}
  .ew-summary dl>div {grid-template-columns:39% 1fr;gap:4px;font-size:14px}
  .ew-summary dt svg {display:none}

@@ -1,5 +1,6 @@
 import {useLayoutEffect,useRef} from 'react';
 import type {ReportRoom} from './exam-report';
+import {sourceName} from './exam-source';
 
 // A single landscape A4 page. Embed the same high-resolution JPEG seen in the
 // browser so Vietnamese glyphs and the signature survive offline PDF viewing.
@@ -89,7 +90,7 @@ export function Certificate({room,name,points,date,correct,subject,back}:{
   text(name,77,391,60,ink,700,990,'Georgia');
   text(ic3?'Đã đạt yêu cầu trong kỳ thi thử kỹ năng số':'Đã đạt yêu cầu trong kỳ thi thử',80,455,27,ink,400);
   text(subject,79,511,42,green,700);
-  text(room.title+'  ·  Bài '+room.lesson,80,553,25,ink,400);
+  text(room.title+'  ·  '+sourceName(room),80,553,25,ink,400);
   text(points.toLocaleString('vi-VN')+' / 1.000 điểm     ·     '+correct+'/'+room.total+' câu đúng',80,600,26);
   ctx.save();ctx.translate(77,618);ctx.scale(1.45,1.38);ctx.lineWidth=2.8;ctx.lineCap='round';ctx.strokeStyle=ink;
   ctx.stroke(new Path2D('M8 41C39 27 51 -6 39 5S28 56 8 50Q0 44 20 44T59 49M54 27Q37 61 70 26Q52 60 85 25L77 43Q104 10 91 41Q116 9 105 38Q104 45 119 28Q109 47 138 30M124 18l-2 4M17 57Q83 46 145 51'));ctx.restore();

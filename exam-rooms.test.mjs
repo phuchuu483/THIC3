@@ -152,5 +152,92 @@ test('Local Testing rooms isolate grades, enforce time and recover saved answers
  await admin('/admin',{id:last.id,action:'cancel'});
  assert.notEqual((await student('')).room?.id,last.id);
  assert.equal((await student('?list=1'))[0].phase,'cancelled');
+ // Keep three active questions spread over three lessons. Six students exhaust
+ // all three pairs and both orders for each pair.
+ db.exec('UPDATE questions SET active=0 WHERE course=1');
+ for(const slot of [1,21,41]){
+  db.prepare(`INSERT INTO questions(course,slot,body,options,answer,explanation,active)
+   VALUES(1,?,?,'["A","B","C","D"]',2,'Test',1) ON CONFLICT(course,slot)
+   DO UPDATE SET active=1,options=excluded.options,answer=2`).run(slot,'Q'+slot);
+ }
+ const ids=[students[0].id];
+ for(let i=1;i<6;i++){
+  const uid=Number(db.prepare("INSERT INTO users(username,first,last,password,role,created) VALUES(?,?,'Test','','user',0)").run('exam'+i,String(i)).lastInsertRowid);
+  db.prepare('INSERT INTO grants VALUES(?,1)').run(uid);
+  ids.push(uid);
+ }
+ const mixed={...spec,lesson:0,students:ids,starts:Date.now()+120000,total:2};
+ for(const total of [0,4,-1,1.5,null,'2'])await admin('/admin',{...mixed,total},400);
+ await admin('/admin',{...mixed,lesson:1},400);
+ const papers=id=>db.prepare('SELECT questions,answers FROM exam_seats WHERE room=? ORDER BY rowid').all(id)
+  .map(row=>{
+   const questions=JSON.parse(row.questions);
+   assert.deepEqual(JSON.parse(row.answers),questions.map(()=>null));
+   for(const q of questions)assert.equal(q.options[q.answer],'C');
+   return questions;
+  });
+ const full=await admin('/admin',{...mixed,total:3});
+ const all=papers(full.id);
+ assert.equal(new Set(all.map(q=>q.map(x=>x.id).join())).size,6);
+ for(const paper of all)assert.deepEqual(paper.map(q=>q.lesson).sort(),[1,2,3]);
+ for(const q of all[0])assert.notDeepEqual(q.options,all[1].find(v=>v.id===q.id).options);
+ await admin('/admin',{action:'cancel',id:full.id});
+ const tiny=await admin('/admin',{...mixed,source:'lesson',groups:[1,2,3],allocation:'even'});
+ const tinyPapers=papers(tiny.id);
+ assert.equal(new Set(tinyPapers.slice(0,3).map(q=>q.map(x=>x.id).sort().join())).size,3);
+ assert.equal(new Set(tinyPapers.map(q=>q.map(x=>x.id).join())).size,6);
+ await admin('/admin',{action:'cancel',id:tiny.id});
+ const partial=await admin('/admin',mixed);
+ const variants=papers(partial.id);
+ assert.equal(variants.length,6);
+ assert.equal(new Set(variants.map(q=>q.map(x=>x.id).join())).size,6);
+ assert.equal(new Set(variants.slice(0,3).map(q=>q.map(x=>x.id).sort().join())).size,3);
+ await admin('/admin',{action:'start',id:partial.id});
+ const live=await student('');
+ assert.equal(live.room.total,2);
+ assert.equal(live.questions.length,2);
+ assert.ok(live.questions.every(q=>!('answer' in q)));
+ assert.deepEqual((await student('')).questions,live.questions);
+ for(const [index,q] of live.questions.entries()){
+  await student('',{action:'answer',id:partial.id,index,choice:q.options.indexOf('C'),version:index});
+ }
+ await student('',{action:'submit',id:partial.id,version:2});
+ await admin('/admin',{action:'collect',id:partial.id});
+ assert.equal((await student('')).report.points,1000);
+
+ // Two full lessons and one short lesson. All changes are in memory.
+ db.exec("UPDATE courses SET size=30 WHERE id=1");
+ for(let slot=1;slot<=68;slot++){
+  db.prepare(`INSERT INTO questions(course,slot,body,options,answer,explanation,active)
+   VALUES(1,?,?,'["A","B","C","D"]',2,'Test',1) ON CONFLICT(course,slot)
+   DO UPDATE SET active=1,options=excluded.options,answer=2`).run(slot,'Q'+slot);
+ }
+ db.exec('INSERT OR REPLACE INTO exam_question_skills SELECT id,1+(slot%3) FROM questions WHERE course=1');
+ const bank=await admin('/admin?course=1');
+ assert.deepEqual(bank.lessons.map(g=>g.total),[30,30,8]);
+ assert.deepEqual(bank.skills.map(g=>g.total),[22,23,23]);
+ const plan={...mixed,starts:Date.now()+3600000,lesson:undefined,source:'lesson',groups:[1,2],allocation:'even',total:45};
+ for(const change of [{groups:[]},{groups:[1,1]},{groups:[1,4]},{total:61},{source:'other'},{allocation:'other'},{quotas:[23,22]}])
+  await admin('/admin',{...plan,...change},400);
+ for(const quotas of [[20,20],[31,14],[45],[-1,46],[22.5,22.5],['23',22]])
+  await admin('/admin',{...plan,allocation:'custom',quotas},400);
+ for(const change of [{},{allocation:'random'},{groups:[1,2,3]},{allocation:'custom',quotas:[25,20]},
+    {source:'skill',groups:[2,3],allocation:'custom',quotas:[22,23]}]){
+  const config={...plan,...change};
+  const {id}=await admin('/admin',config);
+  const room=(await admin('/admin')).rooms.find(r=>r.id===id);
+  assert.deepEqual(room.plan,{source:config.source,groups:config.groups,allocation:config.allocation,quotas:config.quotas??[]});
+  const sets=papers(id);
+  for(const paper of sets){
+   assert.equal(paper.length,45);
+   assert.equal(new Set(paper.map(q=>q.id)).size,45);
+   const counts=config.groups.map(n=>paper.filter(q=>q[config.source]===n).length);
+   assert.equal(counts.reduce((a,b)=>a+b),45);
+   if(config.quotas)assert.deepEqual(counts,config.quotas);
+   if(config.allocation==='even')assert.deepEqual(counts.sort((a,b)=>a-b),counts.length===2?[22,23]:[8,18,19]);
+  }
+  assert.equal(new Set(sets.map(p=>p.map(q=>q.id).sort().join())).size,6);
+  await admin('/admin',{action:'cancel',id});
+ }
  assert.equal(db.prepare('select count(*) n from attempts').get().n,0);
 });

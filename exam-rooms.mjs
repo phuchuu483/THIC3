@@ -1,4 +1,5 @@
 import {skillFor,examReport} from './spark-skills.mjs';
+import {splitEvenly} from './exam-allocation.mjs';
 // Local classroom exams use frozen questions and a separate grade book.
 export function setupRooms(db){
  db.exec(`
@@ -8,6 +9,8 @@ export function setupRooms(db){
  id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,course INTEGER NOT NULL,subject TEXT NOT NULL,
  lesson INTEGER NOT NULL,opens INTEGER NOT NULL,starts INTEGER NOT NULL,ends INTEGER NOT NULL,
  total INTEGER NOT NULL,released INTEGER DEFAULT 0,cancelled INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS exam_plans(
+ room INTEGER PRIMARY KEY REFERENCES exam_rooms(id) ON DELETE CASCADE, plan TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS exam_seats(
  room INTEGER NOT NULL REFERENCES exam_rooms(id),student INTEGER NOT NULL,name TEXT NOT NULL,
  questions TEXT NOT NULL,answers TEXT NOT NULL,seen INTEGER,joined INTEGER,submitted INTEGER,correct INTEGER,
@@ -32,6 +35,81 @@ export function setupRooms(db){
   catch(e){db.exec('ROLLBACK TO skill_import');throw e}
   finally{db.exec('RELEASE skill_import')}
  }
+}
+
+// Sample independently, then walk combinations on collision. Only visit as many
+// combinations as we need for this roster, even for a large question bank.
+function paperPicker(groups,total,allocation,custom,shuffle,shuffleOptions){
+ const pool=[],sets=new Set(),orders=new Map(),previous=new Map();
+ const ranges=(allocation==='random'?[groups.flat()]:groups).map(group=>{
+  const offset=pool.length;
+  const indices=shuffle([...group]).map(q=>pool.push(q)-1);
+  return {offset,indices};
+ });
+ // Advance within one group at a time, carrying over only after all its
+ // combinations have been visited. Never exchange questions across quotas.
+ function nextSet(indices,limits){
+  let end=total;
+  for(let g=ranges.length-1;g>=0;g--){
+   const start=end-limits[g],{offset,indices:group}=ranges[g];
+   for(let i=end-1;i>=start;i--){
+    if(indices[i]===offset+group.length-end+i)continue;
+    indices[i]++;
+    for(let j=i+1;j<end;j++)indices[j]=indices[j-1]+1;
+    return true;
+   }
+   for(let j=start;j<end;j++)indices[j]=offset+j-start;
+   end=start;
+  }
+  return false;
+ }
+ function nextOrder(indices){
+  let i=indices.length-2;
+  while(i>=0&&indices[i]>=indices[i+1])i--;
+  if(i<0){indices.reverse();return}
+  let j=indices.length-1;
+  while(indices[j]<=indices[i])j--;
+  [indices[i],indices[j]]=[indices[j],indices[i]];
+  for(let a=i+1,b=indices.length-1;a<b;a++,b--)[indices[a],indices[b]]=[indices[b],indices[a]];
+ }
+ // Once all combinations for a split are used, move the extra questions
+ // between eligible groups before allowing any repeated question set.
+ function advanceSet(indices,limits){
+  if(nextSet(indices,limits)||allocation!=='even')return;
+  const max=limits.reduce((a,b)=>Math.max(a,b),0);
+  const eligible=ranges.flatMap((r,i)=>r.indices.length>=max?[i]:[]);
+  const shares=eligible.map(i=>limits[i]);
+  nextOrder(shares);
+  eligible.forEach((g,i)=>limits[g]=shares[i]);
+  let pos=0;
+  for(let i=0;i<limits.length;i++){
+   for(let j=0;j<limits[i];j++)indices[pos++]=ranges[i].offset+j;
+  }
+ }
+ function unused(indices,used,next){
+  const first=indices.join(',');
+  let key=first;
+  while(used.has(key)){
+   next(indices);
+   key=indices.join(',');
+   if(key===first){used.clear();break}
+  }
+  used.add(key);
+  return key;
+ }
+ return ()=>{
+  const limits=allocation==='random'?[total]:allocation==='custom'?custom:splitEvenly(groups.map(g=>g.length),total,shuffle);
+  const indices=ranges.flatMap((range,i)=>shuffle([...range.indices]).slice(0,limits[i]).sort((a,b)=>a-b));
+  const key=unused(indices,sets,items=>advanceSet(items,limits));
+  if(!orders.has(key))orders.set(key,new Set());
+  unused(shuffle(indices),orders.get(key),nextOrder);
+  return indices.map(index=>{
+   const q=pool[index];
+   const item=shuffleOptions(q,previous.get(q.id));
+   previous.set(q.id,item);
+   return item;
+  });
+ };
 }
 
 export function examRooms({get,query,run,transact,fail,now,access,studio,required,count,snapshot,shuffle,shuffleOptions,visibleQuestion,choiceCount}){
@@ -61,20 +139,40 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
  function create(user,d,t){
   const course=access(user,count(d.course,1,1e9,'Môn học'));
   studio.requireFeature(course.id,'testing');
-  const lesson=count(d.lesson,1,100000,'Bài');
+  // Zero denotes the whole course. Positive lesson numbers keep legacy rooms intact.
+  const legacy=count(d.lesson??0,0,100000,'Bài');
+  const {source=legacy?'lesson':'course',groups:chosen=legacy?[legacy]:[],allocation='random',quotas=[]}=d;
+  if(!['lesson','skill','course'].includes(source)||!['random','even','custom'].includes(allocation)||
+    !Array.isArray(chosen)||chosen.some(n=>!Number.isSafeInteger(n)||n<(source==='skill'?0:1))||
+    new Set(chosen).size!==chosen.length||(source==='course'?(chosen.length||allocation!=='random'):!chosen.length)||
+    !Array.isArray(quotas)||(allocation!=='custom'&&quotas.length))fail(400,'Kiểm tra lại nguồn câu hỏi và cách phân bổ.');
+  const lesson=source==='lesson'&&chosen.length===1?chosen[0]:0;
   const starts=count(d.starts,t-59999,t+366*86400000,'Giờ bắt đầu');
   const opens=starts-300000,ends=starts+count(d.minutes,1,180,'Thời lượng')*60000;
   const roster=candidates(course.id).filter(u=>Array.isArray(d.students)&&d.students.includes(u.id));
   if(!roster.length||roster.length!==d.students.length)fail(400,'Chọn học sinh đang được cấp quyền học môn này.');
   checkOverlap(d.students,Math.max(t,opens),ends);
   const passScore=count(d.passScore??700,1,1000,'Điểm đạt');
-  const bank=query('SELECT q.*,k.skill FROM questions q LEFT JOIN exam_question_skills k ON k.question=q.id WHERE q.course=? AND q.active=1 AND q.slot BETWEEN ? AND ? ORDER BY q.slot',course.id,(lesson-1)*course.size+1,lesson*course.size).map(q=>({...snapshot(q,course.size),skill:skillFor(q)}));
-  if(!bank.length)fail(400,'Bài này chưa có câu hỏi đang mở.');
+  const buckets=new Map((source==='course'?[0]:chosen).map(n=>[n,[]]));
+  for(const row of query('SELECT q.*,k.skill FROM questions q LEFT JOIN exam_question_skills k ON k.question=q.id WHERE q.course=? AND q.active=1 ORDER BY q.slot',course.id)){
+   const skill=skillFor(row);
+   const key=source==='course'?0:source==='skill'?skill:Math.ceil(row.slot/course.size);
+   buckets.get(key)?.push({...snapshot(row,course.size),skill});
+  }
+  const groups=[...buckets.values()];
+  if(groups.some(g=>!g.length))fail(400,'Nguồn đã chọn không còn câu hỏi đang mở. Hãy kiểm tra lại.');
+  const available=groups.reduce((sum,g)=>sum+g.length,0);
+  const total=count(d.total===undefined&&legacy?available:d.total,1,available,'Số câu thi');
+  if(allocation==='custom'&&(quotas.length!==groups.length||
+    quotas.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>groups[i].length)||
+    quotas.reduce((a,b)=>a+b,0)!==total))fail(400,'Số câu từng nhóm phải trong giới hạn và cộng đủ số câu thi.');
+  const pick=paperPicker(groups,total,allocation,quotas,shuffle,shuffleOptions);
   const id=Number(run('INSERT INTO exam_rooms(title,course,subject,lesson,opens,starts,ends,total,passScore) VALUES(?,?,?,?,?,?,?,?,?)',
-    required(d.title,'Tên ca thi',120),course.id,course.name,lesson,opens,starts,ends,bank.length,passScore).lastInsertRowid);
+    required(d.title,'Tên ca thi',120),course.id,course.name,lesson,opens,starts,ends,total,passScore).lastInsertRowid);
+  run('INSERT INTO exam_plans(room,plan) VALUES(?,?)',id,JSON.stringify({source,groups:chosen,allocation,quotas}));
   for(const u of roster){
-   const questions=shuffle(bank.map(q=>shuffleOptions(q)));
-   run('INSERT INTO exam_seats(room,student,name,questions,answers) VALUES(?,?,?,?,?)',id,u.id,(u.last+' '+u.first).trim(),JSON.stringify(questions),JSON.stringify(bank.map(()=>null)));
+   const questions=pick();
+   run('INSERT INTO exam_seats(room,student,name,questions,answers) VALUES(?,?,?,?,?)',id,u.id,(u.last+' '+u.first).trim(),JSON.stringify(questions),JSON.stringify(questions.map(()=>null)));
   }
   return {id};
  }
@@ -83,9 +181,15 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
    const course=Number(url.searchParams.get('course'));
    if(course){
     const c=access(user,course);
-    return {students:candidates(course),lessons:query('SELECT CAST((slot-1)/? AS INTEGER)+1 number,count(*) total FROM questions WHERE course=? AND active=1 GROUP BY 1 ORDER BY 1',c.size,c.id)};
+    const skills=new Map();
+    for(const q of query('SELECT q.source,k.skill FROM questions q LEFT JOIN exam_question_skills k ON k.question=q.id WHERE q.course=? AND q.active=1',course)){
+     const n=skillFor(q);
+     skills.set(n,(skills.get(n)??0)+1);
+    }
+    return {students:candidates(course),skills:[...skills].sort(([a],[b])=>a-b).map(([number,total])=>({number,total})),
+     lessons:query('SELECT CAST((slot-1)/? AS INTEGER)+1 number,count(*) total FROM questions WHERE course=? AND active=1 GROUP BY 1 ORDER BY 1',c.size,c.id)};
    }
-   const rooms=query('SELECT * FROM exam_rooms ORDER BY id DESC').map(r=>({...r,phase:phase(r,t)}));
+   const rooms=query('SELECT r.*,p.plan FROM exam_rooms r LEFT JOIN exam_plans p ON p.room=r.id ORDER BY r.id DESC').map(r=>({...r,plan:JSON.parse(r.plan),phase:phase(r,t)}));
    const id=Number(url.searchParams.get('id'))||rooms.find(r=>phase(r,t)==='live')?.id||rooms[0]?.id;
    const live=rooms.some(r=>r.id===id&&r.phase==='live');
    const seats=id?query(`SELECT student,name,answers,seen,joined,submitted,correct,coalesce(exits,0) exits,lastExit,coalesce(hides,0) hides,lastHide
@@ -125,17 +229,18 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
    return {report:examReport(seat,seat),questions:JSON.parse(seat.questions).map(q=>visibleQuestion(q,'testing',true)),answers:JSON.parse(seat.answers)};
   }
   if(method==='GET'&&url.searchParams.has('list')){
-   return query(`SELECT r.*,s.joined,s.submitted,
+   return query(`SELECT r.*,(SELECT plan FROM exam_plans WHERE room=r.id) plan,s.joined,s.submitted,
     CASE WHEN r.released=1 AND s.joined IS NOT NULL THEN s.correct END correct
     FROM exam_rooms r JOIN exam_seats s ON s.room=r.id JOIN grants g ON g.user=s.student AND g.course=r.course
     JOIN courses c ON c.id=r.course AND c.active=1 WHERE s.student=? ORDER BY r.starts DESC`,user.id)
-    .map(r=>({...r,phase:phase(r,t)}));
+    .map(r=>({...r,plan:JSON.parse(r.plan),phase:phase(r,t)}));
   }
-  const r=get(`SELECT r.* FROM exam_rooms r JOIN exam_seats s ON s.room=r.id
+  const r=get(`SELECT r.*,(SELECT plan FROM exam_plans WHERE room=r.id) plan FROM exam_rooms r JOIN exam_seats s ON s.room=r.id
     JOIN grants g ON g.user=s.student AND g.course=r.course JOIN courses c ON c.id=r.course AND c.active=1
     WHERE s.student=? AND r.cancelled=0 AND r.ends>?
     ORDER BY (r.ends>?) DESC,CASE WHEN r.ends>? THEN r.starts END ASC,r.ends DESC LIMIT 1`,user.id,t-86400000,t,t);
   if(!r){if(method!=='GET')fail(409,'Ca thi không còn mở.');return {room:null,now:t};}
+  r.plan=JSON.parse(r.plan);
   const status=phase(r,t);
   const seat=get('SELECT * FROM exam_seats WHERE room=? AND student=?',r.id,user.id);
   if(method==='POST'){

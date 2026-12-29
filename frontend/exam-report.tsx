@@ -1,10 +1,11 @@
 import {useState} from 'react';
 import {Certificate} from './exam-certificate';
+import {sourceName,skillNames} from './exam-source';
 
-export const skillNames=['Chưa phân loại','Kiến thức công nghệ','Công dân số','Quản lý thông tin','Sáng tạo nội dung','Giao tiếp','Cộng tác','An toàn và bảo mật'];
+export {skillNames} from './exam-source';
 const practice=['','nhận diện các thiết bị và chức năng của chúng','xử lý tình huống trên mạng và tôn trọng bản quyền','tìm kiếm và kiểm tra nguồn thông tin','soạn thảo văn bản và trình bày trang chiếu','viết thư điện tử và chọn cách liên lạc phù hợp','phân công công việc và chia sẻ tài liệu','bảo vệ mật khẩu và thông tin cá nhân'];
 export type Report={name:string;points:number;passed:boolean;blank:number;skills:{total:number;correct:number}[]};
-export type ReportRoom={id:number;title:string;subject:string;lesson:number;ends:number;total:number;passScore:number};
+export type ReportRoom={id:number;title:string;subject:string;lesson:number;plan?:import("./types").ExamPlan|null;ends:number;total:number;passScore:number};
 export function ExamReport({room,report,close}:{room:ReportRoom;report:Report;close?:()=>void}){
  const [certificate,view]=useState(false);
  const {points,passed,skills,blank,name}=report;
@@ -33,7 +34,7 @@ export function ExamReport({room,report,close}:{room:ReportRoom;report:Report;cl
    </div>
    <div className="lr-body">
     <div className="lr-meta"><div><b>Thí sinh</b><strong>{name}</strong></div>
-     <div><b>Ca thi · Bài {room.lesson}</b><strong>{room.title} · {date}</strong></div>
+     <div><b>Ca thi · {sourceName(room)}</b><strong>{room.title} · {date}</strong></div>
     </div>
     <div className="lr-score">
      <div><div className="lr-track">

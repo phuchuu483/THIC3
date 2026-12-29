@@ -256,3 +256,5 @@ export type RewardAccess=RewardRule & {
  reason:string;pending:boolean;courseName?:string;
  values:Partial<Record<'top'|'training'|'testing'|'score'|'streak',number>>;
 };
+
+export type ExamPlan={source:'course'|'lesson'|'skill';groups:number[];allocation:'random'|'even'|'custom';quotas:number[]};
