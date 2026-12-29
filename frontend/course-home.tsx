@@ -1,4 +1,4 @@
-import {ChristmasShelf} from './christmas';
+import {ChristmasRules} from './christmas';
 import {Companion} from './companion';
 import {thumbnail} from './thumbnails';
 import {festival} from './festival';
@@ -13,10 +13,10 @@ import {ThemeHero} from './theme-art';
 import {Ic3Art,type Ic3Image} from './ic3-art';
 import {sparkTopics} from './ic3-roadmap';
 
-type Props={home:HomeData;extras:ReactNode;ranking:ReactNode;ic3:boolean};
+type Props={home:HomeData;ranking:ReactNode;ic3:boolean};
 const number=(n:number)=>n.toLocaleString('vi-VN');
 const warehouseTopics=['Tổng quan về kho','Nhập và xuất kho','Kiểm kê hàng hóa'];
-export function CourseHome({home:h,extras,ranking,ic3}:Props){
+export function CourseHome({home:h,ranking,ic3}:Props){
   const store=useWallet();
   const phone=useContext(PhoneStudy);
   const [showTheme,setShowTheme]=useState(true);
@@ -89,11 +89,10 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         })}
       </section>}
       {flags.ranking!==false&&<Ranking weekly compact/>}
-      <details className="ph-more"><summary>Tiện ích học tập</summary>
+      {(flags.daily!==false||flags.badges!==false)&&<details className="ph-more"><summary>Tiện ích học tập</summary>
         {flags.daily!==false&&<DailyMissions compact/>}
         {flags.badges!==false&&<AwardsPanel badgesOnly ic3={false}/>}
-        {has('extras')&&extras}
-      </details>
+      </details>}
     </div>;
   }
   if(phone&&ic3){
@@ -121,12 +120,11 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
           </div>):<p>{store?.error||'Đang tải…'}</p>}
       </section>}
       {flags.ranking!==false&&<Ranking weekly ic3 compact/>}
-      <details className="ph-more"><summary>Tiện ích học tập</summary>
+      {(flags.games!==false||flags.wallet!==false||flags.badges!==false)&&<details className="ph-more"><summary>Tiện ích học tập</summary>
         {flags.games!==false&&<button className="button" data-action="rewards-shop" data-games="true">{icon('game')} Trò chơi</button>}
         {flags.wallet!==false&&<div className="ic3-rewards"><Ic3RewardBlock part="exchange"/></div>}
         {flags.badges!==false&&<AwardsPanel badgesOnly ic3/>}
-        {has('extras')&&extras}
-      </details>
+      </details>}
     </div>;
   }
   const intro=<div className="wh-intro">
@@ -142,11 +140,7 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
     return <div data-metric={image}>{ic3&&art?<Ic3Art name={art}/>:<img src={thumbnail('/assets/hv-'+image+'.png')} alt=""/>}
       <div>{label}<strong data-long={value.length>14}>{value}</strong></div></div>;
   }
-  const products=(wallet?.products??[]).filter(p=>p.active&&!p.archived&&(p.kind!=='game'||flags.games!==false))
-    .sort((a,b)=>Number(b.kind==='game')-Number(a.kind==='game')).slice(0,4);
-  const attempts=number(h.stats.attempts??h.stats.count)+' lần';
   const christmas=ic3&&theme?.scene===6;
-  const shopLink=<button data-action="rewards-shop">Vào cửa hàng →</button>;
   return <div data-show-theme={showTheme} className={ic3?'course-home ic3-home':'course-home wh-home'}>
     <div className="course-cover">
       {theme&&showTheme?<ThemeHero title={h.course.name} subject={subject} theme={theme}>{intro}</ThemeHero>:
@@ -192,17 +186,6 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
           </section>}
           {flags.daily!==false&&<DailyMissions compact christmas={christmas}/>}
         </div>
-        {!christmas&&flags.wallet!==false&&<section className="wh-panel ic3-shop">
-          <header><h2>{icon('store')} {flags.games===false?'Vật phẩm':'Trò chơi và vật phẩm'}</h2>{shopLink}</header>
-          <div className="ic3-products">
-            <Companion theme={theme??null}><img loading="lazy" decoding="async" src={thumbnail('/assets/hv-shop-cat.png')} alt=""/></Companion>
-            {products.map(p=><button key={p.id} data-action="rewards-shop" data-games={p.kind==='game'&&!p.category}>
-              <img alt="" loading="lazy" decoding="async" src={thumbnail(p.image)}/><b>{p.title}</b>
-              <strong>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':number(p.price)+' xu'}</strong>
-            </button>)}
-            {!products.length&&<p>{wallet?'Chưa có vật phẩm được mở bán.':'Đang tải cửa hàng…'}</p>}
-          </div>
-        </section>}
       </div>}
       {!ic3&&showLessons&&<section className="wh-panel wh-lessons">
         <header><h2>{icon("book")} Hành trình học tập</h2><button data-action="course" data-id={h.course.id}>Xem tất cả ›</button></header>
@@ -227,32 +210,16 @@ export function CourseHome({home:h,extras,ranking,ic3}:Props){
         })}</div>
       </section>}
       {!ic3&&flags.ranking!==false&&<section className="wh-panel wh-rank"><Ranking weekly/></section>}
-      {ic3&&<div className="ic3-side">
+      {ic3&&(flags.ranking!==false||flags.badges!==false)&&<div className="ic3-side">
       {flags.ranking!==false&&<section className="wh-panel wh-rank"><Ranking weekly ic3/></section>}
-      {ic3&&flags.badges!==false&&<div id="warehouse-badges"><AwardsPanel badgesOnly ic3/></div>}
-      {ic3&&<section className="wh-panel wh-log">
-        <header><h2>{icon('history')} Hoạt động gần đây</h2>
-          <button data-action="course" data-mode="history" data-id={h.course.id}>Lịch sử →</button></header>
-        <p>Số lần làm bài · {attempts}</p>
-        {wallet?.recent?.slice(0,4).map((r,i)=><div key={i}>
-          <span>{icon('task')}<span>{r.mode==='mock'?'Thi thử':(r.mode==='training'?'Training bài ':'Testing bài ')+r.lesson}
-          <small>{new Date(r.created).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'})}</small></span></span>
-          {r.amount!=null&&<b>+{number(r.amount)} xu</b>}</div>)}
-      </section>}
+      {flags.badges!==false&&<div id="warehouse-badges"><AwardsPanel badgesOnly ic3/></div>}
       </div>}
     </div>
-    {!ic3&&<div className="wh-bottom">
+    {!ic3&&(flags.daily!==false||flags.badges!==false)&&<div className="wh-bottom">
         {flags.daily!==false&&<DailyMissions compact/>}
         {flags.badges!==false&&<div id="warehouse-badges"><AwardsPanel badgesOnly ic3={ic3}/></div>}
-      <section className="wh-panel wh-log"><h2>{icon('history')} Hoạt động gần đây</h2>
-        {!wallet?<p>{store?.error||'Đang tải…'}</p>:!wallet.recent?.length?<p>Chưa có lượt làm bài nào.</p>:wallet.recent.slice(0,2).map((r,i)=>
-          <div key={i} title={new Date(r.created).toLocaleString('vi-VN')}><span>{icon('task')}{r.mode==='mock'?'Hoàn thành thi thử':(r.mode==='training'?'Training bài ':'Hoàn thành bài ')+r.lesson}</span>
-            {r.amount!=null&&<b>+{number(r.amount)} xu</b>}</div>)}
-      </section>
     </div>}
-    {has('extras')&&extras}
-    {christmas&&flags.wallet!==false&&<ChristmasShelf items={products} loading={!wallet}
-      points={flags.points!==false} games={flags.games!==false} portrait={<Companion theme={theme}/>}/>}
+    {christmas&&flags.wallet!==false&&flags.points!==false&&<div className="noel-shelf"><ChristmasRules/></div>}
     {ui?.widgets.includes('ranking')&&ranking}
     {!ic3&&!(theme&&showTheme)&&<div className="ocean-shore" aria-hidden="true">
       <svg className="ocean-school" viewBox="0 0 192 60" focusable="false">

@@ -8,7 +8,7 @@ import {TrainingNotes} from './training-notes';
 import type {Api} from './studio-model';
 import {CourseHome} from './course-home';
 import {isIc3Course,logistics} from './course-pages';
-import {AwardsPanel,DailyMissions,Ic3RewardBlock,useWallet} from './rewards';
+import {AwardsPanel,DailyMissions,useWallet} from './rewards';
 import {MakeupCard} from './journey';
 import {CourseHonor} from './honors';
 function HonorOffer({course}:{course:HomeData['course']}){
@@ -116,7 +116,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
   const widgets: Record<string, ReactNode> = {
     hero: h.ui?.theme ? <div className="tp-demo">
       <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id} emblem={<CourseLogo course={h.course}/>}/>
-      <ThemeModules subject={subject} color={h.ui.theme.color} course={h.course.id} flags={ui?.flags} widgets={ui?.widgets}/>
+      <ThemeModules subject={subject} color={h.ui.theme.color} course={h.course.id} flags={state.admin?ui?.flags:{...ui?.flags,mock:false,review:false}} widgets={ui?.widgets}/>
     </div> : <section className="tile hero">
         {ui?.banner && <img className="subject-banner" src={ui.banner} alt="" />}
         {ui?.mascot && <img className="subject-mascot" src={ui.mascot} alt="" />}
@@ -136,6 +136,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
         )}
       </div></section>,
     extras: <div className="extras">{!state.admin && !ic3 && !warehouse && <><DailyMissions/><AwardsPanel/></>}
+        {state.admin&&<>
         <CourseUtility compact={warehouse} kind="lessons" title="Bài cần hoàn thành" summary={h.lessons.filter(l=>l.completed).length+'/'+h.lessons.length+' bài'}>
           <p>Đạt 90% là qua bài</p>
           <div className="lesson-checks">
@@ -203,15 +204,13 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
             attrs: { 'data-mode': 'mock' },
           })}
         </CourseUtility>}
+        </>}
       </div>
   };
   if(warehouse||ic3)return <>
     <HonorOffer course={h.course}/>
     <MakeupOffer course={ui?.flags.training===false?undefined:h.course.id}/>
-    <CourseHome home={h} ic3={ic3} extras={widgets.extras} ranking={widgets.ranking}/>
-    {ic3&&!phone&&!christmas&&ui?.flags.wallet!==false&&<div className="ic3-rewards">
-      <Ic3RewardBlock part="exchange"/><Ic3RewardBlock part="shop"/>
-    </div>}
+    <CourseHome home={h} ic3={ic3} ranking={widgets.ranking}/>
   </>;
   const order = ['hero', ...(ui?.widgets ?? ['stats','lessons','extras'])];
   const panels = order.map((key, index) => {

@@ -4,19 +4,22 @@ import type {Product} from './rewards';
 const covers = ['Game trí nhớ', 'Stickman Hook', 'Subway Dash 3D', 'Neon Dash'];
 type Item = Pick<Product,'id'|'title'|'owned'|'stock'|'price'|'kind'|'category'|'image'>;
 
-// Both the studio and the student page render the same shelf. Preview tiles are inert.
-export function ChristmasShelf({items,portrait,points=true,games=true,preview=false,loading=false}:{
-  items?:Item[]; portrait:ReactNode; points?:boolean; games?:boolean; preview?:boolean; loading?:boolean
-}){
-  const tiles = preview ? covers.map(title=>({title,owned:true})) : (items??[]);
-  return <div className="noel-shelf">
-    {points&&<section className="noel-rules">
+export function ChristmasRules(){
+  return <section className="noel-rules">
       <h2>🪙 Điểm → Xu</h2>
       <strong>10 điểm = 1 xu</strong>
       <div>Training <b>+3 xu</b></div>
       <div>Testing đạt 90% <b>+10 xu</b></div>
       <small>Thưởng lần đầu cho mỗi bài và chế độ.</small>
-    </section>}
+    </section>;
+}
+
+export function ChristmasShelf({items,portrait,points=true,games=true,preview=false,loading=false}:{
+  items?:Item[]; portrait:ReactNode; points?:boolean; games?:boolean; preview?:boolean; loading?:boolean
+}){
+  const tiles = preview ? covers.map(title=>({title,owned:true})) : (items??[]);
+  return <div className="noel-shelf">
+    {points&&<ChristmasRules/>}
     <section className="noel-shop">
       <header><h2>🎪 {games?'Trò chơi và vật phẩm':'Vật phẩm'}</h2>
         <button type="button" disabled={preview} data-action={preview?undefined:'rewards-shop'}>Vào cửa hàng →</button>

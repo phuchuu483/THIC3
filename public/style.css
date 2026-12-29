@@ -2593,7 +2593,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .wh-stats>div:nth-child(3) strong{font-size:min(calc(1.86 * var(--wh-unit)),32px)}
 .wh-stats :is(img,.computer-art){width:calc(7.5 * var(--wh-unit));height:calc(5.25 * var(--wh-unit));object-fit:contain;transform:scale(1.22)}
 .wh-grid,.wh-bottom{display:grid;gap:calc(1 * var(--wh-unit));grid-template-columns:minmax(0,1.46fr) minmax(0,1fr);font-size:clamp(14px,calc(1.45 * var(--wh-unit)),24px);line-height:1.25}
-.wh-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.2fr)}
+.wh-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wh-bottom>*{min-width:0}
 .wh-grid>:only-child,.wh-bottom>:only-child{grid-column:1/-1}
 .wh-lessons,.wh-log,.course-home .hv-board{padding:calc(.65 * var(--wh-unit)) calc(1.08 * var(--wh-unit)) calc(.8 * var(--wh-unit))}
@@ -2868,7 +2868,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .ic3-dashboard{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);font-size:clamp(14px,1.15cqw,19px);line-height:1.32}
 .ic3-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ic3-pair:empty,.ic3-main:empty,.ic3-cards:empty{display:none}
-.ic3-pair>:only-child,.ic3-main:empty+.ic3-side{grid-column:1/-1}
+.ic3-main:only-child,.ic3-rewards>:only-child,.ic3-pair>:only-child,.ic3-main:empty+.ic3-side{grid-column:1/-1}
 .ic3-dashboard :is(.wh-panel:not(.wh-rank),.hv-board){padding:var(--space)}
 .ic3-dashboard header{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 0 8px;flex-wrap:wrap}
 .ic3-dashboard h2{font-size:clamp(17px,1.55cqw,25px);margin:0}
@@ -8462,7 +8462,7 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .study-theme .layout[data-festival=christmas] .extras [data-utility=exam] .button.primary{background:var(--xmas-red)}
 .noel-shelf{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.45fr);border-radius:20px;overflow:hidden;background:linear-gradient(110deg,#005039ed,#002d24f5),url(/assets/noel-village.webp) center/cover;color:white}
 .noel-shelf>section{display:grid;align-content:center;gap:12px;min-width:0;padding:clamp(14px,1.6cqw,26px)}
-.noel-shelf .noel-shop:only-child{grid-column:1/-1}
+.noel-shelf>section:only-child{grid-column:1/-1}
 .noel-shelf .noel-rules{background:#00362580}
 .noel-shelf section h2{font-size:clamp(17px,1.55cqw,25px);color:white;margin:0}
 .noel-rules>strong,.noel-shelf .noel-shop header button{background:linear-gradient(#ffe870,#ffbd21);color:#362700;padding:.55em .85em;text-align:center;font-weight:800;border:0;border-radius:12px}
