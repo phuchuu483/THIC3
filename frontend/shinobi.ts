@@ -96,14 +96,14 @@ const raised=[[-5,-92],[-12,-89],[-10,-86],[23,-84],[-15,-89],[-16,-89]]
 const wind=[19,18,21,18,21,22,1,31,19,19,18,21,24,18,21,18,30,18]
 const strike=[34,30,20,23,20,22,13,31,34,34,18,21,28,23,20,26,20,23]
 export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Point,dir:number,size:number,
- time:number,pose:number,shot?:Cast,morph=-1){
+ time:number,pose:number,shot?:Cast,morph=-1,melee=false){
  const f=ninjaForm(sheet,row),code=shot?f*3+shot.slot:-1
  const ink=shot?ninjaMoves[code][1]:colors[f],age=shot?.age??0
  const charge=sat(age/release),flight=sat((age-release)/(contact-release)),after=sat((age-contact)/(end-contact))
- const u=smooth(flight),home=1-smooth(sat((after-.25)/.68)),power=charge*home
+ const u=smooth(flight),home=1-smooth(shot?.clash?sat((age-contact-100)/315):sat((after-.25)/.68)),power=charge*home
  const dx=shot?(shot.target.x-pos.x)*dir*100/size:0,dy=shot?(shot.target.y-pos.y)*100/size:0
  const dash=[0,6,8,9,12].includes(code),reach=code===12?45:hand[f]+6
- const hover=f===1?11+4*sin(time*.004):0
+ const hover=!melee&&f===1?11+4*sin(time*.004):0
  let x=dash?(dx-reach)*u*home:0,y=-hover
  if(dash)y=mix(y,dy+50,u*home)-15*sin(Math.PI*flight)
  if(code===5||code===14)y-=Math.min(105,Math.max(0,pos.y*100/size-194))*power
