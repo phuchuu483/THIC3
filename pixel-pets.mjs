@@ -62,7 +62,17 @@ export function checkSkinPurchase(id,owner,get,fail){
  const missing=missingSkinRequirement(id,key=>get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,'shop:'+key));
  if(missing)fail(409,'Cần sở hữu '+missing+' trước khi mua skin này.');
 }
+// Catalog drafts stay out of fighters and petSeed until their art is available.
+export const pendingFighters=[
+ {id:'pet-majin-buu',forms:['Majin Buu mập','Evil Buu','Super Buu','Buutenks','Buuhan','Kid Buu'],
+  opponents:['pet-vegeto','pet-goku','pet-vegeta']},
+ {id:'pet-broly',forms:['Broly','Ikari','Super Saiyan','Full Power'],
+  opponents:['pet-gogeta','pet-goku','pet-vegeta']}
+];
+const opponentLists=new Map(pendingFighters.map(p=>[p.id,p.opponents]));
 export function canDuel(a,b){
+ const left=opponentLists.get(a.id),right=opponentLists.get(b.id);
+ if(left||right)return (!left||left.includes(b.id))&&(!right||right.includes(a.id));
  if(a===b||a.team==='solo'||a.team!==b.team)return false;
  if(a.sheet==='Frieza'||b.sheet==='Frieza')return [a,b].some(p=>p.sheet==='Goku'||p.sheet==='Vegeta');
  return true;
