@@ -16,9 +16,9 @@ export function dizzy(c:C,p:Actor,s:number,t:number){
  }
  c.restore()
 }
-export function fury(c:C,p:Actor,s:number,age:number,color:string){
+export function fury(c:C,p:Actor,s:number,age:number,color:string,count=10,arrow=false){
  c.save();c.translate(p.x,p.y-s*.52)
- if(age<1320){
+ if(age<count*interval+120){
   c.save();c.globalAlpha=.2
   c.fillStyle='#ff3c18';c.beginPath();c.arc(0,0,s*.42,0,Math.PI*2);c.fill();c.restore()
   c.strokeStyle='#fa2529';c.lineWidth=3
@@ -27,13 +27,13 @@ export function fury(c:C,p:Actor,s:number,age:number,color:string){
    c.beginPath();c.moveTo(2,-11);c.quadraticCurveTo(2,-2,11,-2);c.stroke();c.restore()
   }
  }
- for(let j=0;j<volleyCount(age);j++){
+ for(let j=0;j<volleyCount(age,count);j++){
   const t=(age-140-j*interval)/640
   if(t>1)continue
-  const a=volleyAngle(j),x=Math.cos(a),y=Math.sin(a),r=(.32+4.9*t)*s
+  const a=volleyAngle(j,count),x=Math.cos(a),y=Math.sin(a),r=(.32+4.9*t)*s
   c.globalAlpha=1-t*t
   c.strokeStyle=color;c.lineWidth=s*.046;c.beginPath();c.moveTo(x*r,y*r);c.lineTo(x*(r-s*.36),y*(r-s*.36));c.stroke()
-  projectile(c,{name:'Liên thanh',shape:'ki',color},x*r,y*r,s*.105,age,a)
+  projectile(c,{name:'Liên thanh',shape:arrow?'arrow':'ki',color},x*r,y*r,s*(arrow ? .16 : .105),age,a)
  }
  c.restore()
 }

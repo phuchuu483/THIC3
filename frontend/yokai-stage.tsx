@@ -1,4 +1,4 @@
-import {MotionPath,bounce,furyTime,volleyCount,volleyAngle,finishEnd,finishHit,type Flight} from './fighter-motion'
+import {MotionPath,bounce,volleySize,volleyDuration,volleyCount,volleyAngle,finishEnd,finishHit,type Flight} from './fighter-motion'
 import {dizzy,fury,execution} from './fighter-gestures'
 import {paintFighter,loadForm,moveFor,fighterSize} from './fighter-art'
 import {useEffect,useRef} from 'react'
@@ -211,10 +211,10 @@ export function FighterStage(props:Props){
      p.button.dataset.bounces=String(flight.bounces);busy=true;continue
     }
     if(p.rage>=0){
-     const elapsed=clock-p.rage
-     p.button.dataset.shots=String(volleyCount(elapsed))
-     if(elapsed<furyTime){
-      const heading=Math.cos(volleyAngle(Math.max(0,volleyCount(elapsed)-1)))
+     const elapsed=clock-p.rage,count=volleySize(p.sheet,p.row)
+     p.button.dataset.shots=String(volleyCount(elapsed,count))
+     if(elapsed<volleyDuration(count)){
+      const heading=Math.cos(volleyAngle(Math.max(0,volleyCount(elapsed,count)-1),count))
       p.dir=heading>=0?1:-1;busy=true;continue
      }
      p.rage=-1
@@ -312,7 +312,7 @@ export function FighterStage(props:Props){
     const approaching=pets.map((p,i)=>move(p,W/2+(i?gap:-gap),dt))
     if(approaching.some(Boolean))return
     pets[0].dir=1;pets[1].dir=-1
-    if(!round)for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
+    if(!round&&cast[0].fighter.team!=='solo')for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
     combo=clock+(pets.some(p=>clock-p.change<1000)?1000:0)+270;beat=0
     return
    }
@@ -330,7 +330,7 @@ export function FighterStage(props:Props){
     combo=-1;beat=1;duelStart=clock
     for(const p of pets){
      const opponent=pets.find(q=>q!==p)!
-     const slot=clashSlot(p,opponent,round,lastRound)
+     const slot=cast[0].fighter.team==='solo'?(lastRound?2:1):clashSlot(p,opponent,round,lastRound)
      fire(p,slot,{x:W/2,y:H-6-S*.58})
      p.shot!.clash=true
      if(p.sheet==='Gogeta'&&opponent.sheet==='Rose'&&opponent.row===3&&lastRound){
@@ -437,6 +437,7 @@ export function FighterStage(props:Props){
     }
     if(forced!==undefined){
      frame=standard?forced:forced===31?28:forced===27||forced===18?20:forced===30?17:forced===9?4:forced
+     if(volleySize(p.sheet,p.row)===20)frame=dizzyNow?30:p.flight?31:p.rage>=0?27:frame
      if(standard&&(p.sheet==='Goku'||p.sheet==='Vegeta')){
       if(dizzyNow)frame=45
       if(p.rage>=0)frame=clock-p.rage<140?46:[47,48,27][volleyCount(clock-p.rage)%3]
@@ -481,14 +482,14 @@ export function FighterStage(props:Props){
    }
    if(p.flight&&!reduced)c.restore()
    if(dizzyNow)dizzy(c,p,s,clock)
-   if(p.rage>=0)fury(c,{x,y,dir:p.dir},s,clock-p.rage,skill(p.sheet,p.row,0).color)
+   if(p.rage>=0)fury(c,{x,y,dir:p.dir},s,clock-p.rage,skill(p.sheet,p.row,0).color,volleySize(p.sheet,p.row),p.sheet==='Susanoo'&&p.row===1)
    if(pair&&(beat>=0||finish)){
     const bar=y-s*(shinobi&&p.row===2?1.41:1)-5
     c.fillStyle='#192537';c.fillRect(x-S*.4,bar,S*.8,5)
     c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(x-S*.4,bar,S*.008*p.hp,5)
    }
    if(b.dataset.form!==String(p.row)){
-    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':'')+' · Xoay rồi thả để bắn 10 lần'
+    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':'')+' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần'
     b.dataset.form=String(p.row)
    }
    p.visibleX=x;p.visibleY=y;b.hidden=false;b.style.width=s*.88+'px';b.style.height=s*.91+'px'

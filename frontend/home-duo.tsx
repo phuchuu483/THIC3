@@ -39,7 +39,7 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
   const [quality,setQuality]=useQuality(user)
   return <CharacterCollection roster={roster} close={close} control={<>{control}<div className="pc-fx"><label>Hiệu ứng <select aria-label="Chất lượng hiệu ứng nhân vật" value={quality} onChange={e=>setQuality(Number(e.target.value))}>
     <option value={0}>Thấp</option><option value={1}>Trung bình</option><option value={2}>Cao</option>
-  </select></label><span>Kéo nhanh để ném · Xoay rồi thả để bắn 10 lần · Nhấc đối thủ đang đấu để kết liễu</span></div></>}/>
+  </select></label><span>Kéo nhanh để ném · Xoay rồi thả để bắn liên thanh · Nhấc đối thủ đang đấu để kết liễu</span></div></>}/>
 }
 
 export function HomeDuo({user}:{user:number}){

@@ -20,8 +20,8 @@ function atlas(sheet:string,row:number){
  case 'Rose':return 'duo-rose-'+['base','purple','dark','platinum'][row]
  case 'Vegeto':return 'duo-vegeto-'+['gold','ssj4','blue','god'][row]
  case 'Cell':return ['duo-cell','duo-cell2','duo-cell-super'][row]
- case 'Kurama':return 'kurama-motion'
- case 'Susanoo':return 'susanoo-poses'
+ case 'Kurama':return row===1?'skin-kurama-1-motion':'kurama-motion'
+ case 'Susanoo':return row===1?'skin-susanoo-1-motion':'susanoo-poses'
  default:return 'duo-'+sheet.toLowerCase()+'-'+row
  }
 }
@@ -60,6 +60,18 @@ function stamp(c:C,fx:HTMLImageElement,i:number,x:number,y:number,w:number,h:num
  c.drawImage(fx,(i%2)*320,Math.floor(i/2)*320,320,320,x-w/2,y-h,w,h)
 }
 function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,time:number){
+ if(row===1&&(sheet==='Kurama'||sheet==='Susanoo')){
+  const im=art[row]
+  if(!im)return
+  const cell=im.width/3
+  const run=pose>=4&&pose<=9
+  const index=run?1+(pose===9?Math.floor(time/106):pose)%2:
+   pose===30?7:pose===31||pose===1?6:pose===27||pose===2?8:
+   pose===16?3:pose===18?4:pose>=12?5:0
+  const lift=run?3+3*sin(time*.03):index===0?1.6*sin(time*.004):0
+  c.drawImage(im,index%3*cell,Math.floor(index/3)*cell,cell,cell,-53,-99-lift,106,106)
+  return
+ }
  const extra=pose>=32,im=art[extra?20+row:row]
  if(!im)return
  const columns=extra?6:4,cell=im.width/columns
@@ -72,6 +84,7 @@ type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:num
 export function paintFighter(c:C,o:Params){
  const {fighter,art,row,pos,dir,size,time:t,quality,shot,morph=-1,hp=100}=o
  const n=fighter.sheet,fox=n==='Kurama',armor=n==='Susanoo',saiyan=base(fighter)===-1
+ const evolved=(fox||armor)&&row===1
  const slot=shot?.slot??0,skill=shot?.special??moveFor(fighter,row,slot),{color,kind,shape}=skill
  const age=shot?.age??0,charge=unit(age/release),u=unit((age-release)/(contact-release))
  const after=unit((age-contact)/(end-contact)),power=charge*(1-unit((after-.34)*1.8))
@@ -87,7 +100,8 @@ export function paintFighter(c:C,o:Params){
  let frame=o.frame,ax=32,ay=-48,r=slot===2?29:13
  if(shot&&after<.65){
   frame=fire?18:age<270?16:17
-  if(fox)frame=fire?10:9
+  if(evolved)frame=slot===2?fire?18:16:fire?(kind==='sword'||kind==='claw'?13:18):2
+  else if(fox)frame=fire?10:9
   else if(armor)frame=kind==='bow'?(fire?9:7):fire?8:6
   else if(skill.name==='Meteor Explosion'&&fire)frame=13
   else if(skill.gogeta||skill.frieza!==undefined){
@@ -113,10 +127,10 @@ export function paintFighter(c:C,o:Params){
   if(n==='Vegeto')frame=t%7000<2300?12:0
   if(n==='Frieza')frame=t%6500<900?2:0
   if(n==='Ichigo')frame=t%7400<2400?12:0
-  if(fox)frame=t%8500<3200?15:0
+  if(fox&&!evolved)frame=t%8500<3200?15:0
  }
- if(armor&&!shot)frame=[0,0,6,9,1,2,3,2,4,5,4,0,7,8,9,8,7,9,8,0,4,5,4,0,1,2,3,8,0,0,2,0][frame]??0
- if(fox&&!shot&&frame>=16)frame=frame>=30?15:frame===27?10:2
+ if(armor&&!evolved&&!shot)frame=[0,0,6,9,1,2,3,2,4,5,4,0,7,8,9,8,7,9,8,0,4,5,4,0,1,2,3,8,0,0,2,0][frame]??0
+ if(fox&&!evolved&&!shot&&frame>=16)frame=frame>=30?15:frame===27?10:2
  c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
  c.lineCap='round';c.lineJoin='round'
  c.save();c.translate(x,y)
@@ -142,8 +156,15 @@ export function paintFighter(c:C,o:Params){
   }
   c.restore()
  }
- if(armor)stamp(c,fx,2,0,-10,124,90+9*sin(t*.005))
- if(fox&&frame!==15)for(let i=-4;i<=4;i++){
+ if(armor&&!evolved)stamp(c,fx,2,0,-10,124,90+9*sin(t*.005))
+ if(evolved&&quality){
+  for(let i=0;i<quality*5;i++){
+   const k=(i*.618+t*.00085)%1,X=cos(i*4)*45-k*15,Y=-k*96
+   if(fox){c.fillStyle=i%2?'#ff9225':'#ffe887';c.fillRect(X,Y,2,4)}
+   else line(c,'#5ceaff',1.4,X,Y,X+sin(k*30)*6,Y-6,X-3,Y-13)
+  }
+ }
+ if(fox&&!evolved&&frame!==15)for(let i=-4;i<=4;i++){
   c.save();c.translate(-14,-33);c.rotate(i*.33-.48+sin(i+t*.004)*.11);stamp(c,fx,3,0,2,40,69+5*cos(t*.005+i));c.restore()
  }
  if(fox&&frame===15){c.font='bold 12px sans-serif';c.fillStyle='#564aca';c.fillText('z Z',18,-46+sin(t*.003)*4)}
@@ -189,9 +210,25 @@ export function paintFighter(c:C,o:Params){
  if(shot){
   if(rush){ax=33;ay=-44}
   if(armor){ax=39;ay=-52}
-  if(fox){ax=37;ay=-34}
+  if(fox){ax=37;ay=evolved?-49:-34}
   const a=x+ax,b=y+ay
-  if(!fire){
+  if(kind==='twin'){
+   const spread=33*(1-u)+sin(u*Math.PI)*26
+   c.save();c.globalAlpha*=1-unit(after*2)
+   for(const side of [-1,1]){
+    const X=dx*u+side*spread*cos(u*Math.PI),Y=-78+(dy+78)*u+side*spread*sin(u*Math.PI)
+    c.save();c.translate(X,Y);c.rotate(side*t*.012)
+    const radius=8+charge*12
+    for(let i=0;i<4;i++){
+     c.rotate(Math.PI/2)
+     line(c,side>0?'#d5c3ff':'#fff7ba',3,0,0,radius,-radius*.5,radius*1.35,0)
+    }
+    projectile(c,{name:'Asura',shape:'ki',color:side>0?'#6723aa':'#ffbf19'},0,0,radius*.72,t,0)
+    c.restore()
+   }
+   c.restore()
+   if(!shot.clash)burst(c,dx,dy,98,(age-contact)/550,color)
+  }else if(!fire){
    if(!rush&&kind!=='tail'&&kind!=='dragon'&&kind!=='rift'&&kind!=='sword')projectile(c,skill,a,b,Math.max(1,r*charge),t,0)
   }else{
    effects(c,o,skill,dx,dy,a,b,r,u,after)
