@@ -4,6 +4,7 @@ import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
 import {lumiPlay} from './lumi-play.mjs';
 import {stationAdmin,stationRead,enroll,candidates} from './classroom.mjs';
+import {classroomViews} from './classroom-views.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
@@ -52,6 +53,7 @@ let localReady;
 export function onLocalApiReady(callback){localReady=callback}
 export function createApi({roomFactory,now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{},mirrored=()=>false}) {
 const gifts=giftService({query,get,run,transact,fail});
+const views=roomFactory&&classroomViews({get,fail,now,digest});
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
 function rewardNotice(owner,kind,body){
  run('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',owner,eventPrefix+json({kind,body}),now());
@@ -383,6 +385,7 @@ function reviewItems(user,course,url) {
  return mistakeList(user,course,lesson);
 }
 function adminData() {
+ const skills=rooms?.skills();
  const grants=new Map();
  for(const row of query('SELECT user,course FROM grants ORDER BY user,course')){
   if(!grants.has(row.user))grants.set(row.user,[]);
@@ -392,7 +395,7 @@ function adminData() {
   giftcodes:gifts.list(),
   majors:query('SELECT m.id,m.name,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
-  questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),lesson:Math.ceil(q.slot/q.size)})),
+  questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),skill:skills?.get(q.id),lesson:Math.ceil(q.slot/q.size)})),
   users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:grants.get(u.id)??[]}))
  };
 }
@@ -559,6 +562,7 @@ function questionWrite(data,id) {
    id = Number(run('INSERT INTO questions(id,course,slot,body,options,answer,explanation,source,active) VALUES (?,?,?,?,?,?,?,?,?)',nextId,course.id,slot,body,json(options),answer,explanation,source,flag(data.active)).lastInsertRowid);
    if(flag(data.active))announceLessons(course,slot,1);
   }
+  if(data.skill!==undefined)rooms?.setSkill(id,data.skill);
   return { id };
  });
 }
@@ -688,10 +692,19 @@ function restoreMistakes(owner,course,wrong){
 async function api(req,res,url,user,data) {
  const path=url.pathname;
  const method=req.method;
- if(path==='/api/station/policy'&&method==='GET')
-  return stationRead({rows:query,write:run,fail},now(),req.headers.authorization);
+ if(path==='/api/station/policy'&&method==='GET'){
+  const instance=req.headers['x-lumi-instance'];
+  const policy=await stationRead({rows:query,write:run,fail},now(),req.headers.authorization,false,instance);
+  if(views&&policy.stationId&&instance){
+   policy.viewRequest=views.request(policy.stationId,instance);
+   policy.instruction=views.instruction(policy.stationId,instance);
+  }
+  return policy;
+ }
+ if(views&&path==='/api/station/view'&&method==='POST')
+  return views.device(req.headers.authorization,req.headers['x-lumi-instance'],data);
  if(path==='/api/station/enroll'&&method==='POST'&&req.lumiStudentLan)
-  return enroll({get,fail},req.headers.authorization,data.name,req.socket.remoteAddress,now());
+  return transact(()=>enroll({get,run,fail},req.headers.authorization,data.name,req.socket.remoteAddress,now()));
  if (path==='/api/login' && method==='POST') {
   const address=req.socket.remoteAddress;
   const limit=failures.get(address);
@@ -1015,8 +1028,16 @@ async function api(req,res,url,user,data) {
  }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(views&&path==='/api/admin/stations/view'&&method==='POST')return views.admin(user.sessionKey,data);
+  if(views&&path==='/api/admin/stations/instruct'&&method==='POST')return views.instruct(data);
+  if(views&&path==='/api/admin/stations/access'&&method==='POST')return transact(()=>{
+   if(!['allowExit','denyExit'].includes(data.action))fail(400,'Quyền không hợp lệ.');
+   views.checkTargets(data.targets);
+   for(const {id,instance} of data.targets)stationAdmin({get,run,fail},{id,instance,action:data.action},now());
+   return {ok:true};
+  });
   if(path==='/api/admin/stations'){
-   if(method==='GET'&&url.searchParams.has('room'))return {rows:await stationRead({rows:query,write:run,fail},now(),null,true),pending:candidates(now())};
+   if(method==='GET'&&url.searchParams.has('room'))return {rows:await stationRead({rows:query,write:run,fail},now(),null,true),pending:candidates(now()),canView:!!views};
    if(method==='GET')return stationRead({rows:query,write:run,fail},now(),null,true);
    if(method==='POST')return transact(()=>stationAdmin({get,run,fail},data,now()));
   }

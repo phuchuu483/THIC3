@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {request} from 'node:https';
 import assert from 'node:assert/strict';
-import {candidates,stationAdmin} from '../../classroom.mjs';
+import {candidates} from '../../classroom.mjs';
 process.env.STUDY_DB=':memory:';
 process.env.HOST='127.0.0.1';
 process.env.STUDY_ADMIN_PASSWORD=crypto.randomUUID();
@@ -37,15 +37,14 @@ try{
  assert.equal(await discover({...probe,target:'127.0.0.2',fallback:'127.0.0.1'}),'127.0.0.1');
  console.log('UDP discovery, certificate rejection and fallback OK');
  assert.equal(await call('station/enroll','127.0.0.1',{name:'LAB01'}),200);
- assert.equal(candidates(Date.now()).length,1);
+ assert.equal(candidates(Date.now()).length,0);
+ assert.equal(db.query("SELECT COUNT(*) n FROM play_stations WHERE name='LAB01'")[0].n,1);
  assert.equal(await call('session'),403);
- stationAdmin({run:db.run,get:(sql,...args)=>db.query(sql,...args)[0],fail:assert.fail},
-  {action:'approve',id:candidates(Date.now())[0].id},Date.now());
  assert.equal(await call('station/policy'),200);
  assert.equal(await call('session'),200);
  assert.equal(await call('session','127.0.0.1',undefined,'b'.repeat(32)),403);
  assert.equal(await call('session','127.0.0.2'),403);
- console.log('LAN TLS enrollment, approval and IP isolation OK');
+ console.log('LAN TLS automatic enrollment and IP isolation OK');
  const closed=once(server,'close');
  server.close();await closed;
  assert.equal(await discover({...probe,timeout:350}),null);

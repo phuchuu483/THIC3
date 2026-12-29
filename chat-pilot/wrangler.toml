@@ -1,0 +1,17 @@
+name = "lumi-chat27-pilot"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+CHAT_ACCEPTED = "0"
+
+[[d1_databases]]
+binding = "PILOT"
+database_name = "lumi-chat27-pilot"
+database_id = "01f7e2d1-f03d-45fc-878c-0ecf5da42d82"

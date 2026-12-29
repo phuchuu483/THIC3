@@ -9,7 +9,8 @@ using System.Text.RegularExpressions;
 
 namespace LumiDesktop;
 record Login(string Address,string Key);
-record Policy(string? Host,int Ttl,int Remaining,string? Ticket,string Station,string Proof,string? StationId=null);
+record Instruction(string Key,string Action,string Text);
+record Policy(string? Host,int Ttl,int Remaining,string? Ticket,string Station,string Proof,string? StationId=null,bool? ExitAllowed=null,string? ViewRequest=null,Instruction? Instruction=null);
 record Enrollment(bool Approved);
 internal static class Program {
  [STAThread]
@@ -19,7 +20,7 @@ internal static class Program {
    if(!Environment.UserName.Equals(expected,StringComparison.OrdinalIgnoreCase))return;
   }
   using var single=new Mutex(false,@"Local\LumiStudentLAN",out var first);
-  if(!first&&args.Any(a=>a.StartsWith("--room")))return;
+  if(!first&&args.Any(a=>a.StartsWith("--room")||a=="--student-shell"))return;
   ApplicationConfiguration.Initialize();
   Application.Run(new Desktop());
  }
@@ -59,6 +60,7 @@ sealed partial class Desktop:Form {
   AutoScaleMode=AutoScaleMode.Dpi;BackColor=Color.FromArgb(233,243,255);Font=new Font("Segoe UI",11);
   Controls.Add(page);Controls.Add(header);
   header.Controls.AddRange([status,count,back,end,reset]);
+  if(StudentShell)ConfigureStudentWindow();
   void Arrange(){
    int w=header.ClientSize.Width;
    status.SetBounds(20,0,w-510,72);count.SetBounds(w-480,0,210,72);
@@ -76,6 +78,8 @@ sealed partial class Desktop:Form {
   FormClosed+=(_,_)=>{lifetime.Cancel();localAccess.Close();ticker.Stop();http.Dispose();if(bridge is {HasExited:false})bridge.StandardInput.Close();};
   ticker.Tick+=async (_,_)=>{
    long now=Environment.TickCount64;
+   if(examActive&&now>=examDeadline)EndExam();
+   if(StudentShell)RefreshStudentWindow();
    if(game!=null){
     long left=expires-now;
     if(now>=lease||left<=0)StopGame();
@@ -192,7 +196,7 @@ sealed partial class Desktop:Form {
     if(remember.Checked){
      Directory.CreateDirectory(Root);File.WriteAllBytes(FileName,ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(new Login(site.AbsoluteUri,secret)),null,DataProtectionScope.CurrentUser));
     }else File.Delete(FileName);
-    key.Clear();AcceptButton=null;box.Dispose();reset.Visible=true;
+    key.Clear();AcceptButton=null;box.Dispose();reset.Visible=!StudentShell;
     status.Text="Lumi    /    "+station+"    •    Học tập";
     school.Visible=true;school.CoreWebView2.Navigate(site.AbsoluteUri);
     connected=true;ticker.Start();
@@ -223,6 +227,13 @@ sealed partial class Desktop:Form {
  async Task<Policy> Fetch(){
   var rule=await http.GetFromJsonAsync<Policy>(new Uri(site,"/api/station/policy"));
   if(rule==null||string.IsNullOrEmpty(rule.Proof))throw new InvalidDataException("Máy chủ chưa hỗ trợ Lumi Agent Desktop.");
+  if(StudentShell&&!IsDisposed){
+   if(!rule.ExitAllowed.HasValue)throw new InvalidDataException("Cần cập nhật máy chủ Lumi để quản lý quyền thoát Agent.");
+   exitAllowed=rule.ExitAllowed.Value;
+   SetViewRequest(rule.ViewRequest);
+   ApplyInstruction(rule.Instruction);
+   RefreshStudentWindow();
+  }
   if(LocalPilot||Room&&!StudentOnly){
    relayTask??=new Relay(localAccess,port:18765).Run(lifetime.Token);
    if(relayTask.IsCompleted){
@@ -238,7 +249,7 @@ sealed partial class Desktop:Form {
   try{
    var r=await Fetch();if(IsDisposed)return;
    proof=r.Proof;
-   if(r.Ticket==null||r.Ticket!=requested||r.Host==null||!Sites.Contains(r.Host)||r.Ttl<=0||r.Remaining<=0){
+   if(examActive||r.Ticket==null||r.Ticket!=requested||r.Host==null||!Sites.Contains(r.Host)||r.Ttl<=0||r.Remaining<=0){
     StopGame();status.Text="Lumi    /    "+station+"    •    Học tập";return;
    }
    if(current!=r.Host){
@@ -246,14 +257,14 @@ sealed partial class Desktop:Form {
     if(LocalPilot||Room)localAccess.Apply(new(r.Host,r.Ttl),start);
     lease=start+Math.Min(12000,r.Ttl);expires=start+r.Remaining;
     game=await Browser(r.Host);
-    if(IsDisposed||Environment.TickCount64>=lease){StopGame();return;}
+    if(IsDisposed||examActive||current!=r.Host||Environment.TickCount64>=lease){StopGame();return;}
     ShowGame(true);
     game.CoreWebView2.Navigate("https://"+r.Host+"/");
    }
    if(LocalPilot||Room)localAccess.Apply(new(r.Host,r.Ttl),start);
    expires=start+r.Remaining;lease=start+Math.Min(12000,r.Ttl);
   }catch{proof=null;StopGame();status.Text="Lumi    /    Đang kết nối lại…";}
-  finally{nextPoll=Environment.TickCount64+(requested!=null&&game==null&&requested!=lastRequest?0:game!=null?3000:7000+Random.Shared.Next(1000));lastRequest=requested;polling=false;}
+  finally{nextPoll=Environment.TickCount64+(requested!=null&&game==null&&requested!=lastRequest?0:StudentShell?2200+Random.Shared.Next(500):game!=null?3000:7000+Random.Shared.Next(1000));lastRequest=requested;polling=false;}
  }
  string? lastRequest;
  void ShowGame(bool visible){
@@ -268,7 +279,7 @@ sealed partial class Desktop:Form {
   if(LocalPilot||Room)localAccess.Close();
   game?.Dispose();game=null;current=null;
   if(school!=null)school.Visible=true;
-  back.Visible=end.Visible=false;reset.Visible=!Room;count.Text="";
+  back.Visible=end.Visible=false;reset.Visible=!Room&&!StudentShell;count.Text="";
   status.Text="Lumi    /    "+station+"    •    Học tập";
  }
  async Task<WebView2> Browser(string? host){
@@ -309,6 +320,13 @@ sealed partial class Desktop:Form {
     };
     core.WebMessageReceived+=(_,e)=>{
      if(!Uri.TryCreate(e.Source,UriKind.Absolute,out var u)||!Same(u))return;
+     if(view!=school||HostOnly)return;
+     var exam=Regex.Match(e.WebMessageAsJson,"^\"exam:([0-9]{1,8})\"$");
+     if(exam.Success){
+      UpdateExam(int.Parse(exam.Groups[1].Value));
+      return;
+     }
+     if(examActive)return;
      var m=Regex.Match(e.WebMessageAsJson,"^\"play:([a-f0-9-]{36}):[a-f0-9-]{36}\"$");
      if(m.Success){requested=m.Groups[1].Value;nextPoll=0;}
     };

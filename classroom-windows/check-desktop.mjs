@@ -12,7 +12,14 @@ let db;
 (await import('../api.mjs')).onLocalApiReady(x=>{db=x});
 const {handleRequest}=await import('../server.mjs');
 let key;
+const exam=process.argv.includes('--exam');
+let controlExam;
 const server=createServer((req,res)=>{
+ if(req.url==='/api/station/view')res.once('finish',()=>console.log('Agent preview response',res.statusCode));
+ if(controlExam&&req.method==='POST'&&req.headers.authorization==='LumiDesktop '+key&&['/test/start','/test/collect','/test/allowExit','/test/denyExit','/test/view','/test/frame','/test/stopped','/test/notice','/test/return'].includes(req.url)){
+  controlExam(req.url.slice(6)).then(()=>res.end(),err=>{console.error(err);res.writeHead(500).end()});
+  return;
+ }
  if(req.url==='/test/stop'&&key&&req.headers.authorization==='LumiDesktop '+key){
   if(process.argv.includes('--expire'))db.run('UPDATE play_sessions SET expires=?',Date.now()+5000);
   else db.run('UPDATE play_sessions SET stopped=?',Date.now());
@@ -37,6 +44,33 @@ try{
  const station=body=>call('admin/stations',body,admin);
  key=(await station({action:'add',name:'Test'})).secret;
  await station({action:'assign',owner:id,id:(await station())[0].id});
+ if(exam){
+  const rooms=body=>call('exam-rooms/admin',body,admin);
+  const room=await rooms({action:'create',course,lesson:1,title:'Agent test',students:[id],minutes:10,starts:Date.now()+120000});
+  const questions=JSON.parse(db.get('SELECT questions FROM exam_seats WHERE room=?',room.id).questions);
+  db.run('UPDATE exam_seats SET answers=? WHERE room=?',JSON.stringify(questions.map(q=>q.answer)),room.id);
+  let view;
+  controlExam=async action=>{
+   if(action==='notice'||action==='return'){
+    const {id,instance}=(await station())[0];
+    return call('admin/stations/instruct',{action,targets:[{id,instance}],text:'Test notice'},admin);
+   }
+   if(['view','frame','stopped'].includes(action)){
+    const {id,instance}=(await station())[0];
+    view=await call('admin/stations/view',{action:action==='view'?'request':'read',id,instance,key:view?.key},admin);
+    if(action==='view'&&(view.image||view.state!=='waiting'))throw Error('Unexpected preview');
+    if(action==='frame'&&(!view.image?.startsWith('/9j/')||view.image.length<1000))throw Error('No image: '+view.state);
+    if(action==='stopped'&&(view.image||view.state!=='stopped'))throw Error('Expected sharing stopped');
+    return;
+   }
+   if(action.endsWith('Exit')){
+    const {id,instance}=(await station())[0];
+    return station({action,id,instance});
+   }
+   return rooms({action,id:room.id});
+  };
+  process.env.LUMI_TEST_EXAM='1';
+ }
  const play=body=>call('play?admin=1',body,admin);
  await play({action:'settings',prices:[50,100,150],count:2,limit:30,score:80,lessons:0,cooldown:0});
  for(const [title,url] of [['Poki','https://poki.com/'],['CrazyGames','https://www.crazygames.com/']]){
@@ -62,8 +96,10 @@ try{
    console.log('Gateway denied unapproved destination');
   }finally{probe.destroy()}
  }
- const child=spawn(fileURLToPath(new URL('LumiAgent.exe',root)),gateway?['--classroom']:process.argv.includes('--local-pilot')?['--local-pilot']:[],{windowsHide:true,env:{...process.env,LUMI_LOCAL_TEST:'1',LUMI_TEST_MODE:process.argv.includes('--expire')?'Expiry':'Teacher stop',LUMI_TEST_KEY:key,LUMI_TEST_PORT:String(port),LUMI_TEST_COOKIE:cookie.split('=')[1],LUMI_TEST_USER:String(id),LUMI_TEST_COURSE:String(course)}});
+ const flags=gateway?['--classroom']:process.argv.includes('--local-pilot')?['--local-pilot']:[];
+ if(process.argv.includes('--student-shell'))flags.push('--student-shell');
+ const child=spawn(fileURLToPath(new URL('LumiAgent.exe',root)),flags,{windowsHide:true,env:{...process.env,LUMI_LOCAL_TEST:'1',LUMI_TEST_MODE:process.argv.includes('--expire')?'Expiry':'Teacher stop',LUMI_TEST_KEY:key,LUMI_TEST_PORT:String(port),LUMI_TEST_COOKIE:cookie.split('=')[1],LUMI_TEST_USER:String(id),LUMI_TEST_COURSE:String(course)}});
  const [code]=await once(child,'exit');
  console.log(await readFile(new URL('integration.txt',root),'utf8'));
- if(code||db.get('SELECT amount FROM coin_balance WHERE owner=?',id).amount!==150)throw Error('Check failed');
+ if(code||(!exam&&db.get('SELECT amount FROM coin_balance WHERE owner=?',id).amount!==150))throw Error('Check failed');
 }finally{gateway?.kill();server.close()}

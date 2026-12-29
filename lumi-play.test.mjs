@@ -136,7 +136,7 @@ test('Lumi Play • role, scope, HTML approval, exam, credit, revocation',()=>{
  call({action:'gift',room:'A'},0);
  assert.equal(call(null,2).credit,0);
  db.exec("INSERT INTO attempts VALUES(1,'testing',NULL,NULL,NULL)");
- assert.throws(()=>call(buy),/kiểm tra/);
+ assert.throws(()=>call(buy),/nộp bài Testing/);
  db.exec("DELETE FROM attempts WHERE mode='testing'");
  call({...buy,gift:true,price:0,game:g.id});
  assert.equal(call().credit,0);

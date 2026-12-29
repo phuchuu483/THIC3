@@ -2,6 +2,29 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {onLocalApiReady} from './api.mjs';
+import {skillFor,examReport} from './spark-skills.mjs';
+test('Spark skills follow original source positions and a frozen skill wins',()=>{
+ for(const [level,size,total] of [[1,30,98],[2,36,160],[3,42,159]]){
+  const found=new Set();
+  for(let n=1;n<=total;n++){
+   if(level===2&&n===159)continue;
+   const source='GS6_SPARK_LV'+level+'_TRAINING_0'+Math.ceil(n/size)+'_(2526OT) · Câu '+((n-1)%size+1);
+   const code=skillFor({source});
+   assert.ok(code>=1&&code<=7,source);
+   found.add(code);
+   assert.equal(skillFor({source,skill:0}),0);
+  }
+  assert.equal(found.size,7);
+ }
+ const seat={name:'A',correct:7,answers:JSON.stringify([1,1,1,1,1,1,1,0,0,null]),
+  questions:JSON.stringify(Array.from({length:10},(_,i)=>({answer:1,skill:i<5?1:4})))};
+ const result=examReport(seat,{total:10,passScore:700});
+ assert.equal(result.passed,true);
+ assert.equal(result.points,700);
+ assert.equal(result.blank,1);
+ assert.deepEqual(result.skills[4],{total:5,correct:2});
+ assert.equal(examReport(seat,{total:10,passScore:701}).passed,false);
+});
 test('Local Testing rooms isolate grades, enforce time and recover saved answers',async t=>{
  process.env.STUDY_DB=':memory:';
  process.env.HOST='127.0.0.1';
@@ -34,10 +57,12 @@ test('Local Testing rooms isolate grades, enforce time and recover saved answers
  assert.equal(lessons[0].total,20);
  const spec={action:'create',course:1,title:'Ca mẫu',lesson:lessons[0].number,students:[students[0].id],minutes:10,starts:Date.now()+120000};
  await admin('/admin',{...spec,students:[1]},400);
- const {id}=await admin('/admin',spec);
+ for(const passScore of [0,1001,1.5])await admin('/admin',{...spec,passScore},400);
+ const {id}=await admin('/admin',{...spec,passScore:50});
  await admin('/admin',spec,409);
  const wait=await student('');
  assert.equal(wait.room.phase,'wait');
+ assert.equal(wait.room.passScore,50);
  assert.equal(wait.questions,undefined);
  await student('',{id,action:'submit',version:0},409);
  await student('',{id,action:'fullscreenExit'},409);
@@ -46,6 +71,14 @@ test('Local Testing rooms isolate grades, enforce time and recover saved answers
  const paper=await student('');
  assert.equal(paper.questions.length,lessons[0].total);
  assert.equal(paper.room.phase,'live');
+ assert.equal(paper.report,undefined);
+ const position=await student('?loaded='+id+'&current=1');
+ assert.equal(position.current,undefined);
+ assert.equal((await admin('/admin')).seats[0].current,1);
+ await student('?loaded='+id+'&current=999999');
+ assert.equal((await admin('/admin')).seats[0].current,null);
+ await student('?loaded='+id+'&current=review');
+ assert.equal((await admin('/admin')).seats[0].current,'review');
  await student('',{id,action:'fullscreenExit'});
  await student('',{id,action:'fullscreenExit'});
  await student('',{id,action:'pageHidden'});
@@ -67,15 +100,24 @@ test('Local Testing rooms isolate grades, enforce time and recover saved answers
  assert.deepEqual(restored.questions,paper.questions);
  assert.equal(restored.answers[0],correct);
  assert.equal((await admin('/admin')).seats[0].answered,1);
+ const progress=(await admin('/admin')).seats[0];
+ assert.equal(progress.filled[0],true);
+ assert.ok(progress.filled.every(x=>typeof x==='boolean'));
+ assert.equal(progress.answers,undefined);
  await admin('/admin',{action:'release',id},409);
  db.prepare('update exam_rooms set ends=? where id=?').run(Date.now()-1,id);
  runtime.expireAll();
  await student('',{...save,version:1},409);
  assert.equal((await admin('/admin')).seats[0].correct,1);
+ assert.equal((await admin('/admin')).seats[0].current,null);
+ assert.equal((await admin('/admin')).seats[0].filled,undefined);
  assert.equal((await admin('/admin')).rooms[0].released,1);
  assert.equal((await student('')).correct,1);
  assert.equal((await student('?list=1'))[0].correct,1);
  const review=await student('?review='+id);
+ assert.equal(review.report.passed,true);
+ assert.equal(review.report.points,50);
+ assert.deepEqual(review.report,(await student('')).report);
  assert.deepEqual(review.answers,restored.answers);
  assert.equal(review.questions[0].answer,correct);
  assert.deepEqual(review.questions.map(q=>q.id),paper.questions.map(q=>q.id));
@@ -83,14 +125,22 @@ test('Local Testing rooms isolate grades, enforce time and recover saved answers
  const next=await admin('/admin',spec);
  await admin('/admin',{id:next.id,action:'start'});
  await student('');
- await student('',{action:'submit',id:next.id,version:0});
+ await student('',{action:'submit',id:next.id,version:0},409);
+ const items=JSON.parse(db.prepare('select questions from exam_seats where room=?').get(next.id).questions);
+ for(const [index,item] of items.entries()){
+  await student('',{action:'answer',id:next.id,version:index,index,choice:(item.answer+1)%item.options.length});
+ }
+ await student('',{action:'submit',id:next.id,version:items.length});
  await student('',{action:'fullscreenExit',id:next.id},409);
  await student('',{action:'pageHidden',id:next.id},409);
  await student('',{action:'submit',id:next.id,version:0},409);
  assert.equal((await student('')).correct,undefined);
+ assert.equal((await student('')).report,undefined);
  await student('?review='+next.id,undefined,403);
  await admin('/admin',{id:next.id,action:'collect'});
  assert.equal((await student('')).correct,0);
+ assert.equal((await student('')).report.passed,false);
+ assert.equal((await student('')).room.passScore,700);
  assert.equal((await student('?review='+next.id)).answers.length,lessons[0].total);
  assert.equal((await admin('/admin')).seats[0].correct,0);
  const last=await admin('/admin',{...spec,starts:Date.now()+3600000});

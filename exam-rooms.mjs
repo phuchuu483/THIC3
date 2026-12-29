@@ -1,6 +1,9 @@
+import {skillFor,examReport} from './spark-skills.mjs';
 // Local classroom exams use frozen questions and a separate grade book.
 export function setupRooms(db){
  db.exec(`
+ CREATE TABLE IF NOT EXISTS exam_question_skills(
+ question INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,skill INTEGER NOT NULL CHECK(skill BETWEEN 0 AND 7));
  CREATE TABLE IF NOT EXISTS exam_rooms(
  id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,course INTEGER NOT NULL,subject TEXT NOT NULL,
  lesson INTEGER NOT NULL,opens INTEGER NOT NULL,starts INTEGER NOT NULL,ends INTEGER NOT NULL,
@@ -18,12 +21,26 @@ export function setupRooms(db){
  room INTEGER NOT NULL,student INTEGER NOT NULL,hides INTEGER NOT NULL,lastHide INTEGER NOT NULL,
  PRIMARY KEY(room,student), FOREIGN KEY(room,student) REFERENCES exam_seats(room,student) ON DELETE CASCADE);
  `);
+ if(!db.prepare('PRAGMA table_info(exam_rooms)').all().some(c=>c.name==='passScore'))
+  db.exec('ALTER TABLE exam_rooms ADD COLUMN passScore INTEGER NOT NULL DEFAULT 700 CHECK(passScore BETWEEN 1 AND 1000)');
+ const missing=db.prepare(`SELECT q.id,q.source FROM questions q LEFT JOIN exam_question_skills k ON k.question=q.id
+  WHERE k.question IS NULL AND q.source LIKE 'GS6_SPARK_LV%'`).all();
+ if(missing.length){
+  const save=db.prepare('INSERT OR IGNORE INTO exam_question_skills(question,skill) VALUES(?,?)');
+  db.exec('SAVEPOINT skill_import');
+  try{for(const q of missing){const skill=skillFor(q);if(skill)save.run(q.id,skill)}}
+  catch(e){db.exec('ROLLBACK TO skill_import');throw e}
+  finally{db.exec('RELEASE skill_import')}
+ }
 }
 
 export function examRooms({get,query,run,transact,fail,now,access,studio,required,count,snapshot,shuffle,shuffleOptions,visibleQuestion,choiceCount}){
+ // The latest exam position only. Never persist a navigation history.
+ const positions=new Map();
  const phase=(r,t)=>r.cancelled?'cancelled':t>=r.ends?'end':t>=r.starts?'live':t>=r.opens?'wait':'scheduled';
  const candidates=course=>query("SELECT id,first,last,username FROM users JOIN grants ON grants.user=users.id WHERE course=? AND active=1 AND role='user' ORDER BY first,last",course);
  function grade(seat,t){
+  positions.delete(seat.student);
   const answers=JSON.parse(seat.answers);
   const correct=JSON.parse(seat.questions).filter((q,i)=>answers[i]===q.answer).length;
   run('UPDATE exam_seats SET submitted=?,correct=? WHERE room=? AND student=? AND submitted IS NULL',t,correct,seat.room,seat.student);
@@ -50,10 +67,11 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
   const roster=candidates(course.id).filter(u=>Array.isArray(d.students)&&d.students.includes(u.id));
   if(!roster.length||roster.length!==d.students.length)fail(400,'Chọn học sinh đang được cấp quyền học môn này.');
   checkOverlap(d.students,Math.max(t,opens),ends);
-  const bank=query('SELECT * FROM questions WHERE course=? AND active=1 AND slot BETWEEN ? AND ? ORDER BY slot',course.id,(lesson-1)*course.size+1,lesson*course.size).map(q=>snapshot(q,course.size));
+  const passScore=count(d.passScore??700,1,1000,'Điểm đạt');
+  const bank=query('SELECT q.*,k.skill FROM questions q LEFT JOIN exam_question_skills k ON k.question=q.id WHERE q.course=? AND q.active=1 AND q.slot BETWEEN ? AND ? ORDER BY q.slot',course.id,(lesson-1)*course.size+1,lesson*course.size).map(q=>({...snapshot(q,course.size),skill:skillFor(q)}));
   if(!bank.length)fail(400,'Bài này chưa có câu hỏi đang mở.');
-  const id=Number(run('INSERT INTO exam_rooms(title,course,subject,lesson,opens,starts,ends,total) VALUES(?,?,?,?,?,?,?,?)',
-    required(d.title,'Tên ca thi',120),course.id,course.name,lesson,opens,starts,ends,bank.length).lastInsertRowid);
+  const id=Number(run('INSERT INTO exam_rooms(title,course,subject,lesson,opens,starts,ends,total,passScore) VALUES(?,?,?,?,?,?,?,?,?)',
+    required(d.title,'Tên ca thi',120),course.id,course.name,lesson,opens,starts,ends,bank.length,passScore).lastInsertRowid);
   for(const u of roster){
    const questions=shuffle(bank.map(q=>shuffleOptions(q)));
    run('INSERT INTO exam_seats(room,student,name,questions,answers) VALUES(?,?,?,?,?)',id,u.id,(u.last+' '+u.first).trim(),JSON.stringify(questions),JSON.stringify(bank.map(()=>null)));
@@ -69,11 +87,15 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
    }
    const rooms=query('SELECT * FROM exam_rooms ORDER BY id DESC').map(r=>({...r,phase:phase(r,t)}));
    const id=Number(url.searchParams.get('id'))||rooms.find(r=>phase(r,t)==='live')?.id||rooms[0]?.id;
+   const live=rooms.some(r=>r.id===id&&r.phase==='live');
    const seats=id?query(`SELECT student,name,answers,seen,joined,submitted,correct,coalesce(exits,0) exits,lastExit,coalesce(hides,0) hides,lastHide
      FROM exam_seats LEFT JOIN exam_screen_exits USING(room,student)
-     LEFT JOIN exam_page_hides USING(room,student) WHERE room=? ORDER BY name`,id).map(({answers,...s})=>({
-    ...s,answered:JSON.parse(answers).filter(x=>x!==null).length
-   })):[];
+     LEFT JOIN exam_page_hides USING(room,student) WHERE room=? ORDER BY name`,id).map(({answers,...s})=>{
+    const position=positions.get(s.student);
+    const current=live&&!s.submitted&&position?.room===id&&t-position.time<=16000?position.current:null;
+    const filled=JSON.parse(answers).map(x=>x!==null);
+    return {...s,answered:filled.filter(Boolean).length,current,filled:live&&s.joined?filled:undefined};
+   }):[];
    return {rooms,seats,id,now:t};
   }
   if(method!=='POST')fail(405,'Thao tác không hợp lệ.');
@@ -95,12 +117,12 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
  }
  function student(user,method,url,d,t){
   if(method==='GET'&&url.searchParams.has('review')){
-   const seat=get(`SELECT s.questions,s.answers FROM exam_seats s JOIN exam_rooms r ON r.id=s.room
+   const seat=get(`SELECT s.questions,s.answers,s.name,s.correct,r.total,r.passScore FROM exam_seats s JOIN exam_rooms r ON r.id=s.room
     JOIN grants g ON g.user=s.student AND g.course=r.course JOIN courses c ON c.id=r.course AND c.active=1
     WHERE s.student=? AND r.id=? AND r.cancelled=0 AND r.released=1 AND r.ends<=?
     AND s.joined IS NOT NULL AND s.submitted IS NOT NULL`,user.id,Number(url.searchParams.get('review')),t);
    if(!seat)fail(403,'Chưa thể xem kết quả ca thi này.');
-   return {questions:JSON.parse(seat.questions).map(q=>visibleQuestion(q,'testing',true)),answers:JSON.parse(seat.answers)};
+   return {report:examReport(seat,seat),questions:JSON.parse(seat.questions).map(q=>visibleQuestion(q,'testing',true)),answers:JSON.parse(seat.answers)};
   }
   if(method==='GET'&&url.searchParams.has('list')){
    return query(`SELECT r.*,s.joined,s.submitted,
@@ -129,7 +151,10 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
     return {ok:true};
    }
    if(d.version!==seat.version)fail(409,'Bài đã thay đổi ở cửa sổ khác. Hãy tải lại trang.');
-   if(d.action==='submit')grade(seat,t);
+   if(d.action==='submit'){
+    if(JSON.parse(seat.answers).includes(null))fail(409,'Em hãy trả lời đủ các câu trước khi nộp bài.');
+    grade(seat,t);
+   }
    else if(d.action==='answer'){
     const i=count(d.index,0,r.total-1,'Câu hỏi');
     const answers=JSON.parse(seat.answers);
@@ -141,14 +166,29 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
   if(method!=='GET')fail(405,'Thao tác không hợp lệ.');
   if(status!=='end'&&!seat.submitted)run('UPDATE exam_seats SET seen=?,joined=coalesce(joined,?) WHERE room=? AND student=?',t,status==='live'?t:null,r.id,user.id);
   const result={now:t,room:{...r,phase:status},absent:status==='end'&&!seat.joined,submitted:seat.submitted,version:seat.version,answered:JSON.parse(seat.answers).filter(x=>x!==null).length};
-  if(r.released&&status==='end'&&seat.joined)result.correct=seat.correct;
+  if(r.released&&status==='end'&&seat.joined&&seat.submitted){
+   result.correct=seat.correct;
+   result.report=examReport(seat,r);
+  }
   if(status==='live'&&!seat.submitted){
+   if(Number(url.searchParams.get('loaded'))===r.id){
+    const value=url.searchParams.get('current');
+    const n=Number(value);
+    if(value==='review'||(Number.isInteger(n)&&n>0&&n<=r.total)){
+     positions.set(user.id,{room:r.id,time:t,current:value==='review'?value:n});
+    }else positions.delete(user.id);
+   }
    result.answers=JSON.parse(seat.answers);
    if(Number(url.searchParams.get('loaded'))!==r.id)result.questions=JSON.parse(seat.questions).map(q=>visibleQuestion(q,'testing',false));
   }
   return result;
  }
- return {sweep,handle(user,method,url,d){
+ return {sweep,
+  skills:()=>new Map(query('SELECT question,skill FROM exam_question_skills').map(q=>[q.question,q.skill])),
+  setSkill(id,skill){
+   run('INSERT INTO exam_question_skills(question,skill) VALUES(?,?) ON CONFLICT(question) DO UPDATE SET skill=excluded.skill',id,count(skill,0,7,'Nhóm kỹ năng'));
+  },
+  handle(user,method,url,d){
   sweep();
   const route=url.pathname==='/api/exam-rooms/admin';
   if(route?user.role!=='admin':user.role!=='user')fail(403,'Không có quyền truy cập phòng thi.');

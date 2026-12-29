@@ -1,0 +1,17 @@
+name = "learning-lumi27-retry"
+main = "retry27.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+LUMI27_ENABLED = "0"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "im-db"
+database_id = "e5c136a9-48db-4073-8aca-6882ecbf8031"

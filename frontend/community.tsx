@@ -1,4 +1,5 @@
 import {Companion} from './companion';
+import {LumiOpen,LumiAdmin} from './lumi27';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {state,icon} from './shared';
 import {MemberAvatar} from './frames';
@@ -9,8 +10,8 @@ import {RankTag} from './journey';
 type Person={online?:boolean,id:number,name:string,room?:string,muted?:number,hello?:string,relation?:string,status?:string,title?:string,level?:number};
 type Entry={flag?:string,id:string,author:number,peer:number,body:string,kind:string,root:string,parent:string,room:string,photo:string,stamp:number,bot:string,likes:number,liked:number,saved:number,pinned:number,helpful:number,hidden:number,reason:string,course:number};
 type Config={words:string,enabled:boolean,review:boolean,strict:boolean,bot:boolean,gifts:boolean};
-type Data={people:Person[],room:string,lock?:string,posts:Entry[],latest:Entry[],days:number,weekCoins:number,earned:boolean,points:number,bot:boolean,gifts:boolean,muted:number,greetings:string[],products:{id:string,title:string,price:number}[],results:{id:number,name:string,percent:number,lesson:number,mode:string}[]};
-type Admin={rooms:string[],cfg:Config,people:Person[],items:Entry[]};
+type Data={lumi27?:boolean,people:Person[],room:string,lock?:string,posts:Entry[],latest:Entry[],days:number,weekCoins:number,earned:boolean,points:number,bot:boolean,gifts:boolean,muted:number,greetings:string[],products:{id:string,title:string,price:number}[],results:{id:number,name:string,percent:number,lesson:number,mode:string}[]};
+type Admin={rooms:string[],cfg:Config,people:Person[],items:Entry[],lumi27?:boolean};
 type Send=(act:string,args?:object)=>Promise<boolean>;
 const stamp=(t:number)=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
 const statuses:Record<string,string>={online:'Trực tuyến',study:'Đang học',offline:'Ngoại tuyến'};
@@ -197,7 +198,7 @@ function Controls({data,send,refresh,api}:RosterProps){
  const [tab,T]=useState(0),[cfg,C]=useState(data.cfg);
  return <section className="lu-card ro-panel"><Tabs list={['Xếp lớp','Kiểm duyệt','Cài đặt']} value={tab} set={T}/>
  {tab===0?<Roster {...{data,send,refresh,api}}/>:
-tab===1?<>{!data.items.length&&'Chưa có bài đăng hoặc báo cáo.'}
+ tab===1?<>{data.lumi27&&<LumiAdmin/>}{!data.items.length&&'Chưa có bài đăng hoặc báo cáo.'}
  {data.items.map(p=><article key={p.flag||p.id} className="lu-line"><b>{p.room} · {data.people.find(x=>x.id===p.author)?.name} · {p.peer?'Tin nhắn':p.root?'Bình luận':p.kind}</b> <small>{stamp(p.stamp)}</small>
  {p.reason&&<div className="lu-note">Báo cáo · {p.reason}</div>}<Content p={p}/><div className="lu-row">
  {p.hidden===3?<small>Đã xóa</small>:p.hidden!==0?<button onClick={()=>send('approve',{id:p.id})}>Duyệt hiển thị</button>:!p.peer&&!p.root&&<button onClick={()=>send('pin',{id:p.id})}>{p.pinned?'Bỏ ghim':'Ghim'}</button>}
@@ -327,7 +328,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
  const who=(p:Person)=><button className="lu-who" onClick={()=>open(p,'Hồ sơ')}>{avatar(p.id)}<span>{p.name} <RankTag level={p.level}/><small>{p.status?statuses[p.status]:p.hello||'Lớp '+roomName}</small></span></button>;
  function actions(p:Person){
   const act=async(a:string)=>{if(await send(a,{target:p.id}))close()};
-  return <>{!p.relation?<button className="lu-main" onClick={()=>open(p,'Gửi lời mời kết bạn')}>＋ Kết bạn</button>:p.relation==='friend'?<button className="lu-main" onClick={()=>{close();if(messenger)selectThread(p.id);else onMessage?.(p.id)}}>Nhắn tin</button>:p.relation==='received'?<><button className="lu-main" onClick={()=>act('accept')}>Đồng ý</button><button onClick={()=>act('reject')}>Từ chối</button></>:p.relation==='sent'?<button onClick={()=>act('cancel')}>Thu hồi</button>:<button onClick={()=>act('unblock')}>Bỏ chặn</button>}</>
+  return <>{!p.relation?<button className="lu-main" onClick={()=>open(p,'Gửi lời mời kết bạn')}>＋ Kết bạn</button>:p.relation==='friend'?<><button className="lu-main" onClick={()=>{close();if(messenger)selectThread(p.id);else onMessage?.(p.id)}}>Nhắn tin</button>{data.lumi27&&!p.muted&&<LumiOpen peer={Number(p.id)}/>}</>:p.relation==='received'?<><button className="lu-main" onClick={()=>act('accept')}>Đồng ý</button><button onClick={()=>act('reject')}>Từ chối</button></>:p.relation==='sent'?<button onClick={()=>act('cancel')}>Thu hồi</button>:<button onClick={()=>act('unblock')}>Bỏ chặn</button>}</>
  }
  const report=(p:Entry)=>p.author===me?<button onClick={()=>{if(confirm('Xóa nội dung này?'))void send('delete',{id:p.id}).then(ok=>{if(ok&&peer)void messages()})}}>Xóa</button>:<button onClick={()=>{if(confirm('Gửi nội dung này cho giáo viên kiểm tra?'))void send('flag',{id:p.id,reason:'Học sinh đề nghị kiểm tra'})}}>Báo cáo</button>;
  function entry(p:Entry):ReactNode{

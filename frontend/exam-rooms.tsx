@@ -1,20 +1,22 @@
 import {Companion} from './companion';
+import {ExamReport,type Report} from './exam-report';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {isDevicePuzzle} from './matching-puzzle';
 import {state,icon} from './shared';
 import type {Question,User} from './types';
 import type {Api} from './studio-model';
 import {choices} from './student';
+import {hasDeviceChoices} from './device-choices';
 
 const path='/exam-rooms',admin=path+'/admin';
 const phases={scheduled:'Đã lên lịch',wait:'Phòng chờ',live:'Đang thi',end:'Đã kết thúc',cancelled:'Đã hủy'};
-type Room={id:number;title:string;subject:string;lesson:number;starts:number;ends:number;total:number;phase:keyof typeof phases;released:number};
-type Seat={student:number;name:string;answered:number;seen:number;joined:number;submitted:number;correct:number;exits:number;lastExit:number|null;hides:number;lastHide:number|null};
+type Room={id:number;title:string;subject:string;lesson:number;starts:number;ends:number;total:number;phase:keyof typeof phases;released:number;passScore:number};
+type Seat={student:number;name:string;answered:number;seen:number;joined:number;submitted:number;correct:number;exits:number;lastExit:number|null;hides:number;lastHide:number|null;current:number|'review'|null;filled?:boolean[]};
 type Monitor={rooms:Room[];seats:Seat[];id:number;now:number};
 type Roster={students:User[];lessons:{number:number;total:number}[]};
-type Paper={room:Room|null;questions?:Question[];answers?:(number|null)[];version:number;submitted:number;answered:number;now:number;correct?:number;absent?:boolean};
+type Paper={room:Room|null;questions?:Question[];answers?:(number|null)[];version:number;submitted:number;answered:number;now:number;correct?:number;absent?:boolean;report?:Report};
 type MyRoom=Room&{joined:number;submitted:number;correct:number|null};
-type Review={questions:(Question&{answer:number})[];answers:(number|null)[]};
+type Review={questions:(Question&{answer:number})[];answers:(number|null)[];report:Report};
 const percent=(value:number,total:number)=>Math.round(value*100/total);
 const published=(x:MyRoom)=>!!(x.released&&x.joined&&x.submitted&&x.correct!=null);
 const resultText=(x:MyRoom)=>!x.joined?'Vắng':published(x)?x.correct+'/'+x.total+' câu đúng':'Chờ công bố điểm';
@@ -34,7 +36,9 @@ function GradeReview({api,room}:{api:Api;room:MyRoom}){
  const visible=marks.map((_,i)=>i).filter(i=>!filter||filter===marks[i]);
  const at=visible.indexOf(index),q=review.questions[index];
  if(!q)return <p>Chưa có câu hỏi để xem lại.</p>;
- return <div className="er-review" data-study-track="ic3">
+ return <>
+  <ExamReport room={room} report={review.report}/>
+  <div className="er-review" data-study-track="ic3">
   <section className="er-panel grade-list">
    <div className="er-bar"><h2>{icon('clipboard')} Danh sách câu hỏi</h2>
     {filter&&<button onClick={()=>select('')}>Tất cả</button>}
@@ -62,7 +66,7 @@ function GradeReview({api,room}:{api:Api;room:MyRoom}){
     {q.explanation&&<div className="grade-tip"><strong>💡 Giải thích</strong><p>{q.explanation}</p></div>}
    </div>
   </section>
- </div>
+ </div></>
 }
 
 function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
@@ -122,23 +126,32 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
  const [resultRoom,showResult]=useState<number>();
  const [list,browse]=useState<MyRoom[]>();
  const modal=useRef<HTMLDialogElement>(null);
- const confirmSubmit=useRef<HTMLDialogElement>(null);
+ const [stage,changeStage]=useState<'work'|'review'|'revise'>('work');
+ const position=useRef<number|'review'>(1);
+ useLayoutEffect(()=>{position.current=stage==='review'?'review':index+1},[index,stage]);
  const current=useRef<Paper|undefined>(undefined),offset=useRef(0),owner=useRef({}),pending=useRef(false),generation=useRef(0);
  const r=paper?.room;
- const playing=r?.phase==='live'&&!paper?.submitted;
+ const live=r?.phase==='live';
+ const playing=live&&!paper?.submitted;
  const waiting=r?.phase==='scheduled'||r?.phase==='wait';
- const holding=r?.phase==='live'&&!!paper?.submitted;
- const mandatory=waiting||playing||holding;
+ const holding=live&&!!paper?.submitted;
+ const mandatory=waiting||live;
  const visible=!!list||!!r&&(mandatory||resultRoom===r.id);
+ // Send only the server's remaining time. Early submission still belongs to the live room.
+ useLayoutEffect(()=>{
+  if(!paper)return;
+  const bridge=(window as Window & {chrome?:{webview?:{postMessage:(message:string)=>void}}}).chrome?.webview;
+  bridge?.postMessage('exam:'+(live&&r?Math.max(0,r.ends-paper.now):0));
+ },[paper?.now,live,r]);
  async function poll(){
   if(pending.current)return;
   const seq=++generation.current;
   const prev=current.current;
   try{
-   const next=await api<Paper>(path+'?loaded='+(prev?.questions?prev.room?.id:0));
+   const next=await api<Paper>(path+'?loaded='+(prev?.questions?prev.room?.id:0)+(prev?.questions&&!prev.submitted?'&current='+position.current:''));
    if(seq!==generation.current)return;
    if(next.room&&next.room.phase!=='end')browse(undefined);
-   if(next.room?.id!==prev?.room?.id){jump(0);owner.current={};showResult(undefined)}
+   if(next.room?.id!==prev?.room?.id){jump(0);changeStage('work');owner.current={};showResult(undefined)}
    else if(prev?.room?.phase==='live'&&next.room?.phase==='end')showResult(prev.room.id);
    else if(next.room?.phase==='live'&&!next.submitted)next.questions=prev?.questions??next.questions;
    if(prev?.version!==next.version)owner.current={};
@@ -182,32 +195,26 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
  },[visible]);
  useLayoutEffect(()=>{
   const el=modal.current;
-  if(!mandatory||!el||!document.fullscreenEnabled||document.fullscreenElement===document.documentElement)return;
-  // Retry on entry to Testing, including when a background tab becomes visible.
+  if(!mandatory||!el||!document.fullscreenEnabled)return;
+  // Keep gesture retries available through the wait for collection.
   let requesting=false;
   function cleanup(){
    document.removeEventListener('visibilitychange',enter);
    el?.removeEventListener('pointerup',touch,true);
    el?.removeEventListener('pointerdown',pointer,true);
    el?.removeEventListener('click',enter,true);
-   el?.removeEventListener('keydown',keyEnter,true);
   }
   function pointer(e:PointerEvent){if(e.pointerType==='mouse')enter()}
   function touch(e:PointerEvent){if(e.pointerType!=='mouse')enter()}
-  function keyEnter(e:KeyboardEvent){
-   if(e.key!=='Escape'&&!e.repeat)enter();
-  }
   function enter(){
-   if(document.hidden||requesting)return;
-   if(document.fullscreenElement===document.documentElement){cleanup();return}
+   if(document.hidden||requesting||document.fullscreenElement===document.documentElement)return;
    requesting=true;
-   void document.documentElement.requestFullscreen({navigationUI:'hide'}).then(cleanup,()=>{requesting=false});
+   void document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{}).finally(()=>{requesting=false});
   }
   document.addEventListener('visibilitychange',enter);
   el.addEventListener('pointerup',touch,true);
   el.addEventListener('pointerdown',pointer,true);
   el.addEventListener('click',enter,true);
-  el.addEventListener('keydown',keyEnter,true);
   enter();
   return cleanup;
  },[mandatory,r?.id,playing,holding]);
@@ -215,21 +222,40 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
   if(!visible)return;
   modal.current?.scrollTo(0,0);
   if(playing)modal.current?.querySelector<HTMLElement>('.exercise h2')?.focus({preventScroll:true});
- },[visible,playing,holding,index,r?.id]);
- useEffect(()=>{
-  if(!playing||!r)return;
-  const total=r.total;
-  function arrows(e:KeyboardEvent){
-   if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!modal.current?.open||confirmSubmit.current?.open)return;
-   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
-   if(e.target instanceof Element&&e.target.closest('textarea,select,input:not([type=checkbox]),[contenteditable=true]'))return;
-   e.preventDefault();e.stopPropagation();
-   const step=e.key==='ArrowRight'?1:-1;
-   if(!e.repeat)jump(i=>Math.max(0,Math.min(total-1,i+step)));
+ },[visible,playing,holding,index,r?.id,stage]);
+ useLayoutEffect(()=>{
+  if(!live||!r)return;
+  const dialog=modal.current;
+  if(!dialog)return;
+  const events=['keydown','keypress','keyup','beforeinput','copy','cut','paste'] as const;
+  function blockExamKey(e:Event){
+   if(!dialog?.open)return;
+   e.preventDefault();
+   e.stopImmediatePropagation();
+   if(e.type!=='keydown'||!(e instanceof KeyboardEvent)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat)return;
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    // Follow the same bounds and missing-question order as the visible controls.
+    dialog.querySelector<HTMLButtonElement>(`.er-paper button[data-nav="${e.key}"]:enabled`)?.click();
+   }
   }
-  window.addEventListener('keydown',arrows,true);
-  return()=>window.removeEventListener('keydown',arrows,true);
- },[playing,r?.id]);
+  for(const name of events)window.addEventListener(name,blockExamKey,true);
+  // Keyboard Lock requires fullscreen and browser permission. Keep the event
+  // handlers active even when the browser declines or lacks this API.
+  const keyboard=(navigator as Navigator & {keyboard?:{lock():Promise<void>;unlock():void}}).keyboard;
+  function syncKeyboard(){
+   if(!keyboard?.lock)return;
+   if(dialog?.open&&document.fullscreenElement===document.documentElement){
+    void keyboard.lock().catch(()=>{});
+   }else keyboard.unlock();
+  }
+  document.addEventListener('fullscreenchange',syncKeyboard);
+  syncKeyboard();
+  return()=>{
+   document.removeEventListener('fullscreenchange',syncKeyboard);
+   keyboard?.unlock?.();
+   for(const name of events)window.removeEventListener(name,blockExamKey,true);
+  };
+ },[live,r?.id]);
  useEffect(()=>{
   if(!playing||!r)return;
   const id=r.id;
@@ -259,51 +285,61 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
   }catch(e){warn('Chưa xác nhận lưu. Kiểm tra lại đáp án. '+String(e));owner.current={}}
   finally{pending.current=false;mark(false);await poll()}
  }
- return <dialog ref={modal} className="er er-student" data-exam={playing?'testing':mandatory?'waiting':'result'} onCancel={e=>e.preventDefault()} onKeyDown={e=>{
-  e.stopPropagation();
-  if(!playing||saving||!q||confirmSubmit.current?.open)return;
-  if(!q.interaction&&!e.ctrlKey&&!e.altKey&&/^[a-z]$/i.test(e.key)){
-   const n=e.key.toUpperCase().charCodeAt(0)-65;if(n<q.options.length)write('answer',n);
-  }
- }}>
-  {!playing&&<div className="er-bar"><b>✦ Lumi　/　Phòng thi</b><span>{user.last} {user.first}</span></div>}
-  {waiting&&<p role="status">Khi làm bài, nếu em chuyển tab, thu nhỏ trình duyệt hoặc thoát toàn màn hình, giáo viên sẽ nhận được thông báo.</p>}
+ const missing=answers.flatMap((v,i)=>v===null?[i]:[]);
+ const nextMissing=missing.find(i=>i>index)??missing[0];
+ const revisit=stage==='revise'&&missing.some(i=>i!==index);
+ function revise(i:number){jump(i);changeStage('revise')}
+ return <dialog ref={modal} className="er er-student" data-exam={playing?'testing':mandatory?'waiting':'result'} onCancel={e=>e.preventDefault()} onKeyDown={e=>e.stopPropagation()}>
+  {mandatory&&!playing&&<div className="er-bar"><b>✦ Lumi　/　Phòng thi</b><span>{user.last} {user.first}</span></div>}
+  {waiting&&<p role="status">Khi làm bài, em dùng chuột hoặc màn hình cảm ứng. Giáo viên thấy tiến độ, số câu em đang xem và nhận thông báo nếu em chuyển tab, thu nhỏ trình duyệt hoặc thoát toàn màn hình.</p>}
   {error&&<p role="alert">{error}</p>}
   {playing&&q?<div key={r.id}>
-   <div className="er-test-head er-bar"><h2>{r.subject} · Bài {r.lesson}</h2>
-    <Clock until={r.ends} offset={offset.current}/>
-    <div className="er-meter"><progress aria-label="Tiến độ" max={r.total} value={paper.answered}/><b>{paper.answered}/{r.total} câu đã làm</b></div>
+   <div className="er-test-head er-bar">
+    <h2>{r.subject}</h2>
+    <small>Giáo viên có thể xem tiến độ làm bài</small>
+    <div className="er-time">{icon('clock')}<span>Thời gian còn lại</span><Clock until={r.ends} offset={offset.current}/></div>
    </div>
-   <div className="er-grid" data-study-track="ic3">
-    <section className="er-panel exercise" key={q.id}>
-     <header className="er-bar"><b>Câu {index+1} / {r.total}</b></header>
-     <h2 tabIndex={-1}>{isDevicePuzzle(q)?'Kéo thẻ định nghĩa vào ô phù hợp hoặc chạm vào thẻ rồi chọn ô để ghép.':q.body}</h2>
-     {choices(q,answers[index],null,'',saving,v=>write('answer',v),owner.current)}
-     <div className="er-bar er-footer"><button disabled={!index} onClick={()=>jump(index-1)}>← Câu trước</button>
-      <button className="er-primary" disabled={index===r.total-1} onClick={()=>jump(index+1)}>Câu tiếp →</button></div>
-    </section>
-    <aside className="er-panel"><h2>Danh sách câu hỏi</h2>
-     <details><summary>Phím tắt</summary>← để về câu trước. → để sang câu tiếp.</details>
-     <div className="er-numbers">{answers.map((v,i)=><button key={i} aria-label={'Câu '+(i+1)} data-filled={v!==null} aria-current={i===index?'step':undefined} onClick={()=>jump(i)}>{i+1}</button>)}</div>
-     <div className="er-bar er-submit"><button className="er-primary" disabled={saving} onClick={()=>{
-      if(paper.answered<r.total)confirmSubmit.current?.showModal();
-      else void write('submit');
-     }}>Nộp bài</button></div>
-    </aside>
-   </div>
-   <dialog className="er-confirm" ref={confirmSubmit} aria-labelledby="er-confirm-title" onCancel={e=>e.stopPropagation()}>
-    <h2 id="er-confirm-title">Em chưa làm hết bài</h2>
-    <p>Em còn <b>{r.total-paper.answered} câu</b> chưa làm. Nếu nộp ngay, các câu bỏ trống sẽ được tính sai.</p>
-    <div className="er-bar">
-     <button onClick={()=>confirmSubmit.current?.close()}>Quay lại làm bài</button>
-     <button className="er-primary" onClick={()=>{confirmSubmit.current?.close();void write('submit')}}>Tiếp tục nộp</button>
+   {stage==='review'?<section className="er-check">
+    <div className="er-notice" data-complete={!missing.length} role="status">
+     <h2>{missing.length?'Em còn '+missing.length+' câu chưa làm':'Em đã trả lời đủ '+r.total+' câu'}</h2>
+     <p>{missing.length?'Chọn ô màu cam để làm tiếp. Bài của em vẫn chưa được nộp.':'Chọn từng câu để xem lại. Sau khi nộp, em sẽ không sửa được đáp án.'}</p>
     </div>
-   </dialog>
-  </div>:<section className="er-hero er-wait">
+    <div className="er-bar"><h2>Kiểm tra trước khi nộp</h2><b>{paper.answered} đã làm · {missing.length} còn trống</b></div>
+    <div className="er-summary">{answers.map((v,i)=>{
+     const item=paper.questions![i];
+     const label=v===null?'Chưa làm':item.interaction||hasDeviceChoices(item)?'✓ Đã làm':'✓ Chọn '+String.fromCharCode(65+v);
+     return <button key={i} data-filled={v!==null} onClick={()=>revise(i)}><b>Câu {i+1}</b><small>{label}</small></button>
+    })}</div>
+    <footer className="er-bar er-footer">
+     <button onClick={()=>revise(index)}>← Trở lại bài thi</button>
+     {missing.length?<button className="er-primary" onClick={()=>revise(missing[0])}>Làm tiếp câu {missing[0]+1} →</button>:
+      <button className="er-primary" disabled={saving} onClick={()=>write('submit')}>Nộp bài</button>}
+    </footer>
+   </section>:<>
+    <nav className="er-nav" aria-label="Danh sách câu hỏi">
+     <div className="er-bar"><h2>Danh sách câu hỏi</h2>
+      <div className="er-legend"><span>Đã làm</span><span>Chưa làm</span><span>Đang xem</span></div>
+     </div>
+     <div className="er-numbers">{answers.map((v,i)=><button key={i} aria-label={'Câu '+(i+1)+(v===null?' chưa làm':' đã làm')} data-filled={v!==null} aria-current={i===index?'step':undefined} onClick={()=>jump(i)}>{i+1}</button>)}</div>
+    </nav>
+    <div className="er-paper" data-study-track="ic3">
+     <section className="er-panel exercise" key={q.id}>
+      <header><b>Câu {index+1} / {r.total}</b></header>
+      <h2 tabIndex={-1}>{isDevicePuzzle(q)?'Kéo thẻ định nghĩa vào ô phù hợp hoặc chạm vào thẻ rồi chọn ô để ghép.':q.body}</h2>
+      {choices(q,answers[index],null,'',saving,v=>write('answer',v),owner.current)}
+      <footer className="er-bar er-footer">
+       <div><button data-nav="ArrowLeft" disabled={!index} onClick={()=>jump(index-1)}>← Câu trước</button>
+        <button data-nav="ArrowRight" disabled={!revisit&&index===r.total-1} onClick={()=>jump(revisit?nextMissing:index+1)}>{revisit?'Câu còn thiếu':'Câu tiếp'} →</button></div>
+       <button className="er-primary" disabled={saving} onClick={()=>changeStage('review')}>{icon('clipboard')}{stage==='revise'?'Kiểm tra lại':'Nộp bài'}</button>
+      </footer>
+     </section>
+    </div>
+   </>}
+  </div>:!mandatory&&paper.report?<ExamReport key={r.id} room={r} report={paper.report} close={()=>showResult(undefined)}/>:<section className="er-hero er-wait">
    <img src="/assets/opt-hv-ic3-headphones-web-eb7c8bce8404.webp" alt=""/>
    <div><h2>{r.title}</h2><p>{r.subject} · Testing · Bài {r.lesson} · {r.total} câu</p>
     {waiting?<><b>Phòng thi bắt buộc · Bắt đầu sau</b><Clock until={r.starts} offset={offset.current}/><p>{date(r.starts)} · {(r.ends-r.starts)/60000} phút</p><p>Em đã vào phòng. Đề sẽ tự mở khi đến giờ.</p></>:
-     holding?<div role="status"><h2>Đã nộp bài</h2><p>{paper.answered}/{r.total} câu đã trả lời</p><b>Em hãy chờ giáo viên thu bài.</b><p>Phòng thi sẽ tự mở khóa khi hết giờ.</p><Clock until={r.ends} offset={offset.current}/></div>:
+     holding?<div role="status"><h2>Đã nộp bài</h2><p>{paper.answered}/{r.total} câu đã trả lời</p><b>Em hãy chờ giáo viên thu bài.</b><p>Bàn phím vẫn bị khóa trong trang thi. Em hãy giữ toàn màn hình đến khi giáo viên thu bài hoặc hết giờ.</p><Clock until={r.ends} offset={offset.current}/></div>:
      <><h2>{paper.absent?'Vắng mặt':paper.correct!=null?paper.correct+'/'+r.total+' câu đúng · '+Math.round(paper.correct*100/r.total)+'%':paper.submitted?'Đã thu bài':'Ca thi đã kết thúc'}</h2>
      <p>{paper.answered}/{r.total} câu đã trả lời</p></>}
     {!mandatory&&<><p>Xem lại điểm trong <b>Menu tài khoản → Bảng điểm</b>.</p><button onClick={()=>showResult(undefined)}>Đóng</button></>}
@@ -331,6 +367,7 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
  const [step,move]=useState(0),[page,go]=useState(0),[term,search]=useState('');
  const [title,setTitle]=useState(''),[lesson,changeLesson]=useState(0);
  const [start,changeStart]=useState(initialTime),[minutes,duration]=useState('45');
+ const [threshold,setThreshold]=useState('700');
  const [retry,reload]=useState(0);
  const heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{
@@ -359,7 +396,8 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
   ['grid','Bài thi',unit&&'Bài '+unit.number+' · '+unit.total+' câu'],
   ['calendar','Ngày thi',shortDay(start)],
   ['clock','Giờ thi',end&&start.slice(11)+' – '+end.slice(11)+(end.slice(0,10)!==start.slice(0,10)?' (hôm sau)':'')],
-  ['history','Thời lượng',minutes&&minutes+' phút']
+  ['history','Thời lượng',minutes&&minutes+' phút'],
+  ['check','Điểm đạt',threshold&&threshold+' / 1.000']
  ];
  function navigate(next:number){
   warn('');go(0);move(next);
@@ -374,7 +412,7 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
   if(step===1){navigate(2);return}
   lock(true);warn('');
   try{
-   const result=await api<{id:number}>(admin,'POST',{action:'create',course,lesson,title:title.trim(),students:selected,starts,minutes:Number(minutes)});
+   const result=await api<{id:number}>(admin,'POST',{action:'create',course,lesson,title:title.trim(),students:selected,starts,minutes:Number(minutes),passScore:Number(threshold)});
    close(result.id);
   }catch(e){warn(String(e));lock(false)}
  }
@@ -391,6 +429,7 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
      <label>Bài thi<select required value={lesson} onChange={e=>changeLesson(+e.target.value)}>{roster?.lessons.map(l=><option key={l.number} value={l.number}>Bài {l.number} · {l.total} câu</option>)}</select></label>
      <label>Thời lượng (phút)<input type="number" min="1" max="180" required value={minutes} onChange={e=>duration(e.target.value)}/></label>
      <label>Bắt đầu (giờ Việt Nam)<input type="datetime-local" required value={start} onChange={e=>changeStart(e.target.value)}/></label>
+     <label>Điểm đạt (thang 1.000)<input type="number" name="passScore" min="1" max="1000" required value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
      {!courses.length?<p>Chưa có môn học đang mở có câu hỏi.</p>:!roster?error?<button type="button" onClick={()=>reload(n=>n+1)}>Tải lại</button>:<p>Đang tải dữ liệu…</p>:!unit&&<p>Môn này chưa có bài thi.</p>}
     </div>:<>
      <div className="ew-count"><strong aria-live="polite">Đã chọn {selected.length}/{students.length}</strong>
@@ -484,6 +523,7 @@ export function ExamAdmin({api}:{api:Api}){
    <div className="exam-overview" data-end={end}>
    <div className="er-bar er-hero"><div><span className="er-chip">{phases[r.phase]}</span>
     {end&&<span className="er-chip" data-status="Đã nộp">{r.released?'Đã công bố điểm':'Chờ công bố'}</span>}<h2>{r.title}</h2>
+    <p>Điểm đạt {r.passScore}/1.000</p>
     <b>{r.subject} · Testing · Bài {r.lesson} · {r.total} câu</b><p>{date(r.starts)} – {date(r.ends)}</p></div>
     {!end&&phase!=='cancelled'&&<div><small>{live?'Còn lại':'Bắt đầu sau'}</small><Clock until={live?r.ends:r.starts} offset={(data?.now??Date.now())-Date.now()}/></div>}
     {!end&&phase!=='cancelled'&&<div className="er-bar">{live?<><button disabled={busy} onClick={()=>action('extend')}>+ 5 phút</button><button className="er-primary" disabled={busy} onClick={()=>action('collect','Thu bài cả lớp và kết thúc ca thi ngay?')}>Thu bài</button></>:<>
@@ -513,9 +553,16 @@ export function ExamAdmin({api}:{api:Api}){
      const scored=s.joined&&s.correct!=null;
      return <div className="er-row" key={s.student}>
       <b><img src={avatar||'/assets/hv-avatar.png'} alt=""/><span>{s.name} <small>#{s.student}</small></span></b>
-      {end?<><span>{scored?s.correct+'/'+r.total:'—'}</span>
+      {end?<><span>{scored?<>{Math.round(s.correct*1000/r.total)}/1.000<br/><small>{s.correct}/{r.total} câu · {Math.round(s.correct*1000/r.total)>=r.passScore?'Đạt':'Chưa đạt'}</small></>:'—'}</span>
        <span>{scored?<><progress aria-label="Tỷ lệ đúng" max={r.total} value={s.correct}/> {percent(s.correct,r.total)}%</>:'—'}</span></>:
-       <span><progress aria-label="Tiến độ" max={r.total} value={s.answered}/> {s.answered}/{r.total}</span>}
+       <span><progress aria-label="Tiến độ" max={r.total} value={s.answered}/> {s.answered}/{r.total}
+        {live&&s.filled&&<details className="er-seat-progress">
+         <summary>{s.current==='review'?'Đang rà soát':s.current?'Đang xem câu '+s.current:'Chi tiết tiến độ'}</summary>
+         <small>{r.total-s.answered} câu chưa làm</small>
+         <span>{s.filled.map((done,i)=><span key={i} data-filled={done} aria-current={s.current===i+1?'step':undefined}
+          aria-label={'Câu '+(i+1)+(done?' đã làm':' chưa làm')}>{i+1}</span>)}</span>
+        </details>}
+       </span>}
       <span className="er-chip" data-status={label(s)}>{label(s)}</span>
      </div>
     })}

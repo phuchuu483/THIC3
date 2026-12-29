@@ -29,6 +29,68 @@ sealed partial class Desktop {
     await Wait(async ()=>await core.ExecuteScriptAsync($"!!document.querySelector('{selector}')")=="true",selector);
     await core.ExecuteScriptAsync($"document.querySelector('{selector}').click()");
    }
+   if(Read("EXAM")=="1"){
+    async Task Command(string action){
+     using var res=await http.PostAsync(new Uri(site,"/test/"+action),null);
+     res.EnsureSuccessStatusCode();
+    }
+    await Wait(async()=>await core.ExecuteScriptAsync("!!document.querySelector('.er-wait')")=="true","waiting");
+    var before=Bounds;
+    if(examActive||header.Visible==StudentShell)throw new Exception("Entered too early");
+    if(StudentShell){
+     if(before!=Screen.FromControl(this).Bounds||ControlBox||CanLeave)throw new Exception("Student shell");
+     var attempt=new FormClosingEventArgs(CloseReason.UserClosing,false);
+     OnFormClosing(attempt);
+     if(!attempt.Cancel)throw new Exception("Close not gated");
+     messages.Add("student fullscreen + close gated");
+    }
+    await Command("start");
+    bool Full()=>examActive&&!header.Visible&&FormBorderStyle==FormBorderStyle.None&&Bounds==Screen.FromControl(this).Bounds;
+    await Wait(()=>Task.FromResult(Full()),"native fullscreen");
+    if(StudentShell){
+     await Command("view");
+     await Wait(()=>Task.FromResult(allowView.Visible&&!sharing),"view consent requested");
+     allowView.PerformClick();
+     await Task.Delay(2700);
+     await Command("frame");
+     stopView.PerformClick();
+     await Task.Delay(500);
+     await Command("stopped");
+     messages.Add("WebView preview shared and stopped");
+     await Command("notice");
+     await Wait(()=>Task.FromResult(notice.Visible&&noticeText.Text.Contains("Test notice")),"teacher notice");
+     await Command("return");
+     await Wait(()=>Task.FromResult(noticeText.Text.Contains("trở lại Lumi")&&school.Visible&&Full()),"return to Lumi");
+    }
+    async Task Key(string key,int code){
+     foreach(var type in new[]{"keyDown","keyUp"})
+      await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent",JsonSerializer.Serialize(new {type,key,code=key,windowsVirtualKeyCode=code}));
+    }
+    async Task<bool> At(int n)=>await core.ExecuteScriptAsync($"!!document.querySelector('.er-nav [aria-current=step]:nth-child({n})')")=="true";
+    await Key("ArrowRight",39);
+    await Wait(()=>At(2),"next");
+    await Key("ArrowLeft",37);
+    await Wait(()=>At(1),"previous");
+    await Key("ArrowDown",40);
+    await Key("Tab",9);
+    if(!await At(1)||await core.ExecuteScriptAsync("document.activeElement.matches('.exercise h2')")!="true")throw new Exception("Unexpected keyboard navigation");
+    await Click(".er-paper .er-primary");
+    await Click(".er-check .er-primary");
+    await Wait(async()=>Full()&&await core.ExecuteScriptAsync("!!document.querySelector('.er-wait [role=status]')")=="true","submitted and held");
+    core.Reload();
+    await Task.Delay(800);
+    await Wait(async()=>Full()&&await core.ExecuteScriptAsync("!!document.querySelector('.er-wait [role=status]')")=="true","held after reload");
+    await Command("collect");
+    await Wait(()=>Task.FromResult(!examActive&&header.Visible!=StudentShell&&Bounds==before),"restored after collection");
+    UpdateExam(300);
+    await Wait(()=>Task.FromResult(!examActive&&header.Visible!=StudentShell&&Bounds==before),"offline deadline");
+    if(StudentShell){
+     await Command("allowExit");
+     await Wait(()=>Task.FromResult(CanLeave&&leave.Visible),"teacher permits exit");
+     await Command("denyExit");
+     await Wait(()=>Task.FromResult(!CanLeave&&!leave.Visible),"teacher revokes exit");
+    }
+   }else{
    await Task.Delay(800);
    await core.ExecuteScriptAsync($"history.replaceState({{study:{{user:{int.Parse(Read("USER"))},course:{int.Parse(Read("COURSE"))},page:'shop'}}}},'','/study')");
    core.Reload();
@@ -46,8 +108,9 @@ sealed partial class Desktop {
    stop.EnsureSuccessStatusCode();
    if(Read("MODE")=="Expiry")await Wait(()=>Task.FromResult(count.Text.Contains("Sắp hết giờ")),"Timer warning");
    await Wait(()=>Task.FromResult(game==null&&school.Visible),Read("MODE"));
+   }
   }catch(Exception ex){messages.Add(ex.Message);Environment.ExitCode=1;}
-  File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"integration.txt"),messages);Close();
+  File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"integration.txt"),messages);connected=false;Close();
  }
 }
 #endif

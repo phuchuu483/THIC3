@@ -1,4 +1,6 @@
 import {chatEvents} from '../../cloud/events.mjs';
+import {onRequestPost as issueChat,flush25} from '../../lms25.mjs';
+import {onRequestPost as adminChat} from '../../admin27.mjs';
 import {authorize,exchange,reconcileCloud} from '../../storage/exchange.mjs';
 import {walletExchange} from '../../storage/wallet-sync.mjs';
 import {stationRead} from '../../classroom.mjs';
@@ -37,6 +39,17 @@ export async function onRequest(context) {
  try {
   const write=!['GET','HEAD'].includes(method);
   const origin=request.headers.get('Origin');
+  const chatEnabled=env.LUMI27_ENABLED==='1'&&env.LUMI27_LMS_ORIGIN===url.origin&&!!env.LUMI27_PROD_PKCS8;
+  const chatAdmin=chatEnabled&&env.LUMI27_ADMIN==='1'&&!!env.LUMI27_CHAT_USER&&!!env.LUMI27_CHAT_PASSWORD;
+  if(url.pathname==='/api/lumi25'||url.pathname==='/api/lumi-admin27'){
+   const admin=url.pathname==='/api/lumi-admin27';
+   if(!(admin?chatAdmin:chatEnabled))return new Response(null,{status:404,headers});
+   if(method!=='POST')return new Response(null,{status:405,headers});
+   if(origin!==url.origin||request.headers.get('Sec-Fetch-Site')==='cross-site')return new Response(null,{status:403,headers});
+   const body=await bodyOf(request,512);
+   try{return await (admin?adminChat:issueChat)({env,request,body})}
+   catch{return new Response(null,{status:503,headers})}
+  }
   if(url.pathname==='/api/lumi-wallet'||url.pathname==='/api/lumi-sync'){
    if(method!=='POST'||origin||!authorize(request.headers.get('Authorization'),env.LUMI_SYNC_KEY))
     fail(403,'Đồng bộ chưa được cấp quyền.');
@@ -60,7 +73,7 @@ export async function onRequest(context) {
    if(admin&&(!token||!await env.DB.prepare("SELECT 1 FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1 AND u.role='admin'").bind(createHash('sha256').update(token).digest('hex'),time).first()))fail(403,'Chỉ dành cho quản trị viên.');
    await ensureProfiles(env.DB);
    const value=await stationRead({fail,rows:async(sql,...args)=>(await env.DB.prepare(sql).bind(...args).all()).results,
-    write:(sql,...args)=>env.DB.prepare(sql).bind(...args).run()},time,request.headers.get('Authorization'),admin);
+    write:(sql,...args)=>env.DB.prepare(sql).bind(...args).run()},time,request.headers.get('Authorization'),admin,request.headers.get('X-Lumi-Instance'));
    return Response.json(admin&&url.searchParams.has('room')?{rows:value,pending:[]}:value,{headers});
   }
   if (!token && url.pathname!=='/api/login') {
@@ -134,6 +147,11 @@ export async function onRequest(context) {
    return api(req,{setHeader:(name,value)=>headers.set(name,value)},url,user,data);
   },{expectWrite:method==='POST' && url.pathname==='/api/attempts'});
   const delivery=cloudDelivery(env.DB);
+  if(chatEnabled&&write&&(/^\/api\/(login|logout|profile|admin\/users|admin\/chats)(\/|$)/.test(url.pathname)
+    ||url.pathname==='/api/attempts'||(url.pathname==='/api/community'&&['remove','block','config','assign','mute','move','room'].includes(data.action))))
+   context.waitUntil(flush25(env).catch(()=>console.warn('Lumi Chat revocation pending')));
+  if(chatEnabled&&method==='GET'&&url.pathname==='/api/community'&&value?.people)
+   value.lumi27=value.cfg?chatAdmin:!value.muted;
   if(message)context.waitUntil(pushChat(delivery,env,message));
   if((mailReady(env)||pushReady(env))&&(checkMail||url.pathname==='/api/admin/alerts'||url.pathname==='/api/session'))
    context.waitUntil(deliverExams(delivery,env));

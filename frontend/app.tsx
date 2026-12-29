@@ -83,6 +83,7 @@ import { activityLabel, tables, scopedQuestions } from './admin-model';
 import { createRef, useContext, useEffect, useRef, useState } from 'react';
 import {PhoneStudy,usePhone} from './phone';
 import {QuestionEditor,questionPayload,questionTypes} from './question-editor';
+import {skillNames} from './exam-report';
 import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
 import { useChatPosition } from './chat-position';
@@ -1945,6 +1946,11 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
           <textarea name="body" required maxLength={4000} rows={2} defaultValue={item?.body ?? ''} />
         </label>
         {questionCopy&&<input type="hidden" name="copyFrom" value={questionCopy.id}/>}
+        {state.user?.examRooms&&<label>Nhóm kỹ năng IC3
+          <select name="skill" defaultValue={item?.skill??0}>
+            {skillNames.map((name,i)=><option key={i} value={i}>{name}</option>)}
+          </select>
+        </label>}
         <QuestionEditor item={item} draft={draft}/>
         <label>
           Diễn giải đáp án
@@ -3424,6 +3430,7 @@ function handleSubmit(event: FormEvent) {
           testingSeconds: data.testingSeconds ? Number(data.testingSeconds) : null,
         });
       if (tab === 'questions') {
+        if(data.skill!==undefined)Object.assign(data,{skill:Number(data.skill)});
         Object.assign(data,{course:Number(data.course),answerSpec:questionPayload(data.answerDraft)});
         delete data.answerDraft;
       }

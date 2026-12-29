@@ -2,6 +2,25 @@
 
 Dùng bản Desktop thay cho bản dòng lệnh. Cần Microsoft Edge WebView2 Runtime và .NET 8 Desktop Runtime x64. Đây là gói thử chưa ký số. Giải nén cả thư mục, giữ các tệp DLL cạnh LumiAgent.exe.
 
+## Cài bằng Lumi-Agent-Student-Setup-x64.exe
+
+1. Trên máy giáo viên, chạy bản máy chủ Lumi mới có chức năng cấp quyền thoát. Với phòng LAN hiện tại, dùng `chay-local.cmd` trong dự án sau khi kết thúc các ca đang chạy. Máy học sinh cần nằm trong danh sách IP được phép của phòng.
+2. Đăng nhập Windows bằng tài khoản học sinh trên máy cần cài. Chạy Setup, chọn **Phòng máy LAN** để tự tìm máy giáo viên hoặc chọn kết nối bằng địa chỉ máy chủ HTTPS và mã máy. Bấm **Cài đặt**. Setup cài dưới tài khoản hiện tại, có thể cần quản trị viên xác nhận cài .NET hoặc WebView2 nếu máy thiếu.
+3. Mở **Lumi Agent - Học sinh** trên Desktop. Máy có tên mới và địa chỉ IP chưa đăng ký trong danh sách cho phép của phòng LAN sẽ tự đăng ký. Máy trùng thông tin cần giáo viên kiểm tra trong **Admin → Lumi Play → Phòng máy → Chờ duyệt**. Chế độ thủ công dùng mã từ **Đăng ký máy**.
+4. Khi đã kết nối, cửa sổ học sinh không có thanh tiêu đề. Để cho học sinh ra ngoài, vào **Phòng máy**, chọn đúng máy, bấm **Cho phép thoát** và xác nhận. Trong vài giây Agent sẽ hiện **Thoát Lumi**. Quyền có hiệu lực cho lần mở hiện tại đến khi đóng ứng dụng hoặc bấm **Thu hồi quyền thoát**. Thay đổi có hiệu lực khi Agent nhận chính sách tiếp theo.
+5. Nếu đang thi, hãy thu bài trước khi cấp quyền. Sau khi giáo viên thu bài, Agent vẫn ở toàn màn hình. Mất mạng không tự cấp quyền thoát. Nếu không khôi phục được kết nối, giáo viên có thể dùng chức năng đăng xuất của Windows. Lưu ý đăng xuất sẽ đóng các ứng dụng và có thể làm mất dữ liệu chưa lưu.
+
+### Xem trực tiếp và quản lý nhóm
+
+Cập nhật cả máy chủ local và Agent học sinh. Trong **Phòng máy**, máy vừa kết nối được chọn tự động nếu phù hợp bộ lọc. Kiểm tra tên máy trước khi ra lệnh.
+
+1. Bấm **Xem màn hình** trên một máy hoặc lọc phòng rồi bấm **Xem trực tiếp**. Bảng lấy tối đa 60 máy đang kết nối tại thời điểm mở. Đóng và mở lại bảng để thêm máy mới.
+2. Mỗi trang hiển thị tối đa 6 máy. Học sinh bấm **Chia sẻ** để giáo viên xem nội dung học tập trong Lumi và có thể **Dừng chia sẻ** bất kỳ lúc nào. Nhấn vào hình để phóng to. Chuyển trang sẽ kết thúc chia sẻ của trang cũ. Giáo viên bấm **Dừng xem** hoặc chuyển tab để kết thúc. Máy chủ chỉ giữ khung hình mới nhất trong bộ nhớ tạm.
+3. Tích từng máy hoặc **Chọn tất cả**. Lựa chọn được giữ khi chuyển trang, kể cả khi phóng to một máy. Kiểm tra số lượng trước khi gửi thông báo hoặc cấp quyền thoát. Thông báo hiển thị trong Agent đến khi học sinh bấm **Đã đọc** hoặc nhận thông báo mới.
+4. **Về Lumi** đóng khung game trong Agent, không hủy vé hay xóa gán học sinh. Muốn chặn mở lại trò chơi, dùng **Chỉ Lumi** trong Phòng máy và đọc xác nhận trước khi áp dụng.
+
+Setup không tạo tài khoản Windows, không tự khởi động cùng máy và không cấu hình kiosk. Việc chặn đóng thông thường áp dụng trong Agent sau khi kết nối thành công. Windows vẫn quản lý chuyển ứng dụng, đăng xuất và tác vụ hệ thống. Với phòng thi cần giới hạn toàn máy, dùng tài khoản học sinh tiêu chuẩn và chính sách thiết bị do quản trị viên trường quản lý.
+
 ## Thử trên một máy Windows
 
 1. Giữ đúng một server ở http://127.0.0.1:3000. Server dự án và server đi kèm bộ cài có kho dữ liệu riêng. Mã đăng ký ở server nào chỉ dùng trên server đó.
@@ -10,6 +29,14 @@ Dùng bản Desktop thay cho bản dòng lệnh. Cần Microsoft Edge WebView2 R
 4. Kiểm tra trạng thái Đã liên hệ ở Phòng máy. Nếu lỗi 403, kiểm tra lại mã và server cấp mã. Nếu cổng 18765 bận, kiểm tra phiên bản đang mở trước khi thử lại.
 
 Đây là chế độ thử trong ứng dụng, không quản lý Internet toàn máy. Không áp dụng quy tắc tường lửa dành cho Gateway chạy riêng khi dùng chế độ này.
+
+## Chế độ phòng thi
+
+Chạy bản Agent mới cùng giao diện web Lumi mới. Trên máy học sinh, đăng nhập và giữ Agent mở. Trong mục Phòng thi, giáo viên tạo ca, chọn học sinh và bấm **Bắt đầu ngay** hoặc chờ giờ đã hẹn. Khi nhận trạng thái đang thi, Agent ẩn thanh công cụ và viền cửa sổ, đóng khung game và phủ màn hình hiện tại. Thời gian vé game vẫn chạy.
+
+Học sinh chọn đáp án bằng chuột hoặc cảm ứng. Dùng ← và → để chuyển câu. Khi rà soát hoặc đã nộp bài, hai phím này cũng bị chặn. Agent khôi phục cửa sổ khi nhận lệnh **Thu bài** hoặc đến hạn. Nếu mất mạng, Agent dùng hạn cuối đã nhận. Việc gia hạn hoặc thu sớm cần kết nối lại. Kiểm tra bảng điểm trên máy chủ sau khi kết nối phục hồi.
+
+Agent chỉ điều khiển cửa sổ của mình. Nếu trường cần giới hạn ứng dụng khác, quản trị viên có thể thử Windows Assigned Access dạng nhiều ứng dụng trên tài khoản học sinh riêng, cho phép Agent, WebView2 và các thành phần LAN cần thiết. Giữ tài khoản quản trị riêng để thoát và khôi phục. Thử trên một máy trước khi áp dụng toàn phòng. Bộ cài này không tự thay đổi chính sách Windows.
 
 ## Trên máy giáo viên
 

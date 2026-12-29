@@ -56,6 +56,14 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
       const {id}=await request(admin,path,payload(spec,i));
       ids.push(id);
     }
+    const readSkill=async()=> (await request(admin,'/admin/data')).questions.find(q=>q.id===ids[0]).skill;
+    const setSkill=(skill,status=200)=>request(admin,path+'/'+ids[0],{...payload(specs[0],0),skill},status,'PUT');
+    await setSkill(5);
+    assert.equal(await readSkill(),5);
+    await setSkill(8,400);
+    assert.equal(await readSkill(),5);
+    await setSkill(0);
+    assert.equal(await readSkill(),0);
     for(const invalid of [
       {...specs[0],solution:[]},{...specs[1],solution:[1,1]},{...specs[2],solution:[1]},
       {...specs[4],puzzle:true},{...specs[6],rows:['One','One','Three']},{...specs[6],distinct:false},

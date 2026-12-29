@@ -4,10 +4,13 @@ import {usePlayPage} from './play-pages';
 import {Overlay} from './play';
 import {useEffect,useRef,useState} from 'react';
 import type {PlayApi,Panel} from './play';
-type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null};
+import {ClassroomLive} from './classroom-live';
+export type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null;instance:string|null;exitAllowed:boolean};
 type Pending={id:string;name:string;ip:string;code:string};
 const path='/admin/stations';
 export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel['people']}){
+ const [canView,enableView]=useState(false),[target,watch]=useState<Station[]>();
+ const known=useRef(new Set<string>());
  const [rows,list]=useState<Station[]>([]),[secret,show]=useState(''),[busy,wait]=useState(false),[error,report]=useState('');
  const code=useRef<HTMLInputElement>(null);
  const [pending,queue]=useState<Pending[]>([]),[search,find]=useState('');
@@ -24,7 +27,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const seq=useRef(0);
  async function load(){
   const n=++seq.current;
-  try{const next=await api<{rows:Station[];pending:Pending[]}>(path+'?room=1');if(n===seq.current){list(next.rows);queue(next.pending);report('')}}
+  try{const next=await api<{rows:Station[];pending:Pending[];canView?:boolean}>(path+'?room=1');if(n===seq.current){list(next.rows);enableView(!!next.canView);queue(next.pending);report('')}}
   catch(e){if(n===seq.current){list([]);report((e as Error).message)}}
  }
  useEffect(()=>{void load();const t=setInterval(()=>{if(!document.hidden)void load()},5000);return ()=>{clearInterval(t);seq.current++}},[]);
@@ -44,7 +47,13 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const group=(s:Station)=>s.name.includes('·')?s.name.split('·')[0].trim():'Chưa phân phòng';
  const owners=new Map(people.map(p=>[p.id,p]));
  const matches=rows.filter(s=>(!room||group(s)===room)&&(s.name+' '+(owners.get(s.owner??0)?.name??'')).toLowerCase().includes(search.trim().toLowerCase()));
- const {visible,pager}=usePlayPage(matches,'máy',JSON.stringify([room,search]),6);
+ const liveMachines=matches.filter(r=>r.instance);
+ const {visible,pager,go}=usePlayPage(matches,'máy',JSON.stringify([room,search]),6);
+ useEffect(()=>{
+  const index=matches.findIndex(r=>r.instance&&!known.current.has(r.instance));
+  known.current=new Set(rows.flatMap(r=>r.instance?[r.instance]:[]));
+  if(index>=0&&!modal&&!target&&!busy){choose(matches[index].id);go(Math.floor(index/6))}
+ },[rows]);
  const approvals=usePlayPage(pending,'máy','',4);
  const s=visible.find(r=>r.id===selected)??visible[0];
  const person=owners.get(s?.owner??0);
@@ -52,6 +61,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const close=()=>{if(!busy&&!secret)open('')};
  return <>
   <section className="lp-panel lp-tools">
+   {canView&&<button className="lplay-go" disabled={!liveMachines.length} onClick={()=>watch(liveMachines.slice(0,60))}>{icon("monitor")} Xem trực tiếp ({Math.min(60,liveMachines.length)})</button>}
    <PlaySearch label="Tìm máy hoặc học sinh" value={search} find={find}/>
    <select aria-label="Phòng" value={room} onChange={e=>scope(e.target.value)}><option value="">Tất cả phòng</option>
     {[...new Set(rows.map(group))].map(r=><option key={r}>{r}</option>)}</select>
@@ -83,11 +93,19 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
        if(confirm(lock?'Khóa máy và bỏ gán học sinh trên '+s.name+'?':'Bật chế độ tự động trên '+s.name+'?'))void send(lock?'lock':'auto',{id:s.id});
       }}/>
     </div>
+    {s.instance&&<div className="lp-manage">
+     {canView&&<button type="button" disabled={busy} onClick={()=>watch([s])}>{icon('monitor')} Xem màn hình</button>}
+     <button type="button" className="lplay-go" disabled={busy} onClick={()=>{
+      if(s.exitAllowed)void send('denyExit',{id:s.id});
+      else if(confirm('Cho phép thoát Lumi Agent trên '+s.name+' đến khi đóng ứng dụng hoặc thu hồi quyền?'))void send('allowExit',{id:s.id,instance:s.instance});
+     }}>{s.exitAllowed?'Thu hồi quyền thoát':'Cho phép thoát'}</button>
+    </div>}
     <div className="lp-manage">
      <button onClick={()=>{manageCodes(false);open(s.id)}}>{icon('user')} Gán thủ công</button>
      <button onClick={()=>{manageCodes(true);open(s.id)}}>{icon('locked')} Quản lý mã</button>
     </div></>:<p>Chưa có máy phù hợp.</p>}</aside>
   </div>
+  {target&&<ClassroomLive targets={target} rows={rows} reload={load} api={api} close={()=>watch(undefined)}/>}
   {modal&&<Overlay close={close}><div className="ps-popup">
    {secret?<div role="status"><b>Mã máy chỉ hiển thị một lần</b><small>Nhập riêng trong Lumi Agent. Không gửi cho học sinh.</small>
     <input ref={code} aria-label="Mã máy" readOnly value={secret} onFocus={e=>e.target.select()}/>

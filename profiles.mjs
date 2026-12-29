@@ -13,6 +13,7 @@ export const profileTables={
  store_used:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,source TEXT,product TEXT,stamp INTEGER,amount INTEGER,PRIMARY KEY(owner,source)',
  play_stations:'id TEXT PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE NOT NULL,secret TEXT UNIQUE NOT NULL,owner INTEGER UNIQUE REFERENCES users(id) ON DELETE SET NULL,until_ms INTEGER NOT NULL DEFAULT 0',
  play_auto:'station TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,enabled INTEGER NOT NULL DEFAULT 1',
+ station_exit:'station TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,instance TEXT NOT NULL,until_ms INTEGER NOT NULL',
  play_windows:'id TEXT PRIMARY KEY REFERENCES play_sessions(id) ON DELETE CASCADE,station TEXT REFERENCES play_stations(id) ON DELETE CASCADE',
  play_login:'id TEXT PRIMARY KEY REFERENCES play_sessions(id) ON DELETE CASCADE,login TEXT NOT NULL',
  play_config:'id INTEGER PRIMARY KEY,body TEXT NOT NULL',
@@ -30,6 +31,8 @@ export const profileTables={
 };
 export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CREATE TABLE IF NOT EXISTS '+name+' ('+cols+')').concat([
  'CREATE TABLE IF NOT EXISTS station_pulse(id TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,stamp INTEGER NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS station_agent(id TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,instance TEXT NOT NULL,stamp INTEGER NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS lan_enrollment(ip TEXT PRIMARY KEY,secret TEXT UNIQUE NOT NULL)',
  'CREATE INDEX IF NOT EXISTS play_owner ON play_sessions(owner,started DESC)',
  'CREATE INDEX IF NOT EXISTS play_expiry ON play_sessions(expires)',
  'CREATE INDEX IF NOT EXISTS issue_product ON store_issues(product,id)',

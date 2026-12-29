@@ -1,0 +1,52 @@
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$windows=(Resolve-Path "$PSScriptRoot\..\classroom-windows").Path
+$bin=Join-Path $windows 'bin'
+$build=Join-Path $bin ("StudentSetup-"+(Get-Date -Format yyyyMMdd-HHmmss))
+New-Item -ItemType Directory -Path $build | Out-Null
+$app=Join-Path $build 'publish'
+dotnet publish "$windows\Desktop\LumiDesktop.csproj" -c Release --no-restore --self-contained false -o $app -p:DebugType=None -v:q
+if($LASTEXITCODE){throw "Publish failed"}
+$parts=[ordered]@{}
+foreach($f in 'LumiAgent.exe','LumiAgent.dll','LumiAgent.deps.json','LumiAgent.runtimeconfig.json','WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll'){$parts[$f]=Join-Path $app $f}
+foreach($f in 'room.mjs','client.mjs','discovery.mjs'){$parts[$f]=Join-Path "$windows\Lan" $f}
+foreach($f in 'node.exe','Node-LICENSE.txt'){$parts[$f]=Join-Path "$bin\Lumi-51" $f}
+$parts['server.crt']="$bin\Room60\server.crt"
+if(Select-String -LiteralPath $parts['server.crt'] -Pattern 'PRIVATE KEY'){throw 'Not a public certificate'}
+Set-Content "$build\laptop.txt" '127.0.0.1' -Encoding ASCII
+$parts['laptop.txt']="$build\laptop.txt"
+$parts['desktop.exe']="$bin\SetupBuild\desktop.exe"
+$parts['webview.exe']="$bin\SetupBuild\WebView-x64.exe"
+foreach($name in 'node.exe','desktop.exe','webview.exe'){
+ $sig=Get-AuthenticodeSignature -LiteralPath $parts[$name]
+ $vendor=if($name -eq 'node.exe'){'OpenJS Foundation'}else{'Microsoft Corporation'}
+ if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $vendor){throw "Invalid signature $name"}
+}
+$ico="$build\Lumi.ico"
+$png=[IO.File]::ReadAllBytes((Resolve-Path "$PSScriptRoot\..\public\assets\lumi-192.png").Path)
+$writer=[IO.BinaryWriter]::new([IO.File]::Create($ico))
+try{
+ $writer.Write([byte[]](0,0,1,0,1,0,192,192,0,0,1,0,32,0))
+ $writer.Write([int]$png.Length)
+ $writer.Write([int]22)
+ $writer.Write($png)
+}finally{$writer.Dispose()}
+$parts['Lumi.ico']=$ico
+$zip="$build\student.zip"
+$archive=[IO.Compression.ZipFile]::Open($zip,'Create')
+try{
+ foreach($item in $parts.GetEnumerator()){
+  $level=if($item.Key -in 'desktop.exe','webview.exe'){'NoCompression'}else{'Fastest'}
+  [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$item.Value,$item.Key,$level)
+ }
+}finally{$archive.Dispose()}
+$hash=(Get-FileHash $zip).Hash
+Set-Content "$build\BuildInfo.cs" ('class BuildInfo { public const string Hash="'+$hash+'"; }') -Encoding ASCII
+$file="$build\Lumi-Agent-Student-Setup-x64.exe"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:$file "/win32icon:$ico" "/resource:$zip,student.zip" /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.CSharp.dll "$PSScriptRoot\StudentSetup.cs" "$build\BuildInfo.cs"
+if($LASTEXITCODE){throw 'Compile failed'}
+Write-Output $file
+$test=Start-Process -FilePath $file -ArgumentList '--verify' -WindowStyle Hidden -PassThru -Wait
+if($test.ExitCode -ne 0){throw "Verify failed in $build"}
+Get-Item $file | Select-Object Length
+Get-FileHash $file | Select-Object -ExpandProperty Hash
