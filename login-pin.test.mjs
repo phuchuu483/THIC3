@@ -9,6 +9,19 @@ test('Popup tạo PIN cần nhập lại, popup đăng nhập chỉ cần một 
  const vite=await createVite({configFile:false,esbuild:{jsx:'automatic'},server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
  t.after(()=>vite.close());
  const {PinDialog,fillPin}=await vite.ssrLoadModule('/frontend/pin-dialog.tsx');
+ const {LoginHistory,ChangePin}=await vite.ssrLoadModule('/frontend/profile-security.tsx');
+ const history=n=>renderToStaticMarkup(createElement(LoginHistory,{events:Array.from({length:n},(_,i)=>({
+  device:'Device'+i,stamp:1000-i,active:i===0,current:i===0
+ }))}));
+ assert.doesNotMatch(history(3),/<details/);
+ const [recent,older]=history(5).split('<details');
+ assert.equal(recent.match(/<p>/g).length,3);
+ assert.match(recent,/Device0.*Hiện tại.*Device1.*Device2/);
+ assert.doesNotMatch(older,/ open=/);
+ assert.match(older,/\(2\).*Device3.*Device4/);
+ const editor=renderToStaticMarkup(createElement(ChangePin,{disabled:false}));
+ assert.equal(editor.match(/name="pin"/g).length,4);
+ assert.equal(editor.match(/name="confirm"/g).length,4);
  const render=(setup,problem='')=>renderToStaticMarkup(createElement(PinDialog,{setup,username:'user',problem,busy:false}));
  const setup=render(true),login=render(false,'Còn 2 lần thử');
  assert.match(setup,/Tạo mã PIN/);
@@ -82,10 +95,58 @@ test('PIN học sinh giới hạn theo tài khoản và chỉ tạo phiên khi x
  await login({...create,pin:'5678',confirm:'5678'});
  assert.equal((await login(pin)).body.remaining,4);
  assert.equal((await login({...pin,pin:'5678'})).body.role,'user');
+ const profile=async(path,data,expected)=>{
+  const response=await fetch(origin+'/api/profile'+path,{method:'POST',
+   headers:{cookie:cookie.split(';')[0],'Content-Type':'application/json'},body:JSON.stringify(data)});
+  assert.equal(response.status,expected);
+  return response.json();
+ };
+ await profile('',{fullName:'Học sinh',username:'changed'},403);
+ assert.equal((await profile('',{fullName:'Học sinh'},200)).username,'user');
+ const change={password:password.password,pin:'0091',confirm:'0091'};
+ await profile('/pin',{...change,password:'wrong'},400);
+ await profile('/pin',{...change,confirm:'1234'},400);
+ await profile('/pin',{...change,pin:'123',confirm:'123'},400);
+ assert.equal((await login({...pin,pin:'5678'})).body.role,'user');
+ await profile('/pin',change,200);
+ assert.equal((await login({...pin,pin:'5678'})).body.remaining,4);
+ assert.equal((await login({...pin,pin:change.pin})).body.role,'user');
  db.exec("UPDATE users SET active=0 WHERE username='user'");
  assert.equal((await login({...pin,pin:'5678'})).body.step,'password');
  db.exec("UPDATE users SET active=1,password=(SELECT password FROM users WHERE username='admin') WHERE username='user'");
  assert.equal(await status(),'password');
  assert.equal((await login({...pin,pin:'5678'})).body.step,'password');
  assert.equal((await login({...password,password:'1'})).body.step,'setup');
+ const admin=(await login({username:'admin',password:'1'})).cookie.split(';')[0];
+ const studentId=db.prepare("SELECT id FROM users WHERE username='user'").get().id;
+ const grants=db.prepare('SELECT course FROM grants WHERE user=?').all(studentId).map(r=>r.course);
+ async function edit(fields,expected=200,session=admin){
+  const response=await fetch(origin+'/api/admin/users/'+studentId,{method:'PUT',
+   headers:{cookie:session,'Content-Type':'application/json'},
+   body:JSON.stringify({fullName:'Học sinh',username:'user',role:'user',grants,...fields})});
+  assert.equal(response.status,expected);
+ }
+ const original=await login({...create,password:'1'});
+ await edit({resetPin:true},403,original.cookie.split(';')[0]);
+ await edit({resetPassword:'invalid'},400);
+ await edit({});
+ assert.equal(await status(),'pin');
+ await edit({resetPin:true});
+ assert.equal((await login(pin)).body.step,'password');
+ assert.equal((await login({...password,password:'1'})).body.step,'setup');
+ await login({...create,password:'1'});
+ await edit({resetPassword:'default'});
+ assert.equal(await status(),'password');
+ const revoked=await fetch(origin+'/api/session',{headers:{cookie:original.cookie.split(';')[0]}});
+ assert.equal((await revoked.json()).user,null);
+ await login({...password,password:'1'},401);
+ assert.equal((await login({...password,password:'lumi2026'})).body.step,'setup');
+ await edit({resetPassword:'one'});
+ assert.equal((await login({...password,password:'1'})).body.step,'setup');
+ const adminProfile=async value=>fetch(origin+'/api/profile',{method:'POST',
+  headers:{cookie:admin,'Content-Type':'application/json'},
+  body:JSON.stringify({fullName:'Quản trị viên',change:true,password:value,confirm:value})});
+ assert.equal((await adminProfile('2')).status,400);
+ assert.equal((await adminProfile('1')).status,200);
+ assert.equal((await login({username:'admin',password:'1'})).body.role,'admin');
 });

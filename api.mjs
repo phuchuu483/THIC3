@@ -1,5 +1,5 @@
 import {manageShop} from './shop-policy.mjs';
-import {passwordRecovery} from './password-recovery.mjs';
+import {passwordRecovery,defaultPassword} from './password-recovery.mjs';
 import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
@@ -617,10 +617,19 @@ async function userWrite(actor,data,id) {
  if (!['admin','user'].includes(data.role)) fail(400,'Role không hợp lệ.');
  if (id===actor.id && (data.role!=='admin'||!flag(data.active))) fail(400,'Không thể tự gỡ quyền admin hoặc tự tắt tài khoản.');
  if (!Array.isArray(data.grants) || !data.grants.every(x=>Number.isSafeInteger(x)&&get('SELECT id FROM courses WHERE id=?',x))) fail(400,'Quyền môn học không hợp lệ.');
- const changed = !id || Boolean(data.password);
- if (changed && data.password!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
- const encoded = changed ? await hash(password(data.password,data.role==='user'?1:8)) : null;
+ const reset=data.resetPassword;
+ if(reset!==undefined&&(!id||!['default','one'].includes(reset)||data.password||data.confirm))
+  fail(400,'Lựa chọn cấp lại mật khẩu không hợp lệ.');
+ if(data.resetPin!==undefined&&(!id||typeof data.resetPin!=='boolean'||(data.resetPin&&data.role!=='user')))
+  fail(400,'Chỉ có thể reset mã PIN của học sinh.');
+ const raw=reset==='default'?defaultPassword:reset==='one'?'1':data.password;
+ const changed = !id || Boolean(raw);
+ if (!reset && changed && raw!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
+ const encoded = changed ? await hash(password(raw,data.role==='user'||raw==='1'?1:8)) : null;
  return transact(()=>{
+  if((encoded||data.resetPin)&&!get(`SELECT 1 AS ok FROM users u JOIN sessions s ON s.user=u.id
+    WHERE u.id=? AND u.role='admin' AND u.active=1 AND u.password=? AND s.key=? AND s.expires>?`,
+    actor.id,actor.password,actor.sessionKey,now()))fail(403,'Phiên quản trị đã thay đổi. Hãy đăng nhập lại.');
   if(data.adjustment!==undefined){
    const {enabled,expires,before,signature,values}=data.adjustment??{};
    const authorized=get("SELECT 1 FROM users u JOIN sessions s ON s.user=u.id WHERE u.id=? AND u.role='admin' AND u.active=1 AND u.password=? AND s.key=? AND s.expires>?",actor.id,actor.password,actor.sessionKey,now());
@@ -632,7 +641,12 @@ async function userWrite(actor,data,id) {
   if (id) {
    if (!get('SELECT id FROM users WHERE id=?',id)) fail(404,'Không tìm thấy tài khoản.');
    run('UPDATE users SET email=CASE WHEN ? THEN ? ELSE email END,first=?,last=?,username=?,role=?,active=COALESCE(?,active),password=COALESCE(?,password) WHERE id=?',Number(data.email!==undefined),email,first,last,username,data.role,data.active===undefined?null:flag(data.active),encoded,id);
-   if (encoded || !flag(data.active)) run('DELETE FROM sessions WHERE user=?',id);
+   if (encoded || data.resetPin)run('DELETE FROM student_pins WHERE owner=?',id);
+   if (encoded)run('DELETE FROM password_requests WHERE owner=?',id);
+   if (encoded || !flag(data.active)){
+    if(id===actor.id)run('DELETE FROM sessions WHERE user=? AND key<>?',id,actor.sessionKey);
+    else run('DELETE FROM sessions WHERE user=?',id);
+   }
    run('DELETE FROM grants WHERE user=?',id);
   } else {
    id=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM users),0),COALESCE((SELECT highest_deleted FROM user_id_watermark),0))+1 AS id').id;
@@ -692,6 +706,13 @@ function restoreMistakes(owner,course,wrong){
    ) WHERE rank=1`,owner,course,owner,course,ids);
 
 }
+function pinBinding(account){
+ return digest(json([account.id,account.username,account.password]));
+}
+function writePin(account,encoded){
+ run(`INSERT INTO student_pins(owner,binding,pin_hash,misses) VALUES(?,?,?,0)
+  ON CONFLICT(owner) DO UPDATE SET binding=excluded.binding,pin_hash=excluded.pin_hash,misses=0`,account.id,pinBinding(account),encoded);
+}
 async function api(req,res,url,user,data) {
  const path=url.pathname;
  const method=req.method;
@@ -737,7 +758,7 @@ async function api(req,res,url,user,data) {
   const account=await get('SELECT * FROM users WHERE username=?',name);
   const student=account?.role==='user'&&account.active;
   // Replacing a password or renaming an account invalidates its previous PIN.
-  const binding=student?digest(json([account.id,account.username,account.password])):null;
+  const binding=student?pinBinding(account):null;
   const pinRecord=()=>get('SELECT misses FROM student_pins WHERE owner=? AND binding=?',account.id,binding);
   if(data.action==='pin-status'){
    const record=student&&await pinRecord();
@@ -775,8 +796,7 @@ async function api(req,res,url,user,data) {
   if(student){
    if(data.action==='password'&&(!await pinRecord()||data.resetPin===true))return {step:'setup'};
    if(setting){
-    run(`INSERT INTO student_pins(owner,binding,pin_hash,misses) VALUES(?,?,?,0)
-     ON CONFLICT(owner) DO UPDATE SET binding=excluded.binding,pin_hash=excluded.pin_hash,misses=0`,account.id,binding,encoded);
+    writePin(account,encoded);
    }else if(byPin){
     if(!await get('SELECT 1 AS valid FROM student_pins WHERE owner=? AND pin_hash=?',account.id,stored))
      return {step:'password'};
@@ -830,6 +850,27 @@ async function api(req,res,url,user,data) {
   fail(405,'Phương thức không hỗ trợ.');
  }
  if(path==='/api/frame-map'&&method==='GET')return personal.directory();
+ if(path==='/api/profile/pin'&&method==='POST'){
+  if(user.role!=='user')fail(403,'Chỉ học sinh được đổi mã PIN.');
+  if(typeof data.pin!=='string'||!/^\d{4}$/.test(data.pin))fail(400,'Mã PIN phải gồm đúng 4 chữ số.');
+  if(data.pin!==data.confirm)fail(400,'Hai mã PIN chưa khớp.');
+  const key='profile-pin:'+user.id;
+  const limit=failures.get(key);
+  if(limit?.until>now()&&limit.count>=5)fail(429,'Em đã thử quá nhiều lần. Hãy thử lại sau một phút.');
+  if(!limit||limit.until<=now())failures.set(key,{until:now()+60000,count:1});
+  else limit.count++;
+  if(typeof data.password!=='string'||data.password.length>128||!await matches(data.password,user.password))
+   fail(400,'Mật khẩu hiện tại chưa đúng.');
+  const encoded=await hash(data.pin);
+  transact(()=>{
+   if(!get(`SELECT 1 AS ok FROM sessions s JOIN users u ON u.id=s.user
+    WHERE s.key=? AND s.expires>? AND u.id=? AND u.active=1 AND u.role='user' AND u.password=? AND u.username=?`,
+    user.sessionKey,now(),user.id,user.password,user.username))fail(403,'Tài khoản đã thay đổi. Hãy đăng nhập lại.');
+   writePin(user,encoded);
+  });
+  failures.delete(key);
+  return {ok:true};
+ }
  if(path==='/api/profile/logout-others'&&method==='POST'){
   run('DELETE FROM sessions WHERE user=? AND key<>?',user.id,user.sessionKey);
   return {ok:true};
@@ -1065,16 +1106,20 @@ async function api(req,res,url,user,data) {
    if (path==='/api/admin/profile' && user.role!=='admin') fail(403,'Trang này dành cho Admin.');
    const email=data.email===undefined?user.email:optionalEmail(data.email);
    const username=data.username===undefined?user.username:accountName(data.username);
+   if(user.role!=='admin'&&username!==user.username)fail(403,'Chỉ quản trị viên được đổi tên tài khoản.');
    const {first,last}=accountNames(data);
    if (data.change && data.password!==data.confirm) fail(400,'Hai mật khẩu chưa khớp.');
-   const encoded=data.change ? await hash(password(data.password)) : null;
+   const encoded=data.change ? await hash(password(data.password,user.role==='admin'&&data.password==='1'?1:8)) : null;
    transact(()=>{
     if (get('SELECT id FROM users WHERE username=? AND id<>?',username,user.id)) fail(409,'Tên tài khoản đã tồn tại.');
     if(data.custom){
      if(data.custom.course)access(user,data.custom.course);
      personal.save(user.id,data.custom);
     }
-    run('UPDATE users SET email=?,first=?,last=?,username=?,password=COALESCE(?,password) WHERE id=?',email,first,last,username,encoded,user.id);
+    if(user.role==='admin')
+     run('UPDATE users SET email=?,first=?,last=?,username=?,password=COALESCE(?,password) WHERE id=?',email,first,last,username,encoded,user.id);
+    else
+     run('UPDATE users SET email=?,first=?,last=?,password=COALESCE(?,password) WHERE id=?',email,first,last,encoded,user.id);
     if (encoded) run('DELETE FROM sessions WHERE user=? AND key<>?',user.id,user.sessionKey);
    });
    return cleanUser({...user,first,last,username,email});

@@ -11,6 +11,8 @@ export function discardDraft(key:string){
 
 export function keepDraft(key:string,form:HTMLFormElement){
   const data=new FormData(form);
+  data.delete('resetPassword');
+  data.delete('resetPin');
   for(const field of form.querySelectorAll<HTMLInputElement>('input[type=password], .balance-editor input')){
     data.delete(field.name);
   }

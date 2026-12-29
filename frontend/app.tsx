@@ -2080,9 +2080,10 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
               <option value="admin">Quản trị viên</option>
             </select>
           </label>)}
-          {field('locked',passwordInput(item ? 'Mật khẩu mới' : 'Mật khẩu', 'password', !item))}
-          {field('locked',passwordInput('Nhập lại mật khẩu', 'confirm', !item))}
-          {item && <><small>Để trống nếu không đổi mật khẩu.</small><BalanceEditor id={item.id}/></>}
+          {item?<><AccountReset student={item.role==='user'}/><BalanceEditor id={item.id}/></>:<>
+            {passwordInput('Mật khẩu','password',true)}
+            {passwordInput('Nhập lại mật khẩu','confirm',true)}
+          </>}
         </div>
         {!item&&<fieldset>
           <legend>Số dư ban đầu</legend>
@@ -2151,6 +2152,31 @@ type BalancePermit = {
   expires: number;
   signature: string;
 };
+function AccountReset({student}:{student:boolean}){
+  const [preset,select]=useState<'default'|'one'>();
+  const [pin,reset]=useState(false);
+  return <div className="ue-reset">
+    <button type="button" className="button" aria-pressed={!!preset} onClick={()=>select(preset?undefined:'default')}>
+      {icon('locked')} Cấp lại mật khẩu
+    </button>
+    {student&&<button type="button" className="button" disabled={!!preset} aria-pressed={pin||!!preset} onClick={()=>reset(!pin)}>
+      {icon('shield')} Reset mã PIN
+    </button>}
+    {preset&&<>
+      <input type="hidden" name="resetPassword" value={preset}/>
+      <div className="ue-preset" role="group" aria-label="Mật khẩu cấp lại">
+        <span>Mật khẩu</span>
+        <button type="button" aria-pressed={preset==='default'} onClick={()=>select('default')}>lumi2026</button>
+        <button type="button" aria-pressed={preset==='one'} onClick={()=>select('one')}>1</button>
+      </div>
+      <small role="status">{preset==='one'&&'Mật khẩu 1 rất dễ đoán. '}Khi lưu, hệ thống sẽ cấp mật khẩu đã chọn và đăng xuất các thiết bị khác.{student&&' Học sinh sẽ tạo lại mã PIN khi đăng nhập.'}</small>
+    </>}
+    {!preset&&pin&&<>
+      <input type="hidden" name="resetPin" value="yes"/>
+      <small role="status">Khi lưu, mã PIN cũ sẽ bị xóa. Học sinh dùng mật khẩu hiện tại để đăng nhập và tạo PIN mới.</small>
+    </>}
+  </div>;
+}
 function BalanceEditor({id}: {id:number}) {
   const [enabled,setEnabled]=useState(false);
   const [permit,setPermit]=useState<BalancePermit|null>(null);
@@ -2255,9 +2281,16 @@ function syncGrants(form:HTMLFormElement,selectAll?:boolean) {
   form.querySelector('#grant-total')!.textContent=selected+' / '+boxes.length+' môn';
 }
 function syncAccountPassword(form: HTMLFormElement) {
-  const minimum = form.querySelector<HTMLSelectElement>('[name=role]')!.value === 'user' ? 1 : 8;
-  form.querySelector<HTMLInputElement>('[name=password]')!.minLength = minimum;
-  form.querySelector<HTMLInputElement>('[name=confirm]')!.minLength = minimum;
+  const admin=form.querySelector<HTMLSelectElement>('[name=role]')!.value==='admin';
+  for(const input of form.querySelectorAll<HTMLInputElement>('input[name=password],input[name=confirm]')){
+    input.minLength=1;
+    if(admin){
+      input.pattern='1|.{8,}';
+      input.title='Dùng ít nhất 8 ký tự hoặc nhập 1.';
+    }else{
+      input.removeAttribute('pattern');input.removeAttribute('title');
+    }
+  }
 }
 function promptDelete(id: number) {
   if (!state.adminData || !isTable(state.adminTab)) return;
@@ -3521,6 +3554,10 @@ function handleSubmit(event: FormEvent) {
           throw new Error('Hãy mở khóa bằng mật khẩu quản trị viên hoặc bỏ chọn điều chỉnh điểm, xu và Streak.');
         }
         Object.assign(data, { grants: info.getAll('grants').map(Number) });
+        if(id&&info.has('resetPin')){
+          if(data.role!=='user')throw Error('Chỉ có thể reset PIN cho học sinh. Hãy bỏ chọn Reset mã PIN.');
+          Object.assign(data,{resetPin:true});
+        }
         if(!id)Object.assign(data,{points:Number(data.points||0),coins:Number(data.coins||0)});
         if(data.balancePermit){
           const permit:BalancePermit=JSON.parse(data.balancePermit);

@@ -1,5 +1,6 @@
 import {thumbnail} from './thumbnails';
 import {useState,useEffect} from 'react';
+import {ChangePin,LoginHistory,type LoginEvent} from './profile-security';
 import {state,titleName,icon} from './shared';
 import {CourseLogo} from './course-logo';
 import {Ic3Art} from './ic3-art';
@@ -12,7 +13,7 @@ import type {Product,RewardBadge,Learning} from './rewards';
 type Item=Frame & {owned:boolean;gift:boolean;expires:number|null;rule:string};
 type Data={learning:Learning;progress:{id:number;name:string;logo:string|null;total:number;done:number}[];rank:number|null;frames:Item[];frame:string;cover:string;title:string;titles:string[];pins:string[];
  avatars:Product[];badges:RewardBadge[];level:number;xp:number;points:number;balance:number;streak:number;
- events:{device:string;stamp:number;active:boolean;current:boolean}[]};
+ events:LoginEvent[]};
 const covers=[['','Theo môn học'],['lab','Phòng máy'],['sea','Bến cảng'],['orbit','Mèo phi hành gia'],['space','Vũ trụ'],['sky','Mùa xuân']];
 const tabs=['Thông tin cá nhân','Bảo mật','Tùy chỉnh','Tổng quan'];
 const parts=['Avatar','Khung avatar','Ảnh bìa','Danh hiệu','Huy hiệu'];
@@ -148,7 +149,7 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
   if(password!==confirm){go(1);warn('Hai mật khẩu chưa khớp.');return}
   busy(true);warn('');
   try{
-   const updated=await api<User>('/profile','POST',{fullName:name,email,username,change:!!password,password,confirm,
+   const updated=await api<User>('/profile','POST',{fullName:name,email,username:user.role==='admin'?username:undefined,change:!!password,password,confirm,
     custom:{course,avatar,frame:d.frame,cover:d.cover,title:d.title,pins:d.pins}});
    void refreshFrames(); window.dispatchEvent(new Event('lumi-profile'));onSave(updated);busy(false);reset();
   }catch(e){warn((e as Error).message);busy(false)}
@@ -188,7 +189,9 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
    {tab===0&&<div className="lp-columns"><section><h3>Thông tin cá nhân</h3>
     <label>Họ và tên<input maxLength={141} value={name} onChange={e=>rename(e.target.value)}/></label>
     <label>Email (không bắt buộc)<input type="email" value={email} onChange={e=>mail(e.target.value)}/></label>
-    <label>Tên tài khoản<input maxLength={48} value={username} onChange={e=>account(e.target.value)}/></label>
+    <label>Tên tài khoản<input maxLength={48} value={username} readOnly={user.role!=='admin'} onChange={e=>account(e.target.value)}/>
+     {user.role!=='admin'&&<small>Chỉ quản trị viên có thể đổi tên tài khoản.</small>}
+    </label>
    </section><aside><h3>📚 Góc học tập</h3>
     <p>🪙 Số xu <b>{d.balance.toLocaleString('vi-VN')} xu</b></p>
     <p>🔥 Chuỗi học <b>{d.streak} ngày</b></p>
@@ -199,11 +202,10 @@ export function Profile({api,user,onSave,gift}:{api:Api;user:User;onSave:(u:User
     <Password label="Mật khẩu mới" value={password} change={pass}/>
     <Password label="Nhập lại mật khẩu" value={confirm} change={repeat}/>
     <p>Để trống để giữ mật khẩu hiện tại. Đổi mật khẩu sẽ đăng xuất các thiết bị khác.</p>
+    {user.role==='user'&&<ChangePin api={api} disabled={saving}/>}
    </section><aside><h3>Lịch sử đăng nhập</h3>
     <button disabled={saving} className="pf-exit" onClick={logout}>Đăng xuất các thiết bị khác</button>
-    {!d.events.length&&'Lịch sử sẽ được ghi từ lần đăng nhập tiếp theo.'}
-    {d.events.map((e,i)=><p key={i}><span>{e.device}<br/><small>{new Date(e.stamp).toLocaleString('vi-VN')}</small></span>
-    <b>{e.current?'Hiện tại':e.active?'Còn hiệu lực':'Đã kết thúc'}</b></p>)}
+    <LoginHistory events={d.events}/>
    </aside></div>}
    {tab===2&&<><div className="lp-parts">{parts.map((t,i)=><button key={t} aria-pressed={part===i} onClick={()=>pick(i)}>{t}</button>)}</div>
     {part===4&&<section>    <h3>Huy hiệu nổi bật · {d.pins.length}/3</h3>

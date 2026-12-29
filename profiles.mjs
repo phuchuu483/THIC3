@@ -143,7 +143,7 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const profile=get('SELECT * FROM lumi_profiles WHERE owner=?',id);
   const items=transact(()=>unlock(user,course,perfect));
   const keys=new Set(query('SELECT key FROM sessions WHERE user=? AND expires>?',id,clock()).map(r=>digest(r.key)));
-  const events=query('SELECT * FROM lumi_logins WHERE owner=? ORDER BY id DESC LIMIT 15',id)
+  const events=query('SELECT * FROM lumi_logins WHERE owner=? ORDER BY id DESC LIMIT 30',id)
     .map(r=>({device:r.device,stamp:r.stamp,active:keys.has(r.fingerprint),current:r.fingerprint===digest(user.sessionKey)}));
   const summary=wallet.summary(user,course,false,{ownedOnly:true});
   const badges=summary.badges?.items.filter(b=>b.earned)||[];

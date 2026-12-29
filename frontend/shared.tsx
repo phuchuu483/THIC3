@@ -179,7 +179,9 @@ function passwordInput(label: string, name: string, requiredFlag = false) {
           name={name}
           autoComplete="new-password"
           maxLength={128}
-          minLength={8}
+          minLength={state.user?.role==='admin'?1:8}
+          pattern={state.user?.role==='admin'?'1|.{8,}':undefined}
+          title={state.user?.role==='admin'?'Dùng ít nhất 8 ký tự hoặc nhập 1.':undefined}
           {...(requiredFlag ? { required: true } : {})}
         />
         {actionIcon('Hiện mật khẩu', 'eye', 'eye')}

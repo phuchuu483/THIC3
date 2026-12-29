@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {pushReady,validDevice} from './admin-delivery.mjs';
 
-const temporary='lumi2026';
+export const defaultPassword='lumi2026';
 const lifetime=15*60_000;
 const limits=new Map();
 
@@ -25,7 +25,7 @@ export async function passwordRecovery(deps,{admin,method,user,data,lan,address}
   const pending=()=>get(joined+" AND r.request_id=? AND r.state='pending'",now(),id);
   if(!current(pending()))expired();
   // This hash is only valid in the ticket-bound exchange, never in normal login.
-  const encoded=data.approve?'temporary:'+await hash(temporary):null;
+  const encoded=data.approve?'temporary:'+await hash(defaultPassword):null;
   transact(()=>{
    if(!get(`SELECT 1 AS ok FROM sessions s JOIN users u ON s.user=u.id
     WHERE s.key=? AND s.expires>? AND u.id=? AND u.active=1 AND u.role='admin'`,user.sessionKey,now(),user.id))
@@ -76,11 +76,11 @@ export async function passwordRecovery(deps,{admin,method,user,data,lan,address}
  const row=lookup();
  if(!current(row))return {state:'expired'};
  if(data.action==='status')return {state:row.state,username:row.username,expires:row.expires,
-  code:row.request_id.slice(0,6).toUpperCase(),...(row.state==='approved'?{temporary}:{})};
+  code:row.request_id.slice(0,6).toUpperCase(),...(row.state==='approved'?{temporary:defaultPassword}:{})};
  if(data.action!=='finish'||row.state!=='approved'||!row.password.startsWith('temporary:'))expired();
  if(typeof data.temporary!=='string'||data.temporary.length>128||!await deps.matches(data.temporary,row.password.slice(10)))
   fail(400,'Mật khẩu tạm không đúng.');
- if(data.password!==data.confirm||data.password===temporary)fail(400,'Hai mật khẩu phải khớp và khác mật khẩu tạm.');
+ if(data.password!==data.confirm||data.password===defaultPassword)fail(400,'Hai mật khẩu phải khớp và khác mật khẩu tạm.');
  const encoded=await hash(password(data.password));
  transact(()=>{
   const latest=lookup();

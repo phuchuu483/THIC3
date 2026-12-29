@@ -14,7 +14,7 @@ export function fillPin(input:HTMLInputElement,text:string){
   cells[index]?.focus();
 }
 
-function PinRow({name,label,busy}:{name:'pin'|'confirm';label:string;busy:boolean}){
+export function PinRow({name,label,busy}:{name:'pin'|'confirm';label:string;busy:boolean}){
   return <div role="group" aria-labelledby={name+'-label'}>
     <div id={name+'-label'}>{label}</div>
     <div className="sky-pin-row">

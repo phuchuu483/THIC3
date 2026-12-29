@@ -6470,6 +6470,13 @@ button.recovery-reminder{position:fixed;inset:auto 16px 18px auto;z-index:200;ma
 .pf-unlock{padding:24px 32px;gap:26px;background:linear-gradient(110deg,white,#f2edff)}
 .pf-body input{width:100%;min-width:0;background:#f8fbff;border:1px solid #c8dbf7;border-radius:12px;padding:12px;color:#112955;font:inherit}
 .pf-body .lp-password input{padding-right:44px}
+.pf-body label>input[readonly]{background:#eef2f7;color:#50637d;cursor:default}
+.pf-pin{border-top:1px solid #d3e2f6;margin-top:18px;padding-top:18px}
+.pf-pin .sky-pin-row input[type=password]{padding:0;text-align:center;font-size:26px}
+.pf-pin [role=status]{color:#09613c;margin-top:10px}
+.pf-history{margin-top:10px}
+.pf-history summary{cursor:pointer;padding:10px;color:#154a96;font-weight:750;border-radius:10px;background:#ffffffab}
+.pf-history[open] summary{margin-bottom:8px}
 .pf-page .lp-catalog{max-height:none;overflow:visible}
 .pf-page .pf-exit{color:#ad2932;background:#fff}
 .pf-page .pf-body>footer{margin-top:20px;padding:16px 0 0;box-shadow:none;background:transparent;border:0;border-top:var(--edge);border-radius:0;gap:10px;justify-content:flex-end}
@@ -8014,6 +8021,12 @@ dialog:has(.ue-form)::backdrop {background:#25396465;backdrop-filter:blur(5px)}
 .ue-status .online {background:#d2fae8;color:#126744}
 .ue-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ue-gap);align-content:space-between;min-width:0}
 .ue-fields>small {grid-column:1/-1;color:#505e81;margin-top:-5px}
+.ue-reset{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ue-reset>.button{flex:1 1 155px;min-height:42px;justify-content:center}
+.ue-reset .ue-preset{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-weight:700}
+.ue-reset .ue-preset button{min-width:48px;padding:8px 14px;background:white;color:#4936ad;border:1px solid #bfcced;border-radius:10px}
+.admin-theme .ue-reset button[aria-pressed=true]{background:#6044d8;color:white;border-color:#6044d8}
+.ue-reset small{flex-basis:100%;color:#505e81;line-height:1.45}
 .ue-control {position:relative;min-width:0}
 .ue-control>label {display:grid;gap:5px;font-weight:700;grid-template-columns:minmax(0,1fr)}
 .ue-control>svg {position:absolute;left:11px;bottom:calc(var(--ue-control)/2 - 10px);width:20px;height:20px;z-index:1;color:#6546ec;pointer-events:none}
