@@ -65,11 +65,16 @@ export function canDuel(a,b){
  if(a.sheet==='Frieza'||b.sheet==='Frieza')return [a,b].some(p=>p.sheet==='Goku'||p.sheet==='Vegeta');
  return true;
 }
+const obsoleteNotes=new Map([
+ ['pet-susanoo','Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.'],
+ ['pet-cell','Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.'],
+ ['pet-kurama','Bom Vĩ Thú · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.']
+]);
 const catalog=fighters.map(p=>{
  const partner=fighters.find(q=>canDuel(p,q));
  if(p.sheet==='Gogeta')return [p.id,'Gogeta · SSJ2',p.id,'Nhân vật','Bấm, bấm đúp hoặc giữ để tung 3 chiêu riêng mỗi dạng · Giao đấu với Vegeto hoặc Black Goku.'];
  if(p.sheet==='Frieza')return [p.id,'Frieza · Final Form',p.id,'Nhân vật','Death Beam · Death Saucer · Giữ để tụ Supernova · Bật cùng Goku hoặc Vegeta để giao đấu.'];
- const description=p.sheet==='Ichigo'?'Bấm để chém · Bấm đúp để tung chiêu thứ hai · Giữ và thả để dùng tuyệt chiêu · Chuột phải để biến hình.':p.sheet==='Cell'?'Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.':p.sheet==='Susanoo'?'Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu trên Trang chủ.':' · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.');
+ const description=p.sheet==='Ichigo'?'Bấm để chém · Bấm đúp để tung chiêu thứ hai · Giữ và thả để dùng tuyệt chiêu · Chuột phải để biến hình.':p.sheet==='Cell'?'Bật cùng Goku hoặc Vegeta để giao đấu.':p.sheet==='Susanoo'?'Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu.':' · Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.');
  return [p.id,p.sheet==='Ichigo'?'Ichigo · Shikai':p.sheet==='Cell'?'Cell · Dạng 1':p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id,'Nhân vật',description];
 });
 for(const s of skins){
@@ -94,7 +99,7 @@ export function petCardRequirement(id,owns){
 export function petCardNote(id,text){
  const row=catalog.find(item=>item[0]===id);
  if(!row)return text;
- if(text===row[4])return '';
+ if(text===row[4]||text===obsoleteNotes.get(id)||text===row[4].replace("để giao đấu.","để giao đấu trên Trang chủ."))return '';
  return text.replace(/^(\[(?:Sự kiện|Giới hạn)\]\s*)?Bậc \d+\s*·\s*Mở sau [^.\n]+\.[ \t]*/,'$1').trim();
 }
 // Existing databases retain their original rowids and INSERT OR IGNORE descriptions.
@@ -103,6 +108,7 @@ const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-
 const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
 export function orderedPetProducts(products){
  products=products.map(p=>{
+  if(obsoleteNotes.has(p.id)&&p.description===obsoleteNotes.get(p.id))return {...p,description:catalog.find(row=>row[0]===p.id)[4]};
   if(p.id==="skin-sasuke-1"&&p.title==="Sasuke · Ấn chú cấp 2")return {...p,title:"Sasuke · Rinne Sharingan"};
   if(p.id==="skin-sasuke-2"&&p.description==="Bậc 2 · Mở sau Sasuke · Ấn chú cấp 2.")return {...p,description:"Bậc 2 · Mở sau Sasuke · Rinne Sharingan."};
   return p;

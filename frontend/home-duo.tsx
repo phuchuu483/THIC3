@@ -1,15 +1,9 @@
-import {useEffect,useRef,useState} from 'react'
-import {createPortal} from 'react-dom'
-import {fighters,type Fighter} from '../pixel-pets.mjs'
+import {useEffect,useState} from 'react'
 import {baseRow,useRoster} from './pet-roster'
-import type {SkinControls} from './home-rivals.js'
-import {projectile,skillFor} from './pet-skills'
-import {YokaiStage} from './yokai-stage'
-import {SoloPet} from './kurama'
-
+import {FighterStage} from './yokai-stage'
 import {CharacterCollection} from './character-collection'
+import {useQuality} from './fighter-quality'
 
-type Pair=Fighter['team']
 function usePetMotion(user:number){
   const key='lumi.motion.'+user
   const [media]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)'))
@@ -42,7 +36,10 @@ function usePetMotion(user:number){
 export function DuoSettings({user,close}:{user:number,close:()=>void}){
   const roster=useRoster(user)
   const {control}=usePetMotion(user)
-  return <CharacterCollection roster={roster} close={close} control={control}/>
+  const [quality,setQuality]=useQuality(user)
+  return <CharacterCollection roster={roster} close={close} control={<>{control}<div className="pc-fx"><label>Hiệu ứng <select aria-label="Chất lượng hiệu ứng nhân vật" value={quality} onChange={e=>setQuality(Number(e.target.value))}>
+    <option value={0}>Thấp</option><option value={1}>Trung bình</option><option value={2}>Cao</option>
+  </select></label><span>Kéo nhanh để ném · Xoay rồi thả để bắn 10 lần · Nhấc đối thủ đang đấu để kết liễu</span></div></>}/>
 }
 
 export function HomeDuo({user}:{user:number}){
@@ -60,38 +57,10 @@ export function HomeDuo({user}:{user:number}){
   const pairKey=active.map(p=>p.id).join('/')
   const rows=active.map(row)
   const forms=active.map(p=>[baseRow(p),...available.filter(s=>s.owner===p.id).map(s=>s.row)])
-  const controls=useRef<SkinControls>({rows,forms,cycle,
-    spirit(ctx,x,y,r,time){
-      const goku=fighters.find(p=>p.sheet==='Goku')!
-      projectile(ctx,skillFor(goku,'hold'),x,y,r,time,0)
-    }
-  })
-  useEffect(()=>{
-    const current=controls.current
-    current.classicNames=active.map(p=>p.sheet).reverse()
-    current.rows=rows
-    current.forms=forms
-    current.cycle=cycle
-    current.update?.()
-  })
-  const layer=useRef<HTMLDivElement>(null)
-  const {reduced:reduce}=usePetMotion(user)
-  useEffect(()=>{
-    window.dispatchEvent(new Event('lumi-pet-layout'))
-    if(team&&team!=='ninja'&&team!=='yokai'&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
-  },[team,reduce,pairKey])
+  const [quality]=useQuality(user)
+  const {reduced}=usePetMotion(user)
+  useEffect(()=>{window.dispatchEvent(new Event('lumi-pet-layout'))},[pairKey,reduced])
   const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],forms:forms[i],unlocked:forms[i].length>1,cycle:(shown?:number)=>cycle(i,shown)}))
-  if((team==='ninja'||team==='yokai')&&!reduce)return <YokaiStage key={pairKey} cast={cast} reduced={false}/>
-  if(team&&!reduce)return createPortal(<div key={pairKey} ref={layer} className="home-duo" data-team={team} aria-hidden="true"/>,document.body)
-  return <>{active.map((p,i)=>(p.team==='ninja'||p.team==='yokai')?<YokaiStage key={p.id} cast={[cast[i]]} reduced={reduce}/>:<SoloPet key={p.id} reduced={reduce} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
-}
-
-const interactive = 'a,button,summary,input,select,textarea,dialog,label,[role=button],[data-action],[contenteditable=true]'
-function animate(root:HTMLDivElement,fights:boolean,pair:Exclude<Pair,'yokai'>,controls:SkinControls) {
-  const events=new AbortController()
-  const overControl=(x:number,y:number)=>!!document.elementFromPoint(x,y)?.closest(interactive)
-  void import('./home-rivals.js')
-    .then(({mountRivals})=>mountRivals(root,fights,events.signal,overControl,pair,controls.rows,controls))
-    .catch(error=>{if(!events.signal.aborted)console.warn('Không tải được nhân vật',error)})
-  return ()=>events.abort()
+  if(team&&!reduced)return <FighterStage key={pairKey} cast={cast} reduced={false} quality={quality}/>
+  return <>{cast.map(member=><FighterStage key={member.fighter.id} cast={[member]} reduced={reduced} quality={quality}/>)}</>
 }

@@ -1,0 +1,321 @@
+import {bladeTrail,awaken} from './ichigo'
+import type {Fighter} from '../pixel-pets.mjs'
+import {skillFor,projectile,type Skill} from './pet-skills'
+import {gogetaCast,gogetaIdle,gogetaTrail,gogetaImpact} from './gogeta'
+import {friezaCast,friezaAwaken} from './frieza'
+import {burst} from './shinobi'
+import {unit} from './yokai'
+import {contact,release,end} from './ninjaSkills'
+import type {Point} from './fighter-motion'
+
+type C=CanvasRenderingContext2D
+const tau=2*Math.PI,{cos,sin}=Math
+const forms=['ssj2','ssj3','ssj4','ui','god','blue']
+export const base=(f:Fighter)=>['Goku','Vegeta'].includes(f.sheet)?-1:0
+const formName=(row:number)=>forms[row]??'base'
+function atlas(sheet:string,row:number){
+ switch(sheet){
+ case 'Goku':return 'duo-goku-'+formName(row)
+ case 'Vegeta':return 'duo-vegeta-'+(row===3?'ego':formName(row))
+ case 'Rose':return 'duo-rose-'+['base','purple','dark','platinum'][row]
+ case 'Vegeto':return 'duo-vegeto-'+['gold','ssj4','blue','god'][row]
+ case 'Cell':return ['duo-cell','duo-cell2','duo-cell-super'][row]
+ case 'Kurama':return 'kurama-motion'
+ case 'Susanoo':return 'susanoo-poses'
+ default:return 'duo-'+sheet.toLowerCase()+'-'+row
+ }
+}
+const loaded=new Map<string,Promise<HTMLImageElement>>()
+function image(name:string){
+ const cached=loaded.get(name)
+ if(cached)return cached
+ const im=new Image();im.src='/assets/'+name+'.webp'
+ const load=im.decode().then(()=>im).catch(e=>{loaded.delete(name);throw e})
+ loaded.set(name,load)
+ return load
+}
+export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
+ const [body,fx,extra]=await Promise.all([image(atlas(f.sheet,row)),image('action-fx'),
+  base(f)===-1?image('action-'+formName(row)):undefined])
+ art[10]=fx
+ if(extra)art[20+row]=extra
+ art[row]=body
+}
+export const moveFor=(f:Fighter,row:number,slot:number)=>skillFor(f,slot===2?'hold':slot?'far':'near',row)
+export function fighterSize(f:Fighter){
+ return f.sheet==='Susanoo'?1.58:f.sheet==='Kurama'?1.22:1
+}
+function line(c:C,ink:string,width:number,...coords:number[]){
+ c.beginPath();c.moveTo(coords[0],coords[1])
+ for(let i=2;i<coords.length;i+=2)c.lineTo(coords[i],coords[i+1])
+ c.strokeStyle=ink;c.lineWidth=width;c.stroke()
+}
+function ray(c:C,x:number,y:number,X:number,Y:number,color:string,w:number){
+ line(c,color,w,x,y,X,Y);line(c,'#fff',w*.48,x,y,X,Y)
+}
+function loop(c:C,x:number,y:number,r:number,color:string,w:number,ratio=1){
+ c.beginPath();c.ellipse(x,y,r,r*ratio,0,0,tau);c.lineWidth=w;c.strokeStyle=color;c.stroke()
+}
+function stamp(c:C,fx:HTMLImageElement,i:number,x:number,y:number,w:number,h:number){
+ c.drawImage(fx,(i%2)*320,Math.floor(i/2)*320,320,320,x-w/2,y-h,w,h)
+}
+function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,time:number){
+ const extra=pose>=32,im=art[extra?20+row:row]
+ if(!im)return
+ const columns=extra?6:4,cell=im.width/columns
+ const frame=extra?pose-32+(sheet==='Vegeta'?18:0):pose
+ if(sheet==='Gogeta'&&row===1&&!pose)gogetaIdle(c,im,-50,-97,100,time)
+ else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
+}
+export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
+type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean}
+export function paintFighter(c:C,o:Params){
+ const {fighter,art,row,pos,dir,size,time:t,quality,shot,morph=-1,hp=100}=o
+ const n=fighter.sheet,fox=n==='Kurama',armor=n==='Susanoo',saiyan=base(fighter)===-1
+ const slot=shot?.slot??0,skill=shot?.special??moveFor(fighter,row,slot),{color,kind,shape}=skill
+ const age=shot?.age??0,charge=unit(age/release),u=unit((age-release)/(contact-release))
+ const after=unit((age-contact)/(end-contact)),power=charge*(1-unit((after-.34)*1.8))
+ const fire=age>=release,fx=art[10]
+ const dx=shot?(shot.target.x-pos.x)*dir*100/size:0,dy=shot?(shot.target.y-pos.y)*100/size:0
+ const hovering=n==='Frieza'&&o.frame!==30&&o.frame!==31
+ const high=kind==='nova'&&!fox||shape==='spirit'&&!!(skill.frieza!==undefined||skill.gogeta)
+ const rush=kind==='rush'||kind==='meteor'||kind==='flash'||shape==='breaker'||skill.name==='Meteor Explosion'
+ const advance=rush?power*(kind==='flash'||shape==='breaker'?unit((u-.65)*8):u):0
+ let x=(dx-42)*advance,y=hovering?-13-4*sin(t*.004):0
+ if(high)y-=Math.min(Math.max(0,pos.y*100/size-206),pos.y*47/size)*power
+ if(rush)y+=(dy+49)*advance-(kind==='meteor'?94:15)*sin(Math.PI*u)
+ let frame=o.frame,ax=32,ay=-48,r=slot===2?29:13
+ if(shot&&after<.65){
+  frame=fire?18:age<270?16:17
+  if(fox)frame=fire?10:9
+  else if(armor)frame=kind==='bow'?(fire?9:7):fire?8:6
+  else if(skill.name==='Meteor Explosion'&&fire)frame=13
+  else if(skill.gogeta||skill.frieza!==undefined){
+   const h=skill.gogeta?gogetaCast({...skill,gogeta:{row,slot}},100,1,charge,fire):friezaCast(skill,100,1,charge)
+   frame=fire&&high?23:h.pose;ax=h.x;ay=h.y-47;r=h.r
+  }else if(skill.blade){
+   frame=slot===2?(fire?age<830?22:23:age<300?20:21):slot===1?(fire?27:age<265?12:25):fire?18:age<250?16:17
+   ax=row===2&&slot===2?12:fire?37:-14;ay=row===2&&slot===2?-74:fire?-47:-68
+  }else if(high){frame=fire?23:age<160?20:21;ax=0;ay=-95-charge*52;r=52}
+  else if(kind==='dragon')frame=fire?41:40
+  else if(rush)frame=!fire?(saiyan?34:12):kind==='meteor'&&saiyan?47:[10,13,14,13][Math.min(3,Math.floor(u*4))]
+  else if(kind==='blast'||kind==='bind'||kind==='hakai'||shape==='blackfire')frame=saiyan&&kind==='hakai'?42:27
+  else if(kind==='pulse'||n==='Vegeta'&&skill.name.includes('Final Flash'))frame=saiyan?fire?39:38:fire?22:21
+  else if(kind==='sword'||kind==='rift'||kind==='lasso')frame=fire?13:12
+  else if(kind==='volley')frame=fire?13:27
+  else if(kind==='beam'&&n==='Cell'&&row===1)frame=27
+  else if(!fire){ax=-19;ay=-38}
+ }
+ if(morph>=0)frame=morph<.27?1:morph<.74?2:0
+ if(o.rest&&!shot&&morph<0){
+  if(n==='Goku')frame=t%8700<2100?33:t%8700<2600?13:0
+  if(n==='Vegeta')frame=32
+  if(n==='Vegeto')frame=t%7000<2300?12:0
+  if(n==='Frieza')frame=t%6500<900?2:0
+  if(n==='Ichigo')frame=t%7400<2400?12:0
+  if(fox)frame=t%8500<3200?15:0
+ }
+ if(armor&&!shot)frame=[0,0,6,9,1,2,3,2,4,5,4,0,7,8,9,8,7,9,8,0,4,5,4,0,1,2,3,8,0,0,2,0][frame]??0
+ if(fox&&!shot&&frame>=16)frame=frame>=30?15:frame===27?10:2
+ c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
+ c.lineCap='round';c.lineJoin='round'
+ c.save();c.translate(x,y)
+ if(quality&&morph>=0){
+  burst(c,0,-45,95,morph,color)
+  c.save();c.scale(100,100)
+  if(n==='Frieza')friezaAwaken(c,row,morph,Math.sin(morph*Math.PI))
+  if(n==='Ichigo')awaken(c,row,morph,Math.sin(morph*Math.PI))
+  c.restore()
+ }
+ if(quality&&saiyan&&row>=0){
+  const ink=['#ffca14','#ffae21','#ff2935',n==='Vegeta'?'#b330ff':'#c1ebff','#ff4724','#0acfff'][row]
+  const strength=row===3&&n==='Vegeta'?(100-hp)*.007:0
+  c.save();c.globalAlpha=.32+strength
+  c.shadowColor=ink;c.shadowBlur=quality*6
+  if(row===1&&frame===0){
+   for(let j=0;j<5;j++)line(c,ink,2,-13,-72,-29-j*2,-55,-35+sin(t*.01+j)*5,-35-j*2)
+  }
+  for(let j=0;j<quality*9;j++){
+   const k=(j*.61+t*.0009)%1
+   const xx=sin(j*5)*43+sin(k*13)*3
+   line(c,ink,row===4?5:2,xx,-k*92,xx+cos(k*17)*6,-k*92-(row===4?16:4))
+  }
+  c.restore()
+ }
+ if(armor)stamp(c,fx,2,0,-10,124,90+9*sin(t*.005))
+ if(fox&&frame!==15)for(let i=-4;i<=4;i++){
+  c.save();c.translate(-14,-33);c.rotate(i*.33-.48+sin(i+t*.004)*.11);stamp(c,fx,3,0,2,40,69+5*cos(t*.005+i));c.restore()
+ }
+ if(fox&&frame===15){c.font='bold 12px sans-serif';c.fillStyle='#564aca';c.fillText('z Z',18,-46+sin(t*.003)*4)}
+ if(n==='Cell'&&row!==2||n==='Frieza'||saiyan&&row===2){
+  const tail=n==='Cell'?'#578e28':n==='Frieza'?['#e2d9fa','#ffcd34','#37294b'][row]:'#9e2623'
+  const k=shot&&kind==='tail'?u*power:n==='Frieza'&&frame===14?.8:0
+  for(const [w,ink] of [[9,'#281f3a'],[6,tail]] as const){
+   c.strokeStyle=ink;c.lineWidth=w;c.beginPath();c.moveTo(-11,-32)
+   c.bezierCurveTo(-53,2,-65,-38+18*sin(t*.006),-43+14*sin(t*.004)+k*(dx+43),-48+k*(dy+48));c.stroke()
+  }
+ }
+ if(quality&&(rush&&advance>0||n==='Goku'&&row===3&&frame===35)){
+  c.save();c.globalAlpha=.28
+  for(let i=1;i<=quality;i++){c.translate(-21,0);draw(c,art,n,row,frame,t)}
+  c.restore()
+ }
+ draw(c,art,n,row,frame,t)
+ if(n==='Cell'&&(morph>=0||frame===30)){
+  for(let j=0;j<24;j++){
+   const d=(j*.61+t*.001)%1
+   c.fillStyle=j%2?'#a7ff12':'#478a21';c.fillRect(cos(j*5)*d*54,-43+d*sin(j*5)*67,4,4)
+  }
+ }
+ if(quality&&n==='Rose'){
+  for(let j=0;j<quality*3;j++){
+   const k=(j*.37+t*.0004)%1;c.fillStyle='#ff76bd'
+   c.beginPath();c.ellipse(-24-26*k,-k*99+sin(k*9+j)*8,3,1.6,t*.003+j,0,tau);c.fill()
+  }
+ }
+ if(n==='Ichigo'&&row===3&&shot){
+  c.save();c.globalAlpha=.46*power
+  for(let i=0;i<9;i++)line(c,'#190e25',5,-8,-46,-51,-30+sin(i+t*.007)*24,-75,-i*8)
+  c.restore()
+ }
+ if(n==='Ichigo'&&row===5){
+  for(let j=0;j<25;j++)loop(c,cos(j*.25)*37,-46+sin(j*.25+t*.004)*16,3,'#c01135',1.8,j%2?.45:1)
+ }
+ if(kind==='rift'&&shot){
+  c.save();c.translate(21,-43);c.rotate(-.9+1.3*u);stamp(c,fx,1,53,0,108,106);c.restore()
+ }
+ if(shot&&kind==='sword')ray(c,22,-45,36+u*77,-88+u*50,color,7)
+ c.restore()
+ if(shot){
+  if(rush){ax=33;ay=-44}
+  if(armor){ax=39;ay=-52}
+  if(fox){ax=37;ay=-34}
+  const a=x+ax,b=y+ay
+  if(!fire){
+   if(!rush&&kind!=='tail'&&kind!=='dragon'&&kind!=='rift'&&kind!=='sword')projectile(c,skill,a,b,Math.max(1,r*charge),t,0)
+  }else{
+   effects(c,o,skill,dx,dy,a,b,r,u,after)
+   if(!shot.clash)burst(c,dx,dy,slot===2?87:47,(age-contact)/550,color)
+  }
+ }
+ c.restore()
+ return {frame,x:pos.x+dir*x*size/100,y:pos.y+y*size/100}
+}
+
+function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:number,u:number,after:number){
+ const {fighter,art,time:t,row,quality}=o,{color,kind,blade,shape,name}=m
+ const n=fighter.sheet
+ const x=a+(dx-a)*u,y=b+(dy-b)*u,angle=Math.atan2(dy-b,dx-a)
+ const count=quality===2?120:quality===1?40:10
+ c.save();c.globalAlpha=1-unit((after-.22)*2.2)
+ if(quality){c.shadowBlur=quality*3;c.shadowColor=color}
+ if(blade){
+  if(blade.pattern==='cut')for(let j=0;j<3;j++){
+   c.save();c.globalAlpha*=.28;c.translate(x-j*26,y+42);draw(c,art,n,row,13+j%2,t);c.restore()
+  }
+  if(blade.pattern==='void'){c.fillStyle='#0a081fab';c.fillRect(-70,Math.min(y,-80),x+140,130)}
+  for(let j=0;j<blade.count;j++){
+   const q=unit(u-j*.045+after)
+   const X=a+(dx-a)*q,Y=b+(dy-b)*q+sin(q*Math.PI)*(j-(blade.count-1)/2)*30
+   bladeTrail(c,m,X,Y,angle,r,Math.hypot(X-a,Y-b),t)
+   projectile(c,m,X,Y,r,t,angle+j*.65)
+  }
+  if(blade.pattern==='chain')for(let j=0;j<18;j++){
+   const k=j/18;loop(c,a+(x-a)*k,b+(y-b)*k+9*sin(t*.007+j*.5),8,color,2,j%2?.42:1)
+  }
+ }else if(kind==='dragon'){
+  c.translate(x,y);c.rotate(angle)
+  stamp(c,art[10],0,-78,75+sin(t*.02)*6,180,170)
+ }else if(kind==='rift'||kind==='split'){
+  const cell=n==='Cell'
+  if(!cell){
+   c.fillStyle='#1d072b';c.beginPath();c.ellipse(57,-64,14,72,.2,0,tau);c.fill()
+   c.strokeStyle=color;c.lineWidth=4;c.stroke()
+  }
+  for(let j=-1;j<=1;j++){
+   c.save();c.translate(55+(dx-75)*u,dy+32+sin(Math.PI*u)*(j*55-56))
+   if(cell)c.filter='hue-rotate(125deg)'
+   else c.globalAlpha*=.78
+   c.scale(.68,.68);draw(c,art,n,row,u>.77?13:10,t);c.restore()
+  }
+ }else if(kind==='bow'){
+  ray(c,a,b,x,y,color,6)
+  projectile(c,m,x,y,26,t,angle)
+ }else if(kind==='sword'||kind==='claw'){
+  for(let j=0;j<(kind==='claw'?3:2);j++)
+   projectile(c,m,x,y+(j-1)*10,24,t,angle+(j-1)*.58)
+ }else if(kind==='rings'){
+  for(let i=0;i<3;i++){
+   const an=i*tau/3+t*.008
+   loop(c,x+cos(an)*21,y+sin(an)*21,8,color,6)
+   line(c,color,5,x+cos(an)*29,y+sin(an)*29,x+cos(an+.67)*29,y+sin(an+.67)*29)
+  }
+ }else if(kind==='roar'||kind==='pulse'){
+  for(let i=0;i<4;i++){
+   const q=unit(u-i*.14)
+   loop(c,a+(dx-a)*q,b+(dy-b)*q,12+q*39,color,4,.89)
+  }
+  if(n==='Cell')burst(c,0,-52,145,u,color)
+  else ray(c,a,b,x,y,color,12)
+ }else if(kind==='bind'||kind==='lasso'||kind==='drain'){
+  for(let j=0;j<3;j++){
+   const d=sin(t*.008+j*2.094)
+   line(c,color,4,a,b,(x+a)/2,(b+y)/2+d*39,x,y)
+   loop(c,x,y+16*d,31,color,3,.28)
+  }
+  if(kind==='drain')for(let j=0;j<8;j++){
+   const k=(j/8+t*.002)%1;projectile(c,m,x+(a-x)*k,y+(b-y)*k,6,t,0)
+  }
+ }else if(kind==='volley'||shape==='barrage'||name==='Stardust Fall'||name==='Lightning Volley'){
+  for(let j=0;j<8;j++){
+   const q=unit(u-j*.06+after*1.5),fall=name==='Stardust Fall'
+   const X=fall?dx+(j-4)*18:a+(dx-a)*q,Y=fall?dy-235*(1-q):b+(dy-b)*q+sin(q*Math.PI)*(j-4)*12
+   if(fall)ray(c,X,Y-29,X,Y,color,5)
+   projectile(c,m,X,Y,8,t,angle)
+  }
+ }else if(kind==='beam'||kind==='fuse'||shape==='death'||shape==='beam'||kind==='flash'){
+  const w=shape==='death'||name==='Death Beam'?4:r*.85
+  if(m.gogeta)gogetaTrail(c,m,a,b,x,y,w,t)
+  else ray(c,a,b,x,y,color,w)
+  if(kind==='fuse')for(let i=0;i<20;i++){
+   const k=i/20
+   line(c,'#ffc718',3,a+(x-a)*k,b+(y-b)*k+sin(t*.016+i)*12,a+(x-a)*(k+.05),b+(y-b)*(k+.05)+sin(t*.016+i+1)*12)
+  }
+  if(name.includes('100x'))for(let i=0;i<6;i++)loop(c,a+(x-a)*i/6,b+(y-b)*i/6,24,color,3)
+  projectile(c,m,x,y,w*.71,t,angle)
+ }else if(kind==='meteor'||kind==='rush'||shape==='breaker'||name==='Meteor Explosion'){
+  for(let i=0;i<4;i++)line(c,color,2,a-73,b+i*9,a-12,b+i*6)
+  if(u>.8)burst(c,dx,dy,64,(u-.8)*2+after,color)
+ }else if(kind!=='tail'){
+  const k=shape==='saucer'?1-unit(after*2):1
+  projectile(c,m,a+(x-a)*k,b+(y-b)*k,r,t,angle)
+ }
+ if(name==='Super Big Bang Attack')for(let i=0;i<3;i++)loop(c,x,y,r*(1.1+(t/300+i/3)%1),'#ffda56',2)
+ if(name==='Soul Punisher'){
+  for(let i=0;i<count;i++){
+   const a=i*2.4,d=26+after*155*(1+i%4*.26)
+   c.fillStyle='hsl('+(i*49+t*.4)+' 94% 60%)';c.fillRect(x+cos(a)*d,y+sin(a)*d,4,4)
+  }
+ }
+ if(u===1&&m.gogeta)gogetaImpact(c,m,x,y,27,after)
+ c.restore()
+}
+export async function preview(c:C,fighter:Fighter,row:number,mode:string){
+ const art:HTMLImageElement[]=[]
+ await loadForm(fighter,row,art)
+ if(mode==='Biến hình'&&row!==base(fighter))await loadForm(fighter,base(fighter),art)
+ return (time:number)=>{
+  const age=time%2600,slot=Math.floor(time/2600)%3
+  const running=mode==='Di chuyển',cast=mode==='Kỹ năng'
+  const morph=mode==='Biến hình'&&age<1000?age/1000:-1
+  const form=morph>=0&&morph<.5?base(fighter):row
+  const pos={x:running?147+350*(1-Math.abs(age/1300-1)):cast?128:320,y:311}
+  c.clearRect(0,0,640,360)
+  paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size:(cast?107:148)*fighterSize(fighter),
+   quality:2,time,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
+  if(cast){
+   c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'
+   c.fillText(moveFor(fighter,row,slot).name,320,347)
+  }
+ }
+}

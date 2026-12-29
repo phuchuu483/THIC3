@@ -121,7 +121,18 @@ export function technique(c:C,form:number,slot:number,age:number,foot:Point,targ
    c.save();c.strokeStyle=color;c.shadowBlur=10;c.shadowColor=color;c.lineWidth=size*.033
    c.beginPath();c.moveTo(x,y)
    c.lineTo(x+(b.x-x)*progress,y+(b.y-y)*progress);c.stroke();c.restore()
-  }else meido(c,target,size,(elapsed-180)/(castEnd-releaseAt-180),w,h)
+  }else{
+   const phase=(elapsed-180)/(castEnd-releaseAt-180)
+   meido(c,target,size,phase,w,h)
+   c.save();c.translate(b.x,b.y)
+   for(let j=0;j<22;j++){
+    const k=(phase*2+j*.618)%1,a=j*2.4-phase*4
+    c.globalAlpha=Math.sin(k*Math.PI)*Math.sin(phase*Math.PI)
+    c.fillStyle=j%2?'#6645b4':'#e6c7ff'
+    c.fillRect(Math.cos(a)*b.r*(1.48-k),Math.sin(a)*b.r*(1.48-k),4,6)
+   }
+   c.restore()
+  }
   return
  }
  const dx=target.x-x,dy=target.y-y,len=Math.hypot(dx,dy)
@@ -226,6 +237,10 @@ export async function previewYokai(c:C,sheet:string,row:number,mode:string){
   const s=mode==='Kỹ năng'?113:150,dir=running&&t>1400?-1:1
   const x=running?160+320*(1-Math.abs(1-t/1400)):changing?320:142
   c.clearRect(0,0,640,360)
+  if(!running&&!changing){
+   c.textAlign='center';c.fillStyle='#1b2354';c.font='bold 20px sans-serif'
+   c.fillText(arts[form][slot][0],320,350)
+  }
   const frame=running?4+Math.floor(t/110)%4:changing?(t<500?0:t<850?28:t<1200?30:31):t<castEnd?castPose(form,slot,t):0
   actor(c,art[current],frame,x,326,s*scaleFor(form),dir)
   if(changing)morph(c,x,326,s*scaleFor(form),form,unit((t-350)/1000))

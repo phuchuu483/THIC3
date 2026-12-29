@@ -119,6 +119,14 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  if(f===2)tails(c,art[4],time,code===7?u*home:0,dx-x,dy-y)
  if(f===5){
   const kind=code===17?1:code===15&&age>=release?2:0
+  if(pose>=3&&pose<=11)for(const sign of [-1,1]){
+   c.save();c.scale(sign,1);c.translate(0,-69);c.rotate(sin(time*.008)*.1)
+   for(let j=0;j<6;j++){
+    c.fillStyle=j%2?'#9b48e9cd':'#7143c3ba'
+    c.beginPath();c.moveTo(0,0);c.lineTo(96-j*6,-44+j*14);c.lineTo(21,29);c.fill()
+   }
+   c.restore()
+  }
   guardian(c,art[3],kind,kind===2?29:0,-3+sin(time*.004)*2,137+(code===17?65:22)*power)
  }
  if(code===5)guardian(c,art[3],3,0,-7,175*power)
@@ -136,11 +144,16 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  if(code===6&&flight>0&&flight<1){
   c.save();c.globalAlpha=.32;sprite(c,art[row],33,-25);c.globalAlpha=.16;sprite(c,art[row],33,-51);c.restore()
  }
- sprite(c,art[row],pose)
+ c.save()
+ if(f===2&&!shot&&pose===0)c.scale(1,1+.018*sin(time*.005))
+ sprite(c,art[row],pose);c.restore()
  if(f===4&&[18,19,20,23,30,31,32,0,1].includes(pose)){
   halo(c,pose===0?17:13,-64,shot?6:3,'#ab1aff')
  }
  if(f===4&&pose===26&&!shot)lightning(c,4,-44,45,-46,'#b030ff',time,4)
+ if(code===12&&flight>.34&&flight<.68){
+  burst(c,x-15,y-42,46,(flight-.34)/.34,'#ae45fa')
+ }
  if(code===12&&age<contact+410){
   const tip:Record<number,number[]>={24:[15,-37],25:[-31,-90],26:[47,-47],27:[43,-2],28:[46,-48]}
   const [tx,ty]=tip[pose]??[22,-48]
@@ -174,6 +187,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
     const yy=mix(y,dy+29,q)-Math.sin(q*Math.PI)*(90+a*37)
     sprite(c,art[row],q>.84?25:6+Math.floor(time/80+j)%6,xx,yy,78)
     burst(c,xx,yy-32,35,k/265,'#b9c6da')
+    if(after>.02)burst(c,xx,yy-32,41,after*2,'#e4eef7')
    }break
    case 2:case 4:orb(c,px,py,radius,ink,time,true);break
    case 5:for(const j of [-1,1])orb(c,mix(j*60*charge,dx,u),mix(y-157*charge,dy,u),radius*1.27,j<0?'#1edaff':ink,time*j,true);break
@@ -236,10 +250,10 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  return {frame:pose,x:pos.x+dir*x*size/100,y:pos.y+y*size/100}
 }
 
-export function clash(c:C,x:number,y:number,s:number,age:number,round:number){
+export function clash(c:C,x:number,y:number,s:number,age:number,round:number,inks?:string[]){
  const t=age-contact
  if(t<0)return
- const a=['#2fceff','#ff5a10','#ff211a'][round],b=['#356eff','#411e56','#a338ff'][round]
+ const a=inks?.[0]??['#2fceff','#ff5a10','#ff211a'][round],b=inks?.[1]??['#356eff','#411e56','#a338ff'][round]
  if(t<425){
   halo(c,x,y,s*.78,a)
   for(let j=0;j<10;j++)lightning(c,x,y,x+cos(j*.628)*s*.79,y+sin(j*.628)*s*.73,j%2?a:b,age+j,4)
