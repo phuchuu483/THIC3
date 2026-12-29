@@ -64,33 +64,76 @@ function meido(c:C,target:Point,size:number,t:number,w:number,h:number){
  c.restore()
 }
 
+// Anchor coordinates are measured from the foot pivot in hundredths of a cell.
+// Each keyframe tracks the blade tip, claws, or open jaw for that particular pose.
+type Key=[frame:number,forward:number,above:number]
+const sequences:Key[][]=[
+ [[12, -40,10],[13,-11,93],[14,41,1],[15,44,3]],
+ [[16,32,65],[17,-42,38],[18,43,52],[18,43,52]],
+ [[16,32,65],[13,-11,93],[13,-11,93],[23,46,47]],
+ [[12,-20,25],[13,37,80],[14,44,10],[15,45,8]],
+ [[16,36,54],[17,-12,48],[18,45,41],[18,45,41]],
+ [[20,32,7],[21,35,35],[22,14,70],[23,44,46]],
+ [[12,-37,21],[13,-6,91],[14,45,1],[15,45,7]],
+ [[16,33,65],[17,-15,58],[18,47,40],[18,47,40]],
+ [[12,-37,21],[13,-6,91],[13,-6,91],[14,45,1]],
+ [[8,38,33],[12,37,40],[10,26,49],[10,26,49]],
+ [[16,36,42],[17,38,48],[23,40,47],[23,40,47]],
+ [[20,35,29],[21,38,43],[22,31,78],[22,31,78]]
+]
+export const releaseAt=420
+export const castEnd=1990
+const travel=[490,540,560,280,430,510,360,320,486,340,540,560]
+export function impactAt(form:number,slot:number){
+ return releaseAt+travel[form*3+slot]
+}
+function cue(slot:number,age:number){
+ if(age<releaseAt)return age<140?0:age<280||slot!==2?1:2
+ return slot===2||age>=releaseAt+185?3:2
+}
 export function castPose(form:number,slot:number,age:number){
- const wind=slot===0?[12,13,13]:slot===1?[16,17,17]:[20,21,22]
- if(age<420)return wind[Math.floor(Math.max(0,age)/140)]
- if(age>1120)return 19
- if(form===3)return slot===0?(age<820?10:14):slot===1?23:22
- if(form===1&&slot===2)return 22
- return slot===0?(age<700?14:15):slot===1?18:23
+ const keys=sequences[form*3+slot]
+ if(age>=impactAt(form,slot)+135)return age<1300?19:0
+ return keys[cue(slot,age)][0]
+}
+export function origin(form:number,slot:number,age:number,foot:Point,dir:number,size:number){
+ const keys=sequences[form*3+slot]
+ // Travelling attacks detach at release. Lightning follows the moving sword.
+ const key=cue(slot,form===2&&slot===0?age:Math.min(age,releaseAt))
+ const [,dx,dy]=keys[key],s=size*scaleFor(form)/100
+ return {x:foot.x+dir*s*dx,y:foot.y-s*dy}
 }
 export function technique(c:C,form:number,slot:number,age:number,foot:Point,target:Point,dir:number,size:number,w:number,h:number){
  const code=form*3+slot,color=arts[form][slot][1],s=size*scaleFor(form)
- const x=foot.x+dir*s*(form===3? .36:.425),y=foot.y-s*(form===3? .51:slot===0? .12:.36)
- if(age<420){
-  if(slot===2)glow(c,foot.x,foot.y-s*.4,s*(.13+.3*unit(age/420)),color)
+ const {x,y}=origin(form,slot,age,foot,dir,size)
+ if(age<releaseAt){
+  if(age>140)glow(c,x,y,s*(.022+.072*unit((age-140)/280)),color)
   return
  }
- const t=unit((age-420)/1570)
+ const elapsed=age-releaseAt,t=unit(elapsed/(castEnd-releaseAt))
  if(t>=1)return
- if(code===6){meido(c,target,size,t,w,h);return}
- const u=unit(t*2.45),dx=target.x-x,dy=target.y-y,len=Math.hypot(dx,dy)
+ const u=unit(elapsed/travel[code])
+ const after=unit((elapsed-travel[code])/(castEnd-impactAt(form,slot)))
+ if(code===8){
+  const b=portalBounds(w,h,size,target)
+  if(elapsed<180){
+   const progress=elapsed/180
+   c.save();c.strokeStyle=color;c.shadowBlur=10;c.shadowColor=color;c.lineWidth=size*.033
+   c.beginPath();c.moveTo(x,y)
+   c.lineTo(x+(b.x-x)*progress,y+(b.y-y)*progress);c.stroke();c.restore()
+  }else meido(c,target,size,(elapsed-180)/(castEnd-releaseAt-180),w,h)
+  return
+ }
+ const dx=target.x-x,dy=target.y-y,len=Math.hypot(dx,dy)
  c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx))
  c.globalAlpha=unit((1-t)*3)
+ if(code===6||code===7||code===10)c.globalAlpha*=unit((impactAt(form,slot)+135-age)/135)
  c.shadowColor=color;c.shadowBlur=8;c.lineCap='round'
  const line=(width:number,ink=color)=>{c.strokeStyle=ink;c.lineWidth=width;c.stroke()}
- const r=size*.55
+ const r=size*.55*(.04+.96*unit(u*4))
  if(code===5||code===11){
   // The demon's fire spreads outward. The hound concentrates energy before detonation.
-  const burst=unit((t-.39)/.61)
+  const burst=after
   glow(c,len*u,0,r*(.55+burst),color)
   c.translate(len*u,0)
   if(code===5){
@@ -122,6 +165,7 @@ export function technique(c:C,form:number,slot:number,age:number,foot:Point,targ
  }else if(code===1){
   c.translate(len*u,0)
   for(let i=0;i<9;i++){
+   if(i*r*.16>len*u)break
    c.beginPath();c.ellipse(-i*r*.16,0,r*.21,r*(1-i*.08),.28+Math.sin(t*23+i)*.12,0,tau)
    line(4,i%2?color:'white')
   }
@@ -131,7 +175,7 @@ export function technique(c:C,form:number,slot:number,age:number,foot:Point,targ
    c.rotate(i*.045);c.beginPath();c.moveTo(r*.45,0);c.lineTo(0,6);c.lineTo(-r*.68,0);c.lineTo(0,-6);c.closePath()
    c.fillStyle='#caffff';c.fill();line(2);c.restore()
   }
- }else if(code===7||code===8){
+ }else if(code===7||code===6){
   for(let j=0;j<(code===7?1:5);j++){
    c.beginPath()
    for(let i=0;i<=48;i++){
@@ -143,8 +187,8 @@ export function technique(c:C,form:number,slot:number,age:number,foot:Point,targ
   }
  }else if(code===10){
   for(let i=0;i<30;i++){
-   const p=(i*.071+t)%1
-   c.globalAlpha=(1-t)*.55
+   const p=i===0?1:(i*.071+t)%1
+   c.globalAlpha=(1-t)*.55*unit((impactAt(form,slot)+135-age)/135)
    glow(c,len*u*p,Math.sin(i*9+t*7)*r*p,r*(.38+p*.58),color)
   }
  }else if(code===9){
@@ -160,7 +204,8 @@ export function technique(c:C,form:number,slot:number,age:number,foot:Point,targ
   for(let i=0;i<3;i++)ring(c,len*u,0,r*((t*3+i/3)%1),color,3)
  }
  if(u===1&&code!==10){
-  const p=unit((t-.405)/.595)
+  c.globalAlpha=unit((1-t)*3)
+  const p=after
   c.translate(code===0||code===1||code===3||code===4||code===9?0:len,0)
   glow(c,0,0,r*(1+p),color)
   for(let i=0;i<12;i++){
@@ -181,7 +226,7 @@ export async function previewYokai(c:C,sheet:string,row:number,mode:string){
   const s=mode==='Kỹ năng'?113:150,dir=running&&t>1400?-1:1
   const x=running?160+320*(1-Math.abs(1-t/1400)):changing?320:142
   c.clearRect(0,0,640,360)
-  const frame=running?4+Math.floor(t/110)%4:changing?(t<500?0:t<850?28:t<1200?30:31):t<1990?castPose(form,slot,t):0
+  const frame=running?4+Math.floor(t/110)%4:changing?(t<500?0:t<850?28:t<1200?30:31):t<castEnd?castPose(form,slot,t):0
   actor(c,art[current],frame,x,326,s*scaleFor(form),dir)
   if(changing)morph(c,x,326,s*scaleFor(form),form,unit((t-350)/1000))
   else if(!running)technique(c,form,slot,t,{x,y:326},{x:463,y:185},1,s,640,360)
