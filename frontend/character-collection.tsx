@@ -106,6 +106,14 @@ export function CharacterCollection({roster,close,control}:Props){
   return <section ref={panel} className="prefs-pets pc">
     <div className="prefs-heading">
       <h3>Bộ sưu tập nhân vật</h3>
+      {active.length>0&&<div className="pc-selected" role="group" aria-label="Nhân vật đang chọn">
+        {active.map(p=><div key={p.id} className="pc-chip">
+          <span className="pc-face"><img src={portrait(p,equipped(p.id)?.id)} alt=""/></span>
+          <strong>{p.name}</strong>
+          <button type="button" aria-label={'Bỏ chọn '+p.name} title={'Bỏ chọn '+p.name}
+            onClick={()=>{toggle(p.id);notify('')}}>{icon('cross')}</button>
+        </div>)}
+      </div>}
       <button type="button" data-action="rewards-shop" onClick={close}>{icon('store')} Cửa hàng</button>
     </div>
     {control}
@@ -117,7 +125,7 @@ export function CharacterCollection({roster,close,control}:Props){
         <label>{icon('search')}<input type="search" value={query} aria-label="Tìm nhân vật" placeholder="Tìm nhân vật" onChange={e=>{reset();search(e.target.value)}}/></label>
         <div className="pc-cards">{cards.map(p=>
           <button key={p.id} type="button" aria-pressed={active.includes(p)} data-preview={fighter===p}
-            onClick={()=>chooseCharacter(p)} title={!owned.includes(p)?'Xem trước '+p.name:active.includes(p)?'Ẩn '+p.name+' khỏi trang chủ':'Hiện '+p.name+' trên trang chủ'}>
+            onClick={()=>chooseCharacter(p)} title={!owned.includes(p)?'Xem trước '+p.name:active.includes(p)?'Bỏ chọn '+p.name:'Chọn '+p.name}>
             <img alt="" src={portrait(p,equipped(p.id)?.id)}/><strong>{p.name}</strong>
             {active.includes(p)?<i className="pc-check" aria-hidden="true">{icon('check')}</i>:!owned.includes(p)&&<i aria-label="Chưa sở hữu">{icon('locked')}</i>}
           </button>)}</div>
@@ -127,7 +135,7 @@ export function CharacterCollection({roster,close,control}:Props){
           <button aria-label="Trang nhân vật sau" disabled={page+1>=pages} onClick={()=>{setPage(page+1);pick('')}}>{icon('right')}</button>
         </div>}
         {!visible&&<button onClick={()=>{reset();search('')}}>Không tìm thấy · Xóa tìm kiếm</button>}
-        <small className="pc-hint">Chọn để hiện trên trang chủ · Chọn lại để ẩn</small>
+        <small className="pc-hint">Chọn để hiển thị · Chọn lại để ẩn</small>
       </div>
       {visible&&<div className="pc-detail">
         <div className="pc-banner">

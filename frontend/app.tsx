@@ -400,11 +400,9 @@ function AccountMenu({phone=false}:{phone?:boolean}){
   </>;
 }
 
-function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compact?:boolean}) {
+function CourseSettings({compact=false}:{compact?:boolean}) {
   const panel=useRef<HTMLDialogElement>(null);
-  const [view,setView]=useState<'pets'|'calendar'|'activity'>('pets');
-  const pets=!state.admin&&state.page==='home'&&state.user;
-  const current=view==='activity'?'activity':view==='calendar'&&showCalendar?'calendar':pets?'pets':showCalendar?'calendar':'activity';
+  const pets=!state.admin&&state.user;
   const admin=state.user?.role==='admin';
   return <div className="wh-settings">
     <button className={compact?'ph-settings':'nav-entry'} aria-label="Cài đặt" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
@@ -423,12 +421,7 @@ function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compa
               <StudentAvatar/>
               <div><b>{titleName()}</b><small>{admin?'Quản trị viên':'Học viên'}</small></div>
             </div>
-            <button data-action="personal-profile">{icon('user')} Hồ sơ</button>
-            {pets&&<button aria-pressed={current==='pets'} onClick={()=>setView('pets')}>{icon('game')} Nhân vật</button>}
-            {showCalendar&&<button aria-pressed={current==='calendar'} onClick={()=>setView('calendar')}>{icon('calendar')} Lịch Training</button>}
-            <button aria-pressed={current==='activity'} onClick={()=>setView('activity')}>
-              {icon(pets?'trophy':'group')} {pets?'Đấu ngay':'Hoạt động'}
-            </button>
+            <div className="prefs-section" aria-current="page">{icon('game')} Nhân vật</div>
             <button data-action="sound" role="switch" aria-checked={state.sound}>
               {icon('audio')} Nhạc nền <span aria-hidden="true"/>
             </button>
@@ -436,11 +429,8 @@ function CourseSettings({showCalendar,compact=false}:{showCalendar:boolean;compa
             {admin&&<a href="/admin">{icon('shield')} Trang admin</a>}
             <button data-action="logout">{icon('logout')} Đăng xuất</button>
           </div>
-          <div className="prefs-content" key={current}>
-            {current==='calendar'?calendar():<>
-              {pets&&<DuoSettings key={pets.id} user={pets.id} duel={current==='activity'} close={()=>panel.current?.close()}/>}
-              {current==='activity'&&<><h3>Hoạt động trên Lumi</h3>{presenceMarkup()}</>}
-            </>}
+          <div className="prefs-content">
+            {pets&&<DuoSettings key={pets.id} user={pets.id} close={()=>panel.current?.close()}/>}
           </div>
         </div>
       </div>
@@ -622,7 +612,7 @@ function Sidebar() {
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
       </nav>
       <div className="wh-plant" aria-hidden="true"><Companion>{ic3&&<Ic3Art name="laptop"/>}</Companion></div>
-      <CourseSettings showCalendar={flags.calendar!==false}/>
+      <CourseSettings/>
     </aside>;
   }
   const menu = state.admin ? (
@@ -1099,6 +1089,8 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const focus=(ic3||port)&&!state.admin&&state.page==='attempt';
   const mobileScene=phone&&ic3?home?.ui?.theme?.scene:undefined;
   const page=state.page;
+  const takingExam=page==='attempt' && state.attempt?.ended===null &&
+    (state.attempt.mode==='testing'||state.attempt.mode==='mock');
   return (
     <PhoneStudy.Provider value={phone}>
     <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
@@ -1113,7 +1105,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {page==='home'?<strong><img src="/assets/lumi-192.png" alt=""/>Lumi</strong>:<strong>{page==='community'?'Cộng đồng':page==='profile'?'Hồ sơ cá nhân':page==='shop'?openGames?'Trò chơi':'Cửa hàng':'Học tập'}</strong>}
           {port&&(!home?.ui?.enabled||home.ui.flags.wallet!==false)&&<PortBalance/>}
           <UserNoticeBell key={state.user?.id}/>
-          <CourseSettings compact showCalendar={!home?.ui?.enabled||home.ui.flags.calendar!==false}/>
+          <CourseSettings compact/>
           <AccountMenu phone/>
         </header>}
         {!phone&&!focus&&<header className="topbar">
@@ -1135,7 +1127,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
                 {<Clock icon={icon('clock')} />}
               </div>
               <UserNoticeBell key={state.user?.id} />
-              {!dashboard&&<CourseSettings compact showCalendar={home?.ui?.flags.calendar!==false}/>}
+              {!dashboard&&<CourseSettings compact/>}
               <AccountMenu/>
             </div>
           )}
@@ -1144,7 +1136,9 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           id="main-content"
           key={state.admin ? state.adminTab : state.page + ':' + (state.course?.id ?? '')}
         >
-          {!state.admin&&page==="home"&&state.user&&<HomeDuo key={state.user.id} user={state.user.id}/>}
+          {state.user&&!takingExam&&(state.admin
+            ? <RewardProvider key={state.user.id} page="admin"><HomeDuo user={state.user.id}/></RewardProvider>
+            : <HomeDuo key={state.user.id} user={state.user.id}/>)}
           {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Cửa hàng · Lumi Play</button>}
           {!state.admin&&page==='home'&&course&&shopAvailable()&&<SavingsGoal home/>}
           {children}

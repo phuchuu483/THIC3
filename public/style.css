@@ -10538,6 +10538,24 @@ dialog.reward-editor{width:min(650px,calc(100% - 20px));overscroll-behavior:cont
 .lumi27 article,.lumi27 .lc-row,.lumi27 details{border-top:1px solid #dee9ec;padding:8px 0}
 .lumi27 article p{white-space:pre-wrap}
 
+/* Selected fighters remain accessible across filters and pages. */
+.lumi-prefs .prefs-section{display:flex;align-items:center;gap:12px;background:linear-gradient(115deg,#0782ff,#064ae4);color:white;padding:12px 14px;border-radius:12px;font-weight:800;box-shadow:0 4px 10px #005fee25}
+.pc .prefs-heading>button{margin-left:auto}
+.pc .pc-selected{display:flex;align-items:center;gap:8px;margin-left:6px;padding-left:16px;border-left:2px solid #c1d5ee}
+.pc .pc-chip{display:flex;align-items:center;gap:6px;padding:3px 5px 3px 4px;border-radius:30px;background:linear-gradient(#f5fbff,#e0efff);border:1px solid #579aff;color:#0c2754;font-size:clamp(14px,1.55cqw,18px)}
+.pc .pc-face{padding:0;display:block;width:38px;height:38px;overflow:hidden;border-radius:50%;background:white}
+.pc .pc-face img{width:100%;height:100%;object-fit:contain;transform:scale(1.65);transform-origin:50% 15%}
+.pc .pc-chip button{border:none;border-radius:50%;width:30px;height:30px;padding:6px;color:#3d608d;background:transparent}
+.pc .pc-chip button:hover,.pc .pc-chip button:focus-visible{background:white;color:#b5263a}
+.pc .pc-chip svg{width:18px;height:18px}
+@container(max-width:860px){
+ .pc .pc-selected{order:3;width:100%;margin:0;padding:0;border:none;flex-wrap:wrap}
+ .pc .pc-chip{gap:3px;font-size:13px}
+ .pc .pc-face{width:29px;height:29px}
+}
+@media(max-width:840px){
+ .lumi-prefs .prefs-section{padding:6px;gap:6px;justify-content:center}
+}
 /* Only the character panel in user settings. */
 .pc :is(.pc-library,.pc-detail){min-width:0;display:flex;flex-direction:column;gap:8px;border:1px solid var(--edge);border-radius:17px;padding:12px;box-shadow:0 4px 16px #1c4a9010}
 .pc :is(.pc-filter,.pc-columns) button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;cursor:pointer;font:700 14px/1.2 LumiNunito,"Segoe UI",sans-serif;color:inherit;background:white;border:1px solid var(--edge);border-radius:10px;padding:6px 9px}
