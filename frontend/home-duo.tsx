@@ -59,7 +59,7 @@ export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:b
       })}</div>
       {!ready?<p>Đang tải kho…</p>:reduced?<p>Hiệu ứng giao đấu đang tắt theo cài đặt giảm chuyển động của thiết bị.</p>:team?
         <button type="button" onClick={()=>{close();window.dispatchEvent(new Event('lumi-duel'))}}>{icon('trophy')} Bắt đầu giao đấu</button>:
-        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Cell với Goku hoặc Vegeta, Naruto và Sasuke, Vegeto và Black Goku.</p>}
+        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Cell hoặc Frieza với Goku hoặc Vegeta, Naruto và Sasuke, Vegeto và Black Goku.</p>}
     </section>
   }
   return <section className="prefs-pets">
@@ -81,7 +81,7 @@ export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:b
         </button>
         {!locked&&options.length>0?
           <select aria-label={'Skin '+p.name} value={skin?.id??''} onChange={e=>equip(p.id,e.target.value)}>
-            <option value="">{p.sheet==='Vegeto'?'SSJ2':p.sheet==='Cell'?'Dạng 1':p.sheet==='Ichigo'?'Shikai':'Mặc định'}</option>
+            <option value="">{p.sheet==='Vegeto'?'SSJ2':p.sheet==='Cell'?'Dạng 1':p.sheet==='Ichigo'?'Shikai':p.sheet==='Frieza'?'Final Form':'Mặc định'}</option>
             {options.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}
           </select>:
           <small>{!ready?'…':locked?<>{icon('locked')} Chưa sở hữu</>:on?<>{icon('check')} Đang bật</>:'Đang tắt'}</small>}

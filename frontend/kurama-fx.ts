@@ -121,7 +121,18 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
   if(age<0){
     const dx=b.tx-b.x,dy=b.ty-b.y,x=b.x+t*dx,y=b.y+t*dy
     if(!reduced){
-      if(b.skill?.blade){
+      if(b.skill?.shape==='barrage'){
+        for(let j=-2;j<=2;j++){
+          const offset=j*14*Math.sin(t*Math.PI)
+          line(c,[b.x,b.y,x,y+offset],'#ff8400',5)
+          line(c,[b.x,b.y,x,y+offset],'#fff5b2',2)
+        }
+      }else if(b.skill?.shape==='breaker'){
+        for(const side of [-1,1]){
+          line(c,[b.x,b.y,x-dx*.06,y+side*b.r,x,y],'#8f24ff',b.r*.45)
+          line(c,[b.x,b.y,x,y],'#170522',b.r*.5)
+        }
+      }else if(b.skill?.blade){
         bladeTrail(c,b.skill,x,y,Math.atan2(dy,dx),b.r,t*Math.hypot(dx,dy),now)
       }else if(b.skill?.shape==='blackfire'){
         for(let i=1;i<=5;i++){

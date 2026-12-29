@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {fighters,skins,missingSkinRequirement,petSeed} from './pixel-pets.mjs';
+import {canDuel,fighters,skins,missingSkinRequirement,petSeed} from './pixel-pets.mjs';
 
 test('Cell unlocks exactly two upgrades and can duel either classic rival',()=>{
  const cell=fighters.find(p=>p.id==='pet-cell');
- assert.deepEqual(fighters.filter(p=>p.team===cell.team&&p!==cell).map(p=>p.sheet),['Goku','Vegeta']);
+ assert.deepEqual(fighters.filter(p=>canDuel(cell,p)).map(p=>p.sheet),['Goku','Vegeta']);
  const upgrades=skins.filter(s=>s.owner===cell.id);
  assert.deepEqual(upgrades.map(s=>[s.id,s.row,s.name]),[
   ['skin-cell-1',1,'Dạng 2'],['skin-cell-2',2,'Super Perfect Cell']

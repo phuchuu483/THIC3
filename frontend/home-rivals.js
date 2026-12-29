@@ -1,5 +1,6 @@
 import {aura,awaken} from './ichigo'
-import {solarFlare} from './pet-skills'
+import {friezaAura,friezaSkill,friezaAwaken} from './frieza'
+import {solarFlare,projectile} from './pet-skills'
 export async function mountRivals(root, enabled, signal, overControl, team = 'classic', equipped=[0,0], controls) {
     if (signal.aborted)
         return;
@@ -14,7 +15,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     // Remember a duel requested while the selected sprite sheets decode.
     let duelRequested=false;
     window.addEventListener('lumi-duel', () => { duelRequested=enabled; }, options);
-    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?[...names.map(n=>n==='Cell'?'cell':n),...names.map(n=>n==='Vegeta'?'run-v':'run-g')]:['Vegeto','Rose','run-g']).map(async (name) => {
+    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?[...names.map(n=>n==='Frieza'?'frieza-0':n==='Cell'?'cell':n),...names.map(n=>n==='Vegeta'?'run-v':'run-g')]:['Vegeto','Rose','run-g']).map(async (name) => {
         const im = new Image();
         im.src = '/assets/duo-' + name + '.webp';
         await im.decode();
@@ -102,7 +103,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     // Full pose sheets use right-facing, foot-aligned poses. Keep simulation rows
     // independent of artwork so changing form never resets HP or attack timing.
     const usesPoses=p=>poseSheets.has(sheets[p.i]);
-    const canCastSpirit=p=>p.name==='Goku'&&usesPoses(p);
+    const canCastSpirit=p=>(p.name==='Goku'||p.name==='Frieza')&&usesPoses(p);
     function paintPoses(p,idx){
         const image=sheets[p.i];
         const elapsed=(now-p.since)/1000;
@@ -132,19 +133,32 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             frame=u<.24?20:u<.72?21:u<.86?22:23;
             if(frame===21)solarFlare(ctx,0,-.16*S,S,(u-.24)/.48);
         }
+        if(p.name==='Frieza'){
+            if(morph&&transforming(p)){
+                ctx.save();ctx.translate(0,S*.45);ctx.scale(S,S);
+                const row=morph.art[p.i]?.choice??shown[p.i];
+                friezaAwaken(ctx,row,morph.t,Math.sin(Math.PI*morph.t/1.12));ctx.restore();
+            }else if(!morph&&p.state==='idle'&&!round&&!flight){
+                frame=p.running?9:[0,16,17,18,17,16][Math.floor(now/215)%6];
+                ctx.translate(0,-S*(.13+.04*Math.sin(now*.004)));
+            }else if(p.state==='punch'&&tapShot)frame=tapShot.pose;
+            else if(p.state==='spirit')frame=elapsed<.2?20:21;
+            else if(frame===16||frame===17||frame===18)frame=27;
+            else if(round&&p.state==='idle'&&!morph&&round.t>=2.15&&round.t<2.42)frame=24;
+        }
         // The classic finisher uses the same outstretched palm as solo Final Flash.
         if(p.name==='Vegeta'&&(frame===16||frame===17||frame===18))frame=27;
         ctx.save();
         // The back kick is drawn facing the opposite direction.
-        ctx.scale((p.i===1?-1:1)*(frame===14&&p.name!=='Cell'?-1:1),1);
+        ctx.scale((p.i===1?-1:1)*(frame===14&&p.name!=='Cell'&&p.name!=='Frieza'?-1:1),1);
         ctx.imageSmoothingEnabled=true;
-        if(frame===24){
+        if(frame===24&&p.name!=='Frieza'){
             ctx.globalAlpha*=.6+.4*Math.cos((round.t-2.15)*30);
             ctx.fillStyle='#85efff';
             for(let j=0;j<9;j++)ctx.fillRect((j-4)*S*.075,-S*.44+Math.sin(j*7+now*.02)*S*.12,2,S*.56);
         }
         ctx.drawImage(image,frame%4*160,(frame>>2)*160,160,160,-S*.48,-S*.485,S*.96,S*.96);
-        if((frame===16||frame===17)&&p.state!=='charge')orb(-S*.24,S*.18,S*.105,color(p));
+        if(p.name!=='Frieza'&&(frame===16||frame===17)&&p.state!=='charge')orb(-S*.24,S*.18,S*.105,color(p));
         ctx.restore();
     }
     function paintSprite(p,idx,rose){
@@ -478,7 +492,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const phase=(n,count)=>(n/count+t*1.5)%1;
         if(classic){
             // Vegeta's golden flash / Goku's blue wave retain their original sides.
-            const core=p.name==='Vegeta'?'#ffdc46':'#87ecff';
+            const core=p.name==='Frieza'?color(p):p.name==='Vegeta'?'#ffdc46':'#87ecff';
             const width=[.13,.19,.22,.17][p.row];
             ray(width,()=>0,core);
             for(let i=0;i<3;i++){
@@ -920,12 +934,13 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const u=unit(progress/.8);
             const x=mix(p.x+p.dir*S*.3,target.x+target.dir*S*.21,u);
             const y=cy-S*.12*Math.sin(u*Math.PI)*(shot===1?-1:1);
-            if(p.name==='Cell'){
+            if(p.name==='Cell'||p.name==='Frieza'){
+                const beam=p.name==='Frieza'?color(p):'#e42888';
                 ctx.save();
-                ctx.strokeStyle='#e42888';ctx.lineWidth=S*.044;
+                ctx.strokeStyle=beam;ctx.lineWidth=S*.044;
                 ctx.beginPath();ctx.moveTo(p.x+p.dir*S*.31,cy);ctx.lineTo(x,y);ctx.stroke();
                 ctx.strokeStyle='#fff';ctx.lineWidth=S*.014;ctx.stroke();ctx.restore();
-                orb(x,y,S*.039,'#ff50ae');
+                orb(x,y,S*.039,beam);
             }else orb(x,y,S*.093,color(p));
             if(crossed(2.65+(shot+.8)*.24)){
                 damage(1-shooter,4);
@@ -1243,7 +1258,16 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         else if (d.shake)
             act(p, 'angry', 1600);
         else if (!d.moved && t - d.start < 330) {
-            if (t - p.tap < 360) {
+            if(p.name==='Frieza'){
+                const double=t-p.tap<360;
+                p.tap=double?-500:t;
+                const target=pets.find(q=>q!==p);
+                p.dir=target.x>p.x?1:-1;
+                const skill=friezaSkill(shown[p.i],double?'far':'near');
+                const pose=skill.shape==='breaker'?13:skill.shape==='saucer'?23:27;
+                tapShot={x:p.x+p.dir*S*.3,y:p.y,tx:target.x,ty:target.y,skill,pose,start:now};
+                act(p,'punch',540);
+            }else if (t - p.tap < 360) {
                 p.tap = -500;
                 transformPair();
                 if (!morph) act(p, 'idle', Infinity);
@@ -1275,29 +1299,47 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         release({ pointerId: drag.id }, true); }, options);
     // A stationary hold casts Genki Dama. Moving before the threshold
     // still drags the fighter and preserves the existing gesture controls.
-    let spiritShot=null;
+    let spiritShot=null,tapShot=null;
     function spiritBall(p){
         const r=S*(.19+.49*clamp((now-p.since)/2100,0,1));
-        return {x:clamp(p.x,r,W-r),y:p.y-S*.53-r,r};
+        const form=p.name==='Frieza'?shown[p.i]:undefined;
+        return {x:clamp(p.x+(form===undefined?0:p.dir*S*.18),r,W-r),y:p.y-S*.53-r,r,form};
     }
-    function drawBomb(x,y,r){
+    function drawBomb(x,y,r,form){
+        if(form!==undefined)return projectile(ctx,friezaSkill(form,'hold'),x,y,r,now,0);
         if(controls?.spirit)controls.spirit(ctx,x,y,r,now);
         else orb(x,y,r,'#3d9fff');
     }
     function drawSpirit(){
+        if(tapShot){
+            const {x,y,tx,ty,skill,start}=tapShot;
+            const u=clamp((now-start)/415,0,1);
+            const X=mix(x,tx,u),Y=mix(y,ty,u);
+            const beam=skill.shape==='death'||skill.shape==='barrage';
+            if(beam){
+                ctx.save();ctx.strokeStyle=skill.color;ctx.lineWidth=3;
+                const spread=skill.shape==='barrage'?2:0;
+                for(let i=-spread;i<=spread;i++){
+                    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y+i*S*.115*Math.sin(u*Math.PI));ctx.stroke();
+                }
+                ctx.restore();
+            }
+            projectile(ctx,skill,X,Y,S*(beam ? .05 : .18),now,Math.atan2(ty-y,tx-x));
+            if(u>=1){spray({x:tx,y:ty},skill.color);tapShot=null}
+        }
         if(drag?.spirit){
-            const {x,y,r}=spiritBall(drag.p);
-            drawBomb(x,y,r);
+            const {x,y,r,form}=spiritBall(drag.p);
+            drawBomb(x,y,r,form);
             ctx.save();
             ctx.strokeStyle='#35bcff';ctx.lineWidth=2;
             ctx.beginPath();ctx.arc(drag.x,drag.y,11,0,tau);ctx.stroke();
             ctx.restore();
         }
         if(spiritShot){
-            const {x,y,tx,ty,r,start}=spiritShot;
+            const {x,y,tx,ty,r,start,form}=spiritShot;
             const u=clamp((now-start)/460,0,1);
-            drawBomb(mix(x,tx,u),mix(y,ty,u),r);
-            if(u>=1){spray({x:tx,y:ty},'#3d9fff');spiritShot=null}
+            drawBomb(mix(x,tx,u),mix(y,ty,u),r,form);
+            if(u>=1){spray({x:tx,y:ty},friezaAura[form]??'#3d9fff');spiritShot=null}
         }
     }
     function update(p, dt) {
@@ -1438,7 +1480,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 }
         }
         ctx.save();
-        if(p.running && s==='idle' && !round && !morph){
+        if(p.name!=='Frieza'&&p.running && s==='idle' && !round && !morph){
             // Pivot at the soles, with continuous weight transfer between strides.
             const phase=p.step*Math.PI;
             const weight=Math.min(1,p.speed/(1.55*S));
@@ -1941,6 +1983,7 @@ const gokuForms={
 };
 // Keys are equipped sprite rows from pixel-pets.mjs, independent of duel phases.
 const extraForms={
+    Frieza:friezaAura.map((color,row)=>['frieza-'+row,row?'skin-frieza-'+row:'pet-frieza',color]),
     Ichigo:aura.map((color,row)=>['ichigo-'+row,row?'skin-ichigo-'+row:'pet-ichigo',color]),
     Cell:[
         ['cell','pet-cell','#91d939'],
@@ -2071,6 +2114,7 @@ function formStances(sheet,image,row){
     return strip;
 }
 const formColors={
+    Frieza:friezaAura,
     Ichigo:aura,
     Cell:extraForms.Cell.map(entry=>entry[2]),
     Goku:['#ffce23','#ff9a12','#ff394a','#a3dfff','#fa3349','#21cfff'],
@@ -2100,6 +2144,7 @@ function formChange(sheet,choice,before,after,commit){
             const lift=Math.sin(Math.PI*release);
             g.save();
             g.scale(size,size);
+            if(sheet==='Frieza')friezaAwaken(g,choice,t,power);
             if(sheet==='Ichigo')awaken(g,choice,t,power);
             const halo=g.createRadialGradient(0,-.47,.08,0,-.47,.83);
             halo.addColorStop(0,'#ffffff');halo.addColorStop(.54,ink);halo.addColorStop(1,ink+'00');

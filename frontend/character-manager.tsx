@@ -151,12 +151,16 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
     if(mode==='Kỹ năng'){
      c.translate(-70,0)
      const firing=phase>=1000
-     const slot=fighter.sheet==='Ichigo'?Math.floor(t/2800)%3:0
+     const slot=fighter.sheet==='Ichigo'||fighter.sheet==='Frieza'?Math.floor(t/2800)%3:0
      i=phase>1900?0:full?(fighter.sheet==='Vegeta'?27:firing?18:17):solo&&!fox?(firing?8:7):firing?10:9
      if(slot&&phase<=1900)i=slot===1?(firing?27:12):(firing?22:21)
+     if(fighter.sheet==='Frieza'&&phase<=1900){
+      i=slot===2?(firing?23:21):slot===0||row===1?27:row===2?(firing?13:12):(firing?23:20)
+     }
      const x=fighter.sheet==='Cell'&&!firing?-29:36+Math.max(0,phase-1000)*.26
      if(phase<1900){
       if(fox){c.fillStyle='#531f84';c.beginPath();c.arc(x,-48,10+Math.min(phase/55,18),0,Math.PI*2);c.fill()}
+      else if(fighter.sheet==='Frieza'&&slot===2&&!firing)projectile(c,skillFor(fighter,'hold',row),21,-120,Math.min(24,phase/38+2),t,0)
       else if(firing||!solo)projectile(c,skillFor(fighter,slot===0?'near':slot===1?'far':'hold',row),x,fighter.sheet==='Cell'&&!firing?-37:-48,9+Math.min(phase/70,14),t,0)
      }
     }

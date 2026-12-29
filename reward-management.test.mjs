@@ -184,7 +184,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     });
     await t.test('Nhân vật mua riêng, tặng, thu hồi và kiểm tra quyền sở hữu',async()=>{
       const initial=await wallet();
-      for(const id of ['pet-goku','pet-vegeta','skin-goku-4','skin-goku-5','pet-cell','skin-cell-1','skin-cell-2','pet-ichigo',...Array.from({length:7},(_,i)=>'skin-ichigo-'+(i+1))]){
+      for(const id of ['pet-goku','pet-vegeta','skin-goku-4','skin-goku-5','pet-frieza','skin-frieza-1','skin-frieza-2','pet-cell','skin-cell-1','skin-cell-2','pet-ichigo',...Array.from({length:7},(_,i)=>'skin-ichigo-'+(i+1))]){
         const {image}=initial.products.find(p=>p.id===id);
         const response=await fetch(origin+image);
         assert.equal(response.status,200);
@@ -193,7 +193,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
         assert.equal(image,'/assets/'+id+'.webp?v='+hash.slice(0,12));
       }
       const pets=initial.products.filter(p=>p.id.startsWith('pet-'));
-      assert.equal(pets.length,10);
+      assert.equal(pets.length,11);
       const susanoo=pets.find(p=>p.id==='pet-susanoo');
       assert.equal(susanoo.price,500);
       assert.equal(susanoo.image,'/assets/susanoo-chibi.webp');
