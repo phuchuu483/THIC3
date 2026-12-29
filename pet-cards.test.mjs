@@ -5,10 +5,13 @@ import {fighters,skins,petSeed,petCardName,petCardRequirement,missingSkinRequire
 
 // Resolve the same extensionless local TypeScript imports as Vite.
 const hooks=registerHooks({resolve(specifier,context,next){
- if(context.parentURL?.endsWith('/pet-skills.ts')&&/^\.\/\w+$/.test(specifier))return next(specifier+'.ts',context);
+ if(/(pet-skills[.]ts|home-rivals[.]js)$/.test(context.parentURL)&&/^\.\/[a-zA-Z-]+$/.test(specifier))return next(specifier+'.ts',context);
  return next(specifier,context);
 }});
 const {cardDescription}=await import('./frontend/pet-skills.ts');
+globalThis.Path2D=class {};
+const {soloAtlas}=await import('./frontend/home-rivals.js');
+delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
@@ -56,4 +59,21 @@ test('Sasuke mở Susanoo sau Ấn chú cấp 2, độc lập với pet Susanoo'
  owns.add(path[0].id);
  assert.equal(missingSkinRequirement(path[1].id,id=>owns.has(id)),undefined);
  assert.ok(petSeed.includes("'skin-sasuke-2','Sasuke · Susanoo','/assets/skin-sasuke-2.webp'"));
+});
+
+test('Dựng được khung kết ấn của từng dạng Sasuke trước khi hiện trên Trang chủ',async t=>{
+ // soloAtlas prepares the transformation strip even on initial equip.
+ const noop=()=>{};
+ let strokes=0;
+ const context={save:noop,restore:noop,translate:noop,scale:noop,drawImage:noop,
+  beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop,clip:noop,fillRect:noop,
+  clearRect:noop,putImageData:noop,getImageData:()=>({data:[]}),stroke:()=>strokes++};
+ globalThis.document={createElement:()=>({getContext:()=>context})};
+ globalThis.Image=class {width=768;async decode(){}};
+ t.after(()=>{delete globalThis.document;delete globalThis.Image});
+ for(const row of [1,...skins.filter(s=>s.owner==='pet-sasuke').map(s=>s.row)]){
+  strokes=0;
+  await soloAtlas('ninja','Sasuke',row);
+  assert.ok(strokes>0,'Thiếu động tác kết ấn ở hàng '+row);
+ }
 });
