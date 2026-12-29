@@ -22,7 +22,7 @@ export type Wallet={
  recent?:{mode:string;lesson:number|null;created:number;amount:number|null}[];
  ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[];extra:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
 export type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string|null;product:string|null;request:string};
-export type Store={claim:(offer:Offer,item?:Product)=>Promise<void>;exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
+export type Store={receive:(item:Product)=>Promise<void>;claim:(offer:Offer,item?:Product)=>Promise<void>;exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
 export const Context=createContext<(Store&{pin:(id:string|null)=>Promise<void>})|null>(null);
 export const useWallet=()=>useContext(Context);
 export const art=(name:string)=>'/assets/hv-'+name;
@@ -78,7 +78,8 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
   const claim=(g:Offer,item?:Product)=>updateWallet({action:'gift',gift:g.id,version:g.version,kind:g.kind,code:g.code,request:g.request,id:item?.id,price:item?.price});
   const redeem=(id:string,wear:boolean,price:number)=>updateWallet({id,wear,price});
   const exchange=(points:number,requestId:string)=>updateWallet({action:"exchange",points,requestId});
-  return <Context.Provider value={{data,error,refresh:refreshWallet,redeem,exchange,claim,pin:id=>updateWallet({action:'goal',id})}}>{children}</Context.Provider>;
+  const receive=(item:Product)=>updateWallet({id:item.id,version:item.version,action:item.access?.channel==='review'?'request-item':'claim-item'});
+  return <Context.Provider value={{receive,data,error,refresh:refreshWallet,redeem,exchange,claim,pin:id=>updateWallet({action:'goal',id})}}>{children}</Context.Provider>;
 }
 export function GoalButton({product:p}:{product:Product}){
  const w=useWallet(),[busy,wait]=useState(false),[error,note]=useState('');
@@ -132,7 +133,7 @@ export function Ic3RewardBlock({part}:{part:'balance'|'exchange'|'activity'|'sho
  if(part==='activity')return <section className="tile card"><header className="card-head"><img alt="" src={thumbnail(art('clock.png'))}/><h2>Hoạt động gần đây</h2></header>
  {wallet?<ul className="activity">{wallet.log.slice(0,5).map((r,i)=><li key={i}><div><strong>{r.title}</strong><small>{new Date(r.created).toLocaleDateString('vi-VN')}</small></div><b>{r.amount>0?'+':''}{format(r.amount)} xu</b></li>)}</ul>:<Load/>}</section>;
  return <section className="tile card shop"><header className="card-head shop-head"><h2>Cửa hàng đổi thưởng</h2><button className="button soft" data-action="rewards-shop">Vào Cửa hàng ngay →</button></header>
- <div className="shop-row"><div className="shop-mascot"><Companion><img loading="lazy" decoding="async" alt="" src={thumbnail(art('ic3-puzzle.png'))}/></Companion></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
+ <div className="shop-row"><div className="shop-mascot"><Companion><img loading="lazy" decoding="async" alt="" src={thumbnail(art('ic3-puzzle.png'))}/></Companion></div><div className="games">{wallet?wallet.products.filter(p=>p.active&&!p.archived).slice(0,3).map(p=><button key={p.id} className="ic3-game" data-action="rewards-shop"><img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/><b>{p.title}</b><span>{p.owned?'Đã sở hữu':!p.stock?'Hết hàng':p.access&&p.access.channel!=='buy'?p.access.event||'Có điều kiện':format(p.price)+' xu'}</span></button>):<Load/>}</div></div></section>;
 }
 export function WalletButton(){const w=useContext(Context);return <button className="hv-wallet" data-action="rewards-shop"><img src={thumbnail(art('coins.png'))} alt=""/><b>{w?.data?format(w.data.balance):'…'} xu</b><span aria-hidden>→</span></button>;}
 export function Ranking({weekly=false,ic3=false,compact=false}={}){const w=useContext(Context);const [all,setAll]=useState(false);

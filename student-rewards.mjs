@@ -1,3 +1,4 @@
+import {rewardAccess} from './reward-access.mjs';
 import {checkSkinPurchase,orderedPetProducts} from './pixel-pets.mjs';
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
 import {progression} from './progression.mjs';
@@ -41,6 +42,7 @@ function youtubeVideo(link){
  }catch{return false;}
 }
 export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice=()=>{}}) {
+ const access=rewardAccess({get,query,run,transact,fail,clock});
  const balance=id=>get('SELECT amount FROM coin_balance WHERE owner=?',id).amount;
  function exchange(user,points,requestId){
   if(!Number.isSafeInteger(points)||points<10||points%10!==0)fail(400,'Số điểm cần đổi phải là bội số của 10.');
@@ -102,11 +104,12 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     const bonuses=new Map(query('SELECT * FROM achievement_bonuses').map(b=>[b.badge,b]));
     return recipientCounts(rows).map(b=>({...b,bonusCoins:bonuses.get(b.id)?.coins??0,bonusProduct:bonuses.get(b.id)?.product??null}));
    }
+   const rules=access.rules();
    const sales=new Map(query(`SELECT substr(entry,6) AS product,count(*) AS total,-sum(amount) AS revenue FROM student_rewards
     WHERE entry LIKE 'shop:%' AND amount<0 GROUP BY entry`).map(r=>[r.product,r]));
-   return rows.map(p=>({...p,purchases:sales.get(p.id)?.total??0,revenue:sales.get(p.id)?.revenue??0}));
+   return rows.map(p=>({...p,rule:rules.get(p.id),purchases:sales.get(p.id)?.total??0,revenue:sales.get(p.id)?.revenue??0}));
   };
-  if(method==='GET'&&!id)return list();
+  if(method==='GET'&&!id){if(!achievement)access.settle();return list();}
   if(!(id?['PUT','PATCH','DELETE']:['POST']).includes(method))fail(405,'Thao tác không hợp lệ.');
   return transact(()=>{
    const old=id?get(select+' WHERE id=? AND archived=0',id):null;
@@ -195,6 +198,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     checkSkinPurchase(id,user.id,get,fail);
     if(!p.active || p.archived || !p.stock)fail(409,'Sản phẩm đã hết hàng hoặc ngừng bán.');
     const time=clock();
+    access.authorize(id,user.id,'buy',time);
     const offer=shopPrices({get,query},user.id,time)(p);
     p.price=offer.price;
     if(price!==undefined && price!==p.price)fail(409,'Giá đã thay đổi. Hãy kiểm tra lại trước khi mua.');
@@ -242,6 +246,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     if(!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,entry)){
      const item=get('SELECT title FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0',link.product);
      if(!item){badge.bonus+=' (chờ có hàng)';continue;}
+     if(get('SELECT 1 FROM store_rules WHERE product=?',link.product)){badge.bonus+=' (có điều kiện riêng)';continue;}
      run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',link.product);
      run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,0,?)',owner,entry,item.title,now);
     }
@@ -295,6 +300,9 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     title=product.title;
     if(action==='gift'){
      if(item||!product.active||product.archived||!product.stock)fail(409,'Đã sở hữu hoặc sản phẩm không còn khả dụng.');
+     const pending=get('SELECT 1 FROM store_requests WHERE product=? AND owner=?',target,owner);
+     access.authorize(target,owner,pending?'review':'admin',created);
+     if(pending)run('DELETE FROM store_requests WHERE product=? AND owner=?',target,owner);
      run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',target);
      run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',owner,entry,title,0,created);
     }else{
@@ -331,7 +339,8 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
  }
  const learning=progression({get,query,run,transact,fail,rewardNotice,clock,timeline,streak:id=>studyDays(timeline(id))});
  const {experience,missions:dailyMissions}=learning;
- function summary(user,course,includeRankings=true){
+ function summary(user,course,includeRankings=true,{ownedOnly=false}={}){
+  if(!ownedOnly)access.settle();
   const missions=dailyMissions(user.id,clock());
   const id=user.id;
   const streak=studyDays(timeline(id));
@@ -344,11 +353,12 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     WHERE (p.active=1 AND p.archived=0) OR r.owner IS NOT NULL ORDER BY p.rowid`,id,id);
   const schedule={};
   const quote=shopPrices({get,query},id,clock(),schedule);
-  const products=orderedPetProducts(catalog).map(p=>{
+  const ordered=orderedPetProducts(catalog).map(p=>{
    const version=portraitVersions.get(p.image);
    return {...(p.owned?p:quote(p)),image:version?p.image+'?v='+version:p.image,
     owned:!!p.owned,equipped:p.equipped===1,goal:!p.owned&&!!p.goal};
   });
+  const products=ownedOnly?ordered.filter(p=>p.owned):access.decorate(ordered,id,schedule);
   const week=Math.floor((clock()+7*3600000+3*86400000)/(7*86400000))*7*86400000-3*86400000-7*3600000;
   const board=includeRankings&&course?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,SUM(r.amount) AS coins,
     (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
@@ -399,7 +409,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
    }
   }
  }
- return {learning,experience,badgeProgress,streak:id=>studyDays(timeline(id)),bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
+ return {access,learning,experience,badgeProgress,streak:id=>studyDays(timeline(id)),bestStreak:id=>studyDays(timeline(id)).best,awardBonuses,adminRewards,changeRewards,manageProducts,balances,adjust,withStreaks,exchange,purchase,summary,dailyMissions};
 }
 
 export function attachStreaks(users,days){

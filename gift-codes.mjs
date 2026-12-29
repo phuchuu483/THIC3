@@ -1,3 +1,4 @@
+import {rewardAccess} from './reward-access.mjs';
 import {checkSkinPurchase} from './pixel-pets.mjs';
 import {randomBytes} from 'node:crypto';
 import {discountLabel,groupName,matchesTarget} from './gift-target.mjs';
@@ -10,6 +11,7 @@ const view=`SELECT g.*,coalesce(o.kind,'discount') kind,coalesce(o.coins,0) coin
 const day=()=>new Date(Date.now()+25200000).toISOString().slice(0,10);
 const valid=s=>s===''||typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s);
 export function giftService({query,get,run,transact,fail}){
+ const access=rewardAccess({query,get,run,transact,fail});
  const list=()=>query(view+' ORDER BY g.id DESC');
  function targetExists(target,available=false){
   const where=' FROM shop_products WHERE archived=0'+(available?' AND active=1 AND stock>0':'');
@@ -121,6 +123,7 @@ export function giftService({query,get,run,transact,fail}){
  }
  function preview(owner,code){
   const {id,kind,percent,coins,title,product,version,code:normalized}=check(owner,code);
+  if(kind==='product')access.authorize(product,owner,'code',Date.now(),false);
   if(kind==='discount'&&product&&!targetExists(product,true))fail(409,'Không còn sản phẩm áp dụng mã.');
   return {id,kind,percent,coins,title,product,version,code:normalized};
  }
@@ -144,6 +147,7 @@ export function giftService({query,get,run,transact,fail}){
     checkSkinPurchase(id,owner,get,fail);
     if(discount&&!matchesTarget(g.product,p))fail(409,'Mã giảm giá không áp dụng cho sản phẩm này.');
     if(get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,'shop:'+id))fail(409,'Bạn đã sở hữu vật phẩm này.');
+    access.authorize(id,owner,discount?'buy':'code',now);
     const cost=discount?Math.round(p.price*(100-g.percent)/100):0;
     if(discount&&cost!==d.price)fail(409,'Giá đã thay đổi. Vui lòng chọn lại vật phẩm.');
     if(get('SELECT amount FROM coin_balance WHERE owner=?',owner).amount<cost)fail(400,'Không đủ xu.');

@@ -10327,3 +10327,33 @@ body.admin-theme .ew-left input[type=checkbox] {width:21px;height:21px;min-heigh
  .cm-base .cm-tools{margin-left:auto}
  .cm-main>header h2{font-size:17px}
 }
+
+/* Character reward rules */
+.cm-layout .cm-conditions,.reward-conditions{
+ display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;
+ border:1px solid #bedbc9;background:#eef8ed;color:#215c42;border-radius:12px;
+ padding:8px 10px;font-size:13px;font-weight:700;overflow-wrap:anywhere;max-width:100%;
+}
+.cm-layout .cm-conditions:hover{background:#d9efd9}
+.cm-conditions .lumi-icon{width:16px;height:16px}
+.cm-card .cm-conditions{width:100%;margin:8px 0}
+.reward-conditions{flex-direction:column;text-align:center;margin:6px 0;line-height:1.45}
+.reward-conditions small{color:inherit;font-size:12px;font-weight:500}
+dialog.reward-editor{width:min(650px,calc(100% - 20px));overscroll-behavior:contain}
+.reward-editor fieldset{
+ min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;
+ gap:12px;margin:0;padding:14px;border-radius:16px;border:1px solid var(--line,#d8dfd8)
+}
+.reward-editor legend{font-weight:750;padding:0 6px}
+.reward-editor .access-wide,.reward-editor .access-check{grid-column:1/-1}
+.reward-editor label.access-check,.reward-request{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.reward-editor .access-check input{width:18px;min-height:18px;height:18px}
+.reward-editor :is(input:not([type=checkbox]),select){width:100%;min-width:0}
+.reward-editor small{line-height:1.5}
+.reward-editor summary{cursor:pointer;font-weight:700}
+.reward-editor footer,.reward-request{flex-wrap:wrap;overflow-wrap:anywhere}
+.reward-request{padding:8px 0}
+@media(max-width:520px){
+ .reward-editor fieldset{grid-template-columns:minmax(0,1fr);padding:10px}
+ .reward-editor footer .button{width:100%}
+}

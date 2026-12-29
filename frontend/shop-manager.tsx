@@ -15,7 +15,10 @@ import {uploadImage, type Api} from './studio-model';
 const metrics={manual:'Trao thủ công',streak:'Số ngày học liên tiếp',training:'Số bài Training khác nhau',testing:'Số bài Testing đạt từ 90%',coins:'Xu tích lũy trong môn'};
 const endpoint=(awards:boolean)=>awards?'/admin/achievements':'/admin/shop-products';
 export type CatalogRow=Omit<Product,"stock"> & {stock:number|null;metric?:keyof typeof metrics;goal?:number;scope?:string;bonusCoins?:number;bonusProduct?:string|null;purchases?:number;revenue?:number;recipients?:number};
+import {Conditions,channels} from './reward-conditions'
 export type Product = {
+  rule?:import('./types').RewardRule;
+  access?:import('./types').RewardAccess;
   id:string;
   title:string;
   kind:'game'|'avatar'|'item';
@@ -200,8 +203,9 @@ function Preview({row,items,close}:{row:CatalogRow;items:CatalogRow[];close:()=>
       {reward&&<strong>🎁 {reward}</strong>}
       {row.description&&<p>{row.description}</p>}
       {row.youtube&&<a href={row.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
-      {!row.metric&&<><ProductPrice {...row}/><small>{row.stock?'Còn '+row.stock+' sản phẩm':'Hết hàng'}</small></>}
-      <button disabled className="button primary">{!row.active?'Khóa':row.metric?'Chưa đạt':row.stock?'Đổi xu':'Hết hàng'}</button>
+      {row.rule&&<Conditions rule={row.rule}/>}
+      {!row.metric&&(!row.rule||row.rule.channel==='buy')&&<><ProductPrice {...row}/><small>{row.stock?'Còn '+row.stock+' sản phẩm':'Hết hàng'}</small></>}
+      <button disabled className="button primary">{!row.active?'Khóa':row.metric?'Chưa đạt':row.stock?row.rule?channels[row.rule.channel]:'Đổi xu':'Hết hàng'}</button>
     </article>
   </dialog>;
 }

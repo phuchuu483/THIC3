@@ -798,6 +798,10 @@ async function api(req,res,url,user,data) {
     }
    });
   }
+  else if(method==='POST'&&['claim-item','request-item'].includes(data.action)){
+   if(typeof data.id!=='string')fail(400,'Vật phẩm không hợp lệ.');
+   wallet.access.claim(user.id,data.id,data.version,data.action==='request-item');
+  }
   else if(method==='POST'&&data.action==='rest')wallet.learning.rest(user.id,data);
   else if(method==='POST'&&data.action==='gift')gifts.claim(user.id,data);
   else if(method==='POST' && data.action==='exchange')wallet.exchange(user,data.points,data.requestId);
@@ -1109,6 +1113,10 @@ async function api(req,res,url,user,data) {
   }
   if(path==='/api/admin/shop-policy'&&['GET','POST'].includes(method))
    return manageShop({get,query,run,fail,transact},now(),method==='POST'?data:null,url.searchParams.get('days')==='30'?30:7);
+  const ruleRoute=/^\/api\/admin\/reward-access\/([a-z0-9-]+)$/.exec(path);
+  if(ruleRoute&&method==='GET')return wallet.access.history(ruleRoute[1]);
+  if(ruleRoute&&method==='POST')return wallet.access.reject(ruleRoute[1],data);
+  if(ruleRoute&&method==='PUT')return wallet.access.save(ruleRoute[1],data);
   const achievementRoute=/^\/api\/admin\/achievements(?:\/([a-z0-9-]+))?$/.exec(path);
   if(achievementRoute)return wallet.manageProducts(method,achievementRoute[1],data,true);
   const productRoute=/^\/api\/admin\/shop-products(?:\/([a-z0-9-]+))?$/.exec(path);

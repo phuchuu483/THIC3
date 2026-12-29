@@ -7,6 +7,7 @@ import {useContext,useEffect,useRef,useState} from 'react';
 import {icon,state} from './shared';
 import {useRoster} from './pet-roster';
 import {fighters,skins} from '../pixel-pets.mjs';
+import {Conditions,channels} from './reward-conditions';
 import {ProductPrice} from './product-price';
 import {Context,Load,art,format,GoalButton,SavingsGoal,type Product,type Wallet,type Store,type Offer} from './rewards';
 import {discountLabel,matchesTarget} from '../gift-target.mjs';
@@ -215,6 +216,14 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
   finally{setBusy(false)}
  }
  const payable=(p:Product)=>discount&&!p.owned?{...p,promo:undefined,sale:p.basePrice??p.sale,price:Math.round((p.basePrice??p.price)*(100-discount.percent)/100)}:p;
+ async function receiveItem(p:Product){
+  setBusy(true)
+  try{
+   await w.receive(p)
+   setMessage(p.access?.channel==='review'?'Đã gửi yêu cầu cho admin.':'Đã nhận '+p.title)
+  }catch(e){w.refresh();setMessage(e instanceof Error?e.message:'Chưa thể nhận thưởng.')}
+  finally{setBusy(false)}
+ }
  async function act(p:Product){
   setBusy(true);
   try{
@@ -225,7 +234,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
   finally{setBusy(false)}
  }
  const d=w.data;
- const catalog=d?.products.filter(p=>p.active&&!p.archived&&matchesTarget(discount?.product??null,p))??[];
+ const catalog=d?.products.filter(p=>p.active&&!p.archived&&(!discount||!p.access||p.access.channel==='buy')&&matchesTarget(discount?.product??null,p))??[];
  const categories=Array.from(new Set(catalog.map(p=>p.category).filter(Boolean)));
  const visibleProducts=tab==='owned'?d?.products.filter(p=>p.owned)??[]:
    catalog.filter(p=>tab==='all'||(p.category?'category:'+p.category:p.kind)===tab);
@@ -270,7 +279,8 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
       {discount&&!p.owned&&<small>Mã thay thế ưu đãi tự động. Hủy mã để xem giá ưu đãi.</small>}
       {p.description&&<p>{p.description}</p>}
       {p.youtube&&<a href={p.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
-      {p.owned?<b>Đã sở hữu</b>:<>
+      {p.access&&<Conditions rule={p.access}/>}
+      {p.owned?<b>Đã sở hữu</b>:p.access&&p.access.channel!=='buy'?null:<>
         {discount?<div className="product-price"><del>{format(p.sale??p.original)} xu</del><span>−{discount.percent}%</span><strong>{format(p.price)} xu</strong></div>:<ProductPrice {...p}/>}
         <small>{p.stock?'Còn '+p.stock+' sản phẩm':'Hết hàng'}</small>
       </>}
@@ -292,11 +302,15 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
         p.kind==='avatar'&&<button className="button primary" disabled={busy||p.equipped} onClick={()=>void act(p)}>
           {p.equipped?'Đang dùng':'Dùng avatar'}
         </button> :
-        <button className="button primary" disabled={busy||!p.stock||d.balance<p.price}
+        p.access&&p.access.channel!=='buy'?
+        <button className="button primary" disabled={busy||!p.stock||!!p.access.reason||p.access.pending||!['review','claim'].includes(p.access.channel)} onClick={()=>void receiveItem(p)}>
+         {!p.stock?'Hết hàng':p.access.pending?'Chờ duyệt':channels[p.access.channel]}
+        </button>:
+        <button className="button primary" disabled={busy||!p.stock||!!p.access?.reason||d.balance<p.price}
           onClick={()=>{setMessage('');setPending(p.id);}}>
           {!p.stock?'Hết hàng':d.balance<p.price?'Chưa đủ xu':'Đổi xu'}
         </button>}
-        {!discount&&<GoalButton product={p}/>}
+        {!discount&&(!p.access||p.access.channel==='buy')&&<GoalButton product={p}/>}
     </article>)})}
   </div>
  {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;

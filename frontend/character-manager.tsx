@@ -1,5 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {fighters,skins,missingSkinRequirement,type Fighter,type Skin} from '../pixel-pets.mjs'
+import {RewardEditor} from './reward-editor'
+import {channels} from './reward-conditions'
 import {baseRow} from './pet-roster'
 import type {AdminUser} from './types'
 import type {Api} from './studio-model'
@@ -17,6 +19,12 @@ type Props={items:CatalogRow[];users:AdminUser[];api:Api;busy:boolean;toggle:(p:
 export function CharacterManager({items,users,api,busy,toggle,edit,preview,refresh}:Props){
  const [selected,select]=useState(fighters[0].id),[query,search]=useState(''),[status,filter]=useState('')
  const [giving,give]=useState<CatalogRow>(),[notice,notify]=useState('')
+ const [editing,editRule]=useState<CatalogRow>(),[recipient,choose]=useState<number>()
+ function conditions(p:CatalogRow){
+  return <button className="cm-conditions" disabled={busy} onClick={()=>editRule(p)} aria-label={'Điều kiện nhận '+p.title}>
+   {icon('ticket')} Điều kiện{p.rule?' · '+channels[p.rule.channel]:''}{p.rule?.limit?' · '+p.rule.issued+'/'+p.rule.limit:''}
+  </button>
+ }
  const byId=new Map(items.map(p=>[p.id,p]))
  const list=fighters.filter(f=>byId.has(f.id)&&key(f.name+' '+byId.get(f.id)?.title).includes(key(query)))
  const current=list.find(p=>p.id===selected)??list[0]
@@ -28,11 +36,11 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
   return <div className="cm-tools">
    {actionIcon('Xem trước','eye','',{onClick:()=>preview(p)})}
    {actionIcon('Chỉnh sửa','edit','',{disabled:busy,onClick:()=>edit(p)})}
-   <button className="icon-button" aria-label={'Tặng '+p.title} title="Tặng học sinh" disabled={busy||!p.active||!p.stock} onClick={()=>{notify('');give(p)}}>{softIcon('gift')}</button>
+   <button className="icon-button" aria-label={'Tặng '+p.title} title="Tặng học sinh" disabled={busy||!p.active||!p.stock||!!p.rule&&p.rule.channel!=='admin'} onClick={()=>{notify('');give(p)}}>{softIcon('gift')}</button>
   </div>
  }
  function state(p:CatalogRow){
-  return <button type="button" aria-label={(p.active?'Khóa ':'Mở ')+p.title} className={'cm-state '+(p.active&&p.stock?'selling':'')} disabled={busy} onClick={()=>toggle(p)}>{!p.active?'Đã khóa':p.stock?'Đang bán':'Hết hàng'}</button>
+  return <button type="button" aria-label={(p.active?'Khóa ':'Mở ')+p.title} className={'cm-state '+(p.active&&p.stock?'selling':'')} disabled={busy} onClick={()=>toggle(p)}>{!p.active?'Đã khóa':p.stock?p.rule?'Đang mở':'Đang bán':'Hết hàng'}</button>
  }
  return <section className="cm-layout">
   <aside className="tile cm-side">
@@ -46,7 +54,7 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
   {base&&<div className="cm-main">
    <div className="tile cm-base">
     <img src={base.image} alt=""/><div><h2>{base.title}</h2><small>Nhân vật gốc</small></div>
-    <ProductPrice {...base}/>{state(base)}{tools(base)}
+    <ProductPrice {...base}/>{state(base)}{tools(base)}{conditions(base)}
    </div>
    {notice&&<p role="status">{notice}</p>}
    <header><h2>{softIcon('layers')} Skin biến hình <small>{shown.length}</small></h2>
@@ -63,11 +71,13 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
      <h3>{name}</h3>
      <small>Cần {skins.find(v=>v.id===previous)?.name??base.title}</small>
      <small title="Các giao dịch còn trong kho học sinh">{p.purchases??0} lượt mua · {(p.revenue??0).toLocaleString('vi-VN')} xu</small>
+     {conditions(p)}
      <footer><ProductPrice {...p}/>{tools(p)}</footer>
     </article>
    })}</div>
   </div>}
-  {giving&&<Gift item={giving} api={api} users={users} close={()=>give(undefined)} saved={name=>{notify('Đã tặng '+giving.title+' cho '+name+'.');give(undefined);refresh()}}/>}
+  {editing&&<RewardEditor item={editing} users={users} api={api} close={()=>editRule(undefined)} saved={()=>{notify('Đã cập nhật điều kiện nhận '+editing.title+'.');editRule(undefined);refresh()}} approve={id=>{choose(id);give(editing);editRule(undefined)}}/>}
+  {giving&&<Gift item={giving} api={api} users={recipient?users.filter(u=>u.id===recipient):users} close={()=>{give(undefined);choose(undefined)}} saved={name=>{choose(undefined);notify('Đã tặng '+giving.title+' cho '+name+'.');give(undefined);refresh()}}/>}
  </section>
 }
 
@@ -95,7 +105,7 @@ function Gift({item,api,users,close,saved}:{item:CatalogRow;api:Api;users:AdminU
  return <dialog className="goods-editor" ref={ref} onCancel={e=>{e.preventDefault();if(!busy)close()}}>
   <form onSubmit={submit}><header className="dialog-head"><h2>Tặng {item.title}</h2><button type="button" className="icon-button" disabled={busy} onClick={close}>×</button></header>
    <label>Tìm học sinh<input type="search" value={query} disabled={busy} onChange={e=>search(e.target.value)}/></label>
-   <label>Người nhận<select name="owner" required key={query} disabled={busy}><option value="">Chọn học sinh</option>{people.map(u=><option key={u.id} value={u.id}>{u.last} {u.first} ({u.username})</option>)}</select></label>
+   <label>Người nhận<select name="owner" defaultValue={item.rule?.channel==='review'?people[0]?.id:''} required key={query} disabled={busy}><option value="">Chọn học sinh</option>{people.map(u=><option key={u.id} value={u.id}>{u.last} {u.first} ({u.username})</option>)}</select></label>
    <label>Mật khẩu quản trị<input required type="password" name="password" autoComplete="current-password" disabled={busy}/></label>
    {error&&<p role="alert">{error}</p>}<footer><button className="button primary" disabled={busy}>Xác nhận tặng</button></footer>
   </form>

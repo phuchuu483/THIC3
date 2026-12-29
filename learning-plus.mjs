@@ -42,7 +42,7 @@ export function liveEvent(get,e,id,course,time){
  if(e.scope!=='all'&&e.scope!=='course:'+course&&
    !(e.scope.startsWith('major:')&&e.scope==='major:'+get('SELECT major FROM courses WHERE id=?',course)?.major)&&
    !(e.scope.startsWith('room:')&&e.scope==='room:'+get('SELECT room FROM club_people WHERE id=?',id)?.room))return null;
- const pet=e.pet&&get(`SELECT title FROM shop_products WHERE id=? AND stock>0 AND active=1 AND archived=0
+ const pet=e.pet&&get(`SELECT title FROM shop_products WHERE id=? AND stock>0 AND active=1 AND archived=0 AND id NOT IN (SELECT product FROM store_rules)
    AND NOT EXISTS(SELECT 1 FROM student_rewards WHERE owner=? AND entry='shop:'||shop_products.id)`,e.pet,id)?.title;
  return {pet,name:e.name,end:Date.parse(e.end+'+07:00'),xp:e.xp,coins:e.coins,xpCap:e.xpCap,coinCap:e.coinCap};
 }

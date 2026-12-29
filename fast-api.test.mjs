@@ -46,6 +46,11 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  const store=await call('student-rewards?course=1&rankings=skip');
  assert.equal(store.products.find(p=>p.goal)?.id,'memory');
  assert.equal(store.products.find(p=>p.goal)?.price,175);
+ db.prepare("INSERT INTO store_rules(product,body) VALUES('pet-goku',?)").run(JSON.stringify({
+  channel:'claim',event:'Lumi',period:'month',metric:'coins',top:1,training:2,course:1,start:0,end:0,limit:3,match:'all'
+ }));
+ const restricted=await call('student-rewards?course=1&rankings=skip');
+ assert.equal(restricted.products.find(p=>p.id==='pet-goku').access.reason,'Chưa đủ điều kiện');
  assert.ok((await call('session?study=1')).home);
  for(const path of ['profile?course=1','student-rewards?course=1','student-catalog?course=1','courses/1','training-notes?course=1'])await call(path);
  const profile=await call('profile?course=1&overview=1');

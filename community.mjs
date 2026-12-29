@@ -168,7 +168,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
    FROM club_posts p WHERE room=? AND peer IS NULL AND (hidden=0 OR (hidden=2 AND author=?)) ORDER BY pinned DESC,stamp DESC LIMIT 150`,me,me,room,me).filter(p=>visible.has(p.author));
   const latest=query(`SELECT author,peer,body,stamp FROM (SELECT author,peer,body,stamp,row_number() OVER(PARTITION BY CASE WHEN author=? THEN peer ELSE author END ORDER BY stamp DESC) n FROM club_posts WHERE room=? AND peer IS NOT NULL AND hidden=0 AND (author=? OR peer=?)) WHERE n=1`,me,room,me,me).filter(p=>friend(p.author===me?p.peer:p.author)&&visible.has(p.author)&&visible.has(p.peer));
   return {room,people,posts:posts.filter(p=>!p.root||(posts.some(r=>r.id===p.root&&!r.hidden)&&(!p.parent||posts.some(r=>r.id===p.parent&&!r.hidden)))),latest,greetings,bot:cfg.bot,gifts:cfg.gifts,muted:self.muted,days:weekDays(),weekCoins,earned:!!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',me,reward),points:score(me),
-   products:cfg.gifts?query('SELECT id,title,coalesce(sale,original) price FROM shop_products WHERE active=1 AND archived=0 AND stock>0 AND coalesce(sale,original) BETWEEN 1 AND 100'):[],
+   products:cfg.gifts?query('SELECT id,title,coalesce(sale,original) price FROM shop_products WHERE active=1 AND archived=0 AND stock>0 AND id NOT IN (SELECT product FROM store_rules) AND coalesce(sale,original) BETWEEN 1 AND 100'):[],
    results:query('SELECT a.id,c.name,a.percent,a.mode,a.lesson FROM attempts a JOIN courses c ON c.id=a.course WHERE a.user=? AND a.ended IS NOT NULL ORDER BY a.ended DESC LIMIT 10',me)};
  }
  if(act==='readChat'){
@@ -200,7 +200,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
   if(act==='gift'){
    check(cfg.gifts&&friend(peer),'Không thể tặng quà.',403);
    check(!get("SELECT 1 FROM student_rewards WHERE owner=? AND entry LIKE 'club-send:%' AND created>=?",me,t-86400000),'Mỗi ngày chỉ được tặng một lần.');
-   const item=d.product?get('SELECT id,title,coalesce(sale,original) price FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0',text(d.product,80)):null;
+   const item=d.product?get('SELECT id,title,coalesce(sale,original) price FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0 AND id NOT IN (SELECT product FROM store_rules)',text(d.product,80)):null;
    const n=item?item.price:d.coins;
    check((!d.product||item)&&Number.isInteger(n)&&n>0&&n<=100&&get('SELECT amount FROM coin_balance WHERE owner=?',me)?.amount>=n,'Kiểm tra lại số xu và vật phẩm.');
    const key=item?'shop:'+item.id:'club-receive:'+randomUUID();

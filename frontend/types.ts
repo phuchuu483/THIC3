@@ -243,3 +243,15 @@ export interface State {
   warning: boolean;
   busy: boolean;
 }
+
+export type RewardRule={
+ channel:'buy'|'claim'|'admin'|'review'|'code'|'locked'|'auto';
+ event:string;start:number;end:number;limit:number;hidden:boolean;
+ match:'all'|'any';course:number;period:'week'|'month'|'total';metric:'points'|'coins';
+ top:number;training:number;testing:number;score:number;streak:number;
+ issued:number;settled:boolean;
+};
+export type RewardAccess=RewardRule & {
+ reason:string;pending:boolean;courseName?:string;
+ values:Partial<Record<'top'|'training'|'testing'|'score'|'streak',number>>;
+};

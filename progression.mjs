@@ -123,7 +123,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   return run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',owner,entry,course,title,amount,time).changes;
  }
  function giveItem(owner,id,time){
-  const p=get('SELECT id,title FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0',id);
+  const p=get('SELECT id,title FROM shop_products WHERE id=? AND active=1 AND archived=0 AND stock>0 AND id NOT IN (SELECT product FROM store_rules)',id);
   if(!p||!grant(owner,'shop:'+p.id,p.title,0,time))return;
   run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',id);
   return p.title;

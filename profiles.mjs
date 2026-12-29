@@ -5,6 +5,9 @@ import {progressionTables} from './progression.mjs';
 // Installed after the wallet migration on a new local database.
 export const rewardPeriodIndex='CREATE INDEX IF NOT EXISTS reward_period ON student_rewards(created,owner,amount,course)';
 export const profileTables={
+ store_rules:'product TEXT PRIMARY KEY,body TEXT NOT NULL,settled INTEGER NOT NULL DEFAULT 0',
+ store_issues:'id INTEGER PRIMARY KEY,product TEXT NOT NULL,owner INTEGER REFERENCES users(id) ON DELETE SET NULL,channel TEXT NOT NULL,stamp INTEGER NOT NULL',
+ store_requests:'product TEXT,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,stamp INTEGER NOT NULL,PRIMARY KEY(product,owner)',
  store_goal:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,product TEXT NOT NULL',
  store_policy:'id INTEGER PRIMARY KEY,version INTEGER NOT NULL,body TEXT NOT NULL',
  store_used:'owner INTEGER REFERENCES users(id) ON DELETE CASCADE,source TEXT,product TEXT,stamp INTEGER,amount INTEGER,PRIMARY KEY(owner,source)',
@@ -29,6 +32,7 @@ export const profileSchema=Object.entries(profileTables).map(([name,cols])=>'CRE
  'CREATE TABLE IF NOT EXISTS station_pulse(id TEXT PRIMARY KEY REFERENCES play_stations(id) ON DELETE CASCADE,stamp INTEGER NOT NULL)',
  'CREATE INDEX IF NOT EXISTS play_owner ON play_sessions(owner,started DESC)',
  'CREATE INDEX IF NOT EXISTS play_expiry ON play_sessions(expires)',
+ 'CREATE INDEX IF NOT EXISTS issue_product ON store_issues(product,id)',
  'CREATE INDEX IF NOT EXISTS store_recent ON store_used(stamp,source)',
  // Ephemeral activity is independent of profile revisions and study snapshots.
  'CREATE TABLE IF NOT EXISTS club_activity(session_key TEXT,tab TEXT,interacted INTEGER NOT NULL,PRIMARY KEY(session_key,tab),FOREIGN KEY(session_key,tab) REFERENCES live_study_tabs(session_key,tab) ON DELETE CASCADE)',
@@ -136,7 +140,7 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const keys=new Set(query('SELECT key FROM sessions WHERE user=? AND expires>?',id,clock()).map(r=>digest(r.key)));
   const events=query('SELECT * FROM lumi_logins WHERE owner=? ORDER BY id DESC LIMIT 15',id)
     .map(r=>({device:r.device,stamp:r.stamp,active:keys.has(r.fingerprint),current:r.fingerprint===digest(user.sessionKey)}));
-  const summary=wallet.summary(user,course,false);
+  const summary=wallet.summary(user,course,false,{ownedOnly:true});
   const badges=summary.badges?.items.filter(b=>b.earned)||[];
   const pins=(JSON.parse(profile?.pins||'{}')[course]||[]).filter(id=>badges.some(b=>b.image===id));
   return {...items,learning:summary.learning,events,titles:availableTitles(id,items.level),frame:items.frames.find(f=>f.owned&&f.id===profile?.frame)?.id||'',
