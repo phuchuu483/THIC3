@@ -15,11 +15,11 @@ export function SoloPet({fighter,lane,row,cycle}:{fighter:Fighter;lane:number;ro
   return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id} data-form={row}>
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
-    <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+fighter.skill}
+    <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+(fighter.sheet==='Ichigo'?skillFor(fighter,'near',row).name:fighter.skill)}
       onContextMenu={e=>{
         if(e.button===2&&(e.nativeEvent as PointerEvent).pointerType!=='touch'&&cycle())e.preventDefault()
       }}
-      title={fighter.sheet==='Susanoo'?'Susanoo · Bấm để chém · Giữ để ngắm Indora no Ya · Bấm 3 lần hoặc xoay rồi thả để bắn 20 tên':fighter.sheet==='Kurama'?'Kurama · Bấm để bắn Bom Vĩ Thú · Giữ để ngắm · Xoay rồi thả để bắn liên thanh':fighter.name+' · Chuột phải: đổi skin · Bấm: '+skillFor(fighter,'near').name+' · Bấm đúp: '+skillFor(fighter,'far').name+' · Nhấn giữ: '+skillFor(fighter,'hold').name+' · Liên thanh: '+skillFor(fighter,'rapid').name}/>
+      title={fighter.sheet==='Susanoo'?'Susanoo · Bấm để chém · Giữ để ngắm Indora no Ya · Bấm 3 lần hoặc xoay rồi thả để bắn 20 tên':fighter.sheet==='Kurama'?'Kurama · Bấm để bắn Bom Vĩ Thú · Giữ để ngắm · Xoay rồi thả để bắn liên thanh':fighter.name+' · Chuột phải: đổi skin · Bấm: '+skillFor(fighter,'near',row).name+' · Bấm đúp: '+skillFor(fighter,'far',row).name+' · Nhấn giữ: '+skillFor(fighter,'hold',row).name+' · Liên thanh: '+skillFor(fighter,'rapid',row).name}/>
   </div>,document.body)
 }
 
@@ -88,7 +88,16 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const height=Math.max(0,top+ground-Math.max(innerHeight*.5+size*.47,size*2.45))
     return height*(motion.matches?1:ease(clamp(age/760,0,1)))
   }
-  let crossings=0
+  const ichigo=fighter?.sheet==='Ichigo'
+  let currentRow=0,crossings=0,startX=0
+  function airborne(){
+    return ichigo&&action==='run'&&crossings%3===2&&!motion.matches
+  }
+  function flightHeight(){
+    if(!airborne())return 0
+    const progress=clamp((x-startX)/(target-startX||1),0,1)
+    return Math.max(0,top+ground-size*1.4)*(.47+.1*Math.sin(progress*2*Math.PI))*Math.sin(progress*Math.PI)
+  }
   function sprite(g:CanvasRenderingContext2D,frame:number,dx:number,dy:number){
     // Compact atlas: idle, three steps, two wing beats, dizzy, sword up/down, bow.
     if(susanoo)frame=[0,0,6,9,1,2,3,2,7,9,8,0,4,5,4,0][frame]
@@ -99,9 +108,10 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   // Lock the move to the gesture. Pointer coordinates only steer the attack.
   function selectedSkill(){
     if(!fighter)return
-    return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near')
+    return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near',currentRow)
   }
   function muzzle(r:number,skill?:Skill){
+    if(skill?.blade)return {x:x+dir*size*.32,y:ground-altitude-size*(currentRow===2 ? .65 : .45)}
     if(skill?.shape==='solar')return {x:x+dir*size*.06,y:ground-size*.66}
     if(skill?.shape==='death')return {x:x+dir*size*.34,y:ground-altitude-size*.46}
     if(susanoo)return {x:x+dir*size*.38,y:ground-altitude-size*.46}
@@ -126,6 +136,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     projectile(c,skill,m.x,m.y,m.r,time,angle)
   }
   function chargingOrb(skill?:Skill){
+    if(skill?.blade)return {...muzzle(0,skill),r:size*(.052+.1*charge())}
     if(skill?.shape==='death'||skill?.shape==='solar')return {...muzzle(0,skill),r:size*(.026+.032*charge())}
     if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const r=size*(.068+.23*charge())
@@ -145,17 +156,20 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     return {...muzzle(r,skill),r}
   }
   function launch(tx:number,ty:number,big:boolean){
-    const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid')
+    const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid',currentRow)
     const special=skill&&skill.shape!=='ki'?skill:undefined
     // A held energy ball leaves from its last visible position.
     const held=big&&action==='charge'&&skill?.shape==='bang'?chargingOrb(skill):null
-    const r=skill?.shape==='death'?size*.045:skill?.shape==='solar'?size:held?.r??(big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1))
+    const r=skill?.blade ? size*(big ? .17+.14*charge() : .1)
+      : skill?.shape==='death' ? size*.045
+      : skill?.shape==='solar' ? size
+      : held?.r??(big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1))
     const {x:sx,y:sy}=held??(fighter?.sheet==='Vegeta'&&skill?.shape==='beam'
       ? muzzle(0,skill)
       : skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill))
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
     canvas.dataset.skill=skill?.name??'Bom Vĩ Thú'
-    shots.push({skill:special,color:skill?.color,beam:skill?.shape==='death'||skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
+    shots.push({skill:special,color:skill?.color,beam:skill?.blade?.pattern==='ray'||skill?.shape==='death'||skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function castTarget(){
     return {tx:dir>0?W:0,ty:ground-size*(hasPoses()&&fighter?.sheet==='Vegeta' ? .42 : fighter ? .46 : .38)}
@@ -314,7 +328,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   }
   function effects(){
     const spinning=action==='spin',burst=action==='burst'
-    const active=spiritHeight()>0||spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
+    const active=airborne()||spiritHeight()>0||spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
     if(!active){
       if(screen.width){screen.width=screen.height=0}
       return
@@ -342,7 +356,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
         fx.translate(x,ground-altitude)
         fx.rotate(.26*Math.sin(time*.014))
         fx.scale(dir,1)
-        sprite(fx,hasPoses()?(spinning?29:30):2,-size*.5,-size*.94)
+        const hurt=ichigo&&time<350?(time<170?15:28):30
+        sprite(fx,hasPoses()?(spinning?29:hurt):2,-size*.5,-size*.94)
         fx.restore()
       }else dazed(fx,body,x,ground-altitude,size,dir,time)
       emotion(fx,x,Math.max(24-top,ground-altitude-size*1.12),size,time,false)
@@ -373,6 +388,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   function layout(){
     const nav=bar?.getBoundingClientRect()
     const bottom=nav?.height?innerHeight-nav.top:0
+    if(W&&airborne())startX*=innerWidth/W
     const ratio=W?x/W:lane ? .85:.28
     W=innerWidth
     size=Math.min(innerWidth<720?78:104,W/3,innerHeight/4)
@@ -401,6 +417,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(value==='burst')canvas.dataset.volley='0'
   }
   function chooseRun(){
+    startX=x
     target=x<W/2?W-size*.55:size*.55
     target=clamp(target,size*.55,W-size*.55)
     dir=target>x?1:-1
@@ -425,7 +442,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       x=clamp(x+dir*size*dt*.002, size*.55,W-size*.55)
       return
     }
-    if((requested||(!motion.matches&&now>=nextCast))&&(fighter||bomb.naturalWidth)){
+    if((requested||(!motion.matches&&!airborne()&&now>=nextCast))&&(fighter||bomb.naturalWidth)){
       rangedCast=!requested
       requested=false
       dir=x<W/2?1:-1
@@ -459,9 +476,19 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return runCycle[Math.floor(age/85)%4]
     }
     if(action==='leap')return leap<.25?8:leap<.76?9:11
+    if(ichigo&&action==='angry'){
+      const beat=Math.floor(age/285)
+      return age%285<155?3:[13,14,27,26][beat%4]
+    }
     if(action==='angry')return age%285<155?12:27
     if(charging||firing){
-      const shape=selectedSkill()?.shape
+      const skill=selectedSkill()
+      if(skill?.blade){
+        if(skill.blade.slot===2)return charging?(age<300?20:21):(age<300?22:23)
+        if(skill.blade.slot===1)return firing?27:age<460?12:age<900?25:26
+        return firing?18:age<450?16:17
+      }
+      const shape=skill?.shape
       if(shape==='death')return 27
       if(shape==='solar')return charging?(age<210?20:21):(age<240?22:23)
       // The old palm slot covered both Vegeta attacks and Big Bang Attack Rosé.
@@ -475,8 +502,9 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return shape==='nova'||age<380?16:17
     }
     if(action==='cast')return 19
+    if(ichigo&&action==='rest'&&until-since>1000)return age<260?19:age<570?3:0
     if(action==='rest')return age<200?19:age<1050?31:11
-    if(action==='press')return 1
+    if(action==='press')return ichigo?3:1
     return 0
   }
   function draw(){
@@ -485,7 +513,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const f=casting?bombEnd.findIndex(end=>end>age):-1
     const leap=action==='leap'?Math.min(1,age/650):0
     const flying=action==='run'&&(susanoo?crossings%2===0:hasPoses()&&crossings%3===2)
-    const lift=flying?size*.86*Math.min(1,age/330,Math.abs(target-x)/size):Math.sin(leap*Math.PI)*size*.61
+    const lift=airborne()?0:flying?size*.86*Math.min(1,age/330,Math.abs(target-x)/size):Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
     const firing=action==='release'||(casting&&launched&&f<27)
     const palm=(charging||firing)&&fighter&&(fighter.sheet==='Vegeta'||selectedSkill()?.shape==='bang')
@@ -499,7 +527,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     effects()
     hit.hidden=false
     hit.style.width=hit.style.height=size*.82+'px'
-    const rise=spiritHeight()
+    const rise=spiritHeight()+flightHeight()
     hit.style.transform='translate('+Math.round(x-size*.41)+'px,'+Math.round(top+ground-altitude-lift-rise-size*.85)+'px)'
     hit.style.cursor=action==='charge'?'crosshair':press?'grabbing':'grab'
     if(action==='drag'||action==='throw'||action==='spin'||action==='burst'||action==='dizzy')return
@@ -599,10 +627,11 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
           altitude=rotation=0
           enter('sit',1500)
           nextCast=Math.max(nextCast,now+1650)
-          change=m.soloChange(fighter.sheet,row,sprites,atlas,()=>{sprites=atlas})
+          change=m.soloChange(fighter.sheet,row,sprites,atlas,()=>{sprites=atlas;currentRow=row})
         }else{
           change=undefined
           sprites=atlas
+          currentRow=row
         }
         canvas.hidden=false
         ready=true

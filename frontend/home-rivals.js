@@ -1,3 +1,4 @@
+import {aura,awaken} from './ichigo'
 import {solarFlare} from './pet-skills'
 export async function mountRivals(root, enabled, signal, overControl, team = 'classic', equipped=[0,0], controls) {
     if (signal.aborted)
@@ -1667,7 +1668,7 @@ function createStride(ctx,fusion,runner,sheets,blackForm){
 
 // Adapt the existing duel frames to the single-pet controller's 4 x 4 pose order.
 export async function soloAtlas(team,sheet,choice=0){
-    if(team==='classic'||team==='fusion'){
+    if(team==='classic'||team==='fusion'||sheet==='Ichigo'){
         const atlas=await loadPoses(sheet,choice);
         if(atlas)return atlas;
     }
@@ -1938,6 +1939,7 @@ const gokuForms={
 };
 // Keys are equipped sprite rows from pixel-pets.mjs, independent of duel phases.
 const extraForms={
+    Ichigo:aura.map((color,row)=>['ichigo-'+row,row?'skin-ichigo-'+row:'pet-ichigo',color]),
     Cell:[
         ['cell','pet-cell','#91d939'],
         ['cell2','skin-cell-1','#58d836'],
@@ -2067,6 +2069,7 @@ function formStances(sheet,image,row){
     return strip;
 }
 const formColors={
+    Ichigo:aura,
     Cell:extraForms.Cell.map(entry=>entry[2]),
     Goku:['#ffce23','#ff9a12','#ff394a','#a3dfff','#fa3349','#21cfff'],
     Vegeta:['#ffce23','#ff9a12','#ff394a','#bb57ff','#ff354e','#21cfff'],
@@ -2095,9 +2098,10 @@ function formChange(sheet,choice,before,after,commit){
             const lift=Math.sin(Math.PI*release);
             g.save();
             g.scale(size,size);
+            if(sheet==='Ichigo')awaken(g,choice,t,power);
             const halo=g.createRadialGradient(0,-.47,.08,0,-.47,.83);
             halo.addColorStop(0,'#ffffff');halo.addColorStop(.54,ink);halo.addColorStop(1,ink+'00');
-            g.globalAlpha*=power*.78;
+            g.globalAlpha*=power*(sheet==='Ichigo' ? .34 : .78);
             g.fillStyle=halo;g.fillRect(-.85,-1.33,1.7,1.75);
             // Inward sparks become an expanding ring and outward rays.
             for(let k=0;k<20;k++){
