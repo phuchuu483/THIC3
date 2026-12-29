@@ -5,6 +5,7 @@ import {baseRow,useRoster} from './pet-roster'
 import type {SkinControls} from './home-rivals.js'
 import {projectile,skillFor} from './pet-skills'
 import {icon} from './shared'
+import {YokaiStage} from './yokai-stage'
 import {SoloPet} from './kurama'
 
 import {CharacterCollection,portrait} from './character-collection'
@@ -53,7 +54,7 @@ export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:b
       })}</div>
       {!ready?<p>Đang tải kho…</p>:reduced?<p>Hiệu ứng giao đấu đang tắt theo cài đặt giảm chuyển động của thiết bị.</p>:team?
         <button type="button" onClick={()=>{close();window.dispatchEvent(new Event('lumi-duel'))}}>{icon('trophy')} Bắt đầu giao đấu</button>:
-        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Cell hoặc Frieza với Goku hoặc Vegeta, Naruto và Sasuke, Vegeto và Black Goku, Gogeta với Vegeto hoặc Black Goku.</p>}
+        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Cell hoặc Frieza với Goku hoặc Vegeta, Naruto và Sasuke, Vegeto và Black Goku, Gogeta với Vegeto hoặc Black Goku, Inuyasha và Sesshomaru.</p>}
     </section>
   }
   return <CharacterCollection roster={roster} close={close} control={control}/>
@@ -92,14 +93,16 @@ export function HomeDuo({user}:{user:number}){
   const {reduced:reduce}=usePetMotion(user)
   useEffect(()=>{
     window.dispatchEvent(new Event('lumi-pet-layout'))
-    if(team&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
+    if(team&&team!=='yokai'&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
   },[team,reduce,pairKey])
+  const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],unlocked:forms[i].length>1,cycle:()=>cycle(i)}))
+  if(team==='yokai'&&!reduce)return <YokaiStage key={pairKey} cast={cast} reduced={false}/>
   if(team&&!reduce)return createPortal(<div key={pairKey} ref={layer} className="home-duo" data-team={team} aria-hidden="true"/>,document.body)
-  return <>{active.map((p,i)=><SoloPet key={p.id} reduced={reduce} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
+  return <>{active.map((p,i)=>p.team==='yokai'?<YokaiStage key={p.id} cast={[cast[i]]} reduced={reduce}/>:<SoloPet key={p.id} reduced={reduce} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
 }
 
 const interactive = 'a,button,summary,input,select,textarea,dialog,label,[role=button],[data-action],[contenteditable=true]'
-function animate(root:HTMLDivElement,fights:boolean,pair:Pair,controls:SkinControls) {
+function animate(root:HTMLDivElement,fights:boolean,pair:Exclude<Pair,'yokai'>,controls:SkinControls) {
   const events=new AbortController()
   const overControl=(x:number,y:number)=>!!document.elementFromPoint(x,y)?.closest(interactive)
   void import('./home-rivals.js')

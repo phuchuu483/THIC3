@@ -1,3 +1,4 @@
+import {yokaiSkill} from './yokaiSkills'
 import {gogetaOrb,gogetaSkill} from './gogeta'
 import {bladeArt,technique,type BladePattern} from './ichigo'
 import {friezaSkill,friezaOrb} from './frieza'
@@ -24,6 +25,7 @@ const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill
     rapid:{name:'Lưỡi liềm Rosé',shape:'crescent',color:'#ff48bb'}}
 }
 export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid',row=0):Skill{
+  if(p.team==='yokai')return yokaiSkill(p.sheet,row,mode==='hold'?2:mode==='near'?0:1)
   if(p.sheet==='Gogeta')return gogetaSkill(row,mode)
   if(p.sheet==='Frieza')return friezaSkill(row,mode)
   if(p.sheet==='Ichigo')return technique(row,mode)

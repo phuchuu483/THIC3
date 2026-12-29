@@ -13,6 +13,18 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
   const node=canvas.current!,c=node.getContext('2d')!
   let frame=0,disposed=false
   async function play(){
+   if(fighter.team==='yokai'){
+    const {previewYokai}=await import('./yokai')
+    const render=await previewYokai(c,fighter.sheet,skin?.row??0,mode)
+    const start=performance.now()
+    function tick(now:number){
+     if(disposed)return
+     render(now-start)
+     frame=requestAnimationFrame(tick)
+    }
+    if(!disposed)frame=requestAnimationFrame(tick)
+    return
+   }
    const m=await import('./home-rivals.js')
    const solo=fighter.team==='solo'&&fighter.sheet!=='Ichigo',fox=fighter.sheet==='Kurama'
    const row=skin?.row??baseRow(fighter)
