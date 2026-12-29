@@ -43,7 +43,25 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         ['#ffd65c', '#ff603e', '#3feaff', '#ff425d'],
         ['#ff62b6', '#ac68ff', '#e53393', '#ffc2ef']
     ];
-    // Game phases still control choreography. Only the equipped rows control appearance.
+    // The choreography, temporary battle form and saved skin are independent.
+    // Keep the actual choice: the base and SSJ2 share legacy sprite row zero.
+    const shown=choices.slice();
+    const saved=sheets.map((sheet,i)=>({choice:choices[i],sheet,runner:runs[i]}));
+    const requests=[0,0];
+    const unlocked=i=>controls?.forms?.[rosterIndex(i)]??[choices[i]];
+    function showForm(i,{choice,sheet,runner}){
+        shown[i]=choice;
+        visual[i]=spriteRow(choice);
+        sheets[i]=sheet;
+        runs[i]=runner;
+        cells[i]=cellFor(sheet,i);
+    }
+    async function prepareForm(i,choice){
+        if(choice===saved[i].choice)return saved[i];
+        const [sheet,runner]=ninja?[originals[i],originalRuns[i]]:
+            await fighterSheets(names[i],choice,originals[i],originalRuns[i]);
+        return {choice,sheet,runner};
+    }
     const blackForm=rosePalette(second);
     root.append(canvas);
     let W = 0, H = 0, S = 0, edge = 0, top = 0, pets = [], drag = null, fx = [], prev = 0, now = 0, raf = 0;
@@ -87,7 +105,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const image=sheets[p.i];
         const elapsed=(now-p.since)/1000;
         let frame=[0,13,26,28,9,3,15,18][idx]??0;
-        if(morph)frame=morph.t<.18?0:morph.t<.62?1:morph.t<.93?2:0;
+        if(morph)frame=!transforming(p)?0:morph.t<.18?0:morph.t<.62?1:morph.t<.93?2:0;
         else if(p.running&&p.state==='idle')frame=4+Math.floor(p.step)%4;
         else if(flight?.p===p){
             const u=flight.time/flight.duration;
@@ -365,9 +383,10 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
     }
     let round = null, number = 0;
-    function stopFight() {
+    function stopFight(keepForms=false) {
         endFlight();
         morph=null;
+        if(!keepForms)saved.forEach((art,i)=>showForm(i,art));
         round = null;
         duelRequested=false;
         for (let p of pets) {
@@ -936,11 +955,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }else{
             const loser=pair[round.loser];
             loser.drop=[loser.x,loser.y,-loser.dir];
-            stopFight();
+            stopFight(true);
             act(loser,'ko',3000);
             // Separate after a KO. The next bout needs a fresh approach.
             for(const p of pair)p.dir=p.x<W/2?-1:1;
-            if(!fusion)recover=true;
+            recover=true;
         }
     }
     size();
@@ -953,9 +972,28 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function color(p) { return usesPoses(p)?sheets[p.i].dataset.aura:colors[p.i][p.row]; }
     // Pause combat while both fighters brace, gather ki, burst and recover.
     let morph=null,recover=false;
+    function transforming(p){
+        return morph?.active[p.i]&&morph.versions[p.i]===requests[p.i];
+    }
     function transformPair() {
         if(morph || pets.some(p=>p.state==='ko'))return;
-        morph={t:0,reset:ninja && !round && recover};
+        const reset=!round&&recover;
+        const targets=shown.map((current,i)=>{
+            const path=unlocked(i);
+            return reset?choices[i]:path[(path.indexOf(current)+1)%path.length];
+        });
+        const active=targets.map((choice,i)=>choice!==shown[i]);
+        if(!active.some(Boolean))return;
+        const transition=morph={t:0,reset,active,ready:false,art:[],versions:requests.slice()};
+        // Decode both costumes during the wind-up. A late response from an
+        // interrupted duel must never replace a manually selected skin.
+        Promise.all(targets.map((choice,i)=>active[i]?prepareForm(i,choice).catch(()=>null):null))
+            .then(art=>{
+                if(signal.aborted||morph!==transition)return;
+                transition.art=art;
+                transition.active=art.map(Boolean);
+                transition.ready=true;
+            });
         pets.forEach(stopRunning);
         for(const p of pets){
             delete p.pose;
@@ -965,9 +1003,13 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }
     function transformStep(dt) {
         const prevTime=morph.t;
-        const t=morph.t+=dt;
+        const t=morph.t=Math.min(morph.t+dt,morph.ready?1.12:.61);
         for(const p of pets){
+            if(!transforming(p)){delete p.pose;continue}
             if(prevTime<.62 && t>=.62){
+                const i=p.i,art=morph.art[i];
+                if(!unlocked(i).includes(art.choice)){morph.active[i]=false;delete p.pose;continue}
+                showForm(i,art);
                 // Vegeto's stored effect rows are SSJ2, SSJ4, Blue, God.
                 if(p.name==='Vegeto')p.row=[1,3,0,2][p.row];
                 else p.row=morph.reset?0:(p.row+1)%colors[p.i].length;
@@ -1017,27 +1059,24 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function hit(x, y) { return [...pets].reverse().find(p => Math.abs(x - p.x) < S * .4 && Math.abs(y - p.y) < S * .45); }
     if(controls){
         // Swap only the requested artwork. Keep the current round, HP and positions.
-        const requests=[0,0];
         async function swap(i,choice){
             const request=++requests[i];
             choices[i]=choice;
-            const frames=ninja?null:await fighterSheets(names[i],choice,originals[i],originalRuns[i]);
+            const prepared=await prepareForm(i,choice);
             if(signal.aborted||requests[i]!==request)return;
             const p=pets.find(p=>p.i===i);
             const sheet=fusion&&i?'Rose':names[i];
             const art=(image,row)=>formStances(sheet,sheet==='Rose'&&!poseSheets.has(image)?blackForm(row):image,row);
             const next=spriteRow(choice);
-            p.change=formChange(sheet,choice,art(sheets[i],visual[i]),art(frames?.[0]??sheets[i],next),()=>{
-                if(frames){
-                    [sheets[i],runs[i]]=frames;
-                    cells[i]=cellFor(sheets[i],i);
-                }
-                visual[i]=next;
+            p.change=formChange(sheet,choice,art(sheets[i],visual[i]),art(prepared.sheet,next),()=>{
+                if(requests[i]!==request)return;
+                saved[i]=prepared;
+                showForm(i,prepared);
             });
         }
         const update=()=>names.forEach((_,i)=>{
             const next=controls.rows[rosterIndex(i)];
-            if(next!==choices[i])void swap(i,next);
+            if(next!==choices[i]||!unlocked(i).includes(shown[i]))void swap(i,next);
         });
         controls.update=update;
         signal.addEventListener('abort',()=>{if(controls.update===update)delete controls.update},{once:true});
@@ -1046,7 +1085,14 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             if(e.defaultPrevented||e.button!==2||e.pointerType==='touch'||drag||canvas.hidden||
                 root.hidden||!visible()||overControl(e.clientX,e.clientY))return;
             const pet=hit(e.clientX-edge,e.clientY-top);
-            if(pet&&controls.cycle(rosterIndex(pet.i)))e.preventDefault();
+            if(!pet)return;
+            const i=pet.i,path=unlocked(i);
+            if(path.length<2)return;
+            // Cycling back to the equipped skin does not change the wallet.
+            const next=path[(path.indexOf(shown[i])+1)%path.length];
+            if(next===choices[i])void swap(i,next);
+            else controls.cycle(rosterIndex(i),shown[i]);
+            e.preventDefault();
         },{signal,capture:true});
     }
     function down(e) {
@@ -1333,7 +1379,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             idx = b ? 2 : 5;
         let dx = d ? Math.sin(a * 10) * S * .07 : mad ? Math.sin(a * 65) * S * .025 : 0, dy = hover ? 0 : s === 'land' ? Math.sin(a * 8) * 6 : s === 'power' ? -S * .08 : Math.sin(t * 3 + p.i) * S * .02;
         ctx.save();
-        if (morph) {
+        if (transforming(p)) {
             const u=morph.t;
             dx+=u<.62?Math.sin(u*81)*S*.019:0;
             dy+=S*(u<.62?.07*Math.sin(Math.PI*u/.62):-.14*Math.sin(Math.PI*(u-.62)/.5));
@@ -1364,14 +1410,14 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 ctx.stroke();
             }
         }
-        if (morph || mad || hover) {
+        if (transforming(p) || mad || hover) {
             let rad = S * (.61 + .045 * Math.sin(t * 13)), g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad), c = mad ? '#ff4713' : col;
             g.addColorStop(0, c + '20');
             g.addColorStop(.5, c + (hover ? '65' : 'cc'));
             g.addColorStop(1, c + '00');
             ctx.fillStyle = g;
             ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
-            if (mad || morph)
+            if (mad || transforming(p))
                 for (let j = 0; j < 18; j++) {
                     let x = Math.sin(j * 20) * S * .42, y = S * (.41 - (j * .137 + t * 1.25) % 1);
                     ctx.fillStyle = j % 2 ? c : 'white';

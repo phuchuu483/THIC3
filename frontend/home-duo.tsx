@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {fighters,type Fighter} from '../pixel-pets.mjs'
-import {useRoster} from './pet-roster'
+import {baseRow,useRoster} from './pet-roster'
 import type {SkinControls} from './home-rivals.js'
 import {projectile,skillFor} from './pet-skills'
 import {SoloPet} from './kurama'
@@ -39,18 +39,19 @@ export function DuoSettings({user,close}:{user:number,close:()=>void}){
 
 export function HomeDuo({user}:{user:number}){
   const {active,team,row,available,equipped,equip}=useRoster(user)
-  function cycle(index:number){
+  function cycle(index:number,shown?:number){
     const fighter=active[index]
     if(!fighter)return false
     const options=available.filter(s=>s.owner===fighter.id)
     if(!options.length)return false
-    const current=equipped(fighter.id)
+    const current=shown===undefined?equipped(fighter.id):options.find(s=>s.row===shown)
     const next=options[current ? options.indexOf(current)+1 : 0]
     equip(fighter.id,next?.id??'')
     return true
   }
   const rows=active.map(row)
-  const controls=useRef<SkinControls>({rows,cycle,
+  const forms=active.map(p=>[baseRow(p),...available.filter(s=>s.owner===p.id).map(s=>s.row)])
+  const controls=useRef<SkinControls>({rows,forms,cycle,
     spirit(ctx,x,y,r,time){
       const goku=fighters.find(p=>p.sheet==='Goku')!
       projectile(ctx,skillFor(goku,'hold'),x,y,r,time,0)
@@ -59,6 +60,7 @@ export function HomeDuo({user}:{user:number}){
   useEffect(()=>{
     const current=controls.current
     current.rows=rows
+    current.forms=forms
     current.cycle=cycle
     current.update?.()
   })

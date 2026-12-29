@@ -4,6 +4,10 @@ import {useWallet} from './rewards'
 const change='lumi-duo-change'
 
 // Preferences only contain IDs. Ownership always comes from the current wallet.
+export function baseRow(p:Fighter){
+  return p.team==='classic'?-1:p.sheet==='Sasuke'?1:0
+}
+
 export function useRoster(user:number){
   const wallet=useWallet()?.data
   const key='lumi.fighters.'+user
@@ -41,7 +45,7 @@ export function useRoster(user:number){
   const available=skins.filter(s=>owns(s.id)&&!missingSkinRequirement(s.id,owns))
   const equipped=(id:string)=>available.find(s=>s.owner===id&&selected.includes(s.id))
   function row(p:Fighter){
-    return equipped(p.id)?.row??(p.team==='classic'?-1:p.sheet==='Sasuke'?1:0)
+    return equipped(p.id)?.row??baseRow(p)
   }
   function equip(owner:string,id:string){
     if(!owns(owner)||id&&!available.some(s=>s.id===id&&s.owner===owner))return
