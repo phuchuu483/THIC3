@@ -2093,7 +2093,7 @@ function loadPoses(sheet,choice){
     if(poseAssets.has(key))return poseAssets.get(key);
     const pending=(async()=>{
         const image=new Image();
-        image.src='/assets/duo-'+key+'.webp?v='+(goku?(id===5?'510cd857263c':'goku32-1'):'fighters32-1');
+        image.src='/assets/duo-'+key+'.webp?v='+(sheet==='Gogeta'?'gogeta32-2':goku?(id===5?'510cd857263c':'goku32-1'):'fighters32-1');
         await image.decode();
         if(image.width!==640||image.height!==1280)throw Error('Invalid fighter atlas');
         const atlas=document.createElement('canvas');
