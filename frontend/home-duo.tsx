@@ -4,11 +4,10 @@ import {fighters,type Fighter} from '../pixel-pets.mjs'
 import {baseRow,useRoster} from './pet-roster'
 import type {SkinControls} from './home-rivals.js'
 import {projectile,skillFor} from './pet-skills'
-import {icon} from './shared'
 import {YokaiStage} from './yokai-stage'
 import {SoloPet} from './kurama'
 
-import {CharacterCollection,portrait} from './character-collection'
+import {CharacterCollection} from './character-collection'
 
 type Pair=Fighter['team']
 function usePetMotion(user:number){
@@ -40,23 +39,9 @@ function usePetMotion(user:number){
     {override?'Dùng lại chế độ giảm chuyển động':'Bật chuyển động nhân vật trên thiết bị này'}
   </button>}
 }
-export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:boolean}){
+export function DuoSettings({user,close}:{user:number,close:()=>void}){
   const roster=useRoster(user)
-  const {ready,active,team,equipped}=roster
-  const {reduced,control}=usePetMotion(user)
-  if(duel){
-    return <section className="prefs-duel">
-      <h3>Đấu ngay</h3>
-      {control}
-      <div>{[0,1].map(i=>{
-        const p=active[i]
-        return <div key={i}>{p?<><img src={portrait(p,equipped(p.id)?.id)} alt=""/>{p.name}</>:'Chưa chọn'}</div>
-      })}</div>
-      {!ready?<p>Đang tải kho…</p>:reduced?<p>Hiệu ứng giao đấu đang tắt theo cài đặt giảm chuyển động của thiết bị.</p>:team?
-        <button type="button" onClick={()=>{close();window.dispatchEvent(new Event('lumi-duel'))}}>{icon('trophy')} Bắt đầu giao đấu</button>:
-        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Cell hoặc Frieza với Goku hoặc Vegeta, Naruto và Sasuke, Vegeto và Black Goku, Gogeta với Vegeto hoặc Black Goku, Inuyasha và Sesshomaru.</p>}
-    </section>
-  }
+  const {control}=usePetMotion(user)
   return <CharacterCollection roster={roster} close={close} control={control}/>
 }
 
@@ -107,6 +92,6 @@ function animate(root:HTMLDivElement,fights:boolean,pair:Exclude<Pair,'yokai'>,c
   const overControl=(x:number,y:number)=>!!document.elementFromPoint(x,y)?.closest(interactive)
   void import('./home-rivals.js')
     .then(({mountRivals})=>mountRivals(root,fights,events.signal,overControl,pair,controls.rows,controls))
-    .catch(error=>{if(!events.signal.aborted)console.warn('Không tải được nhân vật trên trang chủ',error)})
+    .catch(error=>{if(!events.signal.aborted)console.warn('Không tải được nhân vật',error)})
   return ()=>events.abort()
 }
