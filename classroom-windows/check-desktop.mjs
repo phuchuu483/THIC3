@@ -41,6 +41,11 @@ try{
  const course=courses[0].id;
  const {id}=await call('admin/users',{username:'student',role:'user',first:'Test',last:'An',password,confirm:password,active:true,grants:[course]},admin);
  const cookie=await call('login',{username:'student',password});
+ const motion=process.argv.includes('--motion');
+ if(motion){
+  process.env.LUMI_TEST_MOTION='1';
+  for(const pet of ['pet-goku','pet-vegeta'])db.run('INSERT OR IGNORE INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',id,'shop:'+pet,pet,1,Date.now());
+ }
  const station=body=>call('admin/stations',body,admin);
  key=(await station({action:'add',name:'Test'})).secret;
  await station({action:'assign',owner:id,id:(await station())[0].id});
@@ -101,5 +106,5 @@ try{
  const child=spawn(fileURLToPath(new URL('LumiAgent.exe',root)),flags,{windowsHide:true,env:{...process.env,LUMI_LOCAL_TEST:'1',LUMI_TEST_MODE:process.argv.includes('--expire')?'Expiry':'Teacher stop',LUMI_TEST_KEY:key,LUMI_TEST_PORT:String(port),LUMI_TEST_COOKIE:cookie.split('=')[1],LUMI_TEST_USER:String(id),LUMI_TEST_COURSE:String(course)}});
  const [code]=await once(child,'exit');
  console.log(await readFile(new URL('integration.txt',root),'utf8'));
- if(code||(!exam&&db.get('SELECT amount FROM coin_balance WHERE owner=?',id).amount!==150))throw Error('Check failed');
+ if(code||(!motion&&!exam&&db.get('SELECT amount FROM coin_balance WHERE owner=?',id).amount!==150))throw Error('Check failed');
 }finally{gateway?.kill();server.close()}

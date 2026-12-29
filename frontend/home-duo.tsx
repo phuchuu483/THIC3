@@ -16,13 +16,43 @@ function portrait(p:Fighter,skin?:string){
 
 // Keep the switches in place when changing the active pair.
 const displayOrder=[...fighters.filter(p=>p.team==='solo'),...fighters.filter(p=>p.team!=='solo')]
+function usePetMotion(user:number){
+  const key='lumi.motion.'+user
+  const [media]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)'))
+  const read=()=>{
+    try{return localStorage.getItem(key)==='on'}catch{return false}
+  }
+  const [override,setOverride]=useState(read)
+  const [reduced,setReduced]=useState(media.matches)
+  useEffect(()=>{
+    const sync=()=>setOverride(read())
+    const update=()=>setReduced(media.matches)
+    window.addEventListener('lumi-motion',sync)
+    window.addEventListener('storage',sync)
+    media.addEventListener('change',update)
+    return ()=>{
+      window.removeEventListener('lumi-motion',sync)
+      window.removeEventListener('storage',sync)
+      media.removeEventListener('change',update)
+    }
+  },[key,media])
+  function toggleMotion(){
+    if(override)localStorage.removeItem(key)
+    else localStorage.setItem(key,'on')
+    window.dispatchEvent(new Event('lumi-motion'))
+  }
+  return {reduced:reduced&&!override,control:reduced&&<button type="button" className="pet-motion" aria-pressed={override} onClick={toggleMotion}>
+    {override?'Dùng lại chế độ giảm chuyển động':'Bật chuyển động nhân vật trên thiết bị này'}
+  </button>}
+}
 export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:boolean}){
   const {ready,owned,active,team,toggle,available,equipped,equip}=useRoster(user)
+  const {reduced,control}=usePetMotion(user)
   const full=active.length===2
   if(duel){
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
     return <section className="prefs-duel">
       <h3>Đấu ngay</h3>
+      {control}
       <div>{[0,1].map(i=>{
         const p=active[i]
         return <div key={i}>{p?<><img src={portrait(p,equipped(p.id)?.id)} alt=""/>{p.name}</>:'Chưa chọn'}</div>
@@ -38,6 +68,7 @@ export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:b
       {ready&&<button type="button" data-action="rewards-shop" onClick={close}>{icon('store')} Mở cửa hàng</button>}
     </div>
     <p>{!ready?'Đang tải kho…':full?(team?'Đã ghép cặp tự động. ':'')+'Tắt một nhân vật để chọn bạn đồng hành khác.':'Chọn tối đa hai nhân vật để đồng hành trên Trang chủ.'}</p>
+    {control}
     <div className="prefs-grid">{displayOrder.map(p=>{
       const on=active.includes(p),locked=!owned.includes(p),skin=equipped(p.id)
       const options=available.filter(s=>s.owner===p.id)
@@ -90,19 +121,13 @@ export function HomeDuo({user}:{user:number}){
     current.update?.()
   })
   const layer=useRef<HTMLDivElement>(null)
-  const [reduce,setReduce]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
-  useEffect(()=>{
-    const media=matchMedia('(prefers-reduced-motion: reduce)')
-    const update=()=>setReduce(media.matches)
-    media.addEventListener('change',update)
-    return ()=>media.removeEventListener('change',update)
-  },[])
+  const {reduced:reduce}=usePetMotion(user)
   useEffect(()=>{
     window.dispatchEvent(new Event('lumi-pet-layout'))
     if(team&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
   },[team,reduce,pairKey])
   if(team&&!reduce)return createPortal(<div key={pairKey} ref={layer} className="home-duo" data-team={team} aria-hidden="true"/>,document.body)
-  return <>{active.map((p,i)=><SoloPet key={p.id} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
+  return <>{active.map((p,i)=><SoloPet key={p.id} reduced={reduce} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
 }
 
 const interactive = 'a,button,summary,input,select,textarea,dialog,label,[role=button],[data-action],[contenteditable=true]'

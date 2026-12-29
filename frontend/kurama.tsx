@@ -5,13 +5,13 @@ import {dazed,emotion,orb,showShot,type Shot} from './kurama-fx'
 import {useEffect, useRef} from 'react'
 import {createPortal} from 'react-dom'
 
-export function SoloPet({fighter,lane,row,cycle}:{fighter:Fighter;lane:number;row:number;cycle:()=>boolean}){
+export function SoloPet({fighter,lane,row,cycle,reduced}:{fighter:Fighter;lane:number;row:number;cycle:()=>boolean;reduced:boolean}){
   const ref=useRef<HTMLCanvasElement>(null)
   const loadForm=useRef<((row:number)=>void)|null>(null)
   useEffect(()=>{
-    if(ref.current)return mountPet(ref.current,fighter.sheet==='Kurama'?undefined:fighter,lane,loadForm)
-  },[fighter,lane])
-  useEffect(()=>{loadForm.current?.(row)},[fighter,lane,row])
+    if(ref.current)return mountPet(ref.current,fighter.sheet==='Kurama'?undefined:fighter,lane,loadForm,reduced)
+  },[fighter,lane,reduced])
+  useEffect(()=>{loadForm.current?.(row)},[fighter,lane,row,reduced])
   return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id} data-form={row}>
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
@@ -52,11 +52,11 @@ function circularGesture(){
   }
 }
 
-function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number,loadForm:{current:((row:number)=>void)|null}){
+function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number,loadForm:{current:((row:number)=>void)|null},reduced:boolean){
   const ctx=canvas.getContext('2d')!
   const controller=new AbortController()
   const options={signal:controller.signal}
-  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  const motion={matches:reduced}
   const bar=document.querySelector('.ph-nav')
   const body=new Image(),bomb=new Image(),dust=new Image()
   let change:import('./home-rivals.js').FormChange|undefined
@@ -601,7 +601,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     resume()
   }
   document.addEventListener('visibilitychange',resume,options)
-  motion.addEventListener('change',()=>{cancel();altitude=rotation=0;enter('sit',900);requested=false;resume()},options)
+  window.addEventListener('pageshow',resume,options)
+  window.addEventListener('focus',resume,options)
   const resize=()=>{layout();resume()}
   const observer=new ResizeObserver(resize)
   if(bar)observer.observe(bar)

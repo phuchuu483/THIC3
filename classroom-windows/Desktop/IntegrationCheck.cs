@@ -29,7 +29,32 @@ sealed partial class Desktop {
     await Wait(async ()=>await core.ExecuteScriptAsync($"!!document.querySelector('{selector}')")=="true",selector);
     await core.ExecuteScriptAsync($"document.querySelector('{selector}').click()");
    }
-   if(Read("EXAM")=="1"){
+   if(Read("MOTION")=="1"){
+    await Wait(async()=>await core.ExecuteScriptAsync("!!document.querySelector('[data-study-page=home]')")=="true","home");
+    messages.Add(await core.ExecuteScriptAsync("JSON.stringify({hidden:document.hidden,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,dialog:!!document.querySelector('dialog[open]')})"));
+    await core.ExecuteScriptAsync($"localStorage.setItem('lumi.fighters.{int.Parse(Read("USER"))}',JSON.stringify(['pet-goku','pet-vegeta']))");
+    core.Reload();
+    await Wait(async()=>await core.ExecuteScriptAsync("!!document.querySelector('.home-duo canvas,.kurama-grip:not([hidden])')")=="true","sprites loaded");
+    const string frame="(()=>{const c=document.querySelector('.home-duo canvas,.kurama-pet');if(!c)return '';const s=document.createElement('canvas');s.width=240;s.height=135;s.getContext('2d').drawImage(c,0,0,240,135);return c.style.cssText+s.toDataURL()})()";
+    var initial=await core.ExecuteScriptAsync(frame);
+    await Wait(async()=>await core.ExecuteScriptAsync(frame)!=initial,"animated pixels");
+    school.Visible=false;
+    await Task.Delay(400);
+    school.Visible=true;school.Focus();
+    await Task.Delay(400);
+    initial=await core.ExecuteScriptAsync(frame);
+    await Wait(async()=>await core.ExecuteScriptAsync(frame)!=initial,"animated after visibility restored");
+    await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia","{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"reduce\"}]}");
+    await Wait(async()=>await core.ExecuteScriptAsync("!!document.querySelector('.kurama-pet')")=="true","reduced motion detected");
+    await Click(".wh-settings button");
+    await Click(".prefs-pets .pet-motion");
+    await Click(".settings-dialog header button");
+    await Wait(async()=>await core.ExecuteScriptAsync("!!document.querySelector('.home-duo canvas')")=="true","duo restored");
+    initial=await core.ExecuteScriptAsync(frame);
+    await Wait(async()=>await core.ExecuteScriptAsync(frame)!=initial,"motion override OK");
+    if(!BlocksShortcut(Keys.Alt|Keys.F4)||!BlocksShortcut(Keys.F11)||!BlocksShortcut(Keys.Control|Keys.W)||BlocksShortcut(Keys.Left)||BlocksShortcut(Keys.Right)||BlocksShortcut(Keys.A))throw new Exception("Shortcut handling failed");
+    messages.Add("shortcut rules OK");
+   }else if(Read("EXAM")=="1"){
     async Task Command(string action){
      using var res=await http.PostAsync(new Uri(site,"/test/"+action),null);
      res.EnsureSuccessStatusCode();

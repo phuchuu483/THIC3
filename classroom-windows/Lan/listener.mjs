@@ -30,14 +30,21 @@ export function lanListener({key,cert,client},serve){
  server.maxConnections=Math.max(60,Math.min(120,clients.size)*16);
  return server;
 }
+export function classroomHosts(config,interfaces){
+ const names=Array.isArray(config.adapters)?config.adapters:[];
+ return [...new Set(names.flatMap(name=>interfaces[name]??[])
+  .filter(n=>!n.internal&&isIPv4(n.address)&&n.address.startsWith('192.168.1.')&&n.netmask==='255.255.255.0')
+  .map(n=>n.address))];
+}
 export function startLan(serve){
  if(!process.env.LOCALAPPDATA)return;
  const dir=join(process.env.LOCALAPPDATA,'LumiLanPilot');
  const read=name=>readFileSync(join(dir,name));
- let current,udp,address;
+ let current=[],udp,address;
  function stop(){
   if(udp){try{udp.close()}catch{}udp=null}
-  current?.close();current?.closeAllConnections();current=null;address=null;
+  for(const server of current){server.close();server.closeAllConnections()}
+  current=[];address=null;
  }
  function refresh(){
  try{
@@ -47,25 +54,35 @@ export function startLan(serve){
   let host=config.host;
   if(project!==process.cwd()||!isIPv4(host))return stop();
   const interfaces=networkInterfaces();
+  const multi=room&&config.subnet==='192.168.1.0/24'&&Array.isArray(config.adapters);
+  const hosts=multi?classroomHosts(config,interfaces):[];
+  if(multi&&!hosts.length)return stop();
   const addresses=(config.adapter?interfaces[config.adapter]||[]:Object.values(interfaces).flat()).filter(n=>!n.internal&&isIPv4(n.address));
-  if(!addresses.some(n=>n.address===host)){
+  if(multi)host=hosts[0];
+  else if(!addresses.some(n=>n.address===host)){
    const matches=addresses.filter(n=>n.address.startsWith('192.168.1.')&&n.netmask==='255.255.255.0');
    if(!room||!host.startsWith('192.168.1.')||matches.length!==1)return stop();
    host=matches[0].address;
   }
-  if(current&&address===host)return;
+  if(!multi)hosts.push(host);
+  const signature=hosts.join(',');
+  if(address===signature)return;
   stop();
   const allowed=room&&config.subnet==='192.168.1.0/24'&&host.startsWith('192.168.1.')
-   ?Array.from({length:254},(_,i)=>'192.168.1.'+(i+1)).filter(ip=>ip!==host):clients??client;
+   ?Array.from({length:254},(_,i)=>'192.168.1.'+(i+1)).filter(ip=>!hosts.includes(ip)):clients??client;
   const prefix=room?'room':'server';
-  const server=lanListener({key:read(prefix+'.key'),cert:read(prefix+'.crt'),client:allowed},serve);
-  current=server;address=host;
-  server.on('error',e=>{if(current===server)stop();console.error('Lumi LAN:',e.code)});
-  server.listen(3443,host,()=>{
-   if(current!==server)return;
-   if(room)udp=announce(new Set(allowed),3444,host);
-   console.log('Lumi LAN TLS: '+host+':3443');
-  });
+  const options={key:read(prefix+'.key'),cert:read(prefix+'.crt'),client:allowed};
+  address=signature;
+  for(const ip of hosts){
+   const server=lanListener(options,serve);
+   current.push(server);
+   server.on('error',e=>{if(current.includes(server))stop();console.error('Lumi LAN:',e.code)});
+   server.listen(3443,ip,()=>{
+    if(!current.includes(server))return;
+    if(room&&!udp)udp=announce(new Set(allowed),3444,ip);
+    console.log('Lumi LAN TLS: '+ip+':3443');
+   });
+  }
  }catch(e){stop();if(e.code!=='ENOENT')console.error('Lumi LAN:',e.message)}
  }
  refresh();

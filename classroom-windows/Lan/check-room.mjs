@@ -1,10 +1,17 @@
-import {lanListener} from './listener.mjs';
+import {classroomHosts,lanListener} from './listener.mjs';
 import {announce,discover} from './discovery.mjs';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {request} from 'node:https';
 import assert from 'node:assert/strict';
 import {candidates} from '../../classroom.mjs';
+const config={adapters:['Ethernet','Wi-Fi']};
+const nic=address=>[{address,netmask:'255.255.255.0',internal:false}];
+const wired=nic('192.168.1.179'),wifi=nic('192.168.1.164');
+assert.deepEqual(classroomHosts(config,{Ethernet:wired,'Wi-Fi':nic('169.254.29.171')}),['192.168.1.179']);
+assert.deepEqual(classroomHosts(config,{'Wi-Fi':wifi,VPN: wired}),['192.168.1.164']);
+assert.deepEqual(classroomHosts(config,{Ethernet:wired,'Wi-Fi':wifi}),['192.168.1.179','192.168.1.164']);
+assert.deepEqual(classroomHosts(config,{Ethernet:nic('192.168.10.1'),'Wi-Fi':nic('10.0.0.1')}),[]);
 process.env.STUDY_DB=':memory:';
 process.env.HOST='127.0.0.1';
 process.env.STUDY_ADMIN_PASSWORD=crypto.randomUUID();

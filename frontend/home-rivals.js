@@ -1554,6 +1554,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }
     signal.addEventListener('abort', () => { cancelAnimationFrame(raf); observer.disconnect(); canvas.remove(); }, { once: true });
     document.addEventListener('visibilitychange', visibility, options);
+    window.addEventListener('pageshow', visibility, options);
+    window.addEventListener('focus', visibility, options);
     visibility();
 }
 

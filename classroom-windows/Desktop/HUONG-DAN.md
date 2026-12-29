@@ -21,6 +21,12 @@ Cập nhật cả máy chủ local và Agent học sinh. Trong **Phòng máy**, 
 
 Setup không tạo tài khoản Windows, không tự khởi động cùng máy và không cấu hình kiosk. Việc chặn đóng thông thường áp dụng trong Agent sau khi kết nối thành công. Windows vẫn quản lý chuyển ứng dụng, đăng xuất và tác vụ hệ thống. Với phòng thi cần giới hạn toàn máy, dùng tài khoản học sinh tiêu chuẩn và chính sách thiết bị do quản trị viên trường quản lý.
 
+## Phím tắt và chuyển động
+
+Sau khi máy kết nối, Agent chặn các phím tắt đóng cửa sổ và điều hướng do ứng dụng nhận được khi chưa có quyền thoát, bao gồm Alt + F4, Alt + Space, Ctrl + W và F11. Esc vẫn dùng được để đóng hộp thoại học tập ngoài giờ thi. Trong phòng thi có thể chuyển câu bằng ← và →. Các phím chuyển ứng dụng hoặc mở giao diện Windows thuộc phạm vi chính sách thiết bị của trường.
+
+Nếu nhân vật đứng yên, mở **Trang chủ → Cài đặt → Nhân vật**. Kiểm tra các nhân vật đã sở hữu đang bật. Khi Windows đang giảm chuyển động, chọn **Bật chuyển động nhân vật trên thiết bị này** nếu muốn sử dụng hoạt ảnh. Đóng bảng cài đặt để nhân vật tiếp tục hoạt động. Agent dùng phiên duyệt riêng tư, nên lựa chọn trên trình duyệt khác không tự đồng bộ và có thể cần chọn lại sau khi đóng Agent.
+
 ## Thử trên một máy Windows
 
 1. Giữ đúng một server ở http://127.0.0.1:3000. Server dự án và server đi kèm bộ cài có kho dữ liệu riêng. Mã đăng ký ở server nào chỉ dùng trên server đó.

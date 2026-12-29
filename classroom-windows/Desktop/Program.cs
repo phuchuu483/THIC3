@@ -301,6 +301,10 @@ sealed partial class Desktop:Form {
    var core=view.CoreWebView2;
    core.Settings.AreDevToolsEnabled=false;core.Settings.AreDefaultContextMenusEnabled=false;
    core.Settings.AreBrowserAcceleratorKeysEnabled=false;core.Settings.IsWebMessageEnabled=host==null;
+   if(StudentShell){
+    core.Settings.IsSwipeNavigationEnabled=false;
+    view.KeyDown+=(_,e)=>{if(BlocksShortcut(e.KeyData))e.SuppressKeyPress=true;};
+   }
    core.Settings.IsPasswordAutosaveEnabled=false;core.Settings.IsGeneralAutofillEnabled=false;
    core.NewWindowRequested+=(_,e)=>e.Handled=true;
    core.DownloadStarting+=(_,e)=>e.Cancel=true;

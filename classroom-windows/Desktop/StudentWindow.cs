@@ -21,6 +21,20 @@ sealed partial class Desktop {
  }
  bool CanLeave=>!connected||(!examActive&&exitAllowed);
 
+ // Only handle shortcuts delivered to this window. Windows sign-out and
+ // administrator recovery remain available outside the application.
+ bool BlocksShortcut(Keys key){
+  if(!StudentShell||CanLeave)return false;
+  return key is Keys.F11 or Keys.F12 or Keys.BrowserBack or Keys.BrowserForward
+   or (Keys.Alt|Keys.F4) or (Keys.Alt|Keys.Space) or (Keys.Alt|Keys.Left) or (Keys.Alt|Keys.Right)
+   or (Keys.Control|Keys.W) or (Keys.Control|Keys.F4) or (Keys.Control|Keys.N)
+   or (Keys.Control|Keys.T) or (Keys.Control|Keys.Shift|Keys.W) or (Keys.Control|Keys.Shift|Keys.N)
+   or (Keys.Control|Keys.L) or (Keys.Control|Keys.Tab) or (Keys.Control|Keys.Shift|Keys.Tab)
+   || (examActive&&key==Keys.Escape);
+ }
+ protected override bool ProcessCmdKey(ref Message msg,Keys keyData)=>
+  BlocksShortcut(keyData)||base.ProcessCmdKey(ref msg,keyData);
+
  void ConfigureStudentWindow(){
   http.DefaultRequestHeaders.Add("X-Lumi-Instance",Guid.NewGuid().ToString("N"));
   ConfigureSharing();
