@@ -5,6 +5,9 @@ import {progression} from './progression.mjs';
 import {shopPrices} from './shop-policy.mjs';
 // Keep stored product URLs editable. Only invalidate replaced default portraits.
 const portraitVersions=new Map([
+ ['/assets/pet-cell.webp','fa66db112b40'],
+ ['/assets/skin-cell-1.webp','f00d02e535f8'],
+ ['/assets/skin-cell-2.webp','9499f79673b5'],
  ['/assets/skin-vegeta-5.webp','9c54b8f01894'],
  ['/assets/skin-vegeta-6.webp','c812d4721ef7'],
  ['/assets/skin-vegeta-1.webp','6f5176f15a8f'],

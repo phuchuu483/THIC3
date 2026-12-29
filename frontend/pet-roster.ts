@@ -5,7 +5,7 @@ const change='lumi-duo-change'
 
 // Preferences only contain IDs. Ownership always comes from the current wallet.
 export function baseRow(p:Fighter){
-  return p.team==='classic'?-1:p.sheet==='Sasuke'?1:0
+  return p.sheet==='Cell'?0:p.team==='classic'?-1:p.sheet==='Sasuke'?1:0
 }
 
 export function useRoster(user:number){

@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes,scryptSync} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -7,7 +7,20 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
   process.env.STUDY_DB = ':memory:';
   process.env.HOST = '127.0.0.1';
   delete process.env.STUDY_ADMIN_PASSWORD;
-  const { handleRequest } = await import('./server.mjs');
+  const { handleRequest, localStorageContext } = await import('./server.mjs');
+  // Use temporary credentials for this in-memory test only.
+  const {db,file}=localStorageContext();
+  assert.equal(file,':memory:');
+  function fixturePassword(username){
+    const password=randomBytes(16).toString('hex');
+    const salt=randomBytes(16).toString('hex');
+    const hash=salt+':'+scryptSync(password,salt,64).toString('hex');
+    db.prepare('UPDATE users SET password=? WHERE username=?').run(hash,username);
+    return password;
+  }
+  const adminPassword=fixturePassword('admin');
+  const studentPassword=fixturePassword('user');
+  const newPassword=randomBytes(16).toString('hex');
   const server = createServer(handleRequest);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -31,8 +44,8 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     return result;
   };
   try {
-    const admin = await login('admin', '1'),
-      user = await login('user', 'UserLocal2026!');
+    const admin = await login('admin', adminPassword),
+      user = await login('user', studentPassword);
     const owner = (await request(admin, '/admin/chats')).find(row => row.username === 'user').id;
     const path='/admin/users/'+owner+'/rewards';
     await request(user,path,undefined,403);
@@ -41,9 +54,9 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     const wallet=()=>request(user,'/student-rewards?course='+start.course);
     const product=v=>v.products.find(p=>p.id==='tech');
     const edit=(action,v,extra={},status=200)=>request(admin,course,{
-      action,adminPassword:'1',target:'tech',version:product(v).version,created:product(v).created,...extra
+      action,adminPassword,target:'tech',version:product(v).version,created:product(v).created,...extra
     },status);
-    await edit('gift',start,{adminPassword:'invalid'},403);
+    await edit('gift',start,{adminPassword:randomBytes(16).toString('hex')},403);
     const gift=await edit('gift',start);
     assert.equal(gift.coins,start.coins);
     assert.equal(product(gift).stock,product(start).stock-1);
@@ -75,7 +88,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     await buy();
     const kept=await edit('take',await request(admin,path));
     assert.equal(kept.coins,start.coins-original);
-    const badge=(action,view)=>request(admin,course,{action,target:view.badges[0].image,version:view.badges[0].version,adminPassword:'1'});
+    const badge=(action,view)=>request(admin,course,{action,target:view.badges[0].image,version:view.badges[0].version,adminPassword});
     const grant=await badge('grant',kept);
     assert.equal((await wallet()).badges.items[0].earned,true);
     const deny=await badge('deny',grant);
@@ -92,10 +105,10 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     const spark=path+'?course='+ic3;
     const ic3View=await request(admin,spark);
     assert.equal(ic3View.badges[0].image,'streak');
-    await request(admin,spark,{action:'grant',target:'streak',version:0,adminPassword:'1'});
+    await request(admin,spark,{action:'grant',target:'streak',version:0,adminPassword});
     assert.equal((await request(user,'/student-rewards?course='+ic3)).badges.items[0].earned,true);
     assert.equal((await wallet()).badges.items[0].mode,'auto');
-    await request(admin,spark,{action:'deny',target:'streak',version:0,adminPassword:'1'},409);
+    await request(admin,spark,{action:'deny',target:'streak',version:0,adminPassword},409);
     const catalog='/admin/achievements';
     await request(user,catalog,undefined,403);
     const definitions=await request(admin,catalog);
@@ -111,7 +124,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     const custom=adminView.badges.find(b=>b.image===entry.id);
     assert.equal(custom.title,'Thử trao');
     assert.equal(custom.manual,true);
-    await request(admin,spark,{action:'grant',target:entry.id,version:custom.version,adminPassword:'1'});
+    await request(admin,spark,{action:'grant',target:entry.id,version:custom.version,adminPassword});
     const assigned=(await request(admin,catalog)).find(d=>d.id===entry.id);
     assert.equal(assigned.stock,0);
     await request(admin,endpoint,{version:entry.version},409,'DELETE');
@@ -119,7 +132,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     assert.ok(!(await request(admin,catalog)).some(d=>d.id===entry.id));
     assert.ok((await request(user,'/student-rewards?course='+ic3)).badges.items.find(b=>b.image===entry.id).earned);
     await t.test('Số dư và họ tên của tài khoản mới',async()=>{
-      const account={username:'opening',fullName:'  Nguyễn  Minh Hạnh ',role:'user',password:'abc',confirm:'abc',grants:[]};
+      const account={username:'opening',fullName:'  Nguyễn  Minh Hạnh ',role:'user',password:newPassword,confirm:newPassword,grants:[]};
       const users='/admin/users';
       for(const invalid of [{points:-1},{coins:0.5},{fullName:'   '}]){
         await request(admin,users,{...account,...invalid},400);
@@ -171,7 +184,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
     });
     await t.test('Nhân vật mua riêng, tặng, thu hồi và kiểm tra quyền sở hữu',async()=>{
       const initial=await wallet();
-      for(const id of ['pet-goku','pet-vegeta','skin-goku-4','skin-goku-5']){
+      for(const id of ['pet-goku','pet-vegeta','skin-goku-4','skin-goku-5','pet-cell','skin-cell-1','skin-cell-2']){
         const {image}=initial.products.find(p=>p.id===id);
         const response=await fetch(origin+image);
         assert.equal(response.status,200);
@@ -180,7 +193,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
         assert.equal(image,'/assets/'+id+'.webp?v='+hash.slice(0,12));
       }
       const pets=initial.products.filter(p=>p.id.startsWith('pet-'));
-      assert.equal(pets.length,8);
+      assert.equal(pets.length,9);
       const susanoo=pets.find(p=>p.id==='pet-susanoo');
       assert.equal(susanoo.price,500);
       assert.equal(susanoo.image,'/assets/susanoo-chibi.webp');
@@ -194,7 +207,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       const target='pet-vegeta';
       const access=async action=>{
         const p=(await request(admin,course)).products.find(p=>p.id===target);
-        return request(admin,course,{action,adminPassword:'1',target,version:p.version,created:p.created});
+        return request(admin,course,{action,adminPassword,target,version:p.version,created:p.created});
       };
       await access('gift');
       const granted=await wallet();
@@ -206,7 +219,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       assert.equal(final.products.find(p=>p.id===goku.id).owned,true);
     });
     await t.test('Skin cần nhân vật và toàn bộ bậc trước, kể cả khi đã thu hồi',async()=>{
-      const account={username:'pet-skins',fullName:'Kiểm thử Skin',role:'user',password:'abc',confirm:'abc',grants:[],coins:5000};
+      const account={username:'pet-skins',fullName:'Kiểm thử Skin',role:'user',password:newPassword,confirm:newPassword,grants:[],coins:5000};
       const created=await request(admin,'/admin/users',account);
       const student=await login(account.username,account.password);
       const buy=(id,status=200)=>request(student,'/student-rewards',{id,price:500},status);
@@ -214,7 +227,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       const manage=async action=>{
         const state=await request(admin,endpoint);
         const p=state.products.find(p=>p.id==='pet-goku');
-        await request(admin,endpoint,{action,adminPassword:'1',target:p.id,version:p.version,created:p.created});
+        await request(admin,endpoint,{action,adminPassword,target:p.id,version:p.version,created:p.created});
       };
       await buy('skin-goku-1',409);
       await manage('gift');

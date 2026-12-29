@@ -29,7 +29,7 @@ export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:b
       })}</div>
       {!ready?<p>Đang tải kho…</p>:reduced?<p>Hiệu ứng giao đấu đang tắt theo cài đặt giảm chuyển động của thiết bị.</p>:team?
         <button type="button" onClick={()=>{close();window.dispatchEvent(new Event('lumi-duel'))}}>{icon('trophy')} Bắt đầu giao đấu</button>:
-        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Naruto và Sasuke, Vegeto và Black Goku.</p>}
+        <p>Trong mục Nhân vật, hãy bật một cặp để giao đấu trên Trang chủ. Các cặp gồm Goku và Vegeta, Cell với Goku hoặc Vegeta, Naruto và Sasuke, Vegeto và Black Goku.</p>}
     </section>
   }
   return <section className="prefs-pets">
@@ -50,7 +50,7 @@ export function DuoSettings({user,close,duel}:{user:number,close:()=>void,duel:b
         </button>
         {!locked&&options.length>0?
           <select aria-label={'Skin '+p.name} value={skin?.id??''} onChange={e=>equip(p.id,e.target.value)}>
-            <option value="">{p.sheet==='Vegeto'?'SSJ2':'Mặc định'}</option>
+            <option value="">{p.sheet==='Vegeto'?'SSJ2':p.sheet==='Cell'?'Dạng 1':'Mặc định'}</option>
             {options.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}
           </select>:
           <small>{!ready?'…':locked?<>{icon('locked')} Chưa sở hữu</>:on?<>{icon('check')} Đang bật</>:'Đang tắt'}</small>}
@@ -72,6 +72,7 @@ export function HomeDuo({user}:{user:number}){
     equip(fighter.id,next?.id??'')
     return true
   }
+  const pairKey=active.map(p=>p.id).join('/')
   const rows=active.map(row)
   const forms=active.map(p=>[baseRow(p),...available.filter(s=>s.owner===p.id).map(s=>s.row)])
   const controls=useRef<SkinControls>({rows,forms,cycle,
@@ -82,6 +83,7 @@ export function HomeDuo({user}:{user:number}){
   })
   useEffect(()=>{
     const current=controls.current
+    current.classicNames=active.map(p=>p.sheet).reverse()
     current.rows=rows
     current.forms=forms
     current.cycle=cycle
@@ -98,8 +100,8 @@ export function HomeDuo({user}:{user:number}){
   useEffect(()=>{
     window.dispatchEvent(new Event('lumi-pet-layout'))
     if(team&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
-  },[team,reduce])
-  if(team&&!reduce)return createPortal(<div key={team} ref={layer} className="home-duo" data-team={team} aria-hidden="true"/>,document.body)
+  },[team,reduce,pairKey])
+  if(team&&!reduce)return createPortal(<div key={pairKey} ref={layer} className="home-duo" data-team={team} aria-hidden="true"/>,document.body)
   return <>{active.map((p,i)=><SoloPet key={p.id} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
 }
 

@@ -2,6 +2,7 @@
 export const fighters=[
  {id:'pet-goku',name:'Goku',sheet:'Goku',team:'classic',skill:'Kamehameha',color:'#0cafff'},
  {id:'pet-vegeta',name:'Vegeta',sheet:'Vegeta',team:'classic',skill:'Final Flash',color:'#ffb21d'},
+ {id:'pet-cell',name:'Cell',sheet:'Cell',team:'classic',skill:'Perfect Kamehameha',color:'#29d6ff'},
  {id:'pet-naruto',name:'Naruto',sheet:'Naruto',team:'ninja',skill:'Rasengan',color:'#19c6fc'},
  {id:'pet-sasuke',name:'Sasuke',sheet:'Sasuke',team:'ninja',skill:'Chidori',color:'#7666ff'},
  {id:'pet-vegeto',name:'Vegeto',sheet:'Vegeto',team:'fusion',skill:'Final Kamehameha',color:'#14dfd7'},
@@ -15,6 +16,7 @@ const forms={
  Goku:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4],['SSJ Blue',5],['Ultra Instinct',3]],
  // Keep the original Ultra Ego row and product ID for existing inventories.
  Vegeta:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4,5],['SSJ Blue',5,6],['Ultra Ego',3,4]],
+ Cell:[['Dạng 2',1],['Super Perfect Cell',2]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
  Sasuke:[['Ấn chú cấp 2',0]],
  Vegeto:[['SSJ4',1,1],['SSJ God',3,3],['SSJ Blue',2,2]],
@@ -47,8 +49,8 @@ export function checkSkinPurchase(id,owner,get,fail){
 }
 const catalog=fighters.map(p=>{
  const partner=p.team!=='solo'&&fighters.find(q=>q.team===p.team&&q!==p);
- const description=p.sheet==='Susanoo'?'Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu trên Trang chủ.':' · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.');
- return [p.id,p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id,'Nhân vật',description];
+ const description=p.sheet==='Cell'?'Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.':p.sheet==='Susanoo'?'Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu trên Trang chủ.':' · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.');
+ return [p.id,p.sheet==='Cell'?'Cell · Dạng 1':p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id,'Nhân vật',description];
 });
 for(const s of skins){
  const previous=s.requires.at(-1);

@@ -1,9 +1,12 @@
 import {arrow} from './indora'
 import type {Fighter} from '../pixel-pets.mjs'
 
-export type Skill={name:string;color:string;shape:'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
+export type Skill={name:string;color:string;shape:'death'|'solar'|'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
 const wind:Skill={name:'Rasenshuriken',shape:'wind',color:'#13cfff'}
 const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill}>={
+  Cell:{near:'beam',far:{name:'Death Beam',shape:'death',color:'#ff228d'},
+    hold:{name:'Solar Flare',shape:'solar',color:'#ffe650'},
+    rapid:{name:'Death Beam',shape:'death',color:'#ff228d'}},
   Goku:{near:'beam',far:{name:'Genkidama',shape:'spirit',color:'#3d9fff'}},
   Vegeta:{near:'beam',far:{name:'Big Bang Attack',shape:'bang',color:'#188cff'}},
   Vegeto:{near:'beam',far:{name:'Big Bang Kamehameha',shape:'nova',color:'#06d6f7'}},
@@ -135,4 +138,27 @@ export function darkFlame(c:Brush,r:number,time:number){
   }
   c.beginPath();c.ellipse(0,.31,.9,.44,0,0,tau);c.fillStyle='#08020c';c.fill()
   c.restore()
+}
+// A single local pulse, centered on the forehead in either renderer.
+export function solarFlare(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,phase:number){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.globalAlpha*=Math.sin(Math.PI*phase)
+  const radius=size*(.5+phase)
+  const glow=ctx.createRadialGradient(0,0,0,0,0,radius)
+  glow.addColorStop(0,'#fff')
+  glow.addColorStop(.25,'#fffda9da')
+  glow.addColorStop(1,'#ffcd2600')
+  ctx.fillStyle=glow
+  ctx.fillRect(-radius,-radius,radius*2,radius*2)
+  ctx.fillStyle='#fffbd1'
+  for(let i=0;i<16;i++){
+    ctx.rotate(Math.PI/8)
+    ctx.beginPath()
+    ctx.moveTo(0,-size*.05)
+    ctx.lineTo(radius*(i%2 ? .72 : 1.15),0)
+    ctx.lineTo(0,size*.05)
+    ctx.fill()
+  }
+  ctx.restore()
 }

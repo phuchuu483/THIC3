@@ -152,10 +152,10 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
      c.translate(-70,0)
      const firing=phase>=1000
      i=phase>1900?0:full?(fighter.sheet==='Vegeta'?27:firing?18:17):solo&&!fox?(firing?8:7):firing?10:9
-     const x=36+Math.max(0,phase-1000)*.26
+     const x=fighter.sheet==='Cell'&&!firing?-29:36+Math.max(0,phase-1000)*.26
      if(phase<1900){
       if(fox){c.fillStyle='#531f84';c.beginPath();c.arc(x,-48,10+Math.min(phase/55,18),0,Math.PI*2);c.fill()}
-      else if(firing||!solo)projectile(c,skillFor(fighter,'near'),x,-48,9+Math.min(phase/70,14),t,0)
+      else if(firing||!solo)projectile(c,skillFor(fighter,'near'),x,fighter.sheet==='Cell'&&!firing?-37:-48,9+Math.min(phase/70,14),t,0)
      }
     }
     c.drawImage(sheet,i%4*cell,(i>>2)*cell,cell,cell,-62,-118,124,124)

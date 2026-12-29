@@ -102,13 +102,15 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near')
   }
   function muzzle(r:number,skill?:Skill){
+    if(skill?.shape==='solar')return {x:x+dir*size*.06,y:ground-size*.66}
+    if(skill?.shape==='death')return {x:x+dir*size*.34,y:ground-altitude-size*.46}
     if(susanoo)return {x:x+dir*size*.38,y:ground-altitude-size*.46}
     if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const reach=hasPoses() ? .36 : fighter?.sheet==='Vegeta' ? .34 : .32
       return {x:x+dir*(size*reach+r),y:ground-size*(hasPoses() ? .42 : .49)}
     }
     if(hasPoses()&&skill?.shape==='nova')return {x:x+dir*size*.32,y:ground-size*.46}
-    if(skill?.shape==='beam'&&(fighter?.sheet==='Rose'||fighter?.sheet==='Goku')){
+    if(skill?.shape==='beam'&&(fighter?.sheet==='Rose'||fighter?.sheet==='Goku'||fighter?.sheet==='Cell')){
       return {x:x+dir*size*.30,y:ground-size*.46}
     }
     if(skill?.shape==='arrow')return {x,y:ground-size*1.15}
@@ -124,6 +126,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     projectile(c,skill,m.x,m.y,m.r,time,angle)
   }
   function chargingOrb(skill?:Skill){
+    if(skill?.shape==='death'||skill?.shape==='solar')return {...muzzle(0,skill),r:size*(.026+.032*charge())}
     if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const r=size*(.068+.23*charge())
       return {...muzzle(r,skill),r}
@@ -146,13 +149,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const special=skill&&skill.shape!=='ki'?skill:undefined
     // A held energy ball leaves from its last visible position.
     const held=big&&action==='charge'&&skill?.shape==='bang'?chargingOrb(skill):null
-    const r=held?.r??(big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1))
+    const r=skill?.shape==='death'?size*.045:skill?.shape==='solar'?size:held?.r??(big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1))
     const {x:sx,y:sy}=held??(fighter?.sheet==='Vegeta'&&skill?.shape==='beam'
       ? muzzle(0,skill)
       : skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill))
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
     canvas.dataset.skill=skill?.name??'Bom Vĩ Thú'
-    shots.push({skill:special,color:skill?.color,beam:skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
+    shots.push({skill:special,color:skill?.color,beam:skill?.shape==='death'||skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
   function castTarget(){
     return {tx:dir>0?W:0,ty:ground-size*(hasPoses()&&fighter?.sheet==='Vegeta' ? .42 : fighter ? .46 : .38)}
@@ -353,12 +356,16 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
         canvas.dataset.skill=skill.name
         if(skill.shape==='arrow')drawBow(fx,skill,press.px,press.py)
         else projectile(fx,skill,m.x,m.y,r,motion.matches?0:now,Math.atan2(press.py-m.y,press.px-m.x))
-        const close=Math.hypot(press.px-x,press.py-ground+size*.45)<size*1.2
-        aimLabel(fx,skill.name,close?x+(x<W/2?1:-1)*size*1.65:press.px,press.py,top)
+        if(skill.shape!=='solar'){
+          const close=Math.hypot(press.px-x,press.py-ground+size*.45)<size*1.2
+          aimLabel(fx,skill.name,close?x+(x<W/2?1:-1)*size*1.65:press.px,press.py,top)
+        }
       }else orb(fx,m.x,m.y,r,motion.matches?0:now)
-      fx.beginPath();fx.arc(press.px,press.py,13,0,2*Math.PI)
-      fx.strokeStyle='#9433f0';fx.lineWidth=3;fx.stroke()
-      fx.fillStyle='#ea4fa3';fx.fillRect(press.px-3,press.py-3,6,6)
+      if(skill?.shape!=='solar'){
+        fx.beginPath();fx.arc(press.px,press.py,13,0,2*Math.PI)
+        fx.strokeStyle='#9433f0';fx.lineWidth=3;fx.stroke()
+        fx.fillStyle='#ea4fa3';fx.fillRect(press.px-3,press.py-3,6,6)
+      }
     }
     shots=shots.filter(s=>showShot(fx,s,now,motion.matches))
   }
@@ -455,6 +462,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(action==='angry')return age%285<155?12:27
     if(charging||firing){
       const shape=selectedSkill()?.shape
+      if(shape==='death')return 27
+      if(shape==='solar')return charging?(age<210?20:21):(age<240?22:23)
       // The old palm slot covered both Vegeta attacks and Big Bang Attack Rosé.
       if(fighter?.sheet==='Vegeta'||shape==='bang')return 27
       if(shape==='spirit'){
