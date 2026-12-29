@@ -8,6 +8,7 @@ export const fighters=[
  {id:'pet-sasuke',name:'Sasuke',sheet:'Sasuke',team:'ninja',skill:'Chidori',color:'#7666ff'},
  {id:'pet-vegeto',name:'Vegeto',sheet:'Vegeto',team:'fusion',skill:'Final Kamehameha',color:'#14dfd7'},
  {id:'pet-black-goku',name:'Black Goku',sheet:'Rose',team:'fusion',skill:'Black Kamehameha',color:'#ff409d'},
+ {id:'pet-gogeta',name:'Gogeta',sheet:'Gogeta',team:'fusion',skill:'Thunder Kamehameha',color:'#ffb000'},
  {id:'pet-ichigo',name:'Ichigo',sheet:'Ichigo',team:'solo',skill:'Nguyệt Trảm',color:'#009fea'},
  {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'},
  {id:'pet-susanoo',name:'Susanoo',sheet:'Susanoo',team:'solo',skill:'Trảm kích',color:'#a447ff'}
@@ -19,6 +20,7 @@ const forms={
  // Keep the original Ultra Ego row and product ID for existing inventories.
  Vegeta:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4,5],['SSJ Blue',5,6],['Ultra Ego',3,4]],
  Ichigo:['Bankai','Vasto Lorde','Mugetsu','True Shikai','Blood Chains','True Bankai','Tensa Zangetsu'].map((name,i)=>[name,i+1]),
+ Gogeta:[['SSJ4',1],['SSJ God',2],['SSJ Blue',3]],
  Frieza:[['Golden Frieza',1],['Black Frieza',2]],
  Cell:[['Dạng 2',1],['Super Perfect Cell',2]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
@@ -58,6 +60,7 @@ export function canDuel(a,b){
 }
 const catalog=fighters.map(p=>{
  const partner=fighters.find(q=>canDuel(p,q));
+ if(p.sheet==='Gogeta')return [p.id,'Gogeta · SSJ2',p.id,'Nhân vật','Bấm, bấm đúp hoặc giữ để tung 3 chiêu riêng mỗi dạng · Giao đấu với Vegeto hoặc Black Goku.'];
  if(p.sheet==='Frieza')return [p.id,'Frieza · Final Form',p.id,'Nhân vật','Death Beam · Death Saucer · Giữ để tụ Supernova · Bật cùng Goku hoặc Vegeta để giao đấu.'];
  const description=p.sheet==='Ichigo'?'Bấm để chém · Bấm đúp để tung chiêu thứ hai · Giữ và thả để dùng tuyệt chiêu · Chuột phải để biến hình.':p.sheet==='Cell'?'Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.':p.sheet==='Susanoo'?'Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu trên Trang chủ.':' · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.');
  return [p.id,p.sheet==='Ichigo'?'Ichigo · Shikai':p.sheet==='Cell'?'Cell · Dạng 1':p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id,'Nhân vật',description];

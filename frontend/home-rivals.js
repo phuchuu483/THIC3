@@ -1,3 +1,4 @@
+import {gogetaImpact,gogetaIdle,gogetaAura,gogetaCast,gogetaSkill,gogetaTrail} from './gogeta'
 import {aura,awaken} from './ichigo'
 import {friezaCast,friezaAura,friezaSkill,friezaAwaken} from './frieza'
 import {solarFlare,projectile} from './pet-skills'
@@ -11,11 +12,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }
     const classic=team==='classic', ninja=team==='ninja', fusion=team==='fusion';
     const options = { signal }, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    const names = ninja ? ['Naruto','Sasuke'] : classic ? controls?.classicNames ?? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+    const names = ninja ? ['Naruto','Sasuke'] : classic ? controls?.classicNames ?? ['Vegeta','Goku'] : controls?.classicNames?.slice().reverse().map(n=>n==='Rose'?'Black Goku':n)??['Vegeto','Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
     // Remember a duel requested while the selected sprite sheets decode.
     let duelRequested=false;
     window.addEventListener('lumi-duel', () => { duelRequested=enabled; }, options);
-    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?[...names.map(n=>n==='Frieza'?'frieza-0':n==='Cell'?'cell':n),...names.map(n=>n==='Vegeta'?'run-v':'run-g')]:['Vegeto','Rose','run-g']).map(async (name) => {
+    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?[...names.map(n=>n==='Frieza'?'frieza-0':n==='Cell'?'cell':n),...names.map(n=>n==='Vegeta'?'run-v':'run-g')]:[...names.map(n=>n==='Gogeta'?'gogeta-0':n==='Black Goku'?'Rose':n),'run-g']).map(async (name) => {
         const im = new Image();
         im.src = '/assets/duo-' + name + '.webp';
         await im.decode();
@@ -103,7 +104,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     // Full pose sheets use right-facing, foot-aligned poses. Keep simulation rows
     // independent of artwork so changing form never resets HP or attack timing.
     const usesPoses=p=>poseSheets.has(sheets[p.i]);
-    const canCastSpirit=p=>(p.name==='Goku'||p.name==='Frieza')&&usesPoses(p);
+    const canCastSpirit=p=>(p.name==='Goku'||p.name==='Frieza'||p.name==='Gogeta')&&usesPoses(p);
     function paintPoses(p,idx){
         const image=sheets[p.i];
         const elapsed=(now-p.since)/1000;
@@ -133,6 +134,14 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             frame=u<.24?20:u<.72?21:u<.86?22:23;
             if(frame===21)solarFlare(ctx,0,-.16*S,S,(u-.24)/.48);
         }
+        if(p.name==='Gogeta'){
+            if(p.state==='held'&&drag?.p===p&&!drag.moved)frame=p.lastPose??0;
+            else if(p.state==='punch'&&tapShot)frame=tapShot.pose;
+            else if(p.state==='spirit')frame=21;
+            else if(!morph&&round&&round.t>=3.95&&round.t<4.95)frame=18;
+            else if(!morph&&round&&round.t>=2.65&&round.t<3.37&&idx===7)frame=27;
+            p.lastPose=frame;
+        }
         if(p.name==='Frieza'){
             if(p.state==='held'&&drag?.p===p&&!drag.moved){
                 frame=p.lastPose??0;
@@ -153,15 +162,22 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         if(p.name==='Vegeta'&&(frame===16||frame===17||frame===18))frame=27;
         ctx.save();
         // The back kick is drawn facing the opposite direction.
-        ctx.scale((p.i===1?-1:1)*(frame===14&&p.name!=='Cell'&&p.name!=='Frieza'?-1:1),1);
+        ctx.scale((p.i===1?-1:1)*(frame===14&&p.name!=='Gogeta'&&p.name!=='Cell'&&p.name!=='Frieza'?-1:1),1);
         ctx.imageSmoothingEnabled=true;
         if(frame===24&&p.name!=='Frieza'){
             ctx.globalAlpha*=.6+.4*Math.cos((round.t-2.15)*30);
             ctx.fillStyle='#85efff';
             for(let j=0;j<9;j++)ctx.fillRect((j-4)*S*.075,-S*.44+Math.sin(j*7+now*.02)*S*.12,2,S*.56);
         }
-        ctx.drawImage(image,frame%4*160,(frame>>2)*160,160,160,-S*.48,-S*.485,S*.96,S*.96);
-        if(p.name!=='Frieza'&&(frame===16||frame===17)&&p.state!=='charge')orb(-S*.24,S*.18,S*.105,color(p));
+        if(p.name==='Gogeta'&&shown[p.i]===1&&frame===0&&!morph)gogetaIdle(ctx,image,-S*.48,-S*.485,S*.96,now);
+        else ctx.drawImage(image,frame%4*160,(frame>>2)*160,160,160,-S*.48,-S*.485,S*.96,S*.96);
+        if(p.name==='Gogeta'&&(frame===16||frame===17)){
+            const skill=gogetaSkill(shown[p.i],'near');
+            const power=unit(((round?.t??3.37)-3.37)/.58);
+            const hand=gogetaCast(skill,S*.96,1,power,false);
+            projectile(ctx,skill,hand.x,hand.y-S*.005,hand.r,now,0);
+        }
+        if(p.name!=='Gogeta'&&p.name!=='Frieza'&&(frame===16||frame===17)&&p.state!=='charge')orb(-S*.24,S*.18,S*.105,color(p));
         ctx.restore();
     }
     function paintSprite(p,idx,rose){
@@ -940,10 +956,15 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         if(t>=2.65 && t<3.37){
             const p=pair[shooter],target=pair[1-shooter];
             const u=unit(progress/.8);
-            const hand=p.name==='Frieza'?beamOrigin(p):null;
+            const skill=p.name==='Gogeta'?gogetaSkill(shown[p.i],'far'):null;
+            const palm=skill&&gogetaCast(skill,S*.96,p.dir);
+            const hand=palm?{x:p.x+palm.x,y:p.y-S*.005+palm.y}:p.name==='Frieza'?beamOrigin(p):null;
             const x=mix(hand?.x??p.x+p.dir*S*.3,target.x+target.dir*S*.21,u);
             const y=hand?mix(hand.y,cy,u):cy-S*.12*Math.sin(u*Math.PI)*(shot===1?-1:1);
-            if(p.name==='Cell'||p.name==='Frieza'){
+            if(skill){
+                gogetaTrail(ctx,skill,hand.x,hand.y,x,y,palm.r,now);
+                projectile(ctx,skill,x,y,palm.r,now,0);
+            }else if(p.name==='Cell'||p.name==='Frieza'){
                 const beam=p.name==='Frieza'?color(p):'#e42888';
                 ctx.save();
                 ctx.strokeStyle=beam;ctx.lineWidth=S*.044;
@@ -963,6 +984,15 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const y=cy+.015*S;
             const mid=center+S*.15*Math.sin(t*15)+sign(round.loser)*(reach-S*.45)*unit((t-4.58)/.37);
             for(const p of pair){
+                if(p.name==='Gogeta'){
+                    if(t<3.95)continue;
+                    const skill=gogetaSkill(shown[p.i],'near');
+                    const hand=gogetaCast(skill,S*.96,p.dir);
+                    const x=p.x+hand.x,h=p.y+hand.y-S*.005,u=unit((t-3.95)/.11);
+                    gogetaTrail(ctx,skill,x,h,mix(x,mid,u),mix(h,y,u),hand.r,now);
+                    projectile(ctx,skill,x,h,hand.r,now,0);
+                    continue;
+                }
                 if(p.name==='Frieza'){
                     const hand=beamOrigin(p),u=unit((t-3.95)/.11);
                     if(t>=3.95)finisher(p,hand.x,hand.y,mix(hand.x,mid,u),t,mix(hand.y,y,u));
@@ -1108,7 +1138,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const prepared=await prepareForm(i,choice);
             if(signal.aborted||requests[i]!==request)return;
             const p=pets.find(p=>p.i===i);
-            const sheet=fusion&&i?'Rose':names[i];
+            const sheet=names[i]==='Black Goku'?'Rose':names[i];
             const art=(image,row)=>formStances(sheet,sheet==='Rose'&&!poseSheets.has(image)?blackForm(row):image,row);
             const next=spriteRow(choice);
             p.change=formChange(sheet,choice,art(sheets[i],visual[i]),art(prepared.sheet,next),()=>{
@@ -1149,8 +1179,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         e.preventDefault();
         e.stopPropagation();
         let rival = round ? pets.find(q => q.i === (p.i ^ 1)) : null;
-        stopFight(p.name==='Frieza');
-        if(p.name==='Frieza')tapShot=null;
+        stopFight(p.name==='Frieza'||p.name==='Gogeta');
+        if(p.name==='Frieza'||p.name==='Gogeta')tapShot=null;
         stopRunning(p);
         canvas.setPointerCapture(e.pointerId);
         canvas.style.cursor = 'grabbing';
@@ -1274,15 +1304,15 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         else if (d.shake)
             act(p, 'angry', 1600);
         else if (!d.moved && t - d.start < 330) {
-            if(p.name==='Frieza'){
+            if(p.name==='Frieza'||p.name==='Gogeta'){
                 const double=t-p.tap<360;
                 p.tap=double?-500:t;
                 const target=pets.find(q=>q!==p);
                 p.dir=target.x>p.x?1:-1;
-                const skill=friezaSkill(shown[p.i],double?'far':'near');
-                const {pose,x,y,r}=friezaCast(skill,S*.96,p.dir);
+                const skill=(p.name==='Gogeta'?gogetaSkill:friezaSkill)(shown[p.i],double?'far':'near');
+                const {pose,x,y,r}=(skill.gogeta?gogetaCast:friezaCast)(skill,S*.96,p.dir);
                 tapShot={x:p.x+x,y:p.y+(p.hoverY||0)-S*.005+y,r,tx:target.x,ty:target.y,skill,pose,start:now};
-                act(p,'punch',540);
+                act(p,'punch',skill.gogeta?415:540);
             }else if (t - p.tap < 360) {
                 p.tap = -500;
                 transformPair();
@@ -1318,6 +1348,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     let spiritShot=null,tapShot=null;
     function spiritBall(p){
         const r=S*(.19+.49*clamp((now-p.since)/2100,0,1));
+        if(p.name==='Gogeta'){
+            const skill=gogetaSkill(shown[p.i],'hold');
+            const hand=gogetaCast(skill,S*.96,p.dir,clamp((now-p.since)/2100,0,1));
+            return {x:p.x+hand.x,y:p.y-S*.005+hand.y,r:hand.r,skill};
+        }
         const form=p.name==='Frieza'?shown[p.i]:undefined;
         if(form!==undefined){
             const hand=friezaCast(friezaSkill(form,'hold'),S*.96,p.dir,clamp((now-p.since)/2100,0,1));
@@ -1325,7 +1360,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         }
         return {x:clamp(p.x,r,W-r),y:p.y-S*.53-r,r,form};
     }
-    function drawBomb(x,y,r,form){
+    function drawBomb(x,y,r,form,skill){
+        if(skill)return projectile(ctx,skill,x,y,r,now,0);
         if(form!==undefined)return projectile(ctx,friezaSkill(form,'hold'),x,y,r,now,0);
         if(controls?.spirit)controls.spirit(ctx,x,y,r,now);
         else orb(x,y,r,'#3d9fff');
@@ -1336,6 +1372,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const u=clamp((now-start)/415,0,1);
             const X=mix(x,tx,u),Y=mix(y,ty,u);
             const beam=skill.shape==='death'||skill.shape==='barrage';
+            if(skill.gogeta)gogetaTrail(ctx,skill,x,y,X,Y,r,now);
             if(beam){
                 ctx.save();ctx.strokeStyle=skill.color;ctx.lineWidth=3;
                 const spread=skill.shape==='barrage'?2:0;
@@ -1348,18 +1385,24 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             if(u>=1){spray({x:tx,y:ty},skill.color);tapShot=null}
         }
         if(drag?.spirit){
-            const {x,y,r,form}=spiritBall(drag.p);
-            drawBomb(x,y,r,form);
+            const {x,y,r,form,skill}=spiritBall(drag.p);
+            drawBomb(x,y,r,form,skill);
             ctx.save();
-            ctx.strokeStyle='#35bcff';ctx.lineWidth=2;
+            ctx.strokeStyle=skill?.color??'#35bcff';ctx.lineWidth=2;
             ctx.beginPath();ctx.arc(drag.x,drag.y,11,0,tau);ctx.stroke();
             ctx.restore();
         }
         if(spiritShot){
-            const {x,y,tx,ty,r,start,form}=spiritShot;
+            const {x,y,tx,ty,r,start,form,skill}=spiritShot;
             const u=clamp((now-start)/460,0,1);
-            drawBomb(mix(x,tx,u),mix(y,ty,u),r,form);
-            if(u>=1){spray({x:tx,y:ty},friezaAura[form]??'#3d9fff');spiritShot=null}
+            if(u<1)drawBomb(mix(x,tx,u),mix(y,ty,u),r,form,skill);
+            else{
+                if(!spiritShot.hit)spray({x:tx,y:ty},skill?.color??friezaAura[form]??'#3d9fff');
+                spiritShot.hit=true;
+                const phase=(now-start-460)/480;
+                if(skill&&phase<1)gogetaImpact(ctx,skill,tx,ty,r,phase);
+                else spiritShot=null;
+            }
         }
     }
     function update(p, dt) {
@@ -1471,6 +1514,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             }
             ctx.restore();
         }
+        if(p.name==='Gogeta'&&(round||s==='spirit'||s==='punch'||s==='held'))dy=0;
         if(p.name==='Frieza'&&!morph){
             if(s==='idle'&&!round&&!flight)dy=-S*(.13+.04*Math.sin(now*.004));
             else if((s==='held'&&!drag?.moved)||(s==='punch'&&tapShot))dy=p.hoverY||0;
@@ -1491,7 +1535,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 ctx.stroke();
             }
         }
-        if (transforming(p) || mad || (hover&&(p.name!=='Frieza'||drag.moved))) {
+        if (transforming(p) || mad || (hover&&(!['Gogeta','Frieza'].includes(p.name)||drag.moved))) {
             let rad = S * (.61 + .045 * Math.sin(t * 13)), g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad), c = mad ? '#ff4713' : col;
             g.addColorStop(0, c + '20');
             g.addColorStop(.5, c + (hover ? '65' : 'cc'));
@@ -1564,9 +1608,9 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             }
         if (mad)
             text('!!', S * .27, -S * .32, S * .2, '#ff7d64');
-        if (s === 'punch'&&p.name!=='Frieza')
+        if (s === 'punch'&&p.name!=='Gogeta'&&p.name!=='Frieza')
             star(p.dir * S * .32, -.01 * S, S * .1 * Math.max(.1, 1 - a * 3));
-        if (s === 'held'&&(p.name!=='Frieza'||drag?.moved))
+        if (s === 'held'&&(!['Gogeta','Frieza'].includes(p.name)||drag?.moved))
             text('?', S * .28, -S * .3, S * .18);
         ctx.restore();
     }
@@ -1608,7 +1652,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             ctx.fillRect(q.x, q.y, q.t * 10, q.t * 10);
         }
         fx = fx.filter(q => q.t > 0);
-        if(classic)drawSpirit();
+        if(classic||fusion)drawSpirit();
         if (round) health();
     }
     function visibility() {
@@ -2009,6 +2053,7 @@ const gokuForms={
 };
 // Keys are equipped sprite rows from pixel-pets.mjs, independent of duel phases.
 const extraForms={
+    Gogeta:gogetaAura.map((color,row)=>['gogeta-'+row,row?'skin-gogeta-'+row:'pet-gogeta',color]),
     Frieza:friezaAura.map((color,row)=>['frieza-'+row,row?'skin-frieza-'+row:'pet-frieza',color]),
     Ichigo:aura.map((color,row)=>['ichigo-'+row,row?'skin-ichigo-'+row:'pet-ichigo',color]),
     Cell:[
@@ -2140,6 +2185,7 @@ function formStances(sheet,image,row){
     return strip;
 }
 const formColors={
+    Gogeta:gogetaAura,
     Frieza:friezaAura,
     Ichigo:aura,
     Cell:extraForms.Cell.map(entry=>entry[2]),

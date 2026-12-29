@@ -1,9 +1,10 @@
+import {gogetaOrb,gogetaSkill} from './gogeta'
 import {bladeArt,technique,type BladePattern} from './ichigo'
 import {friezaSkill,friezaOrb} from './frieza'
 import {arrow} from './indora'
 import type {Fighter} from '../pixel-pets.mjs'
 
-export type Skill={name:string;color:string;blade?:{pattern:BladePattern;count:number;row:number;slot:number};frieza?:number;shape:'saucer'|'breaker'|'barrage'|'zanpakuto'|'death'|'solar'|'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
+export type Skill={name:string;color:string;blade?:{pattern:BladePattern;count:number;row:number;slot:number};frieza?:number;gogeta?:{row:number;slot:number};shape:'saucer'|'breaker'|'barrage'|'zanpakuto'|'death'|'solar'|'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
 const wind:Skill={name:'Rasenshuriken',shape:'wind',color:'#13cfff'}
 const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill}>={
   Cell:{near:'beam',far:{name:'Death Beam',shape:'death',color:'#ff228d'},
@@ -23,6 +24,7 @@ const kits:Record<string,{near:Skill['shape'];far:Skill;hold?:Skill;rapid?:Skill
     rapid:{name:'Lưỡi liềm Rosé',shape:'crescent',color:'#ff48bb'}}
 }
 export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid',row=0):Skill{
+  if(p.sheet==='Gogeta')return gogetaSkill(row,mode)
   if(p.sheet==='Frieza')return friezaSkill(row,mode)
   if(p.sheet==='Ichigo')return technique(row,mode)
   const kit=kits[p.sheet]
@@ -57,6 +59,7 @@ export function projectile(c:Brush,skill:Skill,x:number,y:number,r:number,time:n
   const t=time*.001
   c.save();c.translate(x,y);c.rotate(angle)
   c.shadowColor=color;c.shadowBlur=Math.min(14,r*.55)
+  if(skill.gogeta){gogetaOrb(c,skill,r,time);c.restore();return}
   if(skill.frieza!==undefined){friezaOrb(c,skill,r,time);c.restore();return}
   if(skill.blade){c.scale(r,r);bladeArt(c,skill,time);c.restore();return}
   if(shape==='crescent'){

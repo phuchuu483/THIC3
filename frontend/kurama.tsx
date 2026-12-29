@@ -1,3 +1,4 @@
+import {gogetaCast,gogetaIdle} from './gogeta'
 import {friezaCast} from './frieza'
 import {energyBow} from './indora'
 import {skillFor,projectile,aimLabel,type Skill} from './pet-skills'
@@ -16,7 +17,7 @@ export function SoloPet({fighter,lane,row,cycle,reduced}:{fighter:Fighter;lane:n
   return createPortal(<div className="kurama-stage fighter-stage" data-fighter={fighter.id} data-form={row}>
     <canvas ref={ref} className="kurama-pet" aria-hidden="true"/>
     <canvas className="kurama-fx" width={0} height={0} aria-hidden="true"/>
-    <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+(fighter.sheet==='Ichigo'||fighter.sheet==='Frieza'?skillFor(fighter,'near',row).name:fighter.skill)}
+    <button type="button" className="kurama-grip" hidden aria-label={fighter.name+' – '+(fighter.sheet==='Ichigo'||fighter.sheet==='Frieza'||fighter.sheet==='Gogeta'?skillFor(fighter,'near',row).name:fighter.skill)}
       onContextMenu={e=>{
         if(e.button===2&&(e.nativeEvent as PointerEvent).pointerType!=='touch'&&cycle())e.preventDefault()
       }}
@@ -75,6 +76,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   let press:{id:number;start:number;x:number;y:number;px:number;py:number;time:number;ox:number;oy:number}|null=null
   const charge=()=>clamp((now-since)/2100,0,1)
   let rangedCast=false
+  const gogeta=fighter?.sheet==='Gogeta'
   const frieza=fighter?.sheet==='Frieza'
   const susanoo=fighter?.sheet==='Susanoo'
   const hasPoses=()=>!!sprites.dataset.poses
@@ -82,7 +84,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   // The main canvas only covers the footer. Use the full-screen effects
   // layer for the ascent, the throw and the return to the same lane.
   function spiritHeight(){
-    if(!frieza&&fighter?.sheet!=='Goku')return 0
+    if(!frieza&&!gogeta&&fighter?.sheet!=='Goku')return 0
     const age=now-since
     const ease=(t:number)=>t*t*(3-2*t)
     if(action==='release')return releaseHeight*(1-ease(clamp((age-180)/520,0,1)))
@@ -94,7 +96,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   const ichigo=fighter?.sheet==='Ichigo'
   let currentRow=0,crossings=0,startX=0
   function airborne(){
-    return action==='run'&&!motion.matches&&(frieza?crossings%3!==0:ichigo&&crossings%3===2)
+    return action==='run'&&!motion.matches&&(frieza?crossings%3!==0:(gogeta||ichigo)&&crossings%3===2)
   }
   function hovering(){
     return frieza&&!motion.matches&&!change&&action==='sit'
@@ -114,12 +116,18 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(susanoo)frame=[0,0,6,9,1,2,3,2,7,9,8,0,4,5,4,0][frame]
     const cell=hasPoses()?160:128
     if(hasPoses())g.imageSmoothingEnabled=true
+    if(gogeta&&currentRow===1&&frame===0&&!motion.matches)return gogetaIdle(g,sprites,dx,dy,size,now)
     g.drawImage(sprites,frame%4*cell,(frame>>2)*cell,cell,cell,dx,dy,size,size)
   }
   // Lock the move to the gesture. Pointer coordinates only steer the attack.
   function selectedSkill(){
     if(!fighter)return
     return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near',currentRow)
+  }
+  function gogetaOrigin(skill:Skill,firing:boolean){
+    const power=skill.shape==='spirit'?charge():firing?1:clamp((now-since)/1260,0,1)
+    const hand=gogetaCast(skill,size,dir,power,firing)
+    return {x:x+hand.x,y:ground-spiritHeight()-size*.469+hand.y,r:hand.r}
   }
   function friezaOrigin(skill:Skill){
     const power=skill.shape==='spirit'?charge():clamp((now-since)/1260,0,1)
@@ -152,6 +160,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     projectile(c,skill,m.x,m.y,m.r,time,angle)
   }
   function chargingOrb(skill?:Skill){
+    if(skill?.gogeta)return gogetaOrigin(skill,false)
     if(skill?.blade)return {...muzzle(0,skill),r:size*(.052+.1*charge())}
     if(skill?.frieza!==undefined)return friezaOrigin(skill)
     if(skill?.shape==='solar')return {...muzzle(0,skill),r:size*(.026+.032*charge())}
@@ -174,9 +183,9 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   }
   function launch(tx:number,ty:number,big:boolean){
     const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid',currentRow)
-    const special=skill&&skill.shape!=='ki'?skill:undefined
+    const special=skill&&(skill.gogeta||skill.shape!=='ki')?skill:undefined
     // A held energy ball leaves from its last visible position.
-    const held=big&&(skill?.frieza!==undefined||action==='charge'&&skill?.shape==='bang')?chargingOrb(skill):null
+    const held=skill?.gogeta?gogetaOrigin(skill,true):big&&(skill?.frieza!==undefined||action==='charge'&&skill?.shape==='bang')?chargingOrb(skill):null
     const r=skill?.blade ? size*(big ? .17+.14*charge() : .1)
       : skill?.frieza!==undefined ? held?.r??size*.046
       : skill?.shape==='solar' ? size
@@ -185,7 +194,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       ? muzzle(0,skill)
       : skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill))
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
-    if(frieza&&action==='cast')ty=sy
+    if((frieza||gogeta)&&action==='cast')ty=sy
     canvas.dataset.skill=skill?.name??'Bom Vĩ Thú'
     shots.push({skill:special,color:skill?.color,beam:skill?.blade?.pattern==='ray'||skill?.shape==='death'||skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
@@ -230,7 +239,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       if(e.timeStamp-p.start>=340)aim()
       else if(Math.hypot(px-p.x,py-p.y)>7){clicks=[];enter('drag',Infinity)}
     }
-    if(!(action==='charge'&&(frieza||fighter?.sheet==='Goku'))&&action!=='spin'&&circle(px,py,e.timeStamp)){
+    if(!(action==='charge'&&(frieza||gogeta||fighter?.sheet==='Goku'))&&action!=='spin'&&circle(px,py,e.timeStamp)){
       clicks=[]
       enter('spin',Infinity)
     }
@@ -497,6 +506,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return runCycle[Math.floor(age/85)%4]
     }
     if(action==='leap')return leap<.25?8:leap<.76?9:11
+    if(gogeta&&action==='angry')return 27
     if(frieza&&action==='angry')return age<155?24:27
     if(ichigo&&action==='angry'){
       const beat=Math.floor(age/285)
@@ -505,6 +515,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(action==='angry')return age%285<155?12:27
     if(charging||firing){
       const skill=selectedSkill()
+      if(skill?.gogeta)return firing&&skill.shape==='spirit'?23:gogetaCast(skill,size,dir,age/1260,firing).pose
       if(skill?.frieza!==undefined)return firing&&skill.shape==='spirit'?23:friezaCast(skill,size,dir).pose
       if(skill?.blade){
         if(skill.blade.slot===2)return charging?(age<300?20:21):(age<300?22:23)
@@ -529,7 +540,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(action==='cast')return 19
     if(ichigo&&action==='rest'&&until-since>1000)return age<260?19:age<570?3:0
     if(action==='rest')return age<200?19:age<1050?31:11
-    if(action==='press')return frieza?lastFrame:ichigo?3:1
+    if(action==='press')return frieza||gogeta?lastFrame:ichigo?3:1
     return 0
   }
   function draw(){
@@ -540,7 +551,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const flying=action==='run'&&(frieza?airborne():susanoo?crossings%2===0:hasPoses()&&crossings%3===2)
     const lift=airborne()?0:flying?size*.86*Math.min(1,age/330,Math.abs(target-x)/size):Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
-    const firing=action==='release'||(casting&&launched&&(frieza||f<27))
+    const firing=action==='release'||(casting&&launched&&(frieza||gogeta||f<27))
     const palm=(charging||firing)&&fighter&&(fighter.sheet==='Vegeta'||selectedSkill()?.shape==='bang')
     const pose=palm?3:charging?(selectedSkill()?.shape==='spirit'?3:9):
       action==='charge'?9:action==='angry'?(age%285<150?10:9):

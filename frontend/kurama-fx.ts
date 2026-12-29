@@ -1,3 +1,4 @@
+import {gogetaTrail,gogetaImpact} from './gogeta'
 import {bladeTrail} from './ichigo'
 import {solarFlare,darkFlame,projectile,type Skill} from './pet-skills'
 type Brush=CanvasRenderingContext2D
@@ -121,7 +122,10 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
   if(age<0){
     const dx=b.tx-b.x,dy=b.ty-b.y,x=b.x+t*dx,y=b.y+t*dy
     if(!reduced){
-      if(b.skill?.shape==='barrage'){
+      if(b.skill?.gogeta){
+        const tail=b.skill.gogeta.slot===2?Math.min(.15,t):t
+        gogetaTrail(c,b.skill,x-dx*tail,y-dy*tail,x,y,b.r,now)
+      }else if(b.skill?.shape==='barrage'){
         for(let j=-2;j<=2;j++){
           const offset=j*14*Math.sin(t*Math.PI)
           line(c,[b.x,b.y,x,y+offset],'#ff8400',5)
@@ -152,6 +156,7 @@ export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
     else orb(c,x,y,b.r,now,b.color)
     return true
   }
+  if(b.skill?.gogeta?.slot===2&&!reduced)gogetaImpact(c,b.skill,b.tx,b.ty,b.r,age/480)
   const life=reduced?420:b.big?1700:550
   if(age>=life)return false
   c.save();c.translate(b.tx,b.ty)

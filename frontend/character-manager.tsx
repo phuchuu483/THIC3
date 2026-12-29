@@ -1,3 +1,4 @@
+import {gogetaIdle,gogetaCast,gogetaSkill} from './gogeta'
 import {friezaCast,friezaSkill} from './frieza'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {fighters,skins,missingSkinRequirement,type Fighter,type Skin} from '../pixel-pets.mjs'
@@ -152,10 +153,16 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
     if(mode==='Kỹ năng'){
      c.translate(-70,0)
      const firing=phase>=1000
-     const slot=fighter.sheet==='Ichigo'||fighter.sheet==='Frieza'?Math.floor(t/2800)%3:0
+     const slot=fighter.sheet==='Ichigo'||fighter.sheet==='Frieza'||fighter.sheet==='Gogeta'?Math.floor(t/2800)%3:0
      i=phase>1900?0:full?(fighter.sheet==='Vegeta'?27:firing?18:17):solo&&!fox?(firing?8:7):firing?10:9
      if(slot&&phase<=1900)i=slot===1?(firing?27:12):(firing?22:21)
-     if(fighter.sheet==='Frieza'&&phase<=1900){
+     if(fighter.sheet==='Gogeta'&&phase<=1900){
+      const skill=gogetaSkill(row,slot===0?'near':slot===1?'far':'hold')
+      const hand=gogetaCast(skill,124,1,Math.min(1,phase/1000)*(slot===2 ? .19 : 1),firing)
+      i=slot===2&&firing?23:hand.pose
+      const travel=Math.max(0,phase-1000)
+      projectile(c,skill,hand.x+travel*.26,-56+hand.y+(slot===2?travel*.1:0),hand.r,t,0)
+     }else if(fighter.sheet==='Frieza'&&phase<=1900){
       const skill=friezaSkill(row,slot===0?'near':slot===1?'far':'hold')
       const hand=friezaCast(skill,124,1,Math.min(1,phase/1000)*(slot===2 ? .15 : 1))
       i=slot===2&&firing?23:hand.pose
@@ -169,7 +176,8 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
       }
      }
     }
-    c.drawImage(sheet,i%4*cell,(i>>2)*cell,cell,cell,-62,-118,124,124)
+    if(fighter.sheet==='Gogeta'&&row===1&&i===0)gogetaIdle(c,sheet,-62,-118,124,t)
+    else c.drawImage(sheet,i%4*cell,(i>>2)*cell,cell,cell,-62,-118,124,124)
     c.restore()
    }
    const start=performance.now()
