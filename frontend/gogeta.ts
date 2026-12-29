@@ -15,11 +15,11 @@ export function gogetaSkill(row:number,mode:'near'|'far'|'hold'|'rapid'):Skill{
 
 // Palm locations on the four pose sheets, measured in 120px squares.
 const hands={
- 16:[[40,75],[51,74],[46,71],[41,75]],
- 17:[[44,75],[58,74],[44,71],[44,75]],
- 18:[[98,54],[104,56],[99,50],[97,54]],
- 21:[[50,9],[68,9],[49,9],[51,9]],
- 27:[[99,52],[107,56],[99,53],[97,54]]
+ 16:[[36,75],[51,75],[42,71],[36,75]],
+ 17:[[37,75],[56,75],[42,71],[37,75]],
+ 18:[[107,54],[111,56],[105,50],[105,54]],
+ 21:[[49,9],[69,9],[48,9],[49,9]],
+ 27:[[109,52],[115,56],[110,53],[106,54]]
 }
 export function gogetaCast(skill:Skill,size:number,dir:number,power=1,firing=true){
  const {row,slot}=skill.gogeta!
@@ -82,9 +82,9 @@ export function gogetaTrail(c:Brush,skill:Skill,x:number,y:number,X:number,Y:num
 // The idle SSJ4 tail pivots behind the sash. All other poses have drawn tails.
 export function gogetaIdle(c:Brush,image:CanvasImageSource,x:number,y:number,size:number,time:number){
  c.save();c.translate(x,y);c.scale(size/320,size/320)
- const tail=new Path2D('M50 130 L110 130 L121 155 L121 187 L134 200 L145 207 L118 222 L50 222 Z')
+ const tail=new Path2D('M24 130 L98 130 L112 155 L112 187 L128 200 L141 207 L108 222 L24 222 Z')
  c.save()
- c.translate(130,211);c.rotate(.13*Math.sin(time*.004));c.translate(-130,-211)
+ c.translate(123,211);c.rotate(.13*Math.sin(time*.004));c.translate(-123,-211)
  c.clip(tail)
  c.drawImage(image,0,0,160,160,0,0,320,320)
  c.restore()

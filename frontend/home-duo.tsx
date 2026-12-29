@@ -11,7 +11,7 @@ const newPortraits=new Set(['Vegeta','Vegeto','Rose'])
 type Pair=Fighter['team']
 function portrait(p:Fighter,skin?:string){
   const image=skin??(p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id)
-  return '/assets/'+image+'.webp'+(p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
+  return '/assets/'+image+'.webp'+(p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
 }
 
 // Keep the switches in place when changing the active pair.
