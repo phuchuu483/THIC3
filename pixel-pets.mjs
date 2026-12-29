@@ -13,7 +13,8 @@ export const fighters=[
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const forms={
  Goku:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4],['SSJ Blue',5],['Ultra Instinct',3]],
- Vegeta:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['Ultra Ego',3]],
+ // Keep the original Ultra Ego row and product ID for existing inventories.
+ Vegeta:[['SSJ2',0],['SSJ3',1],['SSJ4',2],['SSJ God',4,5],['SSJ Blue',5,6],['Ultra Ego',3,4]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
  Sasuke:[['Ấn chú cấp 2',0]],
  Vegeto:[['SSJ4',1,1],['SSJ God',3,3],['SSJ Blue',2,2]],
@@ -29,9 +30,13 @@ export const skins=fighters.flatMap(p=>{
  });
 });
 export function missingSkinRequirement(id,owns){
- // Keep previously acquired Blue usable without granting God or skipping a new purchase.
- const needed=skins.find(s=>s.id===id)?.requires.find(key=>
-  !owns(key)&&!(id==='skin-vegeto-2'&&key==='skin-vegeto-3'&&owns(id)));
+ // A reordered chain may add prerequisites to a skin the student already owns.
+ const needed=skins.find(s=>s.id===id)?.requires.find(key=>{
+  if(owns(key))return false;
+  if(id==='skin-vegeto-2'&&key==='skin-vegeto-3'&&owns(id))return false;
+  if(id==='skin-vegeta-4'&&(key==='skin-vegeta-5'||key==='skin-vegeta-6')&&owns(id))return false;
+  return true;
+ });
 
  if(needed==='pet-vegeto')return 'Vegeto · SSJ2';
  if(needed)return fighters.find(p=>p.id===needed)?.name??skins.find(s=>s.id===needed)?.title;
@@ -51,13 +56,28 @@ for(const s of skins){
  catalog.push([s.id,s.title,s.id,'Skin nhân vật','Bậc '+s.requires.length+' · Mở sau '+title+'.']);
 }
 // Existing databases retain their original rowids and INSERT OR IGNORE descriptions.
+const vegetaOrder=catalog.filter(([id])=>id.startsWith('skin-vegeta-'));
 const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-vegeto-'));
 const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
 export function orderedPetProducts(products){
  const rank=id=>vegetoOrder.findIndex(item=>item[0]===id);
  const ordered=products.filter(p=>rank(p.id)>=0).sort((a,b)=>rank(a.id)-rank(b.id));
  let next=0;
- return products.map(item=>{
+ // Old stores append the two new rows after other characters. Group the
+ // available Vegeta skins at their first position without recreating any rows.
+ const byId=new Map(products.map(p=>[p.id,p]));
+ const vegeta=vegetaOrder.flatMap(([id,,,,description])=>{
+  const p=byId.get(id);
+  if(!p)return [];
+  return [id==='skin-vegeta-4'&&p.description==='Bậc 4 · Mở sau Vegeta · SSJ4.'?{...p,description}:p];
+ });
+ let grouped=false;
+ return products.flatMap(item=>{
+  if(vegetaOrder.some(([id])=>item.id===id)){
+   if(grouped)return [];
+   grouped=true;
+   return vegeta;
+  }
   if(rank(item.id)<0)return item;
   const p=ordered[next++];
   const [,title,,,description]=vegetoOrder[rank(p.id)];

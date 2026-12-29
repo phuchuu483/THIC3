@@ -1931,6 +1931,8 @@ const extraForms={
         0:['vegeta-ssj2','skin-vegeta-1','#ffce23'],
         1:['vegeta-ssj3','skin-vegeta-2','#ff9a12'],
         2:['vegeta-ssj4','skin-vegeta-3','#ff394a'],
+        4:['vegeta-god','skin-vegeta-5','#ff354e'],
+        5:['vegeta-blue','skin-vegeta-6','#21cfff'],
         3:['vegeta-ego','skin-vegeta-4','#bb57ff']
     },
     Vegeto:{
@@ -1986,11 +1988,11 @@ async function fighterSheets(name,choice,image,runner){
 async function classicSheets(name,choice,image,runner){
     if(choice!==-1&&choice!==4&&choice!==5)return [image,runner];
     const goku=name==='Goku';
-    const id=goku?(choice===4?'skin-goku-4':choice===5?'skin-goku-5':'pet-goku'):'pet-vegeta';
+    const id=goku?(choice===4?'skin-goku-4':choice===5?'skin-goku-5':'pet-goku'):extraForms.Vegeta[choice][1];
     const portrait=new Image();
     portrait.src='/assets/'+id+'.webp?v=ff7d692';
     try{await portrait.decode()}catch{return [image,runner]}
-    const skin={portrait,goku,outline:headOutline[choice===5?'Blue':name]};
+    const skin={portrait,goku,outline:headOutline[goku&&choice===5?'Blue':name]};
     return [costumeStrip(image,skin,goku?gokuMotion:vegetaMotion),
             costumeStrip(runner,skin,goku?gokuStride:vegetaStride),skin];
 }
@@ -2049,7 +2051,7 @@ function formStances(sheet,image,row){
 }
 const formColors={
     Goku:['#ffce23','#ff9a12','#ff394a','#a3dfff','#fa3349','#21cfff'],
-    Vegeta:['#ffce23','#ff9a12','#ff394a','#bb57ff'],
+    Vegeta:['#ffce23','#ff9a12','#ff394a','#bb57ff','#ff354e','#21cfff'],
     Vegeto:['#ffcf32','#fc354c','#19daff','#ff2542'],
     Rose:['#ff5ca3','#ab52ff','#883ab9','#e2dfff'],
     Naruto:['#ff942e','#ffd11c','#ff431c'],
