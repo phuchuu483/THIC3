@@ -78,12 +78,12 @@ export function HomeDuo({user}:{user:number}){
   const {reduced:reduce}=usePetMotion(user)
   useEffect(()=>{
     window.dispatchEvent(new Event('lumi-pet-layout'))
-    if(team&&team!=='yokai'&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
+    if(team&&team!=='ninja'&&team!=='yokai'&&!reduce&&layer.current)return animate(layer.current,true,team,controls.current)
   },[team,reduce,pairKey])
-  const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],unlocked:forms[i].length>1,cycle:()=>cycle(i)}))
-  if(team==='yokai'&&!reduce)return <YokaiStage key={pairKey} cast={cast} reduced={false}/>
+  const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],forms:forms[i],unlocked:forms[i].length>1,cycle:(shown?:number)=>cycle(i,shown)}))
+  if((team==='ninja'||team==='yokai')&&!reduce)return <YokaiStage key={pairKey} cast={cast} reduced={false}/>
   if(team&&!reduce)return createPortal(<div key={pairKey} ref={layer} className="home-duo" data-team={team} aria-hidden="true"/>,document.body)
-  return <>{active.map((p,i)=>p.team==='yokai'?<YokaiStage key={p.id} cast={[cast[i]]} reduced={reduce}/>:<SoloPet key={p.id} reduced={reduce} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
+  return <>{active.map((p,i)=>(p.team==='ninja'||p.team==='yokai')?<YokaiStage key={p.id} cast={[cast[i]]} reduced={reduce}/>:<SoloPet key={p.id} reduced={reduce} fighter={p} lane={i} row={row(p)} cycle={()=>cycle(i)}/>)}</>
 }
 
 const interactive = 'a,button,summary,input,select,textarea,dialog,label,[role=button],[data-action],[contenteditable=true]'

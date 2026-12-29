@@ -50,11 +50,11 @@ test('Mô tả dùng đúng kỹ năng theo dạng, không lặp chiêu hay ghi 
  assert.equal(show('memory','Mô tả trò chơi'),'Mô tả trò chơi');
 });
 
-test('Sasuke mở Susanoo sau Ấn chú cấp 2, độc lập với pet Susanoo',()=>{
+test('Sasuke mở Susanoo sau Rinne Sharingan, độc lập với pet Susanoo',()=>{
  const path=skins.filter(s=>s.owner==='pet-sasuke');
  assert.deepEqual(path.map(s=>[s.id,s.row]),[['skin-sasuke-1',0],['skin-sasuke-2',2]]);
  const owns=new Set(['pet-sasuke','pet-susanoo']);
- assert.equal(missingSkinRequirement(path[1].id,id=>owns.has(id)),'Sasuke · Ấn chú cấp 2');
+ assert.equal(missingSkinRequirement(path[1].id,id=>owns.has(id)),'Sasuke · Rinne Sharingan');
  owns.delete('pet-susanoo');
  owns.add(path[0].id);
  assert.equal(missingSkinRequirement(path[1].id,id=>owns.has(id)),undefined);
@@ -76,4 +76,27 @@ test('Dựng được khung kết ấn của từng dạng Sasuke trước khi h
   await soloAtlas('ninja','Sasuke',row);
   assert.ok(strokes>0,'Thiếu động tác kết ấn ở hàng '+row);
  }
+});
+
+test('Hai ninja dùng đúng bộ chiêu trên thẻ và trong ba lượt giao đấu',async()=>{
+ const {ninjaSkill,finishers,release,contact,end}=await import('./frontend/ninjaSkills.ts');
+ const {orderedPetProducts}=await import('./pixel-pets.mjs');
+ const forms=[['Naruto',[0,1,2]],['Sasuke',[1,0,2]]];
+ const names=new Set(),clash=[];
+ for(const [sheet,rows] of forms){
+  const base='pet-'+sheet.toLowerCase();
+  const ids=[base,...skins.filter(s=>s.owner===base).map(s=>s.id)];
+  clash.push(rows.map((row,i)=>{
+   const skills=[0,1,2].map(slot=>ninjaSkill(sheet,row,slot).name);
+   skills.forEach(name=>names.add(name));
+   assert.equal(cardDescription({id:ids[i],description:''}),skills.join(' · '));
+   return skills[finishers[i]];
+  }));
+ }
+ assert.equal(names.size,18);
+ assert.deepEqual(clash,[['Rasengan','Dung Độn Rasenshuriken','Baryon Rasengan'],['Chidori','Amaterasu','Indra no Ya']]);
+ assert.ok(0<release&&release<contact&&contact<end);
+ const [old]=orderedPetProducts([{id:'skin-sasuke-1',title:'Sasuke · Ấn chú cấp 2',owned:true}]);
+ assert.equal(old.title,'Sasuke · Rinne Sharingan');
+ assert.equal(old.owned,true);
 });

@@ -28,7 +28,7 @@ const forms={
  Frieza:[['Golden Frieza',1],['Black Frieza',2]],
  Cell:[['Dạng 2',1],['Super Perfect Cell',2]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
- Sasuke:[['Ấn chú cấp 2',0],['Susanoo',2]],
+ Sasuke:[['Rinne Sharingan',0],['Susanoo',2]],
  Vegeto:[['SSJ4',1,1],['SSJ God',3,3],['SSJ Blue',2,2]],
  Rose:[['Rosé Tím',1],['Hắc Ám',2],['Rosé Bạch Kim',3]]
 };
@@ -102,6 +102,11 @@ const vegetaOrder=catalog.filter(([id])=>id.startsWith('skin-vegeta-'));
 const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-vegeto-'));
 const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
 export function orderedPetProducts(products){
+ products=products.map(p=>{
+  if(p.id==="skin-sasuke-1"&&p.title==="Sasuke · Ấn chú cấp 2")return {...p,title:"Sasuke · Rinne Sharingan"};
+  if(p.id==="skin-sasuke-2"&&p.description==="Bậc 2 · Mở sau Sasuke · Ấn chú cấp 2.")return {...p,description:"Bậc 2 · Mở sau Sasuke · Rinne Sharingan."};
+  return p;
+ });
  const rank=id=>vegetoOrder.findIndex(item=>item[0]===id);
  const ordered=products.filter(p=>rank(p.id)>=0).sort((a,b)=>rank(a.id)-rank(b.id));
  let next=0;

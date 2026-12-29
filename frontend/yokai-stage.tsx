@@ -5,10 +5,12 @@ import {formIndex,yokaiSkill} from './yokaiSkills'
 import {fencingTime,sparks,striker,swordBeat} from './yokai-swords'
 import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,technique,unit} from './yokai'
 
-type Member={fighter:Fighter;lane:number;row:number;unlocked:boolean;cycle:()=>boolean}
+import {ninja,loadNinja,clash} from './shinobi'
+import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
+type Member={fighter:Fighter;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
 type Props={cast:Member[];reduced:boolean}
 type Point={x:number;y:number}
-type Shot={start:number;slot:number;target:Point;hit:boolean}
+type Shot={start:number;slot:number;target:Point;hit:boolean;clash?:boolean}
 type Press={id:number;start:number;from:Point;aim:Point;drag:boolean;dx:number;dy:number}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
 
@@ -20,9 +22,13 @@ export function YokaiStage(props:Props){
   const abort=new AbortController(),options={signal:abort.signal}
   const {cast,reduced}=latest.current,pair=cast.length===2
   let W=0,H=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
+  const shinobi=cast[0].fighter.team==='ninja'
+  const skill=shinobi?ninjaSkill:yokaiSkill
+  const launch=shinobi?release:releaseAt
+  let combo=-1,duelStart=-1
   let fencing=-1
   const swords=new Image()
-  if(pair)swords.src='/assets/duo-yokai-swords.webp'
+  if(pair&&!shinobi)swords.src='/assets/duo-yokai-swords.webp'
   const pets=cast.map(({fighter,lane,row},i)=>({
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
    x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,
@@ -30,7 +36,7 @@ export function YokaiStage(props:Props){
   }))
   type Pet=typeof pets[number]
   const form=(p:Pet)=>formIndex(p.sheet,p.row)
-  const size=(p:Pet)=>S*scaleFor(form(p))
+  const size=(p:Pet)=>shinobi?S:S*scaleFor(form(p))
   function layout(){
    const old=W
    W=innerWidth
@@ -53,15 +59,16 @@ export function YokaiStage(props:Props){
    if(reduced){p.row=to;p.change=-2000}
   }
   function pause(){
-   fencing=-1;beat=-1;round=0;next=clock+5400
+   if(shinobi)for(const p of pets)if(p.shot?.clash){p.shot=null;delete p.button.dataset.skill}
+   combo=duelStart=-1;fencing=-1;beat=-1;round=0;next=clock+5400
    for(const p of pets){p.running=false;p.hp=100}
   }
-  function fire(p:Pet,slot:number,aim?:Point,held=false){
+  function fire(p:Pet,slot:number,aim?:Point,heldMs?:number){
    const other=pets.find(q=>q!==p)
    const target=aim??(other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-S*.52})
    p.dir=target.x>=p.x?1:-1
-   p.shot={slot,start:clock-(held?releaseAt-75:0),target,hit:false}
-   p.button.dataset.skill=yokaiSkill(p.sheet,p.row,slot).name
+   p.shot={slot,start:clock-(heldMs===undefined?0:shinobi?Math.min(launch-1,heldMs):launch-75),target,hit:false}
+   p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
   function tap(p:Pet){
    const double=clock-p.tap<365
@@ -74,7 +81,12 @@ export function YokaiStage(props:Props){
     e.preventDefault()
     if(!latest.current.cast[i].unlocked||p.press||clock-p.change<1000)return
     pause()
-    if(p.row===p.saved)latest.current.cast[i].cycle()
+    if(shinobi){
+     const options=latest.current.cast[i].forms
+     const next=options[(options.indexOf(p.row)+1)%options.length]
+     latest.current.cast[i].cycle(p.row)
+     change(p,next)
+    }else if(p.row===p.saved)latest.current.cast[i].cycle()
     else change(p,p.saved)
    },options)
    b.addEventListener('pointerdown',e=>{
@@ -100,7 +112,7 @@ export function YokaiStage(props:Props){
     if(a.drag)return
     if(e.timeStamp-a.start>=340){
      p.tap=-1000
-     fire(p,2,Math.hypot(e.clientX-p.x,e.clientY-p.y+size(p)*.45)<S*.55?undefined:{x:e.clientX,y:e.clientY},true)
+     fire(p,2,Math.hypot(e.clientX-p.x,e.clientY-p.y+size(p)*.45)<S*.55?undefined:{x:e.clientX,y:e.clientY},e.timeStamp-a.start-340)
     }else tap(p)
    },options)
    b.addEventListener('lostpointercapture',()=>{p.press=null},options)
@@ -109,7 +121,7 @@ export function YokaiStage(props:Props){
   function duel(){
    if(!pair||pets.some(p=>p.press))return
    for(const p of pets){p.shot=null;p.hp=100}
-   fencing=-1;next=clock;beat=-1;round=0
+   combo=duelStart=-1;fencing=-1;next=clock;beat=-1;round=0
   }
   window.addEventListener('lumi-duel',duel,options)
   window.addEventListener('resize',layout,options)
@@ -128,7 +140,7 @@ export function YokaiStage(props:Props){
    for(const [i,p] of pets.entries()){
     p.running=false
     const state=latest.current.cast[i]
-    if(p.saved!==state.row||(!state.unlocked&&p.to)){
+    if(p.saved!==state.row||!state.forms.includes(p.to)){
      pause();p.saved=state.row;change(p,p.saved)
     }
     if(clock-p.change>=500)p.row=p.to
@@ -136,7 +148,7 @@ export function YokaiStage(props:Props){
     const shot=p.shot
     if(shot){
      const elapsed=clock-shot.start
-     if(pair&&!shot.hit&&elapsed>=impactAt(form(p),shot.slot)){
+     if(pair&&!shot.clash&&!shot.hit&&elapsed>=(shinobi?contact:impactAt(form(p),shot.slot))){
       shot.hit=true
       const other=pets[1-i]
       if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
@@ -147,19 +159,20 @@ export function YokaiStage(props:Props){
        }
       }
      }
-     if(elapsed>castEnd){p.shot=null;delete p.button.dataset.skill}
+     if(elapsed>(shinobi?end:castEnd)){p.shot=null;delete p.button.dataset.skill}
     }
    }
    if(reduced||pets.some(p=>p.press||clock-p.change<1000))return
    if(!pair){
     const p=pets[0]
     if(clock<next||p.shot)return
-    const edge=size(p)*.52
+    const edge=size(p)*(shinobi&&p.row===2 ? .88 : .52)
     if(!move(p,p.dir>0?W-edge:edge,dt)){
      p.dir*=-1;fire(p,p.slot++%3);next=clock+3900
     }
     return
    }
+   if(shinobi){ninjaDuel(dt);return}
    if(clock<next)return
    fencing=-1
    if(beat<0){
@@ -189,6 +202,57 @@ export function YokaiStage(props:Props){
    fire(p,Math.floor(beat/2))
    beat++;next=clock+(beat===6?2050:1430)
   }
+  // The two actors share a clock and a target. Both arrive before the clash resolves.
+  function ninjaDuel(dt:number){
+   if(clock<next)return
+   const gap=Math.min(W*.26,S*2.4)
+   if(beat<0){
+    const approaching=pets.map((p,i)=>move(p,W/2+(i?gap:-gap),dt))
+    if(approaching.some(Boolean))return
+    pets[0].dir=1;pets[1].dir=-1
+    if(!round)for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
+    combo=clock+(pets.some(p=>clock-p.change<1000)?1000:0)+270;beat=0
+    return
+   }
+   if(beat===0){
+    const step=Math.floor((clock-combo)/450)
+    if(clock-combo<2970){
+     if(step>=0&&step<6&&(clock-combo)%450>=215){
+      const victim=pets[1-step%2]
+      if(victim.hit<combo+step*450){
+       victim.hit=clock;victim.hp=Math.max(1,victim.hp-4)
+      }
+     }
+     return
+    }
+    combo=-1;beat=1;duelStart=clock
+    for(const p of pets){
+     fire(p,finishers[round],{x:W/2,y:H-6-S*.58})
+     p.shot!.clash=true
+    }
+    next=clock+contact+425
+    return
+   }
+   if(beat===1){
+    beat=2
+    for(const [i,p] of pets.entries()){
+     p.hp=round===2?(i===leader?0:12):Math.max(1,p.hp-19)
+     p.hit=clock
+    }
+    next=clock+760
+    return
+   }
+   duelStart=-1
+   const reset=round===2
+   round=(round+1)%3
+   for(const [i,p] of pets.entries()){
+    const options=latest.current.cast[i].forms
+    change(p,reset?p.saved:options[Math.min(round,options.length-1)])
+    if(reset){p.hp=100;p.hit=-2000}
+   }
+   if(reset)leader=1-leader
+   beat=-1;next=clock+(reset?5800:1150)
+  }
   function paintSwords(){
    const age=clock-fencing
    const first=striker(age,leader)
@@ -207,40 +271,72 @@ export function YokaiStage(props:Props){
    if(move.flash>=0)sparks(c,attacker.x+attacker.dir*S*(move.close*.7+move.reach),
     attacker.y-S*move.height,S,move.flash)
   }
+  function smoothStep(v:number){const q=unit(v);return q*q*(3-2*q)}
   function paint(p:Pet,t:number){
    const b=p.button,s=size(p),a=p.press,shot=p.shot,f=form(p)
-   p.x=clamp(p.x,s*.49,W-s*.49)
+   const margin=s*(shinobi&&p.row===2 ? .88 : .49)
+   p.x=clamp(p.x,margin,W-margin)
    const changing=clock-p.change<1000,phase=unit((clock-p.change)/1000)
    const hold=a&&!a.drag&&t-a.start>=340
    const idle=[0,1,2,1,0,0,3,0][Math.floor(clock/270)%8]
    let frame=reduced?0:idle,x=p.x,y=p.y
-   if(changing)frame=phase<.25?28:phase<.5?29:phase<.82?30:31
-   else if(hold&&a)frame=castPose(f,2,Math.min(releaseAt-1,t-a.start-340))
-   else if(a?.drag)frame=9
-   else if(shot){
-    const age=clock-shot.start
-    frame=castPose(f,shot.slot,age)
-    if(!reduced&&f===3&&shot.slot===0){
-     const jump=Math.sin(Math.PI*unit((age-releaseAt)/680))
-     x+=p.dir*Math.min(s*.4,Math.abs(shot.target.x-x)*.44)*jump;y-=s*.19*jump
+   if(shinobi){
+    const i=pets.indexOf(p),age=clock-combo
+    frame=0
+    if(combo>=0&&!changing){
+     const step=Math.floor(age/450),q=(age%450)/450
+     const attack=step>=0&&step<6&&step%2===i
+     const lunge=smoothStep(q/.48)*(1-smoothStep((q-.6)/.4))
+     const approach=smoothStep((age+270)/270)*(1-smoothStep((age-2700)/270))
+     const jump=step===4&&attack?Math.sin(Math.PI*q):0
+     x+=p.dir*((Math.abs(W/2-p.x)-s*.64)*approach+(attack?s*.48*lunge:0))
+     y-=jump*s*.38
+     frame=step<0?6+Math.floor((age+270)/60)%4:step>=6?(i?29:28):attack?(q<.28?(i?24:2):[12,26,14,28,25,27][step]):q<.48?16:17
+    }else if(duelStart>=0&&clock-duelStart>=contact+425){
+     x-=p.dir*Math.min(s*.56,W*.14)*Math.sin(Math.PI*unit((clock-duelStart-contact-425)/740))
+     frame=p.hp?17:5
+    }else if(a?.drag)frame=4
+    else if(clock-p.hit<410)frame=17
+    else if(p.running)frame=6+Math.floor(p.step)%6
+    else if(p.sheet==='Sasuke')frame=p.row===2?18:p.row===0?26:0
+    const cast=hold&&a?{age:Math.min(release-1,t-a.start-340),target:a.aim,slot:2}:
+     shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
+    const drawn=ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1)
+    x=drawn.x;y=drawn.y;frame=drawn.frame
+    if(hold&&a){
+     c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
+     c.beginPath();c.arc(a.aim.x,a.aim.y,10,0,Math.PI*2);c.stroke()
     }
-   }else if(!p.hp&&clock-p.hit>=270)frame=26
-   else if(clock-p.hit<540)frame=[24,25,26,27][Math.floor((clock-p.hit)/135)]
-   else if(p.running)frame=4+Math.floor(p.step)%4
-   if(!p.art[p.row])return
-   actor(c,p.art[p.row],frame,x,y,s,p.dir)
-   if(changing)morph(c,x,y,s,formIndex(p.sheet,p.to),phase)
-   if(hold&&a){
-    technique(c,f,2,Math.min(releaseAt-1,t-a.start-340),p,a.aim,p.dir,S,W,H)
-    c.strokeStyle=yokaiSkill(p.sheet,p.row,2).color;c.lineWidth=2;c.beginPath();c.arc(a.aim.x,a.aim.y,10,0,Math.PI*2);c.stroke()
+   }else{
+    if(changing)frame=phase<.25?28:phase<.5?29:phase<.82?30:31
+    else if(hold&&a)frame=castPose(f,2,Math.min(releaseAt-1,t-a.start-340))
+    else if(a?.drag)frame=9
+    else if(shot){
+     const age=clock-shot.start
+     frame=castPose(f,shot.slot,age)
+     if(!reduced&&f===3&&shot.slot===0){
+      const jump=Math.sin(Math.PI*unit((age-releaseAt)/680))
+      x+=p.dir*Math.min(s*.4,Math.abs(shot.target.x-x)*.44)*jump;y-=s*.19*jump
+     }
+    }else if(!p.hp&&clock-p.hit>=270)frame=26
+    else if(clock-p.hit<540)frame=[24,25,26,27][Math.floor((clock-p.hit)/135)]
+    else if(p.running)frame=4+Math.floor(p.step)%4
+    if(!p.art[p.row])return
+    actor(c,p.art[p.row],frame,x,y,s,p.dir)
+    if(changing)morph(c,x,y,s,formIndex(p.sheet,p.to),phase)
+    if(hold&&a){
+     technique(c,f,2,Math.min(releaseAt-1,t-a.start-340),p,a.aim,p.dir,S,W,H)
+     c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2;c.beginPath();c.arc(a.aim.x,a.aim.y,10,0,Math.PI*2);c.stroke()
+    }
+    if(shot)technique(c,f,shot.slot,clock-shot.start,p,shot.target,p.dir,S,W,H)
    }
-   if(shot)technique(c,f,shot.slot,clock-shot.start,p,shot.target,p.dir,S,W,H)
    if(pair&&beat>=0){
-    c.fillStyle='#192537';c.fillRect(x-S*.4,y-s-5,S*.8,5)
-    c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(x-S*.4,y-s-5,S*.008*p.hp,5)
+    const bar=y-s*(shinobi&&p.row===2?1.41:1)-5
+    c.fillStyle='#192537';c.fillRect(x-S*.4,bar,S*.8,5)
+    c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(x-S*.4,bar,S*.008*p.hp,5)
    }
    if(b.dataset.form!==String(p.row)){
-    b.title=p.sheet+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+yokaiSkill(p.sheet,p.row,i).name).join(' · ')+' · Chuột phải để biến hình'
+    b.title=p.sheet+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+' · Chuột phải để biến hình'
     b.dataset.form=String(p.row)
    }
    b.hidden=false;b.style.width=s*.88+'px';b.style.height=s*.91+'px'
@@ -257,14 +353,15 @@ export function YokaiStage(props:Props){
    clock+=dt;update(dt);c.clearRect(0,0,W,H)
    if(fencing>=0)paintSwords()
    else for(const p of pets)paint(p,t)
+   if(duelStart>=0)clash(c,W/2,H-6-S*.58,S,clock-duelStart,round)
   }
   layout()
-  Promise.all(pets.map(async p=>{p.art=await loadArt(p.sheet)})).then(()=>{
+  Promise.all(pets.map(async p=>{p.art=await (shinobi?loadNinja:loadArt)(p.sheet)})).then(()=>{
    if(!abort.signal.aborted)raf=requestAnimationFrame(tick)
-  }).catch(e=>console.warn('Không tải được Inuyasha hoặc Sesshomaru',e))
+  }).catch(e=>console.warn('Không tải được hoạt ảnh nhân vật',e))
   return ()=>{abort.abort();observer.disconnect();cancelAnimationFrame(raf)}
  },[])
- return createPortal(<div ref={root} className="kurama-stage" data-team="yokai">
+ return createPortal(<div ref={root} className="kurama-stage" data-team={props.cast[0].fighter.team}>
   <canvas className="kurama-fx" aria-hidden="true"/>
   {props.cast.map(p=><button key={p.fighter.id} type="button" hidden className="kurama-grip" aria-label={p.fighter.name} data-pet={p.fighter.id}/>)}
  </div>,document.body)

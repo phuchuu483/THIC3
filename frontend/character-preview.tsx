@@ -13,9 +13,8 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
   const node=canvas.current!,c=node.getContext('2d')!
   let frame=0,disposed=false
   async function play(){
-   if(fighter.team==='yokai'){
-    const {previewYokai}=await import('./yokai')
-    const render=await previewYokai(c,fighter.sheet,skin?.row??0,mode)
+   if(fighter.team==='yokai'||fighter.team==='ninja'){
+    const render=fighter.team==='ninja'?await (await import('./shinobi')).previewNinja(c,fighter.sheet,skin?.row??baseRow(fighter),mode):await (await import('./yokai')).previewYokai(c,fighter.sheet,skin?.row??0,mode)
     const start=performance.now()
     function tick(now:number){
      if(disposed)return
