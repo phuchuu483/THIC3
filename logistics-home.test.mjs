@@ -30,9 +30,11 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     assert.match(plain,/data-mode="testing" data-lesson="4">▶︎ Tiếp tục học/);
     assert.match(plain,/data-action="history" data-lesson="1"/);
     assert.match(plain,/Nhiệm vụ ngày/);
-    assert.match(plain,/id="mock-size"/);
+    const removedPanels=/id="mock-size"|wh-log|ic3-shop|Bài cần hoàn thành|Hoạt động gần đây|Trò chơi và vật phẩm|data-utility="(?:review|exam)"|ocean-(?:review|exam)/;
+    assert.doesNotMatch(plain,removedPanels);
     home.ui={enabled:true,widgets:['stats','lessons','extras'],flags:{testing:false,mock:false,review:false},theme:{scene:2,mascot:4,color:'#177544'}};
     const themed=render();
+    assert.doesNotMatch(themed,removedPanels);
     assert.doesNotMatch(themed,/port-scene|theme-subjects/);
     assert.match(themed,/tp-view/);
     assert.doesNotMatch(themed,/data-mode="testing"|mock-size|review-overview/);
@@ -42,7 +44,9 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     home.ui=null;
     course.name='IC3 Spark';course.majorName='Tin học Quốc tế';
     assert.doesNotMatch(render(),/wh-home/);
-    assert.match(render(),/ic3-hero/);
+    const ic3=render();
+    assert.match(ic3,/ic3-hero/);
+    assert.doesNotMatch(ic3,removedPanels);
     assert.match(render(),/chưa có bài học/);
     course.name='IC3 Spark Level 3';
     course.size=42;
@@ -51,14 +55,17 @@ test('Trang chủ Logistics tách biệt IC3, ưu tiên bài dở, giữ gói ch
     home.ui={enabled:true,widgets:['stats','lessons'],flags:{training:false,mock:false},theme:{scene:0,mascot:8,color:'#304cd4'}};
     const spark=render();
     assert.match(spark,/opt-ic3-art-original-[a-f0-9]{12}\.webp/);
-    assert.match(spark,/12 lần/);
+    assert.doesNotMatch(spark,removedPanels);
+    assert.doesNotMatch(spark,/12 lần/);
     assert.match(spark,/Bài 1 · Kiến thức máy tính/);
     assert.match(spark,/data-mode="testing" data-lesson="1">▶ Tiếp tục học/);
     assert.match(spark,/tp-view/);
     assert.doesNotMatch(spark,/data-mode="training"|mock-size|logistics-hero/);
     home.ui=null;
     course.name='Toán';course.majorName='Toán';
-    assert.doesNotMatch(render(),/wh-home/);
+    const generic=render();
+    assert.doesNotMatch(generic,/wh-home/);
+    assert.doesNotMatch(generic,removedPanels);
   } finally {
     await server.close();
     delete globalThis.location;
