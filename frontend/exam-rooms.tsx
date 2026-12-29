@@ -292,9 +292,12 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
  const revisit=stage==='revise'&&missing.some(i=>i!==index);
  const last=index===r.total-1;
  function revise(i:number){jump(i);changeStage('revise')}
- return <dialog ref={modal} className="er er-student" data-exam={playing?'testing':mandatory?'waiting':'result'} onCancel={e=>e.preventDefault()} onKeyDown={e=>e.stopPropagation()}>
-  {mandatory&&!playing&&<div className="er-bar"><b>✦ Lumi　/　Phòng thi</b><span>{user.last} {user.first}</span></div>}
-  {waiting&&<p role="status">Khi làm bài, em dùng chuột hoặc màn hình cảm ứng. Giáo viên thấy tiến độ, số câu em đang xem và nhận thông báo nếu em chuyển tab, thu nhỏ trình duyệt hoặc thoát toàn màn hình.</p>}
+ const status=!playing&&(mandatory||!paper.report);
+ return <dialog ref={modal} className="er er-student" data-exam={playing?'testing':mandatory?'waiting':'result'} data-status-screen={status||undefined} onCancel={e=>e.preventDefault()} onKeyDown={e=>e.stopPropagation()}>
+  {status&&<div className="exam-status-bar">
+   <img src="/assets/lumi-192.png" alt=""/><b>Lumi</b><span>Phòng thi</span>
+   <strong><img src="/assets/opt-hv-avatar-original-f6db7f5876d2.webp" alt=""/>{user.last} {user.first}</strong>
+  </div>}
   {error&&<p role="alert">{error}</p>}
   {playing&&q?<div key={r.id}>
    <div className="er-test-head er-bar">
@@ -338,17 +341,45 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
      </section>
     </div>
    </>}
-  </div>:!mandatory&&paper.report?<ExamReport key={r.id} room={r} report={paper.report} close={()=>showResult(undefined)}/>:<section className="er-hero er-wait">
-   <img src="/assets/opt-hv-ic3-headphones-web-eb7c8bce8404.webp" alt=""/>
-   <div><h2>{r.title}</h2><p>{r.subject} · Testing · {sourceName(r)} · {r.total} câu</p>
-    {waiting?<><b>Phòng thi bắt buộc · Bắt đầu sau</b><Clock until={r.starts} offset={offset.current}/><p>{date(r.starts)} · {(r.ends-r.starts)/60000} phút</p><p>Em đã vào phòng. Đề sẽ tự mở khi đến giờ.</p></>:
-     holding?<div role="status"><h2>Đã nộp bài</h2><p>{paper.answered}/{r.total} câu đã trả lời</p><b>Em hãy chờ giáo viên thu bài.</b><p>Bàn phím vẫn bị khóa trong trang thi. Em hãy giữ toàn màn hình đến khi giáo viên thu bài hoặc hết giờ.</p><Clock until={r.ends} offset={offset.current}/></div>:
-     <><h2>{paper.absent?'Vắng mặt':paper.correct!=null?paper.correct+'/'+r.total+' câu đúng · '+Math.round(paper.correct*100/r.total)+'%':paper.submitted?'Đã thu bài':'Ca thi đã kết thúc'}</h2>
-     <p>{paper.answered}/{r.total} câu đã trả lời</p></>}
-    {!mandatory&&<><p>Xem lại điểm trong <b>Menu tài khoản → Bảng điểm</b>.</p><button onClick={()=>showResult(undefined)}>Đóng</button></>}
-   </div>
-  </section>}
+  </div>:!mandatory&&paper.report?<ExamReport key={r.id} room={r} report={paper.report} close={()=>showResult(undefined)}/>:playing?
+   <p role="status">Đang tải đề thi…</p>:
+   <ExamStatus room={r} paper={paper} offset={offset.current} close={()=>showResult(undefined)}/>}
  </dialog>
+}
+function ExamStatus({room:r,paper,offset,close}:{room:Room;paper:Paper;offset:number;close:()=>void}){
+ const waiting=r.phase==='scheduled'||r.phase==='wait';
+ const submitted=r.phase==='live'&&!!paper.submitted;
+ const ended=r.phase==='end';
+ const title=waiting?'Đang chờ vào thi':submitted?'Đã nộp bài thành công!':
+   paper.absent?'Vắng mặt':'Ca thi đã kết thúc';
+ const result=paper.correct!=null&&r.released?paper.correct+'/'+r.total+' câu đúng · '+percent(paper.correct,r.total)+'%':null;
+ return <section className="exam-status" data-stage={waiting?'before':submitted?'sent':'ended'}>
+  <div className="exam-status-main">
+   <img alt="" src="/assets/exam-ready.webp"/>
+   <div className="exam-status-info">
+    <div>Ca thi · <b>{r.title}</b><small>{r.subject} · Testing · {sourceName(r)}{waiting&&' · '+r.total+' câu'}</small></div>
+    <h2 role="status"><span>{icon(waiting?'clock':submitted?'check':'flag')}</span>{title}</h2>
+    {!waiting&&!paper.absent&&<div className="exam-status-count">
+     <strong>{icon('clipboard')} Đã trả lời {paper.answered}/{r.total} câu</strong>
+     <progress aria-label="Số câu đã trả lời" value={paper.answered} max={r.total}/>
+    </div>}
+    {waiting&&<strong>{date(r.starts)} · {(r.ends-r.starts)/60000} phút</strong>}
+    {(waiting||submitted)&&<div className="exam-status-time">
+     {icon('clock')}<b>{waiting?'Ca thi bắt đầu sau':'Thời gian còn lại của ca thi'}</b>
+     <Clock until={waiting?r.starts:r.ends} offset={offset}/>
+    </div>}
+    {waiting&&<strong>Em đã vào phòng. Đề sẽ tự mở khi đến giờ.</strong>}
+    {submitted&&<strong>Em hãy chờ giáo viên thu bài nhé!</strong>}
+    {ended&&!paper.absent&&<strong>{result??'Chờ công bố điểm'}</strong>}
+   </div>
+  </div>
+  <footer>
+   {icon(submitted?'locked':waiting?'monitor':'clipboard')}
+   {submitted?<div><b>Bàn phím đang khóa.</b> Em hãy giữ chế độ toàn màn hình đến khi giáo viên thu bài hoặc hết giờ.</div>:
+    waiting?<div><b>Phòng thi bắt buộc · Dùng chuột hoặc màn hình cảm ứng để làm bài.</b> Giáo viên thấy tiến độ, số câu em đang xem và nhận thông báo nếu em chuyển tab, thu nhỏ trình duyệt hoặc thoát toàn màn hình.</div>:
+    <><div>Xem lại điểm trong <strong>Menu tài khoản → Bảng điểm</strong>.</div><button className="er-primary" onClick={close}>Đóng</button></>}
+  </footer>
+ </section>
 }
 function Clock({until,offset}:{until:number;offset:number}){
  const [tick,set]=useState(Date.now());
