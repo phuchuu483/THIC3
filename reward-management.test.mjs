@@ -221,6 +221,9 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       await buy('skin-goku-2',409);
       assert.equal((await buy('skin-goku-1')).balance,4500);
       assert.equal((await buy('skin-goku-1')).balance,4500);
+      const sold=(await request(admin,'/admin/shop-products')).find(p=>p.id==='skin-goku-1');
+      assert.equal(sold.purchases,1);
+      assert.equal(sold.revenue,500);
       assert.equal((await buy('skin-goku-2')).balance,4000);
       await manage('take');
       await buy('skin-goku-3',409);

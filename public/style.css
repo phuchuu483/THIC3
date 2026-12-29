@@ -10207,3 +10207,67 @@ body.admin-theme .ew-left input[type=checkbox] {width:21px;height:21px;min-heigh
 .study-theme .layout:not([data-phone]):has(.study-hub[data-shelf]) .chat-control .icon-button {
  width:clamp(44px,6.2dvh,58px);height:auto;min-height:0;min-width:0
 }
+
+/* Character inventory in reward management */
+.cm-layout{display:grid;grid-template-columns:clamp(234px,26cqw,320px) minmax(0,1fr);align-items:start;gap:16px}
+.cm-layout :is(.cm-side,.cm-base,.cm-card){padding:14px;min-width:0;border-radius:18px}
+.cm-layout :is(h2,h3,header,footer){margin:0}
+.cm-layout h2,.cm-main header,.cm-tools,.cm-card footer,.cm-base,.cm-roster button,.cm-preview>div{display:flex;align-items:center;gap:8px}
+.cm-layout h2{font-size:20px;line-height:1.3}
+.cm-layout .lumi-icon{width:25px;height:25px}
+.cm-layout h2 small{background:#caf5e2;color:#11664d;border-radius:30px;padding:3px 9px;font-size:14px}
+.cm-side label{display:block;position:relative;margin:12px 0 8px}
+.cm-side label svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px}
+.cm-side input[type=search]{width:100%;padding-left:34px}
+.cm-roster button{padding:8px;width:100%;border:1px solid transparent;border-bottom-color:var(--line);background:transparent;text-align:left;cursor:pointer;font:inherit;font-size:14px;color:inherit}
+.cm-roster button:is(:hover,[aria-pressed=true]){border-radius:13px;background:#e2e0ff;border-color:#c0bbff;color:#312780}
+.cm-roster button small{margin-left:auto;white-space:nowrap}
+.cm-roster button span{font-size:21px}
+.cm-roster img,.cm-base img{width:48px;height:48px;border-radius:12px;object-fit:contain;background:#fff6e6}
+.cm-base img{width:76px;height:76px}
+.cm-base{gap:16px;flex-wrap:wrap}
+.cm-base>div:first-of-type{margin-right:auto;overflow-wrap:anywhere}
+.cm-main{min-width:0;container-type:inline-size}
+.cm-main>header{margin:16px 0 12px;flex-wrap:wrap;justify-content:space-between}
+.cm-main>header select{width:auto;padding:6px 10px;font-size:13px}
+.cm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.cm-card{text-align:center;display:flex;flex-direction:column;gap:4px}
+.cm-card header,.cm-card footer{justify-content:space-between;flex-wrap:wrap;gap:4px}
+.cm-card header>b{background:#6551da;color:white;border-radius:8px;padding:4px 9px;font-size:13px}
+.cm-card header small{color:#8b4113;background:#fff1cb;padding:3px 6px;border-radius:8px}
+.cm-card h3{font-size:17px;overflow-wrap:anywhere}
+.cm-card>small,.cm-base small{color:#505d76;font-size:12px}
+.cm-layout .cm-state{border:0;border-radius:20px;background:#fff0d3;color:#854308;padding:5px 9px;font:bold 12px system-ui;cursor:pointer}
+.cm-layout .cm-state.selling{background:#d6f6dd;color:#12603a}
+.cm-state:before{content:'● ';font-size:10px}
+.cm-card .cm-art{border:0;width:100%;height:clamp(98px,16cqw,155px);cursor:pointer;padding:0;display:grid;place-items:center;position:relative;margin:0 auto}
+.cm-art:before{content:'';position:absolute;bottom:1%;width:51%;height:9%;border-radius:100%;background:#6865c53a}
+.cm-art img{position:absolute;height:99%;width:100%;object-fit:contain}
+.cm-art:hover img{transform:scale(1.045)}
+.cm-card footer{border-top:1px solid var(--line);margin-top:auto;padding-top:9px}
+.cm-card>small:last-of-type{margin-bottom:7px}
+.cm-layout .product-price{font-size:14px;color:#a75503;display:flex;flex-wrap:wrap;gap:4px}
+.cm-tools{gap:3px}
+.cm-tools .icon-button{padding:4px;min-width:30px;width:30px;height:31px;min-height:30px;border-radius:9px}
+.cm-tools .lumi-icon,.cm-tools svg{width:19px;height:19px}
+.cm-layout .cm-empty{padding:28px;text-align:center}
+.cm-preview{max-width:100%;min-width:0}
+.cm-preview canvas{width:100%;max-width:380px}
+.cm-preview>div{justify-content:center;flex-wrap:wrap}
+.cm-preview button.button{padding:7px 10px;font-size:13px}
+.cm-preview button[aria-pressed=true]{background:#5845c5;color:white}
+@container(max-width:700px){
+ .cm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cm-layout{grid-template-columns:1fr}
+ .cm-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container(max-width:465px){
+ .cm-grid{grid-template-columns:1fr}
+ .cm-roster button{flex-direction:column;text-align:center;gap:2px}
+ .cm-roster button small{margin:auto}
+ .cm-roster button span{display:none}
+ .cm-layout .cm-base{gap:9px}
+ .cm-base img{width:56px;height:56px}
+ .cm-base .cm-tools{margin-left:auto}
+ .cm-main>header h2{font-size:17px}
+}

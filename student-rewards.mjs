@@ -102,9 +102,9 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     const bonuses=new Map(query('SELECT * FROM achievement_bonuses').map(b=>[b.badge,b]));
     return recipientCounts(rows).map(b=>({...b,bonusCoins:bonuses.get(b.id)?.coins??0,bonusProduct:bonuses.get(b.id)?.product??null}));
    }
-   const sales=new Map(query(`SELECT substr(entry,6) AS product,count(*) AS total FROM student_rewards
-    WHERE entry LIKE 'shop:%' AND amount<0 GROUP BY entry`).map(r=>[r.product,r.total]));
-   return rows.map(p=>({...p,purchases:sales.get(p.id)??0}));
+   const sales=new Map(query(`SELECT substr(entry,6) AS product,count(*) AS total,-sum(amount) AS revenue FROM student_rewards
+    WHERE entry LIKE 'shop:%' AND amount<0 GROUP BY entry`).map(r=>[r.product,r]));
+   return rows.map(p=>({...p,purchases:sales.get(p.id)?.total??0,revenue:sales.get(p.id)?.revenue??0}));
   };
   if(method==='GET'&&!id)return list();
   if(!(id?['PUT','PATCH','DELETE']:['POST']).includes(method))fail(405,'Thao tác không hợp lệ.');

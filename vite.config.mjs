@@ -38,7 +38,7 @@ export default defineConfig({
   emptyOutDir: false,
   rollupOptions: {input: 'frontend/app.tsx', output: {entryFileNames: 'app.js',chunkFileNames:'chunks/[name]-[hash].js',
     manualChunks(id){
-      if(id.includes('/node_modules/') || /frontend\/(shared|pet-roster|rewards|student|admin-model|admin-header-tools|admin-icons|admin-drafts|question-bank|major-directory|studio-model|reload-position|product-price|updates)\.tsx?$/.test(id))return 'common';
+      if(id.includes('/node_modules/') || /frontend\/(shared|pet-skills|pet-roster|rewards|student|admin-model|admin-header-tools|admin-icons|admin-drafts|question-bank|major-directory|studio-model|reload-position|product-price|updates)\.tsx?$/.test(id))return 'common';
     }}}
  },
  define: {'process.env.NODE_ENV': JSON.stringify('production')}
