@@ -1,5 +1,5 @@
 import {aura,awaken} from './ichigo'
-import {friezaAura,friezaSkill,friezaAwaken} from './frieza'
+import {friezaCast,friezaAura,friezaSkill,friezaAwaken} from './frieza'
 import {solarFlare,projectile} from './pet-skills'
 export async function mountRivals(root, enabled, signal, overControl, team = 'classic', equipped=[0,0], controls) {
     if (signal.aborted)
@@ -134,17 +134,20 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             if(frame===21)solarFlare(ctx,0,-.16*S,S,(u-.24)/.48);
         }
         if(p.name==='Frieza'){
-            if(morph&&transforming(p)){
+            if(p.state==='held'&&drag?.p===p&&!drag.moved){
+                frame=p.lastPose??0;
+            }else if(morph&&transforming(p)){
                 ctx.save();ctx.translate(0,S*.45);ctx.scale(S,S);
                 const row=morph.art[p.i]?.choice??shown[p.i];
                 friezaAwaken(ctx,row,morph.t,Math.sin(Math.PI*morph.t/1.12));ctx.restore();
             }else if(!morph&&p.state==='idle'&&!round&&!flight){
                 frame=p.running?9:[0,16,17,18,17,16][Math.floor(now/215)%6];
-                ctx.translate(0,-S*(.13+.04*Math.sin(now*.004)));
             }else if(p.state==='punch'&&tapShot)frame=tapShot.pose;
-            else if(p.state==='spirit')frame=elapsed<.2?20:21;
+            else if(p.state==='spirit')frame=21;
+            else if(round&&round.t>=3.95&&round.t<4.95)frame=27;
             else if(frame===16||frame===17||frame===18)frame=27;
             else if(round&&p.state==='idle'&&!morph&&round.t>=2.15&&round.t<2.42)frame=24;
+            p.lastPose=frame;
         }
         // The classic finisher uses the same outstretched palm as solo Final Flash.
         if(p.name==='Vegeta'&&(frame===16||frame===17||frame===18))frame=27;
@@ -465,12 +468,17 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         ctx.restore();
     }
     // Draw in local space so the same attack can track a dragged opponent.
-    function finisher(p,x,y,end,t) {
-        const length=Math.abs(end-x), col=color(p);
+    function beamOrigin(p){
+        const hand=friezaCast(friezaSkill(shown[p.i],'near'),S*.96,p.dir);
+        return {x:p.x+hand.x,y:p.y-S*.005+hand.y};
+    }
+    function finisher(p,x,y,end,t,endY=y) {
+        const length=Math.hypot(end-x,endY-y), col=color(p);
         if(length<1)return;
         ctx.save();
         ctx.translate(x,y);
         ctx.scale(Math.sign(end-x),1);
+        if(endY!==y)ctx.rotate(Math.atan2(endY-y,Math.abs(end-x)));
         ctx.lineCap='round';
         ctx.lineJoin='round';
         ctx.shadowColor=col;
@@ -932,13 +940,14 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         if(t>=2.65 && t<3.37){
             const p=pair[shooter],target=pair[1-shooter];
             const u=unit(progress/.8);
-            const x=mix(p.x+p.dir*S*.3,target.x+target.dir*S*.21,u);
-            const y=cy-S*.12*Math.sin(u*Math.PI)*(shot===1?-1:1);
+            const hand=p.name==='Frieza'?beamOrigin(p):null;
+            const x=mix(hand?.x??p.x+p.dir*S*.3,target.x+target.dir*S*.21,u);
+            const y=hand?mix(hand.y,cy,u):cy-S*.12*Math.sin(u*Math.PI)*(shot===1?-1:1);
             if(p.name==='Cell'||p.name==='Frieza'){
                 const beam=p.name==='Frieza'?color(p):'#e42888';
                 ctx.save();
                 ctx.strokeStyle=beam;ctx.lineWidth=S*.044;
-                ctx.beginPath();ctx.moveTo(p.x+p.dir*S*.31,cy);ctx.lineTo(x,y);ctx.stroke();
+                ctx.beginPath();ctx.moveTo(hand?.x??p.x+p.dir*S*.31,hand?.y??cy);ctx.lineTo(x,y);ctx.stroke();
                 ctx.strokeStyle='#fff';ctx.lineWidth=S*.014;ctx.stroke();ctx.restore();
                 orb(x,y,S*.039,beam);
             }else orb(x,y,S*.093,color(p));
@@ -954,6 +963,12 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const y=cy+.015*S;
             const mid=center+S*.15*Math.sin(t*15)+sign(round.loser)*(reach-S*.45)*unit((t-4.58)/.37);
             for(const p of pair){
+                if(p.name==='Frieza'){
+                    const hand=beamOrigin(p),u=unit((t-3.95)/.11);
+                    if(t>=3.95)finisher(p,hand.x,hand.y,mix(hand.x,mid,u),t,mix(hand.y,y,u));
+                    orb(hand.x,hand.y,S*(.02+.045*unit((t-3.37)/.58)),color(p));
+                    continue;
+                }
                 if(usesPoses(p)&&p.name!=='Vegeta'&&t<3.95)continue;
                 const x=p.x+p.dir*S*(usesPoses(p)&&p.name==='Vegeta' ? .36 : .31);
                 if(t>=3.95)finisher(p,x,y,mix(x,mid,unit((t-3.95)/.11)),t);
@@ -1134,7 +1149,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         e.preventDefault();
         e.stopPropagation();
         let rival = round ? pets.find(q => q.i === (p.i ^ 1)) : null;
-        stopFight();
+        stopFight(p.name==='Frieza');
+        if(p.name==='Frieza')tapShot=null;
         stopRunning(p);
         canvas.setPointerCapture(e.pointerId);
         canvas.style.cursor = 'grabbing';
@@ -1264,8 +1280,8 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 const target=pets.find(q=>q!==p);
                 p.dir=target.x>p.x?1:-1;
                 const skill=friezaSkill(shown[p.i],double?'far':'near');
-                const pose=skill.shape==='breaker'?13:skill.shape==='saucer'?23:27;
-                tapShot={x:p.x+p.dir*S*.3,y:p.y,tx:target.x,ty:target.y,skill,pose,start:now};
+                const {pose,x,y,r}=friezaCast(skill,S*.96,p.dir);
+                tapShot={x:p.x+x,y:p.y+(p.hoverY||0)-S*.005+y,r,tx:target.x,ty:target.y,skill,pose,start:now};
                 act(p,'punch',540);
             }else if (t - p.tap < 360) {
                 p.tap = -500;
@@ -1303,7 +1319,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     function spiritBall(p){
         const r=S*(.19+.49*clamp((now-p.since)/2100,0,1));
         const form=p.name==='Frieza'?shown[p.i]:undefined;
-        return {x:clamp(p.x+(form===undefined?0:p.dir*S*.18),r,W-r),y:p.y-S*.53-r,r,form};
+        if(form!==undefined){
+            const hand=friezaCast(friezaSkill(form,'hold'),S*.96,p.dir,clamp((now-p.since)/2100,0,1));
+            return {x:p.x+hand.x,y:p.y-S*.005+hand.y,r:hand.r,form};
+        }
+        return {x:clamp(p.x,r,W-r),y:p.y-S*.53-r,r,form};
     }
     function drawBomb(x,y,r,form){
         if(form!==undefined)return projectile(ctx,friezaSkill(form,'hold'),x,y,r,now,0);
@@ -1312,7 +1332,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }
     function drawSpirit(){
         if(tapShot){
-            const {x,y,tx,ty,skill,start}=tapShot;
+            const {x,y,tx,ty,skill,start,r}=tapShot;
             const u=clamp((now-start)/415,0,1);
             const X=mix(x,tx,u),Y=mix(y,ty,u);
             const beam=skill.shape==='death'||skill.shape==='barrage';
@@ -1324,7 +1344,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 }
                 ctx.restore();
             }
-            projectile(ctx,skill,X,Y,S*(beam ? .05 : .18),now,Math.atan2(ty-y,tx-x));
+            projectile(ctx,skill,X,Y,r,now,Math.atan2(ty-y,tx-x));
             if(u>=1){spray({x:tx,y:ty},skill.color);tapShot=null}
         }
         if(drag?.spirit){
@@ -1347,7 +1367,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             if(drag.kind==='charge'){clearRush(drag.rival);act(drag.rival,'land',240)}
             drag.kind=null;
             drag.spirit=true;
-            drag.origin=p.y;
+            drag.origin=p.y+(p.hoverY||0);
             p.vx=p.vy=0;
             act(p,'spirit',Infinity);
         }
@@ -1451,6 +1471,12 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             }
             ctx.restore();
         }
+        if(p.name==='Frieza'&&!morph){
+            if(s==='idle'&&!round&&!flight)dy=-S*(.13+.04*Math.sin(now*.004));
+            else if((s==='held'&&!drag?.moved)||(s==='punch'&&tapShot))dy=p.hoverY||0;
+            else if(round||s==='spirit')dy=0;
+            p.hoverY=dy;
+        }
         ctx.translate(p.x + dx, p.y + dy);
         if (!hover && overControl(p.x + edge, p.y + top)) ctx.globalAlpha = .24;
         if (s === 'laugh')
@@ -1465,7 +1491,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
                 ctx.stroke();
             }
         }
-        if (transforming(p) || mad || hover) {
+        if (transforming(p) || mad || (hover&&(p.name!=='Frieza'||drag.moved))) {
             let rad = S * (.61 + .045 * Math.sin(t * 13)), g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad), c = mad ? '#ff4713' : col;
             g.addColorStop(0, c + '20');
             g.addColorStop(.5, c + (hover ? '65' : 'cc'));
@@ -1538,9 +1564,9 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             }
         if (mad)
             text('!!', S * .27, -S * .32, S * .2, '#ff7d64');
-        if (s === 'punch')
+        if (s === 'punch'&&p.name!=='Frieza')
             star(p.dir * S * .32, -.01 * S, S * .1 * Math.max(.1, 1 - a * 3));
-        if (s === 'held')
+        if (s === 'held'&&(p.name!=='Frieza'||drag?.moved))
             text('?', S * .28, -S * .3, S * .18);
         ctx.restore();
     }

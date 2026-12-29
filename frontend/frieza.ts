@@ -69,3 +69,16 @@ export function friezaAwaken(c:Brush,row:number,t:number,power:number){
  }
  c.restore()
 }
+
+// Tip of the index finger, open palm or fist in the 160px pose atlas.
+// Offsets are measured from the centre of the rendered square, before mirroring.
+export function friezaCast(skill:Skill,size:number,dir:number,power=1){
+ const row=skill.frieza!
+ const overhead=skill.shape==='spirit'
+ const pose=overhead?21:skill.shape==='breaker'?13:skill.shape==='saucer'?23:27
+ const [u,v]=overhead?[[109,7],[112,7],[109,8]][row]
+  :pose===13?[146,75]:pose===23?[130,70]:[[143,61],[148,62],[144,62]][row]
+ const radius=overhead ? .19+.49*power : pose===23 ? .105 : pose===13 ? .12 : .046
+ const r=size*radius*(overhead?1:.45+.55*power)
+ return {pose,r,x:dir*size*(u/160-.5),y:size*(v/160-.5)-(overhead?r:0)}
+}

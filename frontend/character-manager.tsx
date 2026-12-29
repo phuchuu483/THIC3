@@ -1,3 +1,4 @@
+import {friezaCast,friezaSkill} from './frieza'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {fighters,skins,missingSkinRequirement,type Fighter,type Skin} from '../pixel-pets.mjs'
 import {RewardEditor} from './reward-editor'
@@ -155,13 +156,17 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
      i=phase>1900?0:full?(fighter.sheet==='Vegeta'?27:firing?18:17):solo&&!fox?(firing?8:7):firing?10:9
      if(slot&&phase<=1900)i=slot===1?(firing?27:12):(firing?22:21)
      if(fighter.sheet==='Frieza'&&phase<=1900){
-      i=slot===2?(firing?23:21):slot===0||row===1?27:row===2?(firing?13:12):(firing?23:20)
-     }
-     const x=fighter.sheet==='Cell'&&!firing?-29:36+Math.max(0,phase-1000)*.26
-     if(phase<1900){
-      if(fox){c.fillStyle='#531f84';c.beginPath();c.arc(x,-48,10+Math.min(phase/55,18),0,Math.PI*2);c.fill()}
-      else if(fighter.sheet==='Frieza'&&slot===2&&!firing)projectile(c,skillFor(fighter,'hold',row),21,-120,Math.min(24,phase/38+2),t,0)
-      else if(firing||!solo)projectile(c,skillFor(fighter,slot===0?'near':slot===1?'far':'hold',row),x,fighter.sheet==='Cell'&&!firing?-37:-48,9+Math.min(phase/70,14),t,0)
+      const skill=friezaSkill(row,slot===0?'near':slot===1?'far':'hold')
+      const hand=friezaCast(skill,124,1,Math.min(1,phase/1000)*(slot===2 ? .15 : 1))
+      i=slot===2&&firing?23:hand.pose
+      const travel=Math.max(0,phase-1000)
+      projectile(c,skill,hand.x+travel*.26,-56+hand.y+(slot===2?travel*.1:0),hand.r,t,0)
+     }else{
+      const x=fighter.sheet==='Cell'&&!firing?-29:36+Math.max(0,phase-1000)*.26
+      if(phase<1900){
+       if(fox){c.fillStyle='#531f84';c.beginPath();c.arc(x,-48,10+Math.min(phase/55,18),0,Math.PI*2);c.fill()}
+       else if(firing||!solo)projectile(c,skillFor(fighter,slot===0?'near':slot===1?'far':'hold',row),x,fighter.sheet==='Cell'&&!firing?-37:-48,9+Math.min(phase/70,14),t,0)
+      }
      }
     }
     c.drawImage(sheet,i%4*cell,(i>>2)*cell,cell,cell,-62,-118,124,124)

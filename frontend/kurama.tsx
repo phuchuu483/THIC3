@@ -1,3 +1,4 @@
+import {friezaCast} from './frieza'
 import {energyBow} from './indora'
 import {skillFor,projectile,aimLabel,type Skill} from './pet-skills'
 import type {Fighter} from '../pixel-pets.mjs'
@@ -77,7 +78,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   const frieza=fighter?.sheet==='Frieza'
   const susanoo=fighter?.sheet==='Susanoo'
   const hasPoses=()=>!!sprites.dataset.poses
-  let releaseHeight=0
+  let releaseHeight=0,pressedHeight=0,lastRise=0,lastFrame=0
   // The main canvas only covers the footer. Use the full-screen effects
   // layer for the ascent, the throw and the return to the same lane.
   function spiritHeight(){
@@ -87,7 +88,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(action==='release')return releaseHeight*(1-ease(clamp((age-180)/520,0,1)))
     if(action!=='charge')return 0
     const height=Math.max(0,top+ground-Math.max(innerHeight*.5+size*.47,size*2.45))
-    return height*(motion.matches?1:ease(clamp(age/760,0,1)))
+    const from=frieza?pressedHeight:0
+    return from+(height-from)*(motion.matches?1:ease(clamp(age/760,0,1)))
   }
   const ichigo=fighter?.sheet==='Ichigo'
   let currentRow=0,crossings=0,startX=0
@@ -98,6 +100,10 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     return frieza&&!motion.matches&&!change&&action==='sit'
   }
   function flightHeight(){
+    if(frieza){
+      if(action==='press'||action==='cast'||action==='angry')return pressedHeight
+      if(action==='rest')return pressedHeight*(1-clamp((now-since)/380,0,1))
+    }
     if(hovering())return size*(.23+.052*Math.sin(now*.0038))*clamp((now-since)/300,0,1)
     if(!airborne())return 0
     const progress=clamp((x-startX)/(target-startX||1),0,1)
@@ -115,10 +121,15 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(!fighter)return
     return skillFor(fighter,action==='charge'||action==='release'?'hold':rangedCast?'far':'near',currentRow)
   }
+  function friezaOrigin(skill:Skill){
+    const power=skill.shape==='spirit'?charge():clamp((now-since)/1260,0,1)
+    const hand=friezaCast(skill,size,dir,power)
+    return {x:x+hand.x,y:ground-spiritHeight()-flightHeight()-size*.469+hand.y,r:hand.r}
+  }
   function muzzle(r:number,skill?:Skill){
     if(skill?.blade)return {x:x+dir*size*.32,y:ground-altitude-size*(currentRow===2 ? .65 : .45)}
     if(skill?.shape==='solar')return {x:x+dir*size*.06,y:ground-size*.66}
-    if(skill?.shape==='death'||skill?.shape==='barrage'||skill?.shape==='breaker'||skill?.shape==='saucer')return {x:x+dir*size*.34,y:ground-altitude-size*.46}
+    if(skill?.frieza!==undefined)return friezaOrigin(skill)
     if(susanoo)return {x:x+dir*size*.38,y:ground-altitude-size*.46}
     if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const reach=hasPoses() ? .36 : fighter?.sheet==='Vegeta' ? .34 : .32
@@ -129,7 +140,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return {x:x+dir*size*.30,y:ground-size*.46}
     }
     if(skill?.shape==='arrow')return {x,y:ground-size*1.15}
-    if(skill?.shape==='spirit')return {x:clamp(x+(frieza?dir*size*.18:0),r,W-r),y:ground-spiritHeight()-size*.98-r}
+    if(skill?.shape==='spirit')return {x:clamp(x,r,W-r),y:ground-spiritHeight()-size*.98-r}
     return {x:clamp(x+dir*(size*.42+r),r,innerWidth-r),
       y:ground-altitude-size*(fighter ? .44:.29)-r*.41}
   }
@@ -142,7 +153,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   }
   function chargingOrb(skill?:Skill){
     if(skill?.blade)return {...muzzle(0,skill),r:size*(.052+.1*charge())}
-    if(skill?.shape==='death'||skill?.shape==='barrage'||skill?.shape==='solar')return {...muzzle(0,skill),r:size*(.026+.032*charge())}
+    if(skill?.frieza!==undefined)return friezaOrigin(skill)
+    if(skill?.shape==='solar')return {...muzzle(0,skill),r:size*(.026+.032*charge())}
     if(skill?.shape==='bang'||(fighter?.sheet==='Vegeta'&&skill?.shape==='beam')){
       const r=size*(.068+.23*charge())
       return {...muzzle(r,skill),r}
@@ -164,15 +176,16 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const skill=big?selectedSkill():fighter&&skillFor(fighter,'rapid',currentRow)
     const special=skill&&skill.shape!=='ki'?skill:undefined
     // A held energy ball leaves from its last visible position.
-    const held=big&&action==='charge'&&skill?.shape==='bang'?chargingOrb(skill):null
+    const held=big&&(skill?.frieza!==undefined||action==='charge'&&skill?.shape==='bang')?chargingOrb(skill):null
     const r=skill?.blade ? size*(big ? .17+.14*charge() : .1)
-      : skill?.shape==='death'||skill?.shape==='barrage' ? size*.045
+      : skill?.frieza!==undefined ? held?.r??size*.046
       : skill?.shape==='solar' ? size
       : held?.r??(big?size*(.19+.49*charge()):size*(action==='burst' ? .096:.18)*(special?1.55:1))
     const {x:sx,y:sy}=held??(fighter?.sheet==='Vegeta'&&skill?.shape==='beam'
       ? muzzle(0,skill)
       : skill?.shape==='bang'?chargingOrb(skill):muzzle(r,skill))
     const duration=motion.matches?65:clamp(Math.hypot(tx-sx,ty-sy)*(action==='burst' ? .34:.55),special?240:140,540)
+    if(frieza&&action==='cast')ty=sy
     canvas.dataset.skill=skill?.name??'Bom Vĩ Thú'
     shots.push({skill:special,color:skill?.color,beam:skill?.blade?.pattern==='ray'||skill?.shape==='death'||skill?.shape==='beam'||skill?.shape==='nova',x:sx,y:sy,tx,ty,r,big,start:now,duration})
   }
@@ -202,7 +215,8 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     hit.setPointerCapture(e.pointerId)
     const px=e.clientX,py=e.clientY-top
     altitude=0
-    press={id:e.pointerId,start:e.timeStamp,x:px,y:py,px,py,time:e.timeStamp,ox:x-px,oy:ground-altitude-py}
+    if(frieza)pressedHeight=lastRise
+    press={id:e.pointerId,start:e.timeStamp,x:px,y:py,px,py,time:e.timeStamp,ox:x-px,oy:ground-(frieza?pressedHeight:altitude)-py}
     vx=vy=rotation=0
     requested=false
     enter('press',Infinity)
@@ -333,7 +347,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   }
   function effects(){
     const spinning=action==='spin',burst=action==='burst'
-    const active=hovering()||airborne()||spiritHeight()>0||spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
+    const active=flightHeight()>0||hovering()||airborne()||spiritHeight()>0||spinning||burst||shots.length||action==='charge'||action==='dizzy'||action==='angry'||action==='drag'||action==='throw'
     if(!active){
       if(screen.width){screen.width=screen.height=0}
       return
@@ -412,6 +426,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
   }
   let launched=false
   function enter(value:Action,duration:number){
+    if(frieza&&(value==='cast'||value==='rest'))pressedHeight=lastRise
     launched=false
     action=value
     since=now
@@ -482,7 +497,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return runCycle[Math.floor(age/85)%4]
     }
     if(action==='leap')return leap<.25?8:leap<.76?9:11
-    if(frieza&&action==='angry')return age%285<155?24:27
+    if(frieza&&action==='angry')return age<155?24:27
     if(ichigo&&action==='angry'){
       const beat=Math.floor(age/285)
       return age%285<155?3:[13,14,27,26][beat%4]
@@ -490,12 +505,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(action==='angry')return age%285<155?12:27
     if(charging||firing){
       const skill=selectedSkill()
-      if(frieza){
-        if(skill?.shape==='spirit')return charging?(age<200?20:21):23
-        if(skill?.shape==='breaker')return firing?13:12
-        if(skill?.shape==='saucer')return firing?23:20
-        return 27
-      }
+      if(skill?.frieza!==undefined)return firing&&skill.shape==='spirit'?23:friezaCast(skill,size,dir).pose
       if(skill?.blade){
         if(skill.blade.slot===2)return charging?(age<300?20:21):(age<300?22:23)
         if(skill.blade.slot===1)return firing?27:age<460?12:age<900?25:26
@@ -515,11 +525,11 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       return shape==='nova'||age<380?16:17
     }
     if(hovering())return [0,16,17,18,17,16][Math.floor(age/215)%6]
-    if(frieza&&action==='rest')return age<190?19:0
+    if(frieza&&action==='rest')return 0
     if(action==='cast')return 19
     if(ichigo&&action==='rest'&&until-since>1000)return age<260?19:age<570?3:0
     if(action==='rest')return age<200?19:age<1050?31:11
-    if(action==='press')return ichigo?3:1
+    if(action==='press')return frieza?lastFrame:ichigo?3:1
     return 0
   }
   function draw(){
@@ -530,7 +540,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     const flying=action==='run'&&(frieza?airborne():susanoo?crossings%2===0:hasPoses()&&crossings%3===2)
     const lift=airborne()?0:flying?size*.86*Math.min(1,age/330,Math.abs(target-x)/size):Math.sin(leap*Math.PI)*size*.61
     const charging=fighter&&(action==='charge'||(casting&&!launched))
-    const firing=action==='release'||(casting&&launched&&f<27)
+    const firing=action==='release'||(casting&&launched&&(frieza||f<27))
     const palm=(charging||firing)&&fighter&&(fighter.sheet==='Vegeta'||selectedSkill()?.shape==='bang')
     const pose=palm?3:charging?(selectedSkill()?.shape==='spirit'?3:9):
       action==='charge'?9:action==='angry'?(age%285<150?10:9):
@@ -566,7 +576,13 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
       if(flying||action==='leap')frame=Math.floor(age/155)%2?12:13
       if(charging||firing)frame=selectedSkill()?.shape==='arrow'?9:charging?8:10
     }
+    lastFrame=frame
+    lastRise=rise+lift
     if(rise>0){
+      if(frieza&&casting&&!launched){
+        const skill=selectedSkill()!,m=chargingOrb(skill)
+        projectile(fx,skill,m.x,m.y,m.r,motion.matches?0:now,0)
+      }
       ctx.restore()
       fx.save()
       fx.translate(x,ground-rise)
