@@ -214,9 +214,9 @@ export function paintFighter(c:C,o:Params){
   if(armor){ax=39;ay=-52}
   if(fox){ax=37;ay=evolved?-49:-34}
   const a=x+ax,b=y+ay
-  // Use held God Kamehameha dimensions regardless of slot or pose.
+  // Match Final Flash while charging and keep the larger Kamehameha beam.
   const kamehameha=skill.name.includes('Kamehameha')
-  if(kamehameha)r=holdRadius*(fire?2:1.35)
+  if(kamehameha)r=fire?holdRadius*2:holdRadius
   if(kind==='twin'){
    const spread=33*(1-u)+sin(u*Math.PI)*26
    c.save();c.globalAlpha*=1-unit(after*2)
