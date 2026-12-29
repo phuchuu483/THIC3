@@ -1,6 +1,7 @@
 import {CharacterManager,CharacterPreview,skinTag} from './character-manager';
+import {cardDescription} from './pet-skills';
 import type {AdminUser} from './types';
-import {fighters,skins} from '../pixel-pets.mjs';
+import {fighters,skins,petCardName,petCardNote} from '../pixel-pets.mjs';
 import {FrameManager} from './frame-manager';
 import {ShopPolicy} from './shop-policy';
 import {MediaPicker} from './media-picker';
@@ -165,7 +166,7 @@ function ProductEditor({editor,api,close,saved,categories,awards,scopes,items}:{
         {!awards&&(invalid?<p role="alert">Giá mới phải lớn hơn 0 và thấp hơn giá cũ.</p>:Number(original)>0&&
           <ProductPrice original={Number(original)} sale={sale?Number(sale):null}/>)}
         {isSkin&&<label>Nhãn skin<select name="tag" defaultValue={value('tag')??skinTag(product?.description??'')}><option value="">Không gắn nhãn</option><option>Sự kiện</option><option>Giới hạn</option></select></label>}
-        <label>Mô tả (tùy chọn)<textarea name="description" rows={3} maxLength={1200} defaultValue={value('description')??(isSkin?product?.description.replace(/^\[(Sự kiện|Giới hạn)\]\s*/,''):product?.description)}/></label>
+        <label>Mô tả (tùy chọn)<textarea name="description" rows={3} maxLength={1200} defaultValue={value('description')??(isSkin&&product?petCardNote(product.id,product.description).replace(/^\[(Sự kiện|Giới hạn)\]\s*/,''):product?.description)}/></label>
         <label>Video YouTube (tùy chọn)<input type="url" name="youtube" placeholder="https://youtu.be/…" maxLength={500} defaultValue={value('youtube')??product?.youtube}/></label>
       </>}
       {error&&<p role="alert">{error}</p>}
@@ -193,15 +194,16 @@ function Preview({row,items,close}:{row:CatalogRow;items:CatalogRow[];close:()=>
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const node=ref.current!;node.showModal();return ()=>node.close()},[]);
   const reward=gift(row,items);
+  const description=row.metric?row.description:cardDescription(row);
   const skin=skins.find(s=>s.id===row.id);
   const fighter=fighters.find(p=>p.id===(skin?.owner??row.id));
   return <dialog className="goods-editor prize-preview" ref={ref} onCancel={close} aria-label="Xem trước"
     onClick={e=>{if(outsideDialog(e.nativeEvent,e.currentTarget))close()}}>
     <header className="dialog-head"><h2>Xem trước cho học sinh</h2><button className="icon-button" onClick={close} aria-label="Đóng">×</button></header>
-    <article>{fighter?<CharacterPreview fighter={fighter} skin={skin} image={row.image}/>:<img src={row.image} alt=""/>}<h2>{row.title}</h2>
+    <article>{fighter?<CharacterPreview fighter={fighter} skin={skin} image={row.image}/>:<img src={row.image} alt=""/>}<h2>{skin&&row.title===skin.title?petCardName(row.id):row.title}</h2>
       {row.metric&&<p>{condition(row)}</p>}
       {reward&&<strong>🎁 {reward}</strong>}
-      {row.description&&<p>{row.description}</p>}
+      {description&&<p>{description}</p>}
       {row.youtube&&<a href={row.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
       {row.rule&&<Conditions rule={row.rule}/>}
       {!row.metric&&(!row.rule||row.rule.channel==='buy')&&<><ProductPrice {...row}/><small>{row.stock?'Còn '+row.stock+' sản phẩm':'Hết hàng'}</small></>}

@@ -6,7 +6,8 @@ import {usePageState} from './reload-position';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {icon,state} from './shared';
 import {useRoster} from './pet-roster';
-import {fighters,skins} from '../pixel-pets.mjs';
+import {cardDescription} from './pet-skills';
+import {fighters,skins,petCardName} from '../pixel-pets.mjs';
 import {Conditions,channels} from './reward-conditions';
 import {ProductPrice} from './product-price';
 import {Context,Load,art,format,GoalButton,SavingsGoal,type Product,type Wallet,type Store,type Offer} from './rewards';
@@ -268,16 +269,17 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
   <div className="shop-grid hv-goods">
    {visibleProducts.map(payable).map(p=>{
     const skin=skins.find(s=>s.id===p.id),missing=roster.missing(p.id)
+    const description=cardDescription(p)
     const wearing=skin&&roster.equipped(skin.owner)?.id===p.id
     return (
     <article className="product" key={p.id}>
       <div className="reward-thumb">{p.image==='/assets/lumi-game-covers.webp'&&arcadeId(p.id)?
        <div className="lumi-game-cover" data-cover={arcadeCover(p.id)}/>:<img loading="lazy" decoding="async" alt="" src={thumbnail(p.image)}/>}</div>
-      <h3>{p.title}</h3>
+      <h3>{skin&&p.title===skin.title?petCardName(p.id):p.title}</h3>
       {p.tier!==undefined&&<small className="store-tier" data-tier={p.tier}>{['Thường','Không phổ biến','Hiếm','Sử thi','Huyền thoại','Thần thoại'][p.tier]}</small>}
       {p.promo&&<small className="store-deal">{p.promo}</small>}
       {discount&&!p.owned&&<small>Mã thay thế ưu đãi tự động. Hủy mã để xem giá ưu đãi.</small>}
-      {p.description&&<p>{p.description}</p>}
+      {description&&<p>{description}</p>}
       {p.youtube&&<a href={p.youtube} target="_blank" rel="noopener noreferrer">Xem trên YouTube ↗</a>}
       {p.access&&<Conditions rule={p.access}/>}
       {p.owned?<b>Đã sở hữu</b>:p.access&&p.access.channel!=='buy'?null:<>

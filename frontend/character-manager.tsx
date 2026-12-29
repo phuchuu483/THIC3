@@ -1,7 +1,7 @@
 import {gogetaIdle,gogetaCast,gogetaSkill} from './gogeta'
 import {friezaCast,friezaSkill} from './frieza'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {fighters,skins,missingSkinRequirement,type Fighter,type Skin} from '../pixel-pets.mjs'
+import {fighters,skins,missingSkinRequirement,petCardName,type Fighter,type Skin} from '../pixel-pets.mjs'
 import {RewardEditor} from './reward-editor'
 import {channels} from './reward-conditions'
 import {baseRow} from './pet-roster'
@@ -11,7 +11,7 @@ import type {CatalogRow} from './shop-manager'
 import {ProductPrice} from './product-price'
 import {softIcon} from './admin-icons'
 import {actionIcon,icon} from './shared'
-import {skillFor,projectile} from './pet-skills'
+import {skillFor,projectile,cardSkills} from './pet-skills'
 
 const key=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim()
 const hues:Record<string,string>={'SSJ2':'#ffbc15','SSJ3':'#ffae00','SSJ4':'#ff4266','SSJ God':'#ff224c','SSJ Blue':'#0abffc','Ultra Instinct':'#769bdc','Ultra Ego':'#9538ea'}
@@ -71,7 +71,8 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
      <header><b>#{s.requires.length}</b>{tag&&<small>{tag}</small>}{state(p)}</header>
      <button className="cm-art" aria-label={'Xem '+name} onClick={()=>preview(p)} style={{background:'radial-gradient(ellipse closest-side,'+(hues[s.name]??current.color)+'55,transparent)'}}><img src={p.image} alt=""/></button>
      <h3>{name}</h3>
-     <small>Cần {skins.find(v=>v.id===previous)?.name??base.title}</small>
+     <small>{cardSkills(current,s.row)}</small>
+     <small>Cần có {petCardName(previous)}</small>
      <small title="Các giao dịch còn trong kho học sinh">{p.purchases??0} lượt mua · {(p.revenue??0).toLocaleString('vi-VN')} xu</small>
      {conditions(p)}
      <footer><ProductPrice {...p}/>{tools(p)}</footer>

@@ -37,15 +37,18 @@ export const skins=fighters.flatMap(p=>{
   return skin;
  });
 });
-export function missingSkinRequirement(id,owns){
+function missingSkinId(id,owns){
  // A reordered chain may add prerequisites to a skin the student already owns.
- const needed=skins.find(s=>s.id===id)?.requires.find(key=>{
+ return skins.find(s=>s.id===id)?.requires.find(key=>{
   if(owns(key))return false;
   if(id==='skin-vegeto-2'&&key==='skin-vegeto-3'&&owns(id))return false;
   if(id==='skin-vegeta-4'&&(key==='skin-vegeta-5'||key==='skin-vegeta-6')&&owns(id))return false;
   return true;
  });
 
+}
+export function missingSkinRequirement(id,owns){
+ const needed=missingSkinId(id,owns);
  if(needed==='pet-vegeto')return 'Vegeto · SSJ2';
  if(needed)return fighters.find(p=>p.id===needed)?.name??skins.find(s=>s.id===needed)?.title;
 }
@@ -69,6 +72,26 @@ for(const s of skins){
  const previous=s.requires.at(-1);
  const title=catalog.find(([id])=>id===previous)[1];
  catalog.push([s.id,s.title,s.id,'Skin nhân vật','Bậc '+s.requires.length+' · Mở sau '+title+'.']);
+}
+// Card labels use the full base form and avoid repeating names like "Frieza · Golden Frieza".
+export function petCardName(id){
+ const skin=skins.find(s=>s.id===id);
+ if(skin&&skin.name.endsWith(' '+skin.title.split(' · ')[0]))return skin.name;
+ return catalog.find(row=>row[0]===id)?.[1].replace(' · ',' ');
+}
+export function petCardRequirement(id,owns){
+ const missing=missingSkinId(id,owns);
+ if(!missing)return;
+ const chain=skins.find(s=>s.id===id).requires;
+ // Normally this is the immediate predecessor. After a revocation, point to the missing link.
+ const previous=chain.at(-1);
+ return petCardName(owns(previous)?missing:previous);
+}
+export function petCardNote(id,text){
+ const row=catalog.find(item=>item[0]===id);
+ if(!row)return text;
+ if(text===row[4])return '';
+ return text.replace(/^(\[(?:Sự kiện|Giới hạn)\]\s*)?Bậc \d+\s*·\s*Mở sau [^.\n]+\.[ \t]*/,'$1').trim();
 }
 // Existing databases retain their original rowids and INSERT OR IGNORE descriptions.
 const vegetaOrder=catalog.filter(([id])=>id.startsWith('skin-vegeta-'));

@@ -2,7 +2,7 @@ import {gogetaOrb,gogetaSkill} from './gogeta'
 import {bladeArt,technique,type BladePattern} from './ichigo'
 import {friezaSkill,friezaOrb} from './frieza'
 import {arrow} from './indora'
-import type {Fighter} from '../pixel-pets.mjs'
+import {fighters,skins,petCardNote,type Fighter} from '../pixel-pets.mjs'
 
 export type Skill={name:string;color:string;blade?:{pattern:BladePattern;count:number;row:number;slot:number};frieza?:number;gogeta?:{row:number;slot:number};shape:'saucer'|'breaker'|'barrage'|'zanpakuto'|'death'|'solar'|'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
 const wind:Skill={name:'Rasenshuriken',shape:'wind',color:'#13cfff'}
@@ -32,6 +32,22 @@ export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid',row=0):Skill
   if(mode==='hold')return kit.hold??kit.far
   if(mode==='far')return kit.far
   return {name:p.sheet==='Rose'?'Kamehameha hồng':p.skill,color:p.color,shape:kit.near}
+}
+
+export function cardSkills(p:Fighter,row:number){
+  if(p.sheet==='Kurama')return p.skill
+  const modes=['near','far','hold','rapid'] as const
+  return [...new Set(modes.map(mode=>skillFor(p,mode,row).name))].join(' · ')
+}
+const skillsById=new Map<string,string>()
+for(const p of fighters){
+  skillsById.set(p.id,cardSkills(p,0))
+  for(const skin of skins.filter(s=>s.owner===p.id))skillsById.set(skin.id,cardSkills(p,skin.row))
+}
+export function cardDescription(item:{id:string;description:string}){
+  const skills=skillsById.get(item.id)
+  if(!skills)return item.description
+  return [skills,petCardNote(item.id,item.description)].filter(Boolean).join('\n')
 }
 
 type Brush=CanvasRenderingContext2D

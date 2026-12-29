@@ -1,5 +1,5 @@
 import {useState,useEffect} from 'react'
-import {canDuel,fighters,skins,missingSkinRequirement,type Fighter} from '../pixel-pets.mjs'
+import {canDuel,fighters,skins,missingSkinRequirement,petCardRequirement,type Fighter} from '../pixel-pets.mjs'
 import {useWallet} from './rewards'
 const change='lumi-duo-change'
 
@@ -65,5 +65,5 @@ export function useRoster(user:number){
     try{localStorage.setItem(key,JSON.stringify(next))}catch{/* in-memory while mounted */}
     window.dispatchEvent(new CustomEvent(change,{detail:{key,ids:next}}))
   }
-  return {ready:!!wallet,owned,active,team,toggle,available,equipped,equip,row,missing:(id:string)=>missingSkinRequirement(id,owns)}
+  return {ready:!!wallet,owned,active,team,toggle,available,equipped,equip,row,missing:(id:string)=>petCardRequirement(id,owns)}
 }
