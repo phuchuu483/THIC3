@@ -1,4 +1,5 @@
 import {manageShop} from './shop-policy.mjs';
+import {passwordRecovery} from './password-recovery.mjs';
 import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
@@ -27,6 +28,7 @@ async function hash(value) {
  return salt + ':' + Buffer.from(await derive(value, salt, 64)).toString('hex');
 }
 async function matches(value, stored) {
+ if(stored.startsWith('temporary:'))return false;
  const [salt, key] = stored.split(':');
  return timingSafeEqual(Buffer.from(key, 'hex'), Buffer.from(await derive(value, salt, 64)));
 }
@@ -38,6 +40,7 @@ const dummyPassword = '00000000000000000000000000000000:' + '00'.repeat(64);
 // or after a password change. Authorization and throttling stay in the login route.
 const pendingChecks=new WeakMap();
 export function prepareLogin(req,data,db){
+ if(data.action==='pin-status'||data.action==='pin')return;
  const limit=failures.get(req.socket.remoteAddress);
  if(limit?.until>Date.now()&&limit.count>=10)return;
  const name=typeof data.username==='string'?data.username.trim():'';
@@ -692,6 +695,10 @@ function restoreMistakes(owner,course,wrong){
 async function api(req,res,url,user,data) {
  const path=url.pathname;
  const method=req.method;
+ if(path==='/api/password-recovery'||path==='/api/admin/password-recovery'){
+  return passwordRecovery({get,query,run,transact,now,digest,hash,matches,password,fail,required,queuePush,env},
+   {admin:path.startsWith('/api/admin/'),method,user,data,lan:req.lumiStudentLan,address:req.socket.remoteAddress});
+ }
  if(views&&path==='/api/play'&&method==='GET'&&url.searchParams.has('presentation'))
   return views.receive(req.headers['x-lumi-station'],req.headers['x-lumi-pilot'],url.searchParams.get('last'),url.searchParams.get('presentation')==='vp8'?res:null);
  if(views&&path==='/api/station/departure'&&method==='POST'){
@@ -727,22 +734,57 @@ async function api(req,res,url,user,data) {
   const limit=failures.get(address);
   if (limit?.until>now() && limit.count>=10) fail(429,'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.');
   const name=required(data.username,'Tên đăng nhập',48);
-  const raw=typeof data.password==='string' && data.password.length<=128 ? data.password : '';
   const account=await get('SELECT * FROM users WHERE username=?',name);
+  const student=account?.role==='user'&&account.active;
+  // Replacing a password or renaming an account invalidates its previous PIN.
+  const binding=student?digest(json([account.id,account.username,account.password])):null;
+  const pinRecord=()=>get('SELECT misses FROM student_pins WHERE owner=? AND binding=?',account.id,binding);
+  if(data.action==='pin-status'){
+   const record=student&&await pinRecord();
+   return {step:record&&record.misses<5?'pin':'password'};
+  }
   if(req.lumiStudentLan&&account?.role==='admin')fail(403,'Kênh LAN chỉ dành cho học sinh.');
+  const byPin=data.action==='pin';
+  const setting=data.action==='set-pin';
+  if((byPin||setting)&&(typeof data.pin!=='string'||!/^\d{4}$/.test(data.pin)))
+   fail(400,'Mã PIN phải gồm đúng 4 chữ số.');
+  let reservation;
+  if(byPin){
+   // Reserve a try before hashing, including concurrent requests on different devices.
+   reservation=student&&await get(`UPDATE student_pins SET misses=misses+1
+    WHERE owner=? AND binding=? AND misses<5 RETURNING pin_hash,misses`,account.id,binding);
+   if(!reservation)return {step:'password'};
+  }
+  const raw=byPin?data.pin:typeof data.password==='string' && data.password.length<=128 ? data.password : '';
   const ready=pendingChecks.get(req);
   pendingChecks.delete(req);
-  const stored=account?.password||dummyPassword;
+  const stored=byPin?reservation.pin_hash:account?.password||dummyPassword;
   const verified=ready&&ready.stored===stored&&ready.raw===raw?ready.check:matches(raw,stored);
   if (!await verified||!account) {
+   if(byPin)return {step:reservation.misses===5?'password':'pin',remaining:5-reservation.misses};
    if (!limit || limit.until<=now()) failures.set(address,{until:now()+60_000,count:1});
    else limit.count++;
    fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');
   }
-  if (!(await get('SELECT active FROM users WHERE id=?',account.id))?.active) {
+  if(setting&&(!student||data.confirm!==data.pin))fail(400,'Không thể tạo PIN. Hãy kiểm tra lại mã xác nhận.');
+  const encoded=setting?await hash(data.pin):null;
+  if (!(await get('SELECT active FROM users WHERE id=? AND password=? AND username=? AND role=?',account.id,account.password,account.username,account.role))?.active) {
    fail(403,'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ admin.');
   }
   failures.delete(address);
+  if(student){
+   if(data.action==='password'&&(!await pinRecord()||data.resetPin===true))return {step:'setup'};
+   if(setting){
+    run(`INSERT INTO student_pins(owner,binding,pin_hash,misses) VALUES(?,?,?,0)
+     ON CONFLICT(owner) DO UPDATE SET binding=excluded.binding,pin_hash=excluded.pin_hash,misses=0`,account.id,binding,encoded);
+   }else if(byPin){
+    if(!await get('SELECT 1 AS valid FROM student_pins WHERE owner=? AND pin_hash=?',account.id,stored))
+     return {step:'password'};
+    run('UPDATE student_pins SET misses=0 WHERE owner=? AND pin_hash=?',account.id,stored);
+   }else{
+    run('UPDATE student_pins SET misses=0 WHERE owner=? AND binding=? AND misses>0',account.id,binding);
+   }
+  }
   if (user) run('DELETE FROM sessions WHERE key=?',user.sessionKey);
   const token=randomBytes(32).toString('hex');
   const lifetime=data.remember ? 30*86400 : 12*3600;

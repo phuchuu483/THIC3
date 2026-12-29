@@ -76,7 +76,7 @@ export async function onRequest(context) {
     write:(sql,...args)=>env.DB.prepare(sql).bind(...args).run()},time,request.headers.get('Authorization'),admin,request.headers.get('X-Lumi-Instance'));
    return Response.json(admin&&url.searchParams.has('room')?{rows:value,pending:[]}:value,{headers});
   }
-  if (!token && url.pathname!=='/api/login') {
+  if (!token && url.pathname!=='/api/login' && url.pathname!=='/api/password-recovery') {
    if (url.pathname==='/api/session' && method==='GET') return Response.json({user:null},{headers});
    fail(401,'Bạn cần đăng nhập.');
   }
@@ -134,6 +134,7 @@ export async function onRequest(context) {
   }
   const req={method,headers:{cookie,'x-lumi-pilot':request.headers.get('X-Lumi-Pilot'),'x-lumi-station':request.headers.get('X-Lumi-Station'),'user-agent':request.headers.get('User-Agent')||''},socket:{remoteAddress:request.headers.get('CF-Connecting-IP')}};
   let message,checkMail=false;
+  if(url.pathname.endsWith('/password-recovery'))await ensureProfiles(env.DB);
   if(url.pathname==='/api/honors'||url.pathname==='/api/student-rewards'||url.pathname.startsWith('/api/attempts')||url.pathname==='/api/community'||url.pathname==='/api/login'||url.pathname==='/api/profile'||url.pathname==='/api/frame-map'||url.pathname==='/api/admin/frames')await ensureProfiles(env.DB);
   if(url.pathname==='/api/play'||url.pathname==='/api/admin/shop-policy')await ensureProfiles(env.DB);
   const direct=await fastApi(env,req,url,data,key,headers);
@@ -147,7 +148,7 @@ export async function onRequest(context) {
    return api(req,{setHeader:(name,value)=>headers.set(name,value)},url,user,data);
   },{expectWrite:method==='POST' && url.pathname==='/api/attempts'});
   const delivery=cloudDelivery(env.DB);
-  if(chatEnabled&&write&&(/^\/api\/(login|logout|profile|admin\/users|admin\/chats)(\/|$)/.test(url.pathname)
+  if(chatEnabled&&write&&(/^\/api\/(login|logout|profile|admin\/users|admin\/password-recovery|admin\/chats)(\/|$)/.test(url.pathname)
     ||url.pathname==='/api/attempts'||(url.pathname==='/api/community'&&['remove','block','config','assign','mute','move','room'].includes(data.action))))
    context.waitUntil(flush25(env).catch(()=>console.warn('Lumi Chat revocation pending')));
   if(chatEnabled&&method==='GET'&&url.pathname==='/api/community'&&value?.people)

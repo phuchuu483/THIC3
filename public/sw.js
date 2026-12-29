@@ -14,6 +14,14 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   const payload=event.data?.json();
+  if(payload?.kind==='recovery-request'||payload?.kind==='recovery-result'){
+   const request=payload.kind==='recovery-request';
+   await self.registration.showNotification('Lumi · Cấp lại mật khẩu',{
+    body:request?'Có yêu cầu mới cần bạn xác minh.':'Đã có phản hồi. Mở Lumi để xem kết quả.',
+    icon:'/assets/lumi-192.png',badge:'/assets/lumi-192.png',tag:payload.kind,data:{kind:payload.kind}
+   });
+   return;
+  }
   if(payload?.kind==='exam'){
    await self.registration.showNotification('Lumi · Có bài nộp mới',{
     body:'Mở Lumi để xem kết quả kiểm tra của học viên.',
@@ -40,6 +48,18 @@ self.addEventListener('push',event=>{
  })());
 });
 self.addEventListener('notificationclick',event=>{
+ const kind=event.notification.data?.kind;
+ if(kind==='recovery-request'||kind==='recovery-result'){
+  event.notification.close();
+  event.waitUntil((async()=>{
+   const path=kind==='recovery-request'?'/admin':'/';
+   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+   const target=windows.find(w=>new URL(w.url).pathname===path);
+   if(target){await target.focus();target.postMessage({kind});}
+   else await self.clients.openWindow(path);
+  })());
+  return;
+ }
  const exam=event.notification.data?.kind==='exam';
  if(!exam&&event.notification.data?.kind!=='chat')return;
  event.notification.close();

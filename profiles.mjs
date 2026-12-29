@@ -5,6 +5,8 @@ import {progressionTables} from './progression.mjs';
 // Installed after the wallet migration on a new local database.
 export const rewardPeriodIndex='CREATE INDEX IF NOT EXISTS reward_period ON student_rewards(created,owner,amount,course)';
 export const profileTables={
+ password_requests:"owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,request_id TEXT UNIQUE NOT NULL,ticket TEXT UNIQUE NOT NULL,binding TEXT NOT NULL,state TEXT NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL,subscription TEXT,reviewer INTEGER",
+ student_pins:'owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,binding TEXT NOT NULL,pin_hash TEXT NOT NULL,misses INTEGER NOT NULL DEFAULT 0 CHECK(misses BETWEEN 0 AND 5)',
  store_rules:'product TEXT PRIMARY KEY,body TEXT NOT NULL,settled INTEGER NOT NULL DEFAULT 0',
  store_issues:'id INTEGER PRIMARY KEY,product TEXT NOT NULL,owner INTEGER REFERENCES users(id) ON DELETE SET NULL,channel TEXT NOT NULL,stamp INTEGER NOT NULL',
  store_requests:'product TEXT,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,stamp INTEGER NOT NULL,PRIMARY KEY(product,owner)',

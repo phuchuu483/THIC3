@@ -32,7 +32,7 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
   const response=await fetch(origin+path,{method,body:JSON.stringify(body),headers:{cookie,'content-type':'application/json'}});
   const result=await response.json();
   assert.equal(response.status,status,JSON.stringify(result));
-  return path==='/login'?response.headers.get('set-cookie').split(';')[0]:result;
+  return path==='/login'&&response.ok?response.headers.get('set-cookie').split(';')[0]:result;
  }
  const admin=await req('','/login',{username:'admin',password:'1'});
  const user=await req('','/login',{username:'user',password:'UserLocal2026!'});
@@ -116,6 +116,53 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  const student=(await req(admin,'/admin/data')).users.find(u=>u.username==='user');
  await req(admin,'/admin/chats/'+student.id+'?read=1',{through:msg.id});
  assert.equal((await req(admin,'/admin/chat-unread')).unread,0);
+ const reset='/password-recovery',review='/admin'+reset;
+ const start={action:'request',username:'user',subscription:sub};
+ await req('',reset,{...start,username:'admin'},400);
+ await req(user,review,undefined,403);
+ const first=await req('',reset,start);
+ const [pending]=await req(admin,review);
+ assert.equal(pending.username,'user');
+ await req('',reset,start,429);
+ await req(user,review,{id:pending.id,approve:true},403);
+ const check=ticket=>req('',reset,{action:'status',ticket});
+ assert.equal((await check('unknown')).state,'expired');
+ assert.equal((await check(first.ticket)).state,'pending');
+ const deliveries=[];
+ async function send(kind){
+  await pushChat(delivery,env,{kind,id:pending.id},async(url,options)=>{
+   assert.equal(options.headers['content-encoding'],'aes128gcm');
+   assert.equal(options.redirect,'manual');
+   deliveries.push(url);
+   return {ok:true,status:201};
+  });
+ }
+ await send('recovery-request');
+ await req(admin,review,{id:pending.id,approve:false});
+ await send('recovery-result');
+ assert.deepEqual(deliveries,[sub.endpoint,sub.endpoint]);
+ const denied=await check(first.ticket);
+ assert.equal(denied.state,'denied');
+ assert.equal(denied.temporary,undefined);
+ assert.equal((await req(user,'/session')).user.username,'user');
+ await req(admin,review,{id:pending.id,approve:true},409);
+ db.exec('UPDATE password_requests SET created=created-61000');
+ const {ticket}=await req('',reset,start);
+ const [next]=await req(admin,review);
+ await req('','/login',{action:'set-pin',username:'user',password:'UserLocal2026!',pin:'0123',confirm:'0123'});
+ await req(admin,review,{id:next.id,approve:true});
+ assert.equal((await req(user,'/session')).user,null);
+ assert.equal(db.prepare('SELECT count(*) n FROM student_pins').get().n,0);
+ const approved=await check(ticket);
+ assert.equal(approved.temporary,'lumi2026');
+ assert.equal(approved.username,'user');
+ for(const password of ['UserLocal2026!',approved.temporary])
+  await req('','/login',{username:'user',password},401);
+ const finish={ticket,action:'finish',temporary:approved.temporary,password:'NewLocal2026!',confirm:'NewLocal2026!'};
+ await req('',reset,{...finish,temporary:'invalid'},400);
+ assert.equal((await req('',reset,finish)).state,'done');
+ assert.equal((await req('',reset,finish)).state,'expired');
+ await req('','/login',{username:'user',password:finish.password});
  await req(admin,'/logout',{});
  assert.equal(db.prepare('SELECT count(*) AS n FROM admin_devices').get().n,0);
 });
@@ -145,4 +192,14 @@ test('Exam notification hides results and opens the admin bell',async()=>{
  handlers.notificationclick({notification,waitUntil});
  await done;
  assert.equal(focused,'open-exams');
+ self.clients.matchAll=async()=>[];
+ for(const kind of ['recovery-request','recovery-result']){
+  handlers.push({data:{json:()=>({kind,password:'PRIVATE',username:'PRIVATE'})},waitUntil});
+  await done;
+  assert.equal(notice.tag,kind);
+  assert.ok(!JSON.stringify(notice).includes('PRIVATE'));
+  handlers.notificationclick({notification:{...notice,close(){}},waitUntil});
+  await done;
+  assert.equal(opened,kind==='recovery-request'?'/admin':'/');
+ }
 });

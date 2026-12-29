@@ -104,14 +104,14 @@ function DeviceButton({api,publicKey}:{api:Api;publicKey?:string|null}){
    }else{
     const sub=old??await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
     await api('/admin/devices','POST',sub.toJSON());
-    setEnabled(true);setMessage('Đã bật thông báo bài nộp và tin nhắn.');
+    setEnabled(true);setMessage('Đã bật thông báo bài nộp, tin nhắn và yêu cầu cấp lại mật khẩu.');
     window.dispatchEvent(new Event('chat-unread-refresh'));
    }
   }catch(err){setMessage(err instanceof Error?err.message:'Không thể bật thông báo.');}
   finally{setBusy(false);}
  }
  return <div className="device-alert">
-  <button type="button" disabled={!supported||!publicKey||busy} onClick={toggle}>{icon('chat')} {enabled?'Tắt':'Bật'} thông báo bài nộp và tin nhắn</button>
+  <button type="button" disabled={!supported||!publicKey||busy} onClick={toggle}>{icon('chat')} {enabled?'Tắt':'Bật'} thông báo bài nộp, tin nhắn và cấp lại mật khẩu</button>
   <span role="status">{!supported?'Cần HTTPS và thiết bị hỗ trợ. Trên iPhone, mở từ màn hình chính.':publicKey===null?'Máy chủ chưa có khóa Web Push.':message}</span>
  </div>;
 }

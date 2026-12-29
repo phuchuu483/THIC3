@@ -38,6 +38,35 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
   key=createHash('sha256').update(headers.get('Set-Cookie').split(';')[0].split('=')[1]).digest('hex');
  }
  await assert.rejects(login('user','wrong'),{status:401});
+ const student={username:'user',password:'UserLocal2026!'};
+ const setup={...student,action:'set-pin',pin:'0123',confirm:'0123'};
+ const pin={username:'user',action:'pin',pin:'0123'};
+ const status=()=>call('login',{username:'user',action:'pin-status'});
+ assert.deepEqual(await status(),{step:'password'});
+ assert.deepEqual(await call('login',{...student,action:'password'}),{step:'setup'});
+ assert.equal(headers.has('Set-Cookie'),false);
+ await assert.rejects(call('login',{...setup,password:'wrong'}),{status:401});
+ await assert.rejects(call('login',{...setup,confirm:'4567'}),{status:400});
+ for(const value of ['12','12345','1e10',1234,' 123','１２３４'])
+  await assert.rejects(call('login',{...setup,pin:value,confirm:value}),{status:400});
+ assert.equal((await call('login',setup)).role,'user');
+ assert.deepEqual(await status(),{step:'pin'});
+ assert.notEqual(db.prepare('SELECT pin_hash FROM student_pins').get().pin_hash,pin.pin);
+ headers.delete('Set-Cookie');
+ for(let remaining=4;remaining>=0;remaining--){
+  assert.deepEqual(await call('login',{...pin,pin:'1234'}),{step:remaining?'pin':'password',remaining});
+  assert.equal(headers.has('Set-Cookie'),false);
+ }
+ assert.deepEqual(await status(),{step:'password'});
+ assert.deepEqual(await call('login',pin),{step:'password'});
+ assert.equal(headers.has('Set-Cookie'),false);
+ await assert.rejects(login('user','wrong'),{status:401});
+ assert.deepEqual(await status(),{step:'password'});
+ await call('login',{...student,action:'password'});
+ assert.deepEqual(await status(),{step:'pin'});
+ assert.equal((await call('login',pin)).role,'user');
+ assert.deepEqual(await call('login',{...pin,username:'admin'}),{step:'password'});
+ await assert.rejects(call('login',{...setup,username:'admin',password:'1'}),{status:400});
  await login('user','UserLocal2026!');
  await assert.rejects(call('admin/data'),{status:403});
  await assert.rejects(call('admin/shop-policy'),{status:403});
@@ -71,6 +100,8 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  await call('logout',{});
  assert.equal((await call('session?study=1')).user,null);
  await login('admin','1');
+ assert.deepEqual(await call('admin/password-recovery'),[]);
+ assert.deepEqual(await call('password-recovery',{action:'status',ticket:'missing'}),{state:'expired'});
  assert.equal((await call('admin/shop-policy?days=30')).stats.days,30);
  assert.equal((await call('admin/data')).users.length,2);
  for(const path of ['admin/alerts','admin/dashboard','admin/activity'])await call(path);

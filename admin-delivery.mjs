@@ -19,7 +19,14 @@ export function validDevice(sub){
 // Run after commit. Never include chat text or student names on the lock screen.
 export async function pushChat(db,env,message,send=fetch){
  if(!pushReady(env))return;
- const rows=await db.rows(`SELECT d.subscription,d.session_key,(SELECT COUNT(*) FROM chat_unread WHERE viewer=u.id) AS unread
+ const kind=message?.kind;
+ const rows=kind==='recovery-request'?await db.rows(`SELECT d.subscription,d.session_key
+   FROM admin_devices d JOIN sessions s ON s.key=d.session_key JOIN users u ON s.user=u.id
+   WHERE s.expires>? AND u.active=1 AND u.role='admin' AND EXISTS
+    (SELECT 1 FROM password_requests WHERE request_id=? AND state='pending' AND expires>?)`,Date.now(),message.id,Date.now())
+  :kind==='recovery-result'?await db.rows(`SELECT subscription FROM password_requests
+   WHERE request_id=? AND state IN ('approved','denied') AND expires>? AND subscription IS NOT NULL`,message.id,Date.now())
+  :await db.rows(`SELECT d.subscription,d.session_key,(SELECT COUNT(*) FROM chat_unread WHERE viewer=u.id) AS unread
    FROM admin_devices d JOIN sessions s ON s.key=d.session_key JOIN users u ON s.user=u.id
    JOIN chat_unread r ON r.viewer=u.id AND r.message=?
    WHERE s.expires>? AND u.active=1 AND u.role='admin'`,message,Date.now());
@@ -28,9 +35,10 @@ export async function pushChat(db,env,message,send=fetch){
   try{
    const sub=JSON.parse(row.subscription);
    if(!validDevice(sub))return;
-   const payload=await buildPushPayload({data:{kind:'chat',unread:row.unread},options:{ttl:600}},sub,vapid);
+   const payload=await buildPushPayload({data:kind?{kind}:{kind:'chat',unread:row.unread},options:{ttl:600}},sub,vapid);
    const res=await send(sub.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(9000)});
-   if([404,410].includes(res.status))await db.write('DELETE FROM admin_devices WHERE endpoint=? AND session_key=?',sub.endpoint,row.session_key);
+   if(kind==='recovery-result')await db.write('UPDATE password_requests SET subscription=NULL WHERE request_id=?',message.id);
+   else if([404,410].includes(res.status))await db.write('DELETE FROM admin_devices WHERE endpoint=? AND session_key=?',sub.endpoint,row.session_key);
    else if(!res.ok)console.warn('Web Push HTTP',res.status);
   }catch{console.warn('Web Push delivery failed');}
  }));

@@ -10,18 +10,25 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
  const starting=req.method==='POST' && url.pathname==='/api/attempts';
  const club=url.pathname==='/api/community'&&['GET','POST'].includes(req.method);
  const honor=url.pathname==='/api/honors'&&req.method==='POST';
- if(!honor && !club && !auth && !starting && (req.method!=='GET'||(!readRoutes.test(url.pathname)&&url.pathname!=='/api/play')))return;
+ const recoveryRead=(url.pathname==='/api/password-recovery'&&(req.method==='GET'||(req.method==='POST'&&data.action==='status')))
+  ||(url.pathname==='/api/admin/password-recovery'&&req.method==='GET');
+ if(!recoveryRead && !honor && !club && !auth && !starting && (req.method!=='GET'||(!readRoutes.test(url.pathname)&&url.pathname!=='/api/play')))return;
  const profile=url.pathname==='/api/profile';
  const revision=(starting||profile||honor||(club&&req.method==='POST')) && (await db.prepare('SELECT revision FROM app_revision WHERE id=1').first()).revision;
  const account=key && await db.prepare(sessionSql).bind(key,time).first();
  const user=account?{...account,sessionKey:key}:null;
  const base={env,secureCookie:true,notifyChat(){},now:()=>time};
  if(auth){
-  // Authentication has no read-after-write dependency. Only release the cookie
-  // after D1 commits the session and device history in the same transaction.
+  // PIN attempts are reserved immediately, before checking the secret.
+  // Only release the cookie after D1 commits the session and device history.
   const writes=[], staged=new Headers();
-  let verified;
+  let verified,pinHash;
   async function get(sql,...args){
+   if(sql.startsWith('UPDATE student_pins ')){
+    const row=(await db.prepare(sql).bind(...args).all()).results[0];
+    pinHash=row?.pin_hash;
+    return row;
+   }
    const row=await db.prepare(sql).bind(...args).first();
    if(row?.password)verified=row;
    return row;
@@ -29,7 +36,11 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
   const run=(sql,...args)=>writes.push(db.prepare(sql).bind(...args));
   const {api}=createApi({...base,get,run});
   const value=await api(req,{setHeader:(n,v)=>staged.set(n,v)},url,user,data);
+  if(!writes.length)return {value};
   if(login){
+   if(pinHash)writes.unshift(db.prepare(`UPDATE app_revision SET revision=CASE WHEN EXISTS
+    (SELECT 1 FROM student_pins WHERE owner=? AND pin_hash=?)
+    THEN revision ELSE -1 END WHERE id=1`).bind(verified.id,pinHash));
    writes.unshift(db.prepare(`UPDATE app_revision SET revision=CASE WHEN EXISTS
     (SELECT 1 FROM users WHERE id=? AND active=1 AND username=? AND password=? AND role=?)
     THEN revision ELSE -1 END WHERE id=1`).bind(verified.id,verified.username,verified.password,verified.role));

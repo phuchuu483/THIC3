@@ -6361,6 +6361,32 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
 .sky-card .sky-submit,.sky-guide button{background:linear-gradient(#176fff,#003fd9);box-shadow:inset 0 2px 4px #ffffff50,0 6px 13px #0656ee38;color:white;min-height:clamp(52px,9svh,94px);font-size:1.38em;font-weight:950;border-radius:.68em}
 .sky-card .sky-submit:hover{filter:brightness(1.1)}
 .sky-card .sky-submit:active{transform:translateY(1px)}
+.sky-login .sky-pin-dialog{width:min(420px,calc(100% - 28px));max-height:92dvh;overflow:auto;margin:auto;padding:clamp(18px,4vw,30px);background:white;color:#102655;border:1px solid #c9e0ff;border-radius:24px;box-shadow:0 18px 64px #10265a40;font:700 16px/1.4 LumiNunito,system-ui,sans-serif}
+.sky-pin-dialog::backdrop{background:#0a245a80}
+.sky-pin-dialog form{display:grid;gap:12px;text-align:center;overflow-wrap:anywhere}
+.sky-pin-dialog h2{font-size:28px}
+.sky-pin-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,2vw,12px);width:min(100%,268px);margin:8px auto 0}
+.sky-pin-row input[type=password]{box-sizing:border-box;width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:1;padding:0;text-align:center;font-size:26px;background:#eff6ff;border:2px solid #bfd8ff;border-radius:12px;color:#102655}
+.sky-pin-row input:valid{background:#e3f0ff;border-color:#7daef8}
+.sky-pin-row input:focus{background:white;border-color:#065be5}
+.sky-login .sky-pin-dialog button{color:#1257c5;font-size:16px}
+.sky-login .sky-pin-dialog button[type=submit]{min-height:48px;background:#065be5;color:white;border-radius:14px;font-size:18px}
+.sky-login .sky-pin-dialog [role=alert]{color:#a82725}
+dialog.recovery-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 28px));max-height:92dvh;margin:auto;padding:clamp(18px,4vw,28px);border:1px solid #c9e0ff;border-radius:22px;background:white;color:#102655;font:600 16px/1.45 LumiNunito,system-ui,sans-serif;overflow-wrap:anywhere}
+.recovery-dialog[open],.recovery-dialog form,.recovery-dialog label{display:grid;gap:14px;min-width:0}
+.recovery-dialog h2,.recovery-dialog p{margin:0}
+.recovery-dialog h2{font-size:24px}
+.recovery-dialog label{gap:5px;font-weight:700}
+.recovery-dialog input:not([type=checkbox]){width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;border:1px solid #94b7ed;border-radius:12px;background:#f8fbff;font:inherit;color:inherit}
+.recovery-dialog .recovery-opt,.recovery-actions{display:flex;align-items:center;gap:10px}
+.recovery-opt input{flex:none;width:19px;height:19px}
+.recovery-code{padding:14px;background:#edf6ff;border-radius:12px;color:#104d97}
+.recovery-dialog [role=alert]{color:#a82725}
+dialog.recovery-dialog button,button.recovery-reminder{flex:1;min-height:44px;padding:9px 14px;border-radius:12px;border:none;background:#edf4ff;color:#164b9c;font:inherit;font-weight:800;cursor:pointer}
+dialog.recovery-dialog button.recovery-primary,button.recovery-reminder{background:#065be5;color:white}
+dialog.recovery-dialog button:disabled{opacity:.65;cursor:wait}
+button.recovery-reminder{position:fixed;inset:auto 16px 18px auto;z-index:200;max-width:calc(100vw - 32px);box-shadow:0 5px 18px #15377533}
+.sky-login .sky-card [role=status]{color:#764608;font-size:.92em}
 .sky-card .form-error{font-size:.9em;color:#ab2434;background:#fff1f1;padding:.55em;border-radius:.5em}
 .sky-guide{display:grid;gap:1em;padding:1.3em;line-height:1.55}
 .sky-guide blockquote{margin:0;background:#eef5ff;padding:1em;border-radius:12px;user-select:all;overflow-wrap:anywhere}

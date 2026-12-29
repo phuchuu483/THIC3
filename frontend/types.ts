@@ -11,6 +11,10 @@ export interface User {
   last: string;
   role: 'admin' | 'user';
 }
+export type LoginResponse=User|{step:'pin'|'password'|'setup';remaining?:number};
+export type RecoveryStatus={state:'expired'}|{state:'done';username:string}|
+ ({username:string;expires:number;code:string}&({state:'pending'|'denied'}|{state:'approved';temporary:string}));
+export type RecoveryRequest={id:string;username:string;first:string;last:string;expires:number};
 export interface AdminUser extends User {
   avatar: string|null;
   streak: number;
