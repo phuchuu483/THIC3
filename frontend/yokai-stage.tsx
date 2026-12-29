@@ -1,3 +1,6 @@
+import {MotionPath,bounce,furyTime,volleyCount,volleyAngle,finishEnd,finishHit,type Flight} from './fighter-motion'
+import {dizzy,fury,execution} from './fighter-gestures'
+import {paintFighter,loadForm,moveFor,fighterSize} from './fighter-art'
 import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import type {Fighter} from '../pixel-pets.mjs'
@@ -8,13 +11,13 @@ import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,techniq
 import {ninja,loadNinja,clash} from './shinobi'
 import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
 type Member={fighter:Fighter;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
-type Props={cast:Member[];reduced:boolean}
+type Props={cast:Member[];reduced:boolean;quality:number}
 type Point={x:number;y:number}
-type Shot={start:number;slot:number;target:Point;hit:boolean;clash?:boolean}
-type Press={id:number;start:number;from:Point;aim:Point;drag:boolean;dx:number;dy:number}
+type Shot={special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;clash?:boolean}
+type Press={path:MotionPath;duel:boolean;id:number;start:number;from:Point;aim:Point;drag:boolean;dx:number;dy:number}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
 
-export function YokaiStage(props:Props){
+export function FighterStage(props:Props){
  const root=useRef<HTMLDivElement>(null),latest=useRef(props)
  latest.current=props
  useEffect(()=>{
@@ -23,51 +26,59 @@ export function YokaiStage(props:Props){
   const {cast,reduced}=latest.current,pair=cast.length===2
   let W=0,H=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
   const shinobi=cast[0].fighter.team==='ninja'
-  const skill=shinobi?ninjaSkill:yokaiSkill
-  const launch=shinobi?release:releaseAt
+  const standard=!shinobi&&cast[0].fighter.team!=='yokai'
+  const skill=(sheet:string,row:number,slot:number)=>standard?moveFor(cast.find(m=>m.fighter.sheet===sheet)!.fighter,row,slot):
+   shinobi?ninjaSkill(sheet,row,slot):yokaiSkill(sheet,row,slot)
+  const launch=shinobi||standard?release:releaseAt
   let combo=-1,duelStart=-1
-  let fencing=-1
+  let fencing=-1,swordClash=-1
+  const rest=new Image()
+  if(cast.some(p=>['Naruto','Sasuke','Ichigo','Inuyasha'].includes(p.fighter.sheet)))rest.src='/assets/action-rest.webp'
   const swords=new Image()
-  if(pair&&!shinobi)swords.src='/assets/duo-yokai-swords.webp'
+  if(pair&&!shinobi&&!standard)swords.src='/assets/duo-yokai-swords.webp'
   const pets=cast.map(({fighter,lane,row},i)=>({
+   fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
    x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,
    press:null as Press|null,shot:null as Shot|null,tap:-1000,running:false,slot:0,step:0
   }))
   type Pet=typeof pets[number]
+  let finish:{victim:Pet;attacker:Pet;start:number;landed:boolean}|null=null
+  const floor=(p:Pet)=>H-6-(pair?0:p.lane*S*.9)
   const form=(p:Pet)=>formIndex(p.sheet,p.row)
-  const size=(p:Pet)=>shinobi?S:S*scaleFor(form(p))
+  const size=(p:Pet)=>standard?S*fighterSize(p.fighter):shinobi?S:S*scaleFor(form(p))
   function layout(){
    const old=W
    W=innerWidth
    const nav=document.querySelector('.ph-nav')?.getBoundingClientRect()
    H=nav?.height&&nav.top>0?nav.top:innerHeight
    S=Math.min(W<720?78:104,W/(pair?4.7:3),H/3)
-   const dpr=Math.min(devicePixelRatio||1,1.5)
+   const dpr=Math.min(devicePixelRatio||1,[1,1.25,1.6][props.quality])
    canvas.width=W*dpr;canvas.height=H*dpr
    canvas.style.width=W+'px';canvas.style.height=H+'px'
    c.setTransform(dpr,0,0,dpr,0,0)
    for(const p of pets){
     delete p.button.dataset.form
     p.x=old?p.x*W/old:W*(p.lane? .76:.24)
-    p.y=H-6-(pair?0:p.lane*S*.9)
+    p.y=floor(p)
    }
   }
   function change(p:Pet,to:number){
    if(p.to===to)return
+   if(standard&&!p.art[to])void loadForm(p.fighter,to,p.art).catch(error=>{if(p.to===to)p.to=p.row;console.warn('Không tải được dạng biến hình',error)})
    p.shot=null;delete p.button.dataset.skill;p.tap=-1000;p.change=clock;p.to=to;p.running=false
-   if(reduced){p.row=to;p.change=-2000}
+   if(reduced&&p.art[to]){p.row=to;p.change=-2000}
   }
-  function pause(){
-   if(shinobi)for(const p of pets)if(p.shot?.clash){p.shot=null;delete p.button.dataset.skill}
-   combo=duelStart=-1;fencing=-1;beat=-1;round=0;next=clock+5400
-   for(const p of pets){p.running=false;p.hp=100}
+  function pause(keepHealth=false){
+   for(const p of pets)if(p.shot?.clash){p.shot=null;delete p.button.dataset.skill}
+   combo=duelStart=swordClash=-1;fencing=-1;beat=-1;round=0;next=clock+5400
+   for(const p of pets){p.running=false;if(!keepHealth)p.hp=100}
   }
   function fire(p:Pet,slot:number,aim?:Point,heldMs?:number){
    const other=pets.find(q=>q!==p)
    const target=aim??(other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-S*.52})
    p.dir=target.x>=p.x?1:-1
-   p.shot={slot,start:clock-(heldMs===undefined?0:shinobi?Math.min(launch-1,heldMs):launch-75),target,hit:false}
+   p.shot={slot,start:clock-(heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75),target,hit:false}
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
   function tap(p:Pet){
@@ -79,9 +90,9 @@ export function YokaiStage(props:Props){
    const b=p.button
    b.addEventListener('contextmenu',e=>{
     e.preventDefault()
-    if(!latest.current.cast[i].unlocked||p.press||clock-p.change<1000)return
+    if(finish||p.flight||p.rage>=0||!latest.current.cast[i].unlocked||p.press||clock-p.change<1000)return
     pause()
-    if(shinobi){
+    if(shinobi||standard){
      const options=latest.current.cast[i].forms
      const next=options[(options.indexOf(p.row)+1)%options.length]
      latest.current.cast[i].cycle(p.row)
@@ -90,11 +101,18 @@ export function YokaiStage(props:Props){
     else change(p,p.saved)
    },options)
    b.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||clock-p.change<1000)return
-    e.preventDefault();pause();b.setPointerCapture(e.pointerId)
+    if(e.button!==0||!e.isPrimary||clock-p.change<1000||finish||p.rage>=0)return
+    const duel=pair&&beat>=0&&pets.every(q=>q.hp>0)
+    const path=new MotionPath()
+    path.add(e.clientX,e.clientY,e.timeStamp)
+    p.flight=null;p.daze=-1
+    if(duel){
+     for(const q of pets){q.x=q.visibleX;q.y=q.visibleY;q.shot=null;delete q.button.dataset.skill}
+    }
+    e.preventDefault();pause(duel);b.setPointerCapture(e.pointerId)
     const from={x:e.clientX,y:e.clientY}
     p.shot=null;delete b.dataset.skill
-    p.press={id:e.pointerId,start:e.timeStamp,from,aim:from,drag:false,dx:p.x-from.x,dy:p.y-from.y}
+    p.press={path,duel,id:e.pointerId,start:e.timeStamp,from,aim:from,drag:false,dx:p.x-from.x,dy:p.y-from.y}
    },options)
    b.addEventListener('pointermove',e=>{
     const a=p.press
@@ -102,24 +120,44 @@ export function YokaiStage(props:Props){
     a.aim={x:e.clientX,y:e.clientY}
     if(e.timeStamp-a.start<340&&Math.hypot(e.clientX-a.from.x,e.clientY-a.from.y)>8)a.drag=true
     if(a.drag){
-     p.x=e.clientX+a.dx;p.y=clamp(e.clientY+a.dy,size(p),H-6)
+     for(const q of e.getCoalescedEvents?.()??[])a.path.add(q.clientX,q.clientY,q.timeStamp)
+     a.path.add(e.clientX,e.clientY,e.timeStamp)
+     p.x=clamp(e.clientX+a.dx,size(p)/2,W-size(p)/2);p.y=clamp(e.clientY+a.dy,size(p),H-6)
+     if(a.duel&&!finish&&a.from.y-e.clientY>Math.max(18,size(p)*.25)){
+      const attacker=pets[1-i]
+      finish={attacker,victim:p,start:clock,landed:false}
+      attacker.button.dataset.skill='Kết liễu'
+      p.button.dataset.action='lift'
+     }
     }else if(Math.abs(e.clientX-p.x)>S*.24)p.dir=e.clientX>p.x?1:-1
    },options)
    b.addEventListener('pointerup',e=>{
     const a=p.press
     if(!a||a.id!==e.pointerId)return
     p.press=null
-    if(a.drag)return
+    if(finish)return
+    if(a.drag){
+     p.tap=-1000
+     a.path.add(e.clientX,e.clientY,e.timeStamp)
+     const v=a.path.velocity(e.timeStamp)
+     if(a.path.spun){
+      p.rage=clock;p.button.dataset.shots='0'
+      p.y=clamp(p.y,size(p)*1.25,H-size(p)*.78)
+     }else if(v){
+      p.flight={v,time:0,bounces:0};p.button.dataset.bounces='0'
+     }
+     next=clock+5400;return
+    }
     if(e.timeStamp-a.start>=340){
      p.tap=-1000
      fire(p,2,Math.hypot(e.clientX-p.x,e.clientY-p.y+size(p)*.45)<S*.55?undefined:{x:e.clientX,y:e.clientY},e.timeStamp-a.start-340)
     }else tap(p)
    },options)
    b.addEventListener('lostpointercapture',()=>{p.press=null},options)
-   b.addEventListener('click',e=>{if(!e.detail){pause();tap(p)}},options)
+   b.addEventListener('click',e=>{if(!e.detail&&!finish&&p.rage<0){pause();tap(p)}},options)
   })
   function duel(){
-   if(!pair||pets.some(p=>p.press))return
+   if(finish||!pair||pets.some(p=>p.press||p.flight||p.rage>=0))return
    for(const p of pets){p.shot=null;p.hp=100}
    combo=duelStart=-1;fencing=-1;next=clock;beat=-1;round=0
   }
@@ -137,18 +175,56 @@ export function YokaiStage(props:Props){
    return true
   }
   function update(dt:number){
+   if(finish){
+    const {attacker,victim,start}=finish,age=clock-start
+    attacker.dir=victim.x>=attacker.x?1:-1
+    if(age>=finishHit&&!finish.landed){
+     finish.landed=true;victim.hp=0;victim.hit=clock;victim.button.dataset.action='ko'
+     const id=victim.press?.id
+     victim.press=null
+     if(id!==undefined&&victim.button.hasPointerCapture(id))victim.button.releasePointerCapture(id)
+    }
+    if(finish.landed&&age>finishHit+320)victim.y=Math.min(floor(victim),victim.y+dt*.78)
+    if(age>finishEnd){
+     delete attacker.button.dataset.skill
+     finish=null;pause()
+     for(const p of pets)change(p,p.saved)
+    }
+    return
+   }
+   let busy=false
    for(const [i,p] of pets.entries()){
     p.running=false
     const state=latest.current.cast[i]
     if(p.saved!==state.row||!state.forms.includes(p.to)){
      pause();p.saved=state.row;change(p,p.saved)
     }
-    if(clock-p.change>=500)p.row=p.to
+    if(clock-p.change>=500){
+     if(p.art[p.to])p.row=p.to
+     else if(standard){p.change=clock-485;busy=true}
+    }
+    if(p.flight){
+     const flight=p.flight
+     if(bounce(p,flight,dt,W,size(p),H-6,size(p)*.46)){
+      p.flight=null;p.daze=clock+1480;p.y=floor(p)
+     }
+     p.button.dataset.bounces=String(flight.bounces);busy=true;continue
+    }
+    if(p.rage>=0){
+     const elapsed=clock-p.rage
+     p.button.dataset.shots=String(volleyCount(elapsed))
+     if(elapsed<furyTime){
+      const heading=Math.cos(volleyAngle(Math.max(0,volleyCount(elapsed)-1)))
+      p.dir=heading>=0?1:-1;busy=true;continue
+     }
+     p.rage=-1
+    }
+    if(clock<p.daze){busy=true;continue}
     if(!p.press&&!p.shot)p.y=Math.min(H-6-(pair?0:p.lane*S*.9),p.y+dt*.85)
     const shot=p.shot
     if(shot){
      const elapsed=clock-shot.start
-     if(pair&&!shot.clash&&!shot.hit&&elapsed>=(shinobi?contact:impactAt(form(p),shot.slot))){
+     if(pair&&!shot.clash&&!shot.hit&&elapsed>=(standard||shinobi?contact:impactAt(form(p),shot.slot))){
       shot.hit=true
       const other=pets[1-i]
       if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
@@ -162,7 +238,7 @@ export function YokaiStage(props:Props){
      if(elapsed>(shinobi?end:castEnd)){p.shot=null;delete p.button.dataset.skill}
     }
    }
-   if(reduced||pets.some(p=>p.press||clock-p.change<1000))return
+   if(busy||reduced||pets.some(p=>p.press||clock-p.change<1000))return
    if(!pair){
     const p=pets[0]
     if(clock<next||p.shot)return
@@ -172,9 +248,18 @@ export function YokaiStage(props:Props){
     }
     return
    }
-   if(shinobi){ninjaDuel(dt);return}
+   if(shinobi||standard){comboDuel(dt);return}
    if(clock<next)return
-   fencing=-1
+   if(fencing>=0){
+    fencing=-1;swordClash=clock;next=clock+1450
+    for(const p of pets){
+     fire(p,0,{x:W/2,y:H-6-S*.45})
+     p.shot!.clash=true
+     p.shot!.start+=910-impactAt(form(p),0)
+    }
+    return
+   }
+   if(swordClash>=0)swordClash=-1
    if(beat<0){
     const left=pets[0].x<=pets[1].x?0:1
     const gap=Math.min(W*.29,(size(pets[0])+size(pets[1]))*.28)
@@ -203,9 +288,26 @@ export function YokaiStage(props:Props){
    beat++;next=clock+(beat===6?2050:1430)
   }
   // The two actors share a clock and a target. Both arrive before the clash resolves.
-  function ninjaDuel(dt:number){
+  function clashSlot(p:Pet,q:Pet,index:number,last:boolean){
+   if(shinobi)return finishers[index]
+   if(p.sheet==='Goku'&&q.sheet==='Frieza'&&p.row===-1)return 2
+   if(p.sheet==='Goku'&&p.row===-1)return 0
+   if(p.sheet==='Goku'&&p.row===0&&q.sheet==='Vegeta')return 0
+   if(p.sheet==='Vegeta'&&p.row===0)return 2
+   if(p.sheet==='Goku'&&q.sheet==='Cell'&&q.row===2&&p.row===5)return 2
+   if(p.sheet==='Cell'&&p.row===2)return 0
+   if(p.sheet==='Frieza'&&index===0)return 2
+   if(p.sheet==='Gogeta'&&q.sheet==='Rose'&&q.row===3)return 2
+   if(q.sheet==='Vegeto'&&p.sheet==='Rose'&&p.row===2)return 2
+   if(p.sheet==='Vegeto'&&q.sheet==='Rose'&&q.row===2)return 0
+   if(p.sheet==='Rose'&&q.sheet==='Gogeta'&&p.row===3)return 2
+   return last||index%2===0?2:0
+  }
+  function comboDuel(dt:number){
    if(clock<next)return
    const gap=Math.min(W*.26,S*2.4)
+   const rounds=shinobi?3:Math.max(2,...latest.current.cast.map(m=>m.forms.length))
+   const lastRound=round===rounds-1
    if(beat<0){
     const approaching=pets.map((p,i)=>move(p,W/2+(i?gap:-gap),dt))
     if(approaching.some(Boolean))return
@@ -219,16 +321,22 @@ export function YokaiStage(props:Props){
     if(clock-combo<2970){
      if(step>=0&&step<6&&(clock-combo)%450>=215){
       const victim=pets[1-step%2]
-      if(victim.hit<combo+step*450){
-       victim.hit=clock;victim.hp=Math.max(1,victim.hp-4)
+      if(victim.hit<combo+step*450&&!(victim.sheet==='Goku'&&victim.row===3)){
+       victim.hit=clock;victim.hp=Math.max(1,victim.hp-(standard?Math.max(1,Math.floor(15/rounds)):4))
       }
      }
      return
     }
     combo=-1;beat=1;duelStart=clock
     for(const p of pets){
-     fire(p,finishers[round],{x:W/2,y:H-6-S*.58})
+     const opponent=pets.find(q=>q!==p)!
+     const slot=clashSlot(p,opponent,round,lastRound)
+     fire(p,slot,{x:W/2,y:H-6-S*.58})
      p.shot!.clash=true
+     if(p.sheet==='Gogeta'&&opponent.sheet==='Rose'&&opponent.row===3&&lastRound){
+      p.shot!.special=moveFor(p.fighter,0,2)
+      p.button.dataset.skill=p.shot!.special.name
+     }
     }
     next=clock+contact+425
     return
@@ -236,18 +344,19 @@ export function YokaiStage(props:Props){
    if(beat===1){
     beat=2
     for(const [i,p] of pets.entries()){
-     p.hp=round===2?(i===leader?0:12):Math.max(1,p.hp-19)
+     p.hp=lastRound?(i===leader?0:12):Math.max(1,p.hp-Math.floor(48/rounds))
      p.hit=clock
     }
     next=clock+760
     return
    }
    duelStart=-1
-   const reset=round===2
-   round=(round+1)%3
+   const reset=lastRound
+   round=(round+1)%rounds
    for(const [i,p] of pets.entries()){
     const options=latest.current.cast[i].forms
-    change(p,reset?p.saved:options[Math.min(round,options.length-1)])
+    const row=options[Math.min(round,options.length-1)]
+    change(p,reset?p.saved:row)
     if(reset){p.hp=100;p.hit=-2000}
    }
    if(reset)leader=1-leader
@@ -264,7 +373,7 @@ export function YokaiStage(props:Props){
     const x=p.x+p.dir*S*move.close*(attacking? .7:.3)
     const y=p.y-(attacking?move.jump*S:0)
     actor(c,swords,frame,x,y,S,p.dir)
-    p.button.dataset.frame=String(32+frame%8)
+    p.button.dataset.action="duel";p.visibleX=x;p.visibleY=y;p.button.dataset.frame=String(32+frame%8)
     p.button.style.transform='translate('+(x-S*.44)+'px,'+(y-S*.91)+'px)'
     c.fillStyle='#4be6a1';c.fillRect(x-S*.4,y-S-5,S*.8,5)
    }
@@ -274,13 +383,27 @@ export function YokaiStage(props:Props){
   function smoothStep(v:number){const q=unit(v);return q*q*(3-2*q)}
   function paint(p:Pet,t:number){
    const b=p.button,s=size(p),a=p.press,shot=p.shot,f=form(p)
-   const margin=s*(shinobi&&p.row===2 ? .88 : .49)
+   const margin=s*(shinobi&&p.row===2&&!p.flight ? .88 : .46)
    p.x=clamp(p.x,margin,W-margin)
    const changing=clock-p.change<1000,phase=unit((clock-p.change)/1000)
    const hold=a&&!a.drag&&t-a.start>=340
    const idle=[0,1,2,1,0,0,3,0][Math.floor(clock/270)%8]
    let frame=reduced?0:idle,x=p.x,y=p.y
-   if(shinobi){
+   const dizzyNow=!!a?.path.spun||clock<p.daze
+   const forced=finish?.victim===p?(p.hp?17:31):finish?.attacker===p?18:
+    p.rage>=0?(clock-p.rage<140?2:27):p.flight?30:dizzyNow?30:a?.drag?9:undefined
+   if(!finish)b.dataset.action=p.flight?'bounce':p.rage>=0?'fury':dizzyNow?'dizzy':a?.drag?'drag':beat>=0?'duel':shot?'cast':'idle'
+   b.dataset.hp=String(p.hp)
+   if(p.flight&&!reduced){
+    c.save();c.translate(x,y-s*.5);c.rotate(p.flight.time*.012*Math.sign(p.flight.v.x));c.translate(-x,-y+s*.5)
+   }
+   const restRow=['Naruto','Sasuke','Ichigo','Inuyasha'].indexOf(p.sheet)
+   if(restRow>=0&&p.row===(restRow===1?1:0)&&rest.naturalWidth&&!reduced&&!shot&&!a&&!changing&&!finish&&
+      !p.running&&beat<0&&forced===undefined&&clock%8700<1900){
+    frame=Math.floor(clock%1900/475)
+    c.save();c.translate(x,y);c.scale(p.dir,1)
+    c.drawImage(rest,frame*160,restRow*160,160,160,-s*.5,-s*.98,s,s);c.restore()
+   }else if(shinobi||standard){
     const i=pets.indexOf(p),age=clock-combo
     frame=0
     if(combo>=0&&!changing){
@@ -299,9 +422,30 @@ export function YokaiStage(props:Props){
     else if(clock-p.hit<410)frame=17
     else if(p.running)frame=6+Math.floor(p.step)%6
     else if(p.sheet==='Sasuke')frame=p.row===2?18:p.row===0?26:0
+    if(standard){
+     if(combo>=0&&age>=0&&age<2700){
+      const step=Math.floor(age/450),attacking=step%2===i
+      frame=attacking?([13,14,26,13,15,14][step]):(p.sheet==='Goku'&&p.row===3?35+step%2:1)
+      if(!attacking&&p.sheet==='Vegeto'&&step===4)frame=14
+     }else if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?1:31
+     else if(p.running){
+      const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||p.sheet!=='Kurama'&&p.slot%3===2
+      frame=fly?9:4+Math.floor(p.step)%4
+      if(fly&&!pair)y-=s*.48*unit(Math.min(p.x,W-p.x)/s-.55)
+     }
+     else if(combo<0)frame=clock-p.hit<390?30:0
+    }
+    if(forced!==undefined){
+     frame=standard?forced:forced===31?28:forced===27||forced===18?20:forced===30?17:forced===9?4:forced
+     if(standard&&(p.sheet==='Goku'||p.sheet==='Vegeta')){
+      if(dizzyNow)frame=45
+      if(p.rage>=0)frame=clock-p.rage<140?46:[47,48,27][volleyCount(clock-p.rage)%3]
+     }
+    }
     const cast=hold&&a?{age:Math.min(release-1,t-a.start-340),target:a.aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
-    const drawn=ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1)
+    const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
+      frame,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1)
     x=drawn.x;y=drawn.y;frame=drawn.frame
     if(hold&&a){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
@@ -322,7 +466,12 @@ export function YokaiStage(props:Props){
     else if(clock-p.hit<540)frame=[24,25,26,27][Math.floor((clock-p.hit)/135)]
     else if(p.running)frame=4+Math.floor(p.step)%4
     if(!p.art[p.row])return
+    if(forced!==undefined)frame=forced===31?26:forced===30?25:forced===27?18:forced
+    if(p.running&&f===3)y-=Math.abs(Math.sin(p.step*1.57))*s*.065
     actor(c,p.art[p.row],frame,x,y,s,p.dir)
+    if(f===3&&p.running){
+     c.fillStyle='#d2d5ec8a';c.beginPath();c.ellipse(x-p.dir*s*.4,y-4,s*.14,6,0,0,Math.PI*2);c.fill()
+    }
     if(changing)morph(c,x,y,s,formIndex(p.sheet,p.to),phase)
     if(hold&&a){
      technique(c,f,2,Math.min(releaseAt-1,t-a.start-340),p,a.aim,p.dir,S,W,H)
@@ -330,37 +479,53 @@ export function YokaiStage(props:Props){
     }
     if(shot)technique(c,f,shot.slot,clock-shot.start,p,shot.target,p.dir,S,W,H)
    }
-   if(pair&&beat>=0){
+   if(p.flight&&!reduced)c.restore()
+   if(dizzyNow)dizzy(c,p,s,clock)
+   if(p.rage>=0)fury(c,{x,y,dir:p.dir},s,clock-p.rage,skill(p.sheet,p.row,0).color)
+   if(pair&&(beat>=0||finish)){
     const bar=y-s*(shinobi&&p.row===2?1.41:1)-5
     c.fillStyle='#192537';c.fillRect(x-S*.4,bar,S*.8,5)
     c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(x-S*.4,bar,S*.008*p.hp,5)
    }
    if(b.dataset.form!==String(p.row)){
-    b.title=p.sheet+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+' · Chuột phải để biến hình'
+    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':'')+' · Xoay rồi thả để bắn 10 lần'
     b.dataset.form=String(p.row)
    }
-   b.hidden=false;b.style.width=s*.88+'px';b.style.height=s*.91+'px'
+   p.visibleX=x;p.visibleY=y;b.hidden=false;b.style.width=s*.88+'px';b.style.height=s*.91+'px'
    b.style.transform='translate('+(x-s*.44)+'px,'+(y-s*.91)+'px)'
    b.dataset.frame=String(frame)
   }
   function tick(t:number){
    if(abort.signal.aborted)return
    raf=requestAnimationFrame(tick)
-   if(t-last<30)return
+   if(t-last<[48,33,20][latest.current.quality])return
    const dt=Math.min(70,t-last);last=t
    if(document.querySelector('dialog[open],[aria-modal=true]:not([hidden])'))return
-   if(reduced&&pets.every((p,i)=>p.button.dataset.form===String(latest.current.cast[i].row)&&!p.press&&!p.shot&&!p.button.dataset.skill))return
+   if(reduced&&!finish&&pets.every((p,i)=>p.button.dataset.form===String(latest.current.cast[i].row)&&!p.press&&!p.shot&&!p.flight&&p.daze<clock&&p.rage<0&&!p.button.dataset.skill&&p.button.dataset.action==='idle'))return
    clock+=dt;update(dt);c.clearRect(0,0,W,H)
    if(fencing>=0)paintSwords()
    else for(const p of pets)paint(p,t)
-   if(duelStart>=0)clash(c,W/2,H-6-S*.58,S,clock-duelStart,round)
+   if(swordClash>=0)clash(c,W/2,H-6-S*.45,S,clock-swordClash+300,0,['#ffbc42','#53ff88'])
+   if(duelStart>=0)clash(c,W/2,H-6-S*.58,S,clock-duelStart,round%3,
+    pets.map(p=>p.shot?.special?.color??skill(p.sheet,p.row,p.shot?.slot??2).color))
+   if(finish){
+    const {attacker,victim,start}=finish
+    execution(c,{x:attacker.visibleX,y:attacker.visibleY,dir:attacker.dir},
+     {x:victim.visibleX,y:victim.visibleY,dir:victim.dir},size(attacker),size(victim),clock-start,skill(attacker.sheet,attacker.row,2).color)
+   }
   }
   layout()
-  Promise.all(pets.map(async p=>{p.art=await (shinobi?loadNinja:loadArt)(p.sheet)})).then(()=>{
+  Promise.all(pets.map(async (p,i)=>{
+   if(!standard)p.art=await (shinobi?loadNinja:loadArt)(p.sheet)
+   else{
+    await loadForm(p.fighter,p.row,p.art)
+    if(pair)for(const row of cast[i].forms)if(row!==p.row)void loadForm(p.fighter,row,p.art).catch(()=>{})
+   }
+  })).then(()=>{
    if(!abort.signal.aborted)raf=requestAnimationFrame(tick)
   }).catch(e=>console.warn('Không tải được hoạt ảnh nhân vật',e))
   return ()=>{abort.abort();observer.disconnect();cancelAnimationFrame(raf)}
- },[])
+ },[props.reduced,props.quality])
  return createPortal(<div ref={root} className="kurama-stage" data-team={props.cast[0].fighter.team}>
   <canvas className="kurama-fx" aria-hidden="true"/>
   {props.cast.map(p=><button key={p.fighter.id} type="button" hidden className="kurama-grip" aria-label={p.fighter.name} data-pet={p.fighter.id}/>)}

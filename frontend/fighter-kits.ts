@@ -1,0 +1,51 @@
+import type {Skill} from './pet-skills'
+type Kind='beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'|'sword'|'rift'|'lasso'|'drain'|'tail'|'split'|'nova'|'roar'|'claw'|'rings'|'bow'|'fuse'|'hakai'|'pulse'
+type Move=[string,Kind,string?]
+type Form=[string,Move,Move,Move]
+const kits:Record<string,Record<number,Form>>={
+ Goku:{
+  [-1]:['#16b9ff',['Kamehameha','beam'],['Kaioken','rush','#fa2b45'],['Genkidama','nova']],
+  0:['#ffbf24',['Super Kamehameha','beam','#33baff'],['Meteor Smash','meteor'],['Instant Kamehameha','flash']],
+  1:['#ffa021',['Dragon Fist','dragon'],['Ki Barrage','volley'],['Super Dragon Fist','dragon']],
+  2:['#fa2b28',['Kamehameha x10','beam'],['Dragon Hammer','meteor'],['Dragon Fist Explosion','dragon']],
+  4:['#ff341c',['God Bind','bind'],['God Shot','blast'],['God Kamehameha','beam']],
+  5:['#09cbff',['Blue Kamehameha','beam'],['Kaioken x20','rush','#ff1534'],['Limit Break Kamehameha','beam']],
+  3:['#7bcaff',['Vô cực liên kích','rush'],['Phản kích vô thức','flash'],['Divine Kamehameha','beam']]
+ },
+ Vegeta:{
+  [-1]:['#a64bff',['Galick Gun','beam'],['Consecutive Energy Blast','volley','#f6ac10'],['Big Bang Attack','blast','#239cff']],
+  0:['#ffc22c',['Super Big Bang Attack','blast','#09cbff'],['Atomic Flash','pulse'],['Final Flash','beam']],
+  1:['#ff9226',['Lightning Blast','blast'],['Meteor Breaker','meteor'],['Final Impact','pulse']],
+  2:['#ef2a42',['Final Shine Attack','beam','#5cf8a8'],['Crimson Rush','rush'],['Final Shine Explosion','pulse']],
+  4:['#f6371e',['God Heat Flash','pulse'],['God Galick Gun','beam'],['God Final Flash','beam']],
+  5:['#00bbef',['Gamma Burst Flash','pulse'],['Blue Big Bang Attack','blast'],['Final Flash Blue','beam']],
+  3:['#aa34f6',['Hakai','hakai'],['Destruction Rush','rush'],['Sphere of Destruction','nova']]
+ },
+ Rose:{
+  0:['#ff3f8d',['Hắc Kiếm','sword'],['Big Bang Attack Rosé','blast'],['Black Kamehameha','beam']],
+  1:['#bb31ff',['Rosé Blade','sword'],['Hồng Liên Liên Kích','rush'],['Divine Lasso','lasso']],
+  2:['#7828f4',['Hắc Trảm','sword'],['Phân Thân Hắc Ám','split'],['Dimension Scythe','rift']],
+  3:['#e875ff',['Bạch Kim Trảm','sword'],['Hồng Liên Bạo Phá','volley'],['Divine Rift Explosion','rift']]
+ },
+ Vegeto:{
+  0:['#ffd326',['Spirit Sword','sword'],['Savage Strike','meteor'],['Final Kamehameha','fuse']],
+  1:['#fc3146',['Crimson Sword','sword'],['Wild Counter','rush'],['Big Bang Kamehameha','beam']],
+  3:['#ff4021',['God Blade','sword'],['Divine Strike','flash'],['God Final Kamehameha','fuse']],
+  2:['#14dafa',['Blue Spirit Sword','sword'],['Meteor Counter','meteor'],['Final Kamehameha Blue','fuse']]
+ },
+ Cell:{
+  0:['#96d528',['Tail Attack','tail'],['Solar Flare','pulse','#ffd34c'],['Energy Drain','drain']],
+  1:['#45c855',['Big Bang Crash','blast','#ff6522'],['Death Beam','beam','#ff278f'],['Self Destruction','pulse']],
+  2:['#bbf341',['Perfect Kamehameha','beam','#12ceff'],['Cell Junior','split','#377cff'],['Solar Kamehameha','beam']]
+ },
+ Kurama:{0:['#ff7c0a',['Vĩ Thú Trảo','claw'],['Cửu Vĩ Gầm Thét','roar'],['Bom Vĩ Thú','nova','#732aff']]},
+ Susanoo:{0:['#a24aff',['Chakra Sword – Song Kiếm Trảm','sword'],['Yasaka Magatama','rings'],['Indra no Ya','bow']]}
+}
+export function formSkill(sheet:string,row:number,slot:number):Skill|undefined{
+ const kit=kits[sheet]?.[row]
+ if(!kit)return
+ const [name,kind,ink]=kit[slot+1] as Move
+ const shape:Skill['shape']=kind==='bow'?'arrow':kind==='sword'||kind==='claw'?'crescent':kind==='nova'?'spirit':kind==='blast'?'bang':kind==='beam'?'beam':kind==='hakai'?'blackfire':'ki'
+ return {name,color:ink??kit[0],shape,kind}
+}
+export type {Kind}
