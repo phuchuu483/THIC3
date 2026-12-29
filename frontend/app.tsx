@@ -896,7 +896,8 @@ function UserNoticeBell(){
 function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating: boolean; tab?:boolean }) {
   const [unread, setUnread] = useState(0);
   const lastUnread=useRef<number|undefined>(undefined);
-  const position=useChatPosition('lumi.chat.'+state.user?.id+'.'+(admin?'admin':'study'));
+  const position=useChatPosition('lumi.chat.'+state.user?.id+'.'+(admin?'admin':'study'),
+    !admin&&state.page==='lessons'?state.course?.id:undefined);
   const navButton=useRef<HTMLButtonElement>(null);
   function shake(){
     if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||position.current?.hasAttribute('data-dragging'))return;

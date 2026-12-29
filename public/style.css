@@ -10171,3 +10171,39 @@ body.admin-theme .ew-left input[type=checkbox] {width:21px;height:21px;min-heigh
  .exam-wizard footer button {padding:8px;font-size:14px;gap:4px}
  .ew-steps li {font-size:12px}
 }
+
+/* IC3 course shelf: keep the six-lesson overview readable on short desktops. */
+@container (min-width:770px) {
+ [data-shelf] .shelf-tile {font-size:clamp(14px,min(1.35cqw,2.1dvh),21px)}
+ [data-shelf] .shelf-tile .shelf-select {
+  grid-template-columns:min(28%,10dvh) minmax(0,1fr);
+  min-height:clamp(102px,16.5dvh,176px);gap:.45em .7em;padding:.55em .8em
+ }
+ [data-shelf] .shelf-select :is(.learn-spark,.course-logo,.learn-level) {max-height:10dvh}
+ [data-shelf] .shelf-name {line-height:1.22}
+ [data-shelf] .shelf-name small {padding-right:2.2em}
+ [data-shelf] .roadmap:not(:has(li:nth-child(7))) {align-items:stretch}
+ [data-shelf] .roadmap:not(:has(li:nth-child(7))) .road-path {display:flex;flex-direction:column}
+ [data-shelf] .road-path ol:has(li:nth-child(4)):not(:has(li:nth-child(7))) {
+  flex:1;display:grid;grid-auto-rows:1fr;row-gap:var(--space)
+ }
+ [data-shelf] .road-path ol:has(li:nth-child(4)):not(:has(li:nth-child(7))) li+li {margin-top:0}
+ [data-shelf] .road-path ol:has(li:nth-child(4)):not(:has(li:nth-child(7))) .road-step {height:100%}
+ [data-shelf] .road-path ol:has(li:nth-child(4)):not(:has(li:nth-child(7))) .road-card {align-self:stretch}
+ [data-shelf] .road-path:has(li:nth-child(5)) .road-card {padding-block:.3em}
+ [data-shelf] .road-path:has(li:nth-child(5)) .road-count {line-height:1.2}
+ [data-shelf] .roadmap:not(:has(li:nth-child(7))) #road-detail:has(.road-goal):has([data-mode=training]) {
+  grid-template-rows:auto 1fr 1fr auto
+ }
+ [data-shelf] #road-detail .road-action {min-height:clamp(76px,12dvh,136px);padding:.45em .65em}
+ [data-shelf] #road-detail .road-action>:first-child {max-width:4em;justify-self:center}
+ [data-shelf] .road-banner {min-height:clamp(85px,15dvh,170px)}
+}
+@media(min-width:960px) and (max-height:760px) {
+ [data-shelf] .roadmap {--pad:9px;--space:5px}
+ [data-shelf] .road-path:has(li:nth-child(5)) .road-card {padding-block:.21em}
+ [data-shelf] .road-path:has(li:nth-child(5)) .road-count {line-height:1.14}
+}
+.study-theme .layout:not([data-phone]):has(.study-hub[data-shelf]) .chat-control .icon-button {
+ width:clamp(44px,6.2dvh,58px);height:auto;min-height:0;min-width:0
+}

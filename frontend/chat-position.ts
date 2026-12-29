@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef} from 'react';
 type Position={x:number;y:number};
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 
-export function useChatPosition(key:string){
+export function useChatPosition(key:string,lessonCourse?:number){
  const ref=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
   const node=ref.current;
@@ -32,7 +32,19 @@ export function useChatPosition(key:string){
    node.style.inset=(top+h*pos.y)+'px auto auto '+(left+w*pos.x)+'px';
    return pos;
   };
-  const restore=()=>{place()};
+  // A position saved on another page may cover a course or its progress.
+  // Fall back to the CSS corner here without changing that saved preference.
+  const shelf=lessonCourse?node.closest('.layout')?.querySelector('[data-shelf] .course-shelf'):null;
+  const overlapsShelf=()=>{
+   if(!shelf)return false;
+   const a=node.getBoundingClientRect(),b=shelf.getBoundingClientRect();
+   return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+  };
+  const restore=()=>{
+   if(drag)return;
+   place();
+   if(saved&&overlapsShelf())node.style.removeProperty('inset');
+  };
   const down=(e:PointerEvent)=>{
    if(!e.isPrimary||e.button!==0||drag)return;
    const {left,top}=node.getBoundingClientRect();
@@ -52,13 +64,14 @@ export function useChatPosition(key:string){
    if(drag?.id!==e.pointerId)return;
    if(e.type==='pointerup'){
     const pos=move(e);
-    if(pos){
+    if(pos&&!overlapsShelf()){
      saved=pos;
      try{localStorage.setItem(key,JSON.stringify(pos))}catch{/* Session only. */}
     }
-   }else restore();
+   }
    node.removeAttribute('data-dragging');
    drag=undefined;
+   restore();
   };
   const click=(e:MouseEvent)=>{
    if(moved&&e.detail){e.preventDefault();e.stopPropagation()}
@@ -67,6 +80,7 @@ export function useChatPosition(key:string){
   restore();
   const observer=new ResizeObserver(restore);
   observer.observe(node);
+  if(shelf)observer.observe(shelf);
   window.addEventListener('resize',restore);
   button.addEventListener('pointerdown',down);
   button.addEventListener('pointermove',move);
@@ -84,6 +98,6 @@ export function useChatPosition(key:string){
    button.removeEventListener('lostpointercapture',finish);
    button.removeEventListener('click',click,true);
   };
- },[key]);
+ },[key,lessonCourse]);
  return ref;
 }
