@@ -214,7 +214,8 @@ export function paintFighter(c:C,o:Params){
   if(fox){ax=37;ay=evolved?-49:-34}
   const a=x+ax,b=y+ay
   // Keep the charge close to the hands, then widen the beam and its leading orb.
-  if(skill.name.includes('Kamehameha'))r*=fire?2:1.35
+  if(n==='Goku'&&row===-1&&slot===0&&skill.name==='Kamehameha')r*=fire?3.6:2.25
+  else if(skill.name.includes('Kamehameha'))r*=fire?2:1.35
   if(kind==='twin'){
    const spread=33*(1-u)+sin(u*Math.PI)*26
    c.save();c.globalAlpha*=1-unit(after*2)
