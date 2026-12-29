@@ -10,6 +10,14 @@ Dùng bản Desktop thay cho bản dòng lệnh. Cần Microsoft Edge WebView2 R
 4. Khi đã kết nối, cửa sổ học sinh không có thanh tiêu đề. Để cho học sinh ra ngoài, vào **Phòng máy**, chọn đúng máy, bấm **Cho phép thoát** và xác nhận. Trong vài giây Agent sẽ hiện **Thoát Lumi**. Quyền có hiệu lực cho lần mở hiện tại đến khi đóng ứng dụng hoặc bấm **Thu hồi quyền thoát**. Thay đổi có hiệu lực khi Agent nhận chính sách tiếp theo.
 5. Nếu đang thi, hãy thu bài trước khi cấp quyền. Sau khi giáo viên thu bài, Agent vẫn ở toàn màn hình. Mất mạng không tự cấp quyền thoát. Nếu không khôi phục được kết nối, giáo viên có thể dùng chức năng đăng xuất của Windows. Lưu ý đăng xuất sẽ đóng các ứng dụng và có thể làm mất dữ liệu chưa lưu.
 
+### Giáo viên chia sẻ màn hình
+
+Mở **Lumi Play → Phòng máy** trong Chrome hoặc Edge trên localhost. Lọc danh sách máy nhận, kiểm tra số máy rồi bấm **Chia sẻ màn hình**. Chọn một thẻ, cửa sổ hoặc màn hình trong hộp thoại trình duyệt. Nên chọn riêng cửa sổ bài giảng để tránh lộ thông báo và thông tin học sinh. Giữ trang Phòng máy mở. Bấm **Dừng chia sẻ** trên trang hoặc thanh chia sẻ của trình duyệt để kết thúc.
+
+Mỗi lần phát dành cho tối đa 60 phiên Agent đang kết nối khi bắt đầu. Máy đang khóa hoặc che sẽ nhận hình sau khi mở khóa. Agent tự trình chiếu toàn màn hình, ẩn thông báo Lumi và không hiển thị nút thu nhỏ. Khi giáo viên dừng phát, giao diện học tập trở lại. Muốn thêm máy mới, dừng rồi bắt đầu lại. Chưa truyền âm thanh.
+
+Lumi dùng video VP8 với mục tiêu 60 fps. Chỉ số trên trang admin là tốc độ phát, từng máy có thể nhận chậm hơn. Từ 16 máy, Lumi giảm độ phân giải tối đa xuống 1280 × 720 để tiết kiệm băng thông. Nên dùng Ethernet cho máy giáo viên. Máy không hỗ trợ WebCodecs sẽ nhận ảnh JPEG dự phòng. Máy chủ chuyển tiếp video trong bộ nhớ và tự kết thúc khi mất tín hiệu điều khiển trong 8 giây.
+
 ### Xem trực tiếp và quản lý nhóm
 
 Cập nhật cả máy chủ local và Agent học sinh. Trong **Phòng máy**, máy vừa kết nối được chọn tự động nếu phù hợp bộ lọc. Kiểm tra tên máy trước khi ra lệnh.
@@ -19,7 +27,22 @@ Cập nhật cả máy chủ local và Agent học sinh. Trong **Phòng máy**, 
 3. Tích từng máy hoặc **Chọn tất cả**. Lựa chọn được giữ khi chuyển trang, kể cả khi phóng to một máy. Kiểm tra số lượng trước khi gửi thông báo hoặc cấp quyền thoát. Thông báo hiển thị trong Agent đến khi học sinh bấm **Đã đọc** hoặc nhận thông báo mới.
 4. **Về Lumi** đóng khung game trong Agent, không hủy vé hay xóa gán học sinh. Muốn chặn mở lại trò chơi, dùng **Chỉ Lumi** trong Phòng máy và đọc xác nhận trước khi áp dụng.
 
-Setup không tạo tài khoản Windows, không tự khởi động cùng máy và không cấu hình kiosk. Việc chặn đóng thông thường áp dụng trong Agent sau khi kết nối thành công. Windows vẫn quản lý chuyển ứng dụng, đăng xuất và tác vụ hệ thống. Với phòng thi cần giới hạn toàn máy, dùng tài khoản học sinh tiêu chuẩn và chính sách thiết bị do quản trị viên trường quản lý.
+Chế độ Phòng máy LAN cài cho tài khoản hiện tại và tạo biểu tượng Desktop. Việc chặn đóng thông thường áp dụng trong Agent sau khi kết nối thành công.
+
+## Windows Pro • Dùng tài khoản Windows hiện tại
+
+Máy mới chọn **Phòng máy LAN • Tài khoản Windows hiện tại** rồi **Cài đặt và mở**. Setup tạo biểu tượng trên Desktop cá nhân, không tạo tài khoản, không bật Autologon hay Windows Startup.
+
+Với máy đã dùng HocSinh, lưu công việc và sao lưu dữ liệu trước khi chuyển. Nếu dùng Assigned Access hoặc Shell Launcher, khôi phục Desktop cho kiosk cũ trước.
+
+1. Ưu tiên đăng xuất hẳn HocSinh và đăng nhập tài khoản Windows ban đầu trước khi chạy Setup. Khi nhận diện lối tắt cũ, Setup chọn **Khôi phục Windows và cài Lumi LAN**. Bấm **Khôi phục**, cấp quyền quản trị. Setup yêu cầu Microsoft Autologon tắt tự đăng nhập của HocSinh và gỡ Startup của Lumi. Nếu công cụ yêu cầu, bấm **Disable** rồi đóng cửa sổ.
+2. Nếu khởi chạy từ HocSinh, sau thông báo của Setup hãy đăng xuất hẳn, đăng nhập tài khoản ban đầu và mở **Lumi - Hoàn tất cài đặt** trên Desktop. Lối tắt này tiếp tục cài Lumi LAN cho tài khoản hiện tại.
+3. Chỉ xác nhận xóa HocSinh nếu đó là tài khoản phụ của Lumi đã sao lưu. Thư mục hồ sơ vẫn còn nhưng có thể mất quyền truy cập dữ liệu mã hóa. Chọn Không để giữ tài khoản và tiếp tục mở Lumi. Nếu không còn dấu vết cài đặt cũ, Setup không tự đề nghị xóa theo tên.
+4. Agent mới tự thử lại khi máy cũ còn hoạt động. Khi đăng ký tự động trùng tên và IP phù hợp, máy chủ chờ phiên cũ hết hạn và ngoại tuyến ít nhất 30 giây. Nếu không có bằng chứng chuyển đăng ký, hệ thống tạo bản ghi LAN riêng, giữ lịch sử gốc ở máy cũ. Khi IP trùng máy khác hoặc quyền đã bị thu hồi, kiểm tra **Phòng máy → Chờ duyệt** và đối chiếu mã trước khi ghép.
+
+Trong **Phòng máy**, chọn máy để khóa hoặc mở thao tác trong Lumi. **Blank All** che nội dung Lumi trên các máy đang kết nối theo bộ lọc. Trong **Xem trực tiếp**, lệnh này áp dụng cho cả danh sách đang xem, kể cả các trang khác. **Mở khóa tất cả** gỡ cả hai chế độ. Cần Agent mới. Lệnh không khóa Windows, không dừng thời gian thi và tự hết hiệu lực sau 60 phút, khi đổi phiên hoặc mất chính sách máy chủ 15 giây.
+
+Khi Agent kết nối, Windows báo mỗi lần Lumi mất trạng thái ứng dụng đang hoạt động. Alt + Tab và nhấp vào ứng dụng khác đều có thể tạo cảnh báo. Agent không ghi phím hoặc tên ứng dụng đích. Xem số lần trong ngày tại **Phòng máy**, chọn máy để xem thời điểm theo giờ Việt Nam trong **Rời Lumi hôm nay**.
 
 ## Phím tắt và chuyển động
 

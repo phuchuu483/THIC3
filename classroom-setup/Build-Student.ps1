@@ -11,9 +11,19 @@ $parts=[ordered]@{}
 foreach($f in 'LumiAgent.exe','LumiAgent.dll','LumiAgent.deps.json','LumiAgent.runtimeconfig.json','WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll'){$parts[$f]=Join-Path $app $f}
 foreach($f in 'room.mjs','client.mjs','discovery.mjs'){$parts[$f]=Join-Path "$windows\Lan" $f}
 foreach($f in 'node.exe','Node-LICENSE.txt'){$parts[$f]=Join-Path "$bin\Lumi-51" $f}
-$parts['server.crt']="$bin\Room60\server.crt"
+$pilot=Join-Path $env:LOCALAPPDATA 'LumiLanPilot'
+$room=Get-Content -LiteralPath "$pilot\room.json" -Raw | ConvertFrom-Json
+if($room.subnet -ne '192.168.1.0/24' -or $room.project -ne (Split-Path $windows -Parent)){throw 'Check classroom network and project before packaging'}
+$parts['server.crt']="$pilot\room.crt"
 if(Select-String -LiteralPath $parts['server.crt'] -Pattern 'PRIVATE KEY'){throw 'Not a public certificate'}
-Set-Content "$build\laptop.txt" '127.0.0.1' -Encoding ASCII
+$addresses=@(Get-NetIPAddress -AddressFamily IPv4 -PrefixLength 24 | Where-Object {
+ $_.InterfaceAlias -in $room.adapters -and $_.AddressState -eq 'Preferred'
+} | Select-Object -ExpandProperty IPAddress)
+$targets=@(($addresses + @($room.host)) | Where-Object {
+ $_ -match '^192\.168\.1\.([1-9]\d{0,2})$' -and [int]$Matches[1] -lt 255
+} | Select-Object -Unique -First 3)
+if(!$targets.Count){throw 'No classroom server address'}
+Set-Content "$build\laptop.txt" $targets -Encoding ASCII
 $parts['laptop.txt']="$build\laptop.txt"
 $parts['desktop.exe']="$bin\SetupBuild\desktop.exe"
 $parts['webview.exe']="$bin\SetupBuild\WebView-x64.exe"
@@ -41,9 +51,16 @@ try{
  }
 }finally{$archive.Dispose()}
 $hash=(Get-FileHash $zip).Hash
+$policy="$build\LumiAssignedAccess.exe"
+$mi=Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\Microsoft.Management.Infrastructure\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.dll'
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /define:POLICY_HELPER /out:$policy "/reference:$mi" /reference:System.Xml.Linq.dll "$PSScriptRoot\AssignedAccess.cs"
+if($LASTEXITCODE){throw 'Assigned Access compile failed'}
+$cimTest=Start-Process -FilePath $policy -ArgumentList '--verify-cim' -WindowStyle Hidden -PassThru -Wait
+if($cimTest.ExitCode -ne 0){throw "Assigned Access CIM test failed: $($cimTest.ExitCode)"}
+Write-Output 'CIM read fallback and failure checks passed'
 Set-Content "$build\BuildInfo.cs" ('class BuildInfo { public const string Hash="'+$hash+'"; }') -Encoding ASCII
 $file="$build\Lumi-Agent-Student-Setup-x64.exe"
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:$file "/win32icon:$ico" "/resource:$zip,student.zip" /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.CSharp.dll "$PSScriptRoot\StudentSetup.cs" "$build\BuildInfo.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:$file "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /reference:UIAutomationClient.dll,UIAutomationTypes.dll,WindowsBase.dll "/win32icon:$ico" "/resource:$zip,student.zip" "/resource:$policy,LumiAssignedAccess.exe" /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.CSharp.dll,System.Security.dll,System.Management.dll,System.DirectoryServices.AccountManagement.dll,System.DirectoryServices.dll,System.Xml.Linq.dll "$PSScriptRoot\StudentSetup.cs" "$PSScriptRoot\StudentKiosk.cs" "$PSScriptRoot\StudentStartup.cs" "$PSScriptRoot\AssignedAccess.cs" "$build\BuildInfo.cs"
 if($LASTEXITCODE){throw 'Compile failed'}
 Write-Output $file
 $test=Start-Process -FilePath $file -ArgumentList '--verify' -WindowStyle Hidden -PassThru -Wait

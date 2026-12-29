@@ -14,9 +14,18 @@ const {handleRequest}=await import('../server.mjs');
 let key;
 const exam=process.argv.includes('--exam');
 let controlExam;
+let videoTrial;
 const server=createServer((req,res)=>{
+ if(videoTrial&&req.url==='/test/video.js'){
+  res.writeHead(200,{'Content-Type':'text/javascript'});res.end(videoTrial.script);return;
+ }
+ if(videoTrial&&req.url==='/test/video'&&req.method==='POST'&&req.headers['x-lumi-cast']===videoTrial.token){
+  req.url='/api/admin/stations/present';
+  req.headers.cookie=videoTrial.admin;
+  req.headers['x-lumi-cast']=videoTrial.cast;
+ }
  if(req.url==='/api/station/view')res.once('finish',()=>console.log('Agent preview response',res.statusCode));
- if(controlExam&&req.method==='POST'&&req.headers.authorization==='LumiDesktop '+key&&['/test/start','/test/collect','/test/allowExit','/test/denyExit','/test/view','/test/frame','/test/stopped','/test/notice','/test/return'].includes(req.url)){
+ if(controlExam&&req.method==='POST'&&req.headers.authorization==='LumiDesktop '+key&&['/test/start','/test/collect','/test/allowExit','/test/denyExit','/test/view','/test/frame','/test/stopped','/test/notice','/test/return','/test/present','/test/endcast'].includes(req.url)){
   controlExam(req.url.slice(6)).then(()=>res.end(),err=>{console.error(err);res.writeHead(500).end()});
   return;
  }
@@ -49,6 +58,41 @@ try{
  const station=body=>call('admin/stations',body,admin);
  key=(await station({action:'add',name:'Test'})).secret;
  await station({action:'assign',owner:id,id:(await station())[0].id});
+ if(motion){
+  let cast;
+  const publish=data=>call('admin/stations/present',data,admin);
+  controlExam=async action=>{
+   if(action==='endcast')return publish({action:'stop',key:cast.key});
+   const {id,instance}=(await station())[0];
+   cast=await publish({action:'start',targets:[{id,instance}]});
+   const token=crypto.randomUUID();
+   const {build}=await import('esbuild');
+   const output=await build({entryPoints:['frontend/presentation-video.ts'],format:'iife',globalName:'trial',bundle:true,write:false});
+   videoTrial={token,admin,cast:cast.key,script:output.outputFiles[0].text.replace('/api/admin/stations/present','/test/video')+`
+    const source=document.createElement('canvas');source.width=1280;source.height=720;
+    const ctx=source.getContext('2d');
+    const track=source.captureStream(60).getVideoTracks()[0];
+    const feed=trial.sendVideo(track,'${token}',1);
+    let i=0;
+    const draw=setInterval(()=>{
+     ctx.fillStyle='#024';ctx.fillRect(0,0,1280,720);
+     ctx.fillStyle='white';ctx.fillRect((i++*10)%1200,0,80,720);
+    },16);
+    const original=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(...args){
+     if(this.canvas.closest('.lp-lesson-screen')){
+      const time=performance.now();
+      window.sample??={first:time,count:0};
+      sample.last=time;sample.count++;
+     }
+     return original.apply(this,args);
+    };
+    window.endTrial=()=>{clearInterval(draw);track.stop();feed.close()};
+   `};
+   const image='data:image/jpeg;base64,'+(await readFile('public/assets/admin-mascot.jpg')).toString('base64');
+   await publish({action:'frame',key:cast.key,image});
+  };
+ }
  if(exam){
   const rooms=body=>call('exam-rooms/admin',body,admin);
   const room=await rooms({action:'create',course,lesson:1,title:'Agent test',students:[id],minutes:10,starts:Date.now()+120000});

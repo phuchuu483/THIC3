@@ -75,6 +75,12 @@ function transact(action) {
 }
 
 for(const sql of profileSchema)db.exec(sql);
+// LAN Agent events stay on the local teacher server.
+db.exec(`CREATE TABLE IF NOT EXISTS station_departures(
+ station TEXT NOT NULL REFERENCES play_stations(id) ON DELETE CASCADE,
+ event TEXT NOT NULL, stamp INTEGER NOT NULL, received INTEGER NOT NULL,
+ PRIMARY KEY(station,event));
+ CREATE INDEX IF NOT EXISTS station_departure_time ON station_departures(stamp,station);`);
 db.exec(readFileSync(new URL('storage/exchange.sql',root),'utf8'));
 if (!get('SELECT id FROM users LIMIT 1')) {
  const custom = process.env.STUDY_ADMIN_PASSWORD;
@@ -164,14 +170,15 @@ function notifyChat(owner,change='changed') {
   else if (owner instanceof Set ? owner.has(viewer.id) : viewer.id===owner || viewer.role==='admin') res.write('data: '+change+'\n\n');
  }
 }
-async function requestBody(req) {
+async function requestBody(req,video=false) {
  let size=0;
  const parts=[];
  for await (const part of req) {
   size+=part.length;
-  if (size>100_000) fail(413,'Dữ liệu quá lớn.');
+  if (size>(video?1048576:100_000)) fail(413,'Dữ liệu quá lớn.');
   parts.push(part);
  }
+ if(video)return {action:'vp8',key:req.headers['x-lumi-cast'],bytes:Buffer.concat(parts)};
  try {
   const body=parse(Buffer.concat(parts).toString('utf8'));
   if (!body||typeof body!=='object'||Array.isArray(body)) throw Error();
@@ -197,9 +204,11 @@ export async function handleRequest(req,res,backend) {
    }
    const write=!['GET','HEAD'].includes(req.method);
    if (write && ((req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) || req.headers['sec-fetch-site']==='cross-site')) fail(403,'Yêu cầu ngoài website bị từ chối.');
-   if (write && !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) fail(415,'Yêu cầu cần dữ liệu JSON.');
-   const body=write?await requestBody(req):{};
+   const video=!backend&&user?.role==='admin'&&req.method==='POST'&&url.pathname==='/api/admin/stations/present'&&req.headers['content-type']==='video/vp8';
+   if (write && !video && !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) fail(415,'Yêu cầu cần dữ liệu JSON.');
+   const body=write?await requestBody(req,video):{};
    const result=backend?await backend.request(req,res,url,body):await api(req,res,url,user,body);
+   if(res.headersSent)return;
    if(url.pathname.startsWith('/api/ui-image/')) {res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, max-age=3600'});return res.end(Buffer.from(result.png,'base64'));}
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
    return res.end(json(result));

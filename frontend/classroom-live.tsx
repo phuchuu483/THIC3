@@ -41,16 +41,17 @@ export function ClassroomLive({api,targets,rows,close,reload}:{api:PlayApi;targe
   document.addEventListener('visibilitychange',hide);
   return ()=>document.removeEventListener('visibilitychange',hide);
  },[close]);
- async function command(action:'return'|'notice'|'allowExit'|'denyExit',group:Station[]){
+ async function command(action:'return'|'notice'|'allowExit'|'denyExit'|'pause'|'open'|'blank',group:Station[]){
   if(!group.length||busy)return;
   const recipients=group.length===1?group[0].name:group.length+' máy';
-  if(action!=='notice'&&!confirm(({return:'Đưa về Lumi và đóng khung game',allowExit:'Cho phép thoát Agent',denyExit:'Thu hồi quyền thoát Agent'}[action])+' • '+recipients+'?'))return;
+  if(action!=='notice'&&!confirm(({pause:'Khóa Lumi (giờ thi vẫn chạy)',open:'Mở khóa Lumi',blank:'Che màn hình Lumi (giờ thi vẫn chạy)',return:'Đưa về Lumi và đóng khung game',allowExit:'Cho phép thoát Agent',denyExit:'Thu hồi quyền thoát Agent'}[action])+' • '+recipients+'?'))return;
   wait(true);report('');
   try{
    const machines=group.map(({id,instance})=>({id,instance}));
-   if(action==='notice'||action==='return'){
+   if(action!=='allowExit'&&action!=='denyExit'){
     await api(path+'/instruct','POST',{action,targets:machines,text:notice});
     if(action==='notice')edit('');
+    else await reload();
    }else{
     await api(path+'/access','POST',{action,targets:machines});
     await reload();
@@ -70,6 +71,10 @@ export function ClassroomLive({api,targets,rows,close,reload}:{api:PlayApi;targe
    <input maxLength={240} aria-label="Thông báo cho học sinh" placeholder="Nhập thông báo cho học sinh" value={notice} onChange={e=>edit(e.target.value)}/>
    <button className="lplay-go" disabled={busy||!chosen.length||!notice.trim()} onClick={()=>command('notice',chosen)}>Gửi thông báo</button>
    <button disabled={busy||!chosen.length} onClick={()=>command('return',chosen)}>Về Lumi</button>
+   <button disabled={busy||!chosen.length} onClick={()=>command('pause',chosen)}>Khóa Lumi</button>
+   <button disabled={busy||!chosen.length} onClick={()=>command('open',chosen)}>Mở khóa</button>
+   <button disabled={busy||!online.length} onClick={()=>command('blank',online)}>Blank All ({online.length})</button>
+   <button disabled={busy||!online.length} onClick={()=>command('open',online)}>Mở khóa tất cả</button>
    <button disabled={busy||!chosen.length} onClick={()=>command('allowExit',chosen)}>Cho phép thoát</button>
    <button disabled={busy||!chosen.length} onClick={()=>command('denyExit',chosen)}>Thu hồi quyền thoát</button>
   </div>
@@ -80,7 +85,7 @@ export function ClassroomLive({api,targets,rows,close,reload}:{api:PlayApi;targe
     const r=online.find(x=>x.id===t.id);
     return <article key={t.id} hidden={!!zoom&&zoom!==t.id}>
      <div><label><input type="checkbox" disabled={!r} checked={!!r&&selected.includes(t.id)} onChange={e=>select(e.target.checked?[...selected,t.id]:selected.filter(id=>id!==t.id))}/>{t.name}</label>
-     <small>{!r?'Máy đã ngắt kết nối':r.exitAllowed?'Được thoát':r.host?'Đang chơi':'Trong Agent'}</small></div>
+     <small>{!r?'Máy đã ngắt kết nối':r.departures?'Rời '+r.departures.total+' lần · '+new Date(r.departures.latest).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):r.exitAllowed?'Được thoát':r.host?'Đang chơi':'Trong Agent'}</small></div>
      <button className="lv-picture" aria-label={(zoom?'Thu nhỏ ':'Phóng to ')+t.name} disabled={visible.length===1} onClick={()=>focus(zoom?'':t.id)}>
       {r?.instance?<Stream id={r.id} instance={r.instance} name={r.name} api={api}/>:<span>Phiên kết nối đã kết thúc.</span>}
      </button>

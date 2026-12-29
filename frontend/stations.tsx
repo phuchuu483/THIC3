@@ -5,17 +5,42 @@ import {Overlay} from './play';
 import {useEffect,useRef,useState} from 'react';
 import type {PlayApi,Panel} from './play';
 import {ClassroomLive} from './classroom-live';
-export type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null;instance:string|null;exitAllowed:boolean};
+import {Present} from './present';
+export type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null;instance:string|null;exitAllowed:boolean;screen?:'open'|'pause'|'blank';departures?:{total:number;latest:number}|null};
+const vnTime=(stamp:number)=>new Date(stamp).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});
+function DepartureHistory({api,station}:{api:PlayApi;station:Station}){
+ const [page,go]=useState(0),[expanded,set]=useState(false);
+ const [history,show]=useState<{total:number;rows:{stamp:number}[]}>();
+ const [error,report]=useState('');
+ useEffect(()=>{
+  if(!expanded)return;
+  let live=true;
+  report('');
+  api<{total:number;rows:{stamp:number}[]}>(path+'/departures?id='+encodeURIComponent(station.id)+'&page='+page)
+   .then(data=>{if(live)show(data)}).catch(e=>{if(live)report(e.message)});
+  return ()=>{live=false};
+ },[expanded,station.id,station.departures?.total,page,api]);
+ return <details className="lp-departures" onToggle={e=>set(e.currentTarget.open)}>
+  <summary>Rời Lumi hôm nay · {station.departures?.total??0} lần {station.departures&&' · '+vnTime(station.departures.latest)}</summary>
+  <small>30 ngày gần nhất · Giờ Việt Nam. Chuyển ứng dụng hoặc thu nhỏ cửa sổ đều có thể được ghi nhận.</small>
+  {error?<p role="alert">{error}</p>:history?<><b>Tổng cộng {history.total} lần</b>
+   <ol start={page*20+1}>{history.rows.map(({stamp},i)=><li key={i}>{new Date(stamp).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} · {vnTime(stamp)}</li>)}</ol>
+   {(page>0||history.total>20)&&<div><button disabled={!page} onClick={()=>go(page-1)}>Trước</button> {page+1} / {Math.ceil(history.total/20)} <button disabled={history.total<=(page+1)*20} onClick={()=>go(page+1)}>Tiếp</button></div>}</>:<small>Đang tải…</small>}
+ </details>;
+}
 type Pending={id:string;name:string;ip:string;code:string};
 const path='/admin/stations';
 export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel['people']}){
  const [canView,enableView]=useState(false),[target,watch]=useState<Station[]>();
+ const [serverTime,clock]=useState(0);
  const known=useRef(new Set<string>());
  const [rows,list]=useState<Station[]>([]),[secret,show]=useState(''),[busy,wait]=useState(false),[error,report]=useState('');
  const code=useRef<HTMLInputElement>(null);
  const [pending,queue]=useState<Pending[]>([]),[search,find]=useState('');
  const [checked,select]=useState<string[]>([]);
- const ids=pending.filter(p=>checked.includes(p.id)).map(p=>p.id);
+ const existing=(p:Pending)=>rows.find(s=>s.name.toLowerCase()===p.name.toLowerCase());
+ const fresh=pending.filter(p=>!existing(p));
+ const ids=fresh.filter(p=>checked.includes(p.id)).map(p=>p.id);
  const [copied,feedback]=useState('');
  async function copyCode(){
   code.current?.select();
@@ -27,10 +52,10 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const seq=useRef(0);
  async function load(){
   const n=++seq.current;
-  try{const next=await api<{rows:Station[];pending:Pending[];canView?:boolean}>(path+'?room=1');if(n===seq.current){list(next.rows);enableView(!!next.canView);queue(next.pending);report('')}}
+  try{const next=await api<{rows:Station[];pending:Pending[];canView?:boolean;time?:number}>(path+'?room=1');if(n===seq.current){list(next.rows);clock(next.time??0);enableView(!!next.canView);queue(next.pending);report('')}}
   catch(e){if(n===seq.current){list([]);report((e as Error).message)}}
  }
- useEffect(()=>{void load();const t=setInterval(()=>{if(!document.hidden)void load()},5000);return ()=>{clearInterval(t);seq.current++}},[]);
+ useEffect(()=>{void load();const t=setInterval(()=>{if(!document.hidden)void load()},3000);return ()=>{clearInterval(t);seq.current++}},[]);
  async function send(action:string,more:object={}){
   if(busy)return;
   wait(true);
@@ -48,6 +73,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const owners=new Map(people.map(p=>[p.id,p]));
  const matches=rows.filter(s=>(!room||group(s)===room)&&(s.name+' '+(owners.get(s.owner??0)?.name??'')).toLowerCase().includes(search.trim().toLowerCase()));
  const liveMachines=matches.filter(r=>r.instance);
+ const alerts=matches.filter(r=>r.departures&&serverTime-r.departures.latest<60000).sort((a,b)=>b.departures!.latest-a.departures!.latest);
  const {visible,pager,go}=usePlayPage(matches,'máy',JSON.stringify([room,search]),6);
  useEffect(()=>{
   const index=matches.findIndex(r=>r.instance&&!known.current.has(r.instance));
@@ -57,7 +83,18 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const approvals=usePlayPage(pending,'máy','',4);
  const s=visible.find(r=>r.id===selected)??visible[0];
  const person=owners.get(s?.owner??0);
- const status=(r:Station)=>!r.online?'Ngoại tuyến':r.testing?'Testing':r.host||owners.get(r.owner??0)?.game?'Đang chơi':'Trực tuyến';
+ const status=(r:Station)=>!r.online?'Ngoại tuyến':r.screen==='pause'?'Đã yêu cầu khóa':r.screen==='blank'?'Đã yêu cầu che':r.testing?'Testing':r.host||owners.get(r.owner??0)?.game?'Đang chơi':'Trực tuyến';
+ async function control(action:'pause'|'open'|'blank',machines:Station[]){
+   if(action!=='open'&&!confirm((action==='blank'?'Che màn hình':'Khóa thao tác')+' trong Lumi trên '+(machines.length===1?machines[0].name:machines.length+' máy')+'? Thời gian thi vẫn chạy.'))return;
+  wait(true);
+  try{
+   for(let i=0;i<machines.length;i+=60){
+    const targets=machines.slice(i,i+60).map(({id,instance})=>({id,instance}));
+    await api(path+'/instruct','POST',{action,targets});
+   }
+  }catch(e){alert((e as Error).message)}
+  finally{await load();wait(false)}
+ }
  const close=()=>{if(!busy&&!secret)open('')};
  return <>
   <section className="lp-panel lp-tools">
@@ -70,6 +107,19 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
     <button type="button" disabled={busy||!rows.length} onClick={()=>confirm('Chuyển tất cả máy về chế độ chỉ Lumi?')&&send('lockAll')}>Chỉ Lumi cho tất cả máy</button>
     <button type="button" disabled={busy||!rows.some(s=>s.automatic===0)} onClick={()=>confirm('Cho phép mua vé lại trên tất cả máy tự động đã khóa?')&&send('resumeAll')}>Mở lại máy tự động</button>
   </section>
+  {canView&&<section className="lp-panel lp-tools">
+   <b>{s?s.name:'Chưa chọn máy'}{s&&!s.instance?' · Chưa kết nối Agent':''}</b>
+   <button type="button" className="lplay-go" disabled={busy||!s?.instance} onClick={()=>s?.instance&&control('pause',[s])}>{icon('locked')} Khóa máy</button>
+   <button type="button" disabled={busy||!s?.instance} onClick={()=>s?.instance&&control('open',[s])}>Mở khóa</button>
+   <b>{liveMachines.length} máy đang kết nối theo bộ lọc</b>
+   <Present machines={liveMachines}/>
+   <button disabled={busy||!liveMachines.length} onClick={()=>control('blank',liveMachines)}>Blank All · Che tất cả</button>
+   <button disabled={busy||!liveMachines.length} onClick={()=>control('open',liveMachines)}>Mở khóa tất cả</button>
+   <small role="status">{!matches.length?'Không có máy phù hợp. Kiểm tra bộ lọc và ô tìm kiếm.':!liveMachines.length?'Mở Lumi Agent trên máy học sinh và kiểm tra kết nối LAN.':!s?.instance?'Chọn một máy đang kết nối để khóa Lumi.':'Chỉ khóa trong Lumi. Tự mở sau 60 phút hoặc khi mất kết nối 15 giây.'}</small>
+  </section>}
+  {!!alerts.length&&<section role="alert" className="lp-away"><b>Rời Lumi trong phút vừa qua</b>
+   {alerts.map(r=><button key={r.id} onClick={()=>{choose(r.id);go(Math.floor(matches.indexOf(r)/6))}}>{r.name} · {vnTime(r.departures!.latest)} · {r.departures!.total} lần hôm nay</button>)}
+  </section>}
   <div className="lp-stations">
    <section className="lp-panel"><h2>{icon('monitor')} {room||'Phòng máy'} · {matches.length} máy</h2>
     {error&&<small role="alert">{error}</small>}
@@ -77,7 +127,8 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
      <span aria-hidden="true" className="lp-pc" data-status={status(r)}>
       <i>{!r.online?'⏻':status(r)==='Đang chơi'?<img src="/assets/play-pad.webp" alt=""/>:null}</i>
      </span>
-     <b title={r.name}>{room?r.name.split('·').at(-1)?.trim():r.name}<small data-status={status(r)}>● {status(r)}</small></b>
+     <b title={r.name}>{room?r.name.split('·').at(-1)?.trim():r.name}<small data-status={status(r)}>● {status(r)}</small>
+      {r.departures&&<small className="lp-away-count">Rời {r.departures.total} lần · {vnTime(r.departures.latest)}</small>}</b>
     </button>)}</div>{pager}
    </section>
    <aside className="lp-panel">{s?<><h2>{icon('monitor')}<span title={s.name}>{s.name}</span><small data-status={status(s)}>● {status(s)}</small></h2>
@@ -86,6 +137,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
      {person?.game?<><img src="/assets/play-pad.webp" alt=""/> {person.game} · Còn {playClock(person.expires-time)}<progress value={Math.max(0,person.expires-time)} max={Math.max(1,person.expires-person.started)}/></>:s.host?'Lumi + '+s.host:s.testing?'Testing · Chỉ Lumi':'Chưa có phiên chơi'}
      <small>{s.automatic===1?'Tự động':s.automatic===0?'Đã khóa':'Thủ công'}{s.owner?' · Gán đến '+new Date(s.until).toLocaleTimeString('vi'):''}</small>
     </div>
+    {canView&&<DepartureHistory key={s.id} api={api} station={s}/>}
     <div className="lp-lock">Chỉ Lumi
      <button role="switch" aria-label="Chỉ Lumi" aria-checked={s.automatic===0||(s.automatic===null&&!s.owner)} disabled={busy}
       onClick={()=>{
@@ -114,14 +166,21 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
     <h3>Chờ duyệt · {pending.length}</h3>
     <small>Đối chiếu tên máy, IP và mã hiển thị tại máy học sinh trước khi duyệt lần đầu.</small>
     <div className="lplay-row">
-     <button type="button" disabled={busy} onClick={()=>select(pending.slice(0,60).map(p=>p.id))}>{pending.length>60?'Chọn 60 máy đầu':'Chọn tất cả'}</button>
+     <button type="button" disabled={busy||!fresh.length} onClick={()=>select(fresh.slice(0,60).map(p=>p.id))}>{fresh.length>60?'Chọn 60 máy mới đầu':'Chọn tất cả máy mới'}</button>
      <button type="button" disabled={busy||!ids.length} onClick={()=>select([])}>Bỏ chọn</button>
      <button type="button" className="lplay-go" disabled={busy||!ids.length} onClick={async()=>{
       if(confirm('Đã đối chiếu tên, IP và mã trên '+ids.length+' máy đã chọn?')&&await send('approveMany',{ids}))select([]);
      }}>Duyệt {ids.length} máy</button>
     </div>
-    {approvals.visible.map(p=><div key={p.id} className="lplay-row lplay-box"><label><input type="checkbox" style={{width:'auto'}} checked={ids.includes(p.id)} disabled={busy||ids.length>=60&&!ids.includes(p.id)} onChange={e=>select(e.target.checked?[...ids,p.id]:ids.filter(i=>i!==p.id))}/> <b>{p.name} · {p.ip}</b></label><code>{p.code}</code>
-     <button className="lplay-go" disabled={busy} onClick={()=>send('approve',{id:p.id})}>Duyệt máy</button></div>)}{approvals.pager}</>:modal==='add'?<>
+    {approvals.visible.map(p=>{
+     const old=existing(p);
+     return <div key={p.id} className="lplay-row lplay-box"><label>{!old&&<input type="checkbox" style={{width:'auto'}} checked={ids.includes(p.id)} disabled={busy||ids.length>=60&&!ids.includes(p.id)} onChange={e=>select(e.target.checked?[...ids,p.id]:ids.filter(i=>i!==p.id))}/>} <b>{p.name} · {p.ip}</b></label>
+      {old?<button className="lplay-go" disabled={busy||old.online} onClick={()=>{
+       const code=prompt('Ghép lại '+p.name+' tại '+p.ip+' sẽ vô hiệu hóa đăng ký cũ và giữ lịch sử. Nhập mã 8 ký tự trên máy học sinh để xác nhận.');
+       if(code!==null)void send('rebind',{id:old.id,pendingId:p.id,code:code.trim().toUpperCase()});
+      }}>{old.online?'Máy cũ đang online':'Ghép lại máy'}</button>:<><code>{p.code}</code>
+      <button className="lplay-go" disabled={busy} onClick={()=>send('approve',{id:p.id})}>Duyệt máy</button></>}</div>;
+    })}{approvals.pager}</>:modal==='add'?<>
    <h3>Đăng ký máy</h3>
    <small>Đặt tên theo mẫu Phòng A · Máy 01 để nhóm máy theo phòng. Máy tự động nhận học sinh khi mua vé trong ứng dụng.</small>
    <form className="lplay-row" onSubmit={async e=>{

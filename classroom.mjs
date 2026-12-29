@@ -13,16 +13,68 @@ export function inPlayTrial(station,owner,time){
 const invalid=(fail)=>fail(403,'Máy chưa đăng ký hoặc mã đã bị thu hồi.');
 // Only the local, IP-filtered TLS listener can submit pairing requests.
 const waiting=new Map();
+// Keep only a short-lived authorization for a single kiosk installation.
+// The old profile authenticates first. Neither IP nor hostname grants a transfer.
+const transfers=new Map();
+function replaceRegistration(run,id,oldSecret,secret){
+ run('UPDATE play_stations SET secret=?,owner=NULL,until_ms=0 WHERE id=?',secret,id);
+ run('UPDATE lan_enrollment SET secret=? WHERE secret=?',secret,oldSecret);
+ run('DELETE FROM station_pulse WHERE id=?',id);
+ run('DELETE FROM station_agent WHERE id=?',id);
+ run('DELETE FROM station_exit WHERE station=?',id);
+ transfers.delete(id);
+}
+function busyStation(get,id,time){
+ return !!get('SELECT 1 FROM station_pulse WHERE id=? AND stamp>?',id,time-30000);
+}
 export function candidates(time){
  for(const [id,p] of waiting)if(time-p.seen>45000)waiting.delete(id);
  return [...waiting.values()].map(({id,name,ip,code})=>({id,name,ip,code}));
 }
-export function enroll({get,run,fail},authorization,name,ip,time){
+export function enroll({get,run,fail},authorization,name,ip,time,options={}){
  const key=/^LumiDesktop ([a-f0-9]{64})$/.exec(authorization||'')?.[1];
  if(!key||!ip||!/^[-a-zA-Z0-9_.]{1,48}$/.test(name))invalid(fail);
  const secret=hash(key);
- if(get('SELECT 1 FROM play_stations WHERE secret=?',secret))return {approved:true};
+ const current=get('SELECT id,name FROM play_stations WHERE secret=?',secret);
+ const ticket=typeof options.kioskTransfer==='string'&&/^[a-f0-9]{64}$/.test(options.kioskTransfer)?hash(options.kioskTransfer):null;
+ for(const [id,t] of transfers)if(t.expires<=time)transfers.delete(id);
+ if(options.prepareKiosk===true){
+  if(!run||!ticket||!current||current.name.toLowerCase()!==name.toLowerCase())invalid(fail);
+  transfers.set(current.id,{ticket,ip,secret,expires:time+60*60*1000});
+  return {prepared:true};
+ }
+ if(current)return {approved:true};
+ if(run&&ticket){
+  const station=get('SELECT id,secret,until_ms FROM play_stations WHERE name=? COLLATE NOCASE',name);
+  const transfer=station&&transfers.get(station.id);
+  if(transfer&&transfer.ip===ip&&transfer.secret===station.secret&&transfer.ticket===ticket){
+   if(station.until_ms>time||busyStation(get,station.id,time))return {approved:false,retrying:true};
+   replaceRegistration(run,station.id,station.secret,secret);
+   for(const [id,p] of waiting)if(p.secret===secret)waiting.delete(id);
+   return {approved:true};
+  }
+ }
  // Only the IP-filtered classroom listener passes the local transaction writer.
+ // A new Windows profile cannot authenticate as the previous user. Give it a
+ // separate station, never the old owner's permissions, history or exit grant.
+ if(run&&options.autoJoin===true&&!ticket){
+  const linked=get(`SELECT s.id,s.name,s.until_ms FROM lan_enrollment e
+   JOIN play_stations s ON s.secret=e.secret JOIN play_auto a ON a.station=s.id
+   WHERE e.ip=? AND a.enabled=1`,ip);
+  const previous=linked||(!get('SELECT 1 FROM lan_enrollment WHERE ip=?',ip)&&get(`SELECT s.id,s.name,s.until_ms
+   FROM play_stations s JOIN play_auto a ON a.station=s.id
+   WHERE s.name=? COLLATE NOCASE AND a.enabled=1`,name));
+  if(previous&&previous.name.split(' (LAN ')[0].toLowerCase()===name.toLowerCase()){
+   if(previous.until_ms>time||busyStation(get,previous.id,time))return {approved:false,retrying:true};
+   const id=randomUUID(),label=name.slice(0,33)+' (LAN '+id.slice(0,8)+')';
+   run('INSERT INTO play_stations(id,name,secret) VALUES(?,?,?)',id,label,secret);
+   run('INSERT INTO play_auto(station) VALUES(?)',id);
+   if(linked)run('UPDATE lan_enrollment SET secret=? WHERE ip=?',secret,ip);
+   else run('INSERT INTO lan_enrollment(ip,secret) VALUES(?,?)',ip,secret);
+   for(const [key,p] of waiting)if(p.secret===secret)waiting.delete(key);
+   return {approved:true};
+  }
+ }
  if(run&&!get('SELECT 1 FROM lan_enrollment WHERE ip=? OR secret=?',ip,secret)
     &&!get('SELECT 1 FROM play_stations WHERE name=? COLLATE NOCASE',name)){
   const id=randomUUID();
@@ -42,6 +94,20 @@ export function enroll({get,run,fail},authorization,name,ip,time){
 }
 export function stationAdmin({run,get,fail},data,now){
  const {action,id,owner}=data;
+ // A fresh Windows kiosk profile has its own per-user Agent registration.
+ // Never transfer the station based on a matching hostname or IP alone.
+ if(action==='rebind'){
+  candidates(now);
+  const p=waiting.get(data.pendingId);
+  if(!p||typeof id!=='string'||p.code!==data.code)fail(409,'Yêu cầu ghép máy đã thay đổi. Hãy kiểm tra lại mã trên máy học sinh.');
+  const old=get('SELECT secret,until_ms FROM play_stations WHERE id=? AND name=? COLLATE NOCASE',id,p.name);
+  if(!old||get('SELECT 1 FROM play_stations WHERE secret=?',p.secret))fail(409,'Đăng ký máy đã thay đổi.');
+  if(old.until_ms>now||busyStation(get,id,now))
+   fail(409,'Hãy đóng phiên cũ và chờ máy ngoại tuyến ít nhất 30 giây rồi ghép lại.');
+  replaceRegistration(run,id,old.secret,p.secret);
+  waiting.delete(p.id);
+  return {ok:true};
+ }
  if(action==='approve'||action==='approveMany'){
   candidates(now);
   const ids=action==='approve'?[id]:data.ids;

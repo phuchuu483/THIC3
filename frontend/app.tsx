@@ -86,6 +86,7 @@ import {QuestionEditor,questionPayload,questionTypes} from './question-editor';
 import {skillNames} from './exam-report';
 import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
+import {listenForTeacher} from './teacher-screen';
 import { useChatPosition } from './chat-position';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
@@ -102,6 +103,7 @@ const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 const notice = document.querySelector<HTMLElement>('#notice')!;
 const appRoot = createRoot(app);
 const modalRoot = createRoot(dialog);
+listenForTeacher();
 const inboxContent = createRef<Dispatch<SetStateAction<ReactNode>>>(),
   logContent = createRef<Dispatch<SetStateAction<ReactNode>>>();
 let dialogVersion = 0;

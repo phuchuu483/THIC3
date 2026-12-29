@@ -9481,6 +9481,14 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .lv-mail button.lv-target {justify-content:start;min-height:48px}
 .lv-mail button.lv-message {min-height:100px;align-items:flex-start}
 .lv-tools {color:#155895;padding:6px;font-weight:600}
+.lp-away{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.75rem 1rem;background:#fff3dc;border:1px solid #e7a645;border-radius:14px;color:#803505;max-height:10rem;overflow:auto}
+.lp-away button{background:white;color:#813503;border:1px solid #e7a645;border-radius:9px;padding:.45rem .7rem;cursor:pointer;overflow-wrap:anywhere}
+.lp-away button:hover{background:#ffebc2}
+.lp-grid .lp-away-count{display:block;color:#a13d09;white-space:normal}
+.lp-departures{padding:.6rem;background:#fff7e7;color:#793504;border-radius:10px;overflow-wrap:anywhere}
+.lp-departures summary{cursor:pointer;font-weight:700}
+.lp-departures small,.lp-departures b{display:block;margin:.45rem 0}
+.lp-departures ol{max-height:12rem;overflow:auto;font-variant-numeric:tabular-nums}
 .lv-keys {padding:1.2cqw;background:#285977;display:grid;gap:.75cqw;font:bold 2.1cqw/1.2 system-ui}
 .lv-keys>div {display:flex;gap:.6cqw}
 .lv-keys>div>span,.lv-keys button.lv-target {
@@ -10544,3 +10552,10 @@ dialog.reward-editor{width:min(650px,calc(100% - 20px));overscroll-behavior:cont
  .pc .pc-filter button{padding-inline:5px}
  .pc .pc-active{gap:3px}
 }
+.lp-present:not([hidden]){display:flex;flex:1 1 100%;align-items:center;gap:1em;flex-wrap:wrap;color:#124783;background:#edf6ff;border:1px solid #abcfff;padding:.6em;border-radius:14px}
+.lp-present video{width:155px;height:88px;background:#102340;border-radius:9px;object-fit:contain}
+.lp-present button{margin-left:auto;color:#aa2231;background:#fff1f1;border:1px solid #ffbaba}
+.lp-lesson-screen{position:fixed;inset:0;z-index:2147483645;display:flex;flex-direction:column;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;margin:0;overflow:hidden;background:black;cursor:none}
+.lp-lesson-screen img{flex:1;min-height:0;object-fit:contain;width:100%;height:0}
+.lp-lesson-screen canvas{flex:1;min-height:0;object-fit:contain;width:100%;height:0}
+.lp-lesson-screen [hidden]{display:none!important}

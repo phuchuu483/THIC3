@@ -13,7 +13,7 @@ export function announce(allowed,port=3444,host){
  return s.bind(port);
 }
 // Discovery is only a hint. No login or machine credential is sent during probing.
-export function discover({ca,fallback,port=3444,tlsPort=3443,target='255.255.255.255',timeout=3000}){
+export function discover({ca,fallback,port=3444,tlsPort=3443,target='255.255.255.255',timeout=3000,onFailure=()=>{}}){
  return new Promise(resolve=>{
   const s=createSocket('udp4'),nonce=Buffer.from('LUMI-V2 '+randomBytes(16).toString('hex'));
   const probes=new Map();
@@ -31,8 +31,9 @@ export function discover({ca,fallback,port=3444,tlsPort=3443,target='255.255.255
    const req=request({hostname:ip,servername:'lumi-classroom.local',ca,agent:false,
     port:tlsPort,minVersion:'TLSv1.2',path:'/version.json',headers:{host:'127.0.0.1:3000'}},res=>{
      res.resume();if(res.statusCode===200)finish(ip);
+     else if(!done)onFailure(ip,'HTTP '+res.statusCode);
     });
-   probes.set(ip,req);req.on('error',()=>{});req.end();
+   probes.set(ip,req);req.on('error',err=>{if(!done)onFailure(ip,err.code)});req.end();
   }
   s.on('error',()=>{});
   s.on('message',(msg,r)=>{
@@ -42,6 +43,6 @@ export function discover({ca,fallback,port=3444,tlsPort=3443,target='255.255.255
     ip.split('.').slice(0,3).join('.')===r.address.split('.').slice(0,3).join('.'))probe(ip);
   });
   s.bind(0,()=>{if(!done){try{s.setBroadcast(true);s.send(nonce,port,target)}catch{}}});
-  probe(fallback);
+  for(const ip of (Array.isArray(fallback)?fallback.slice(0,4):[fallback]))probe(ip);
  });
 }

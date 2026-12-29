@@ -1,9 +1,49 @@
+using System.Net.Http.Json;
 namespace LumiDesktop;
 
 sealed partial class Desktop {
  static readonly bool StudentShell=!HostOnly&&Environment.GetCommandLineArgs().Contains("--student-shell");
  readonly Button leave=ActionButton("Thoát Lumi");
  bool exitAllowed;
+ long presentationDeadline;
+ bool resumeGame,restoreNotice;
+ void SetPresentation(bool active){
+  if(active){
+   if(presentationDeadline==0){
+    resumeGame=game?.Visible==true;
+    restoreNotice=notice.Visible;
+    notice.Visible=false;
+    if(viewKey is string key){
+     SetViewRequest(null);
+     _=SendView(key,"stopped",null);
+    }
+    if(resumeGame)ShowGame(false);
+   }
+   presentationDeadline=Environment.TickCount64+7000;
+  }else if(presentationDeadline!=0){
+   presentationDeadline=0;
+   notice.Visible=restoreNotice;
+   if(resumeGame&&!examActive)ShowGame(true);
+  }
+  RefreshStudentWindow();
+ }
+ readonly Label cover=new(){Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,Visible=false,
+  Font=new Font("Segoe UI",22,FontStyle.Bold),ForeColor=Color.White};
+ long coverUntil;
+ void SetScreen(string? mode){
+  bool paused=mode is "pause" or "blank";
+  coverUntil=paused?Environment.TickCount64+15000:0;
+  if(paused){
+   cover.BackColor=mode=="blank"?Color.Black:Ink;
+   cover.Text=mode=="blank"?"":"Giáo viên đã tạm khóa Lumi\nVui lòng chờ hướng dẫn.";
+  }
+  if(page.Enabled==paused){
+   page.Enabled=!paused;
+   page.Visible=!paused;
+   cover.Visible=paused;
+   if(!paused)(game??school)?.Focus();
+  }
+ }
  string? lastInstruction;
  readonly FlowLayoutPanel notice=new(){Dock=DockStyle.Top,AutoSize=true,Visible=false,Padding=new Padding(8),BackColor=Color.LightCyan};
  readonly Label noticeText=new(){AutoSize=true,ForeColor=Ink,UseMnemonic=false,Margin=new Padding(10,10,10,6)};
@@ -17,7 +57,8 @@ sealed partial class Desktop {
   }else if(item.Action!="notice"||string.IsNullOrWhiteSpace(item.Text)||item.Text.Length>240)return;
   noticeText.MaximumSize=new Size(Math.Max(200,ClientSize.Width-220),0);
   noticeText.Text="Giáo viên • "+(item.Action=="return"?"Hãy trở lại Lumi để tiếp tục học.":item.Text);
-  notice.Visible=true;
+  if(presentationDeadline!=0)restoreNotice=true;
+  else notice.Visible=true;
  }
  bool CanLeave=>!connected||(!examActive&&exitAllowed);
 
@@ -25,23 +66,66 @@ sealed partial class Desktop {
  // administrator recovery remain available outside the application.
  bool BlocksShortcut(Keys key){
   if(!StudentShell||CanLeave)return false;
-  return key is Keys.F11 or Keys.F12 or Keys.BrowserBack or Keys.BrowserForward
-   or (Keys.Alt|Keys.F4) or (Keys.Alt|Keys.Space) or (Keys.Alt|Keys.Left) or (Keys.Alt|Keys.Right)
-   or (Keys.Control|Keys.W) or (Keys.Control|Keys.F4) or (Keys.Control|Keys.N)
-   or (Keys.Control|Keys.T) or (Keys.Control|Keys.Shift|Keys.W) or (Keys.Control|Keys.Shift|Keys.N)
-   or (Keys.Control|Keys.L) or (Keys.Control|Keys.Tab) or (Keys.Control|Keys.Shift|Keys.Tab)
-   || (examActive&&key==Keys.Escape);
+  var code=key&Keys.KeyCode;
+  if(code is Keys.F11 or Keys.F12 or Keys.BrowserBack or Keys.BrowserForward)return true;
+  if(code==Keys.Escape)return true;
+  if((key&Keys.Alt)!=0&&code is Keys.F4 or Keys.Space or Keys.Left or Keys.Right or Keys.Enter)return true;
+  return (key&(Keys.Control|Keys.Alt))==Keys.Control&&code is Keys.W or Keys.F4 or Keys.N or Keys.T or Keys.L or Keys.Tab;
  }
  protected override bool ProcessCmdKey(ref Message msg,Keys keyData)=>
   BlocksShortcut(keyData)||base.ProcessCmdKey(ref msg,keyData);
 
+ // A focused child control can turn a shortcut into a window command directly.
+ const int WM_SYSCOMMAND=0x0112, SC_SIZE=0xF000, SC_MOVE=0xF010, SC_MINIMIZE=0xF020,
+  SC_MAXIMIZE=0xF030, SC_CLOSE=0xF060, SC_RESTORE=0xF120;
+ protected override void WndProc(ref Message msg){
+  const int WM_ACTIVATEAPP=0x001C;
+  if(msg.Msg==WM_ACTIVATEAPP&&StudentShell&&Room&&connected&&!lifetime.IsCancellationRequested)
+   TrackActivation(msg.WParam!=IntPtr.Zero);
+  if(msg.Msg==WM_SYSCOMMAND&&StudentShell&&!CanLeave){
+   var command=msg.WParam.ToInt64()&0xfff0;
+   if(command is SC_SIZE or SC_MOVE or SC_MINIMIZE or SC_MAXIMIZE or SC_CLOSE or SC_RESTORE)return;
+  }
+  base.WndProc(ref msg);
+ }
+
+ readonly Queue<(string Id,long Tick)> departures=new();
+ bool away,sendingDeparture;
+ long retryDeparture;
+ void TrackActivation(bool active){
+  if(active){away=false;return;}
+  if(away)return;
+  away=true;
+  if(departures.Count<500)departures.Enqueue((Guid.NewGuid().ToString("N"),Environment.TickCount64));
+ }
+ async Task SendDeparture(long tick){
+  if(sendingDeparture||tick<retryDeparture||departures.Count==0)return;
+  sendingDeparture=true;
+  var item=departures.Peek();
+  try{
+   long ageMs=Math.Max(0,tick-item.Tick);
+   if(ageMs>86400000){departures.Dequeue();return;}
+   using var res=await http.PostAsJsonAsync(new Uri(site,"/api/station/departure"),new {eventId=item.Id,ageMs},lifetime.Token);
+   if(res.IsSuccessStatusCode)departures.Dequeue();
+   else retryDeparture=tick+5000;
+  }catch(Exception ex)when(ex is HttpRequestException or OperationCanceledException or ObjectDisposedException){
+   retryDeparture=tick+5000;
+  }finally{sendingDeparture=false;}
+ }
+
  void ConfigureStudentWindow(){
   http.DefaultRequestHeaders.Add("X-Lumi-Instance",Guid.NewGuid().ToString("N"));
   ConfigureSharing();
+  if(Room){
+   noticeText.Text="Khi em chuyển khỏi Lumi, giáo viên sẽ thấy số lần và thời điểm em rời cửa sổ.";
+   notice.Visible=true;
+  }
   var dismiss=ActionButton("Đã đọc");
   dismiss.Click+=(_,_)=>notice.Visible=false;
   notice.Controls.AddRange([noticeText,dismiss]);
   Controls.Add(notice);
+  Controls.Add(cover);
+  cover.BringToFront();
   FormBorderStyle=FormBorderStyle.None;
   ControlBox=MinimizeBox=MaximizeBox=false;
   MinimumSize=Size.Empty;
@@ -59,8 +143,10 @@ sealed partial class Desktop {
  }
 
  void RefreshStudentWindow(){
+  if(presentationDeadline!=0&&Environment.TickCount64>=presentationDeadline){SetPresentation(false);return;}
+  if(coverUntil!=0&&Environment.TickCount64>=coverUntil)SetScreen(null);
   bool allowed=connected&&CanLeave&&!examActive;
   leave.Visible=allowed;
-  header.Visible=!examActive&&(allowed||game!=null);
+  header.Visible=presentationDeadline==0&&!examActive&&(allowed||game!=null);
  }
 }

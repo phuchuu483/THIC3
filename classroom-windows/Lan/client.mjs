@@ -1,25 +1,51 @@
 import {createServer} from 'node:http';
 import {request} from 'node:https';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {networkInterfaces} from 'node:os';
+import {isIPv4} from 'node:net';
 import {randomBytes} from 'node:crypto';
 import {discover} from './discovery.mjs';
 
-const hostname=readFileSync(new URL('laptop.txt',import.meta.url),'utf8').trim();
+const targets=readFileSync(new URL('laptop.txt',import.meta.url),'utf8').trim().split(/\s+/);
+const hostname=targets[0];
 const ca=readFileSync(new URL('server.crt',import.meta.url));
 const options={hostname,port:3443,ca,minVersion:'TLSv1.2',timeout:8000};
 const room=process.argv[1]?.endsWith('room.mjs');
 const bridge=randomBytes(16).toString('hex');
-if(room)options.servername='lumi-classroom.local';
+const cache=process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'LumiStudent','last-server.txt');
+const inClass=ip=>isIPv4(ip)&&ip.startsWith('192.168.1.')&&!/\.(0|255)$/.test(ip);
+if(room){
+ options.servername='lumi-classroom.local';
+ try{
+  const last=readFileSync(cache,'utf8').trim();
+  if(inClass(last))options.hostname=last;
+ }catch{} // First run or read-only profile.
+}
 let searching=false;
 async function reconnect(){
  if(searching)return;
  searching=true;
  for(;;){
-  const ip=await discover({ca,fallback:options.hostname});
+  const fallback=[...new Set([options.hostname,...targets].filter(inClass))].slice(0,4);
+  let failure='';
+  const ip=await discover({ca,fallback,onFailure:(address,code)=>{
+   if(/CERT|TLS|SELF_SIGNED|ISSUER/.test(code))failure='Kiểm tra ngày giờ máy và chứng chỉ Lumi ('+code+').';
+   else if(!failure&&code?.startsWith('HTTP '))failure='Máy chủ trả về '+code+'.';
+   else if(!failure&&code==='ECONNREFUSED')failure='Máy '+address+' từ chối kết nối. Kiểm tra dịch vụ Lumi trên cổng TCP 3443.';
+  }});
   if(ip){
    options.hostname=ip;searching=false;
+   if(cache&&inClass(ip)){
+    try{mkdirSync(dirname(cache),{recursive:true});writeFileSync(cache,ip)}catch{}
+   }
    if(!server.listening)server.listen(3000,'127.0.0.1');
    return;
+  }
+  if(!server.listening){
+   const connected=Object.values(networkInterfaces()).flat().some(n=>!n.internal&&inClass(n.address));
+   console.log('STATUS '+(failure||(!connected&&fallback.length?'Hãy kết nối mạng lớp 192.168.1.x.':
+    'Chưa kết nối được máy giáo viên '+fallback.join(', ')+' (TCP 3443).')));
   }
   await new Promise(resolve=>setTimeout(resolve,2000+Math.random()*3000));
  }

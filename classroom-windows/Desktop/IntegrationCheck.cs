@@ -3,13 +3,18 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 namespace LumiDesktop;
 sealed partial class Desktop {
+ internal static async Task<int> TestKioskTransfer(){
+  string Get(string key)=>Environment.GetEnvironmentVariable("LUMI_TEST_"+key)!;
+  using var cert=System.Security.Cryptography.X509Certificates.X509Certificate2.CreateFromPem(Get("CERT"));
+  return await AuthorizeKiosk(["127.0.0.1"],int.Parse(Get("PORT")),cert,Get("KEY"),"LAB01",Get("TICKET"));
+ }
  async Task IntegrationCheck(){
   var messages=new List<string>();
   try{
    string Read(string key)=>Environment.GetEnvironmentVariable("LUMI_TEST_"+key)!;
    site=new Uri("http://127.0.0.1:"+int.Parse(Read("PORT")));
    http.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("LumiDesktop",Read("KEY"));
-   var result=await Fetch();proof=result.Proof;station=result.Station;
+   var result=await Fetch();proof=result.Proof;station=result.Station;stationId=result.StationId;
    school=await Browser(null);school.Visible=true;connected=true;ticker.Start();
    var core=school.CoreWebView2;
    var jar=core.CookieManager;
@@ -52,8 +57,47 @@ sealed partial class Desktop {
     await Wait(async()=>await core.ExecuteScriptAsync("!!document.querySelector('.home-duo canvas')")=="true","duo restored");
     initial=await core.ExecuteScriptAsync(frame);
     await Wait(async()=>await core.ExecuteScriptAsync(frame)!=initial,"motion override OK");
-    if(!BlocksShortcut(Keys.Alt|Keys.F4)||!BlocksShortcut(Keys.F11)||!BlocksShortcut(Keys.Control|Keys.W)||BlocksShortcut(Keys.Left)||BlocksShortcut(Keys.Right)||BlocksShortcut(Keys.A))throw new Exception("Shortcut handling failed");
+    foreach(var key in new[]{Keys.Alt|Keys.F4,Keys.F11,Keys.Shift|Keys.F11,Keys.Control|Keys.W,Keys.Escape,Keys.Alt|Keys.Enter,Keys.Alt|Keys.Space,Keys.Control|Keys.Shift|Keys.F4})
+     if(!BlocksShortcut(key))throw new Exception("Shortcut not handled: "+key);
+    foreach(var key in new[]{Keys.Left,Keys.Right,Keys.A,Keys.Enter,Keys.Tab,Keys.Control|Keys.C,Keys.Control|Keys.Alt|Keys.W})
+     if(BlocksShortcut(key))throw new Exception("Unexpected block: "+key);
+    var original=Bounds;
+    var minimize=Message.Create(Handle,WM_SYSCOMMAND,SC_MINIMIZE|1,0);
+    WndProc(ref minimize);
+    if(WindowState==FormWindowState.Minimized||Bounds!=original)throw new Exception("Window minimized");
+    exitAllowed=true;
+    if(BlocksShortcut(Keys.Alt|Keys.F4))throw new Exception("Teacher exit permission ignored");
+    exitAllowed=false;
     messages.Add("shortcut rules OK");
+    foreach(var mode in new[]{"pause","blank"}){
+     SetScreen(mode);
+     if(page.Visible||page.Enabled||!cover.Visible||(cover.Text=="")!=(mode=="blank"))throw new Exception("Invalid cover");
+     coverUntil=Environment.TickCount64-1;
+     RefreshStudentWindow();
+     if(!page.Visible||!page.Enabled||cover.Visible)throw new Exception("Cover timeout");
+    }
+    SetScreen("pause");SetScreen("open");
+    if(!page.Enabled||cover.Visible)throw new Exception("Unlock");
+    messages.Add("Screen pause, blank, unlock and timeout OK");
+    if(StudentShell){
+     using var cast=await http.PostAsync(new Uri(site,"/test/present"),null);
+     cast.EnsureSuccessStatusCode();
+     await Wait(async()=>await core.ExecuteScriptAsync("document.querySelector('.lp-lesson-screen img')?.naturalWidth>0")=="true","Teacher frame received");
+     await Wait(async()=>presentationDeadline!=0&&!header.Visible&&!notice.Visible&&page.ClientSize==ClientSize&&
+      await core.ExecuteScriptAsync("(()=>{const p=document.querySelector('.lp-lesson-screen');return !!p&&!p.querySelector('button')&&p.clientWidth===innerWidth&&p.clientHeight===innerHeight})()")=="true","Full-screen presentation without toolbar");
+     await core.ExecuteScriptAsync("(()=>{const script=document.createElement('script');script.src='/test/video.js';document.head.append(script)})()");
+     await Wait(async()=>await core.ExecuteScriptAsync("!!window.sample && sample.count>=180")=="true","VP8 decoded 180 frames");
+     messages.Add("Student VP8 fps "+await core.ExecuteScriptAsync("Math.round((sample.count-1)*10000/(sample.last-sample.first))/10"));
+     await core.ExecuteScriptAsync("window.endTrial()");
+     using var endcast=await http.PostAsync(new Uri(site,"/test/endcast"),null);
+     endcast.EnsureSuccessStatusCode();
+     await Wait(async()=>presentationDeadline==0&&await core.ExecuteScriptAsync("!document.querySelector('.lp-lesson-screen')")=="true","Teacher presentation stopped");
+    }
+    TrackActivation(true);TrackActivation(false);TrackActivation(false);
+    TrackActivation(true);TrackActivation(false);TrackActivation(true);
+    if(departures.Count!=2)throw new Exception("Duplicate activation events");
+    departures.Clear();
+    messages.Add("two departures counted once each");
    }else if(Read("EXAM")=="1"){
     async Task Command(string action){
      using var res=await http.PostAsync(new Uri(site,"/test/"+action),null);

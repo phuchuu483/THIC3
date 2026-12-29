@@ -692,19 +692,36 @@ function restoreMistakes(owner,course,wrong){
 async function api(req,res,url,user,data) {
  const path=url.pathname;
  const method=req.method;
+ if(views&&path==='/api/play'&&method==='GET'&&url.searchParams.has('presentation'))
+  return views.receive(req.headers['x-lumi-station'],req.headers['x-lumi-pilot'],url.searchParams.get('last'),url.searchParams.get('presentation')==='vp8'?res:null);
+ if(views&&path==='/api/station/departure'&&method==='POST'){
+  const token=/^LumiDesktop ([a-f0-9]{64})$/.exec(req.headers.authorization||'')?.[1];
+  const instance=req.headers['x-lumi-instance'],time=now();
+  const station=token&&typeof instance==='string'&&get(`SELECT m.id FROM play_stations m
+   JOIN station_agent a ON a.id=m.id WHERE m.secret=? AND a.instance=? AND a.stamp>?`,digest(token),instance,time-20000);
+  if(!station)fail(403,'Phiên Agent không hợp lệ.');
+  if(typeof data.eventId!=='string'||!/^[a-f0-9]{32}$/.test(data.eventId)||
+    !Number.isSafeInteger(data.ageMs)||data.ageMs<0||data.ageMs>86400000)fail(400,'Sự kiện không hợp lệ.');
+  return transact(()=>{
+   run('DELETE FROM station_departures WHERE stamp<?',time-30*86400000);
+   run('INSERT OR IGNORE INTO station_departures(station,event,stamp,received) VALUES(?,?,?,?)',station.id,data.eventId,time-data.ageMs,time);
+   return {ok:true};
+  });
+ }
  if(path==='/api/station/policy'&&method==='GET'){
   const instance=req.headers['x-lumi-instance'];
   const policy=await stationRead({rows:query,write:run,fail},now(),req.headers.authorization,false,instance);
   if(views&&policy.stationId&&instance){
    policy.viewRequest=views.request(policy.stationId,instance);
    policy.instruction=views.instruction(policy.stationId,instance);
+   policy.screen=views.screen(policy.stationId,instance);
   }
   return policy;
  }
  if(views&&path==='/api/station/view'&&method==='POST')
   return views.device(req.headers.authorization,req.headers['x-lumi-instance'],data);
  if(path==='/api/station/enroll'&&method==='POST'&&req.lumiStudentLan)
-  return transact(()=>enroll({get,run,fail},req.headers.authorization,data.name,req.socket.remoteAddress,now()));
+  return transact(()=>enroll({get,run,fail},req.headers.authorization,data.name,req.socket.remoteAddress,now(),data));
  if (path==='/api/login' && method==='POST') {
   const address=req.socket.remoteAddress;
   const limit=failures.get(address);
@@ -1030,6 +1047,7 @@ async function api(req,res,url,user,data) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
   if(views&&path==='/api/admin/stations/view'&&method==='POST')return views.admin(user.sessionKey,data);
   if(views&&path==='/api/admin/stations/instruct'&&method==='POST')return views.instruct(data);
+  if(views&&path==='/api/admin/stations/present'&&method==='POST')return views.present(user.sessionKey,data);
   if(views&&path==='/api/admin/stations/access'&&method==='POST')return transact(()=>{
    if(!['allowExit','denyExit'].includes(data.action))fail(400,'Quyền không hợp lệ.');
    views.checkTargets(data.targets);
@@ -1037,9 +1055,27 @@ async function api(req,res,url,user,data) {
    return {ok:true};
   });
   if(path==='/api/admin/stations'){
-   if(method==='GET'&&url.searchParams.has('room'))return {rows:await stationRead({rows:query,write:run,fail},now(),null,true),pending:candidates(now()),canView:!!views};
+   if(method==='GET'&&url.searchParams.has('room')){
+    const time=now(),rows=await stationRead({rows:query,write:run,fail},time,null,true);
+    if(views){
+     const start=Math.floor((time+7*3600000)/86400000)*86400000-7*3600000;
+     const today=new Map(query('SELECT station,count(*) AS total,max(stamp) AS latest FROM station_departures WHERE stamp>=? GROUP BY station',start).map(r=>[r.station,r]));
+     for(const row of rows){
+      row.departures=today.get(row.id)??null;
+      row.screen=views.screen(row.id,row.instance);
+     }
+    }
+    return {rows,pending:candidates(time),canView:!!views,time};
+   }
    if(method==='GET')return stationRead({rows:query,write:run,fail},now(),null,true);
    if(method==='POST')return transact(()=>stationAdmin({get,run,fail},data,now()));
+  }
+  if(views&&method==='GET'&&path==='/api/admin/stations/departures'){
+   const id=required(url.searchParams.get('id'),'Máy',64);
+   const since=now()-30*86400000;
+   const page=Math.max(0,Math.min(100000,parseInt(url.searchParams.get('page'),10)||0));
+   return {total:get('SELECT count(*) AS n FROM station_departures WHERE station=? AND stamp>=?',id,since).n,
+    rows:query('SELECT stamp FROM station_departures WHERE station=? AND stamp>=? ORDER BY stamp DESC,event LIMIT 20 OFFSET ?',id,since,page*20)};
   }
   if(path==='/api/admin/progression/report'&&method==='GET'){
    const days=Number(url.searchParams.get('days')??30);

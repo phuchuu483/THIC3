@@ -1,6 +1,9 @@
 import {classroomHosts,lanListener} from './listener.mjs';
 import {announce,discover} from './discovery.mjs';
 import {once} from 'node:events';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {request} from 'node:https';
 import assert from 'node:assert/strict';
@@ -26,12 +29,12 @@ const server=lanListener({cert,key:read('room.key'),client:['127.0.0.1','127.0.0
 }).listen(0,'127.0.0.1');
 await once(server,'listening');
 const auth='LumiDesktop '+crypto.randomUUID().replaceAll('-','').repeat(2);
-function call(path,ip='127.0.0.1',body,bridge='a'.repeat(32)){
+function call(path,ip='127.0.0.1',body,bridge='a'.repeat(32),identity=auth,readBody=false){
  return new Promise((resolve,reject)=>{
   const req=request({hostname:'127.0.0.1',servername:'lumi-classroom.local',ca:cert,agent:false,localAddress:ip,
    port:server.address().port,path:'/api/'+path,method:body?'POST':'GET',
-   headers:{host:'127.0.0.1:3000',authorization:auth,'content-type':'application/json','x-lumi-bridge':bridge}},
-   res=>{res.resume();res.on('end',()=>resolve(res.statusCode))});
+   headers:{host:'127.0.0.1:3000',authorization:identity,'content-type':'application/json','x-lumi-bridge':bridge,'x-lumi-instance':'c'.repeat(32)}},
+   res=>{let text='';res.on('data',data=>{if(readBody)text+=data});res.on('end',()=>resolve(readBody?JSON.parse(text):res.statusCode))});
   req.on('error',reject);req.end(body&&JSON.stringify(body));
  });
 }
@@ -42,12 +45,21 @@ try{
  assert.equal(await discover(probe),'127.0.0.1');
  assert.equal(await discover({...probe,ca:[],timeout:500}),null);
  assert.equal(await discover({...probe,target:'127.0.0.2',fallback:'127.0.0.1'}),'127.0.0.1');
- console.log('UDP discovery, certificate rejection and fallback OK');
+ const noBroadcast={...probe,target:'127.0.0.2',fallback:['127.0.0.2','127.0.0.1']};
+ assert.equal(await discover(noBroadcast),'127.0.0.1');
+ const failures=[];
+ assert.equal(await discover({...noBroadcast,ca:[],timeout:600,onFailure:(ip,code)=>failures.push([ip,code])}),null);
+ assert(failures.some(([ip,code])=>ip==='127.0.0.1'&&/CERT|SELF_SIGNED|ISSUER/.test(code)));
+ console.log('UDP discovery, certificate rejection and multiple direct addresses OK');
  assert.equal(await call('station/enroll','127.0.0.1',{name:'LAB01'}),200);
  assert.equal(candidates(Date.now()).length,0);
  assert.equal(db.query("SELECT COUNT(*) n FROM play_stations WHERE name='LAB01'")[0].n,1);
  assert.equal(await call('session'),403);
  assert.equal(await call('station/policy'),200);
+ const departure={eventId:'d'.repeat(32),ageMs:10};
+ assert.equal(await call('station/departure',undefined,departure),200);
+ assert.equal(await call('station/departure',undefined,departure),200);
+ assert.equal(db.query("SELECT COUNT(*) n FROM station_departures")[0].n,1);
  assert.equal(await call('session'),200);
  assert.equal(await call('session','127.0.0.1',undefined,'b'.repeat(32)),403);
  assert.equal(await call('session','127.0.0.2'),403);
@@ -60,4 +72,43 @@ try{
  assert.equal(await discover(probe),'127.0.0.1');
  assert.equal(await call('station/policy'),200);
  console.log('Offline and rediscovery after server restart OK');
+ const kiosk='LumiDesktop '+crypto.randomUUID().replaceAll('-','').repeat(2);
+ const ticket=crypto.randomUUID().replaceAll('-','').repeat(2);
+ const prepare={name:'LAB01',prepareKiosk:true,kioskTransfer:ticket};
+ const claim={name:'LAB01',kioskTransfer:ticket};
+ const post=(key,body,ip='127.0.0.1')=>call('station/enroll',ip,body,undefined,key,true);
+ const before=db.query("SELECT id FROM play_stations WHERE name='LAB01'")[0].id;
+ assert.equal(await call('station/enroll',undefined,prepare,undefined,kiosk),403);
+ if(process.argv.includes('--desktop')){
+  const exe=fileURLToPath(new URL('../Desktop/bin/Debug/net8.0-windows/win-x64/LumiAgent.exe',import.meta.url));
+  await promisify(execFile)(exe,['--test-kiosk-transfer'],{windowsHide:true,timeout:10000,env:{...process.env,
+   LUMI_TEST_PORT:String(probe.tlsPort),LUMI_TEST_CERT:cert.toString(),LUMI_TEST_KEY:auth.split(' ')[1],LUMI_TEST_TICKET:ticket}});
+  console.log('Windows Agent transfer authorization over pinned TLS OK');
+ }else assert.equal((await post(auth,prepare)).prepared,true);
+ assert.equal((await post(kiosk,claim)).retrying,true);
+ db.run('UPDATE station_pulse SET stamp=0 WHERE id=?',before);
+ assert.equal((await post(kiosk,claim,'127.0.0.2')).approved,false);
+ assert.equal((await post(kiosk,{...claim,kioskTransfer:'0'.repeat(64)})).approved,false);
+ assert.equal((await post(kiosk,claim)).approved,true);
+ assert.equal(await call('station/policy'),403);
+ assert.equal((await call('station/policy',undefined,undefined,undefined,kiosk,true)).stationId,before);
+ assert.equal((await post(auth,claim)).approved,false);
+ assert.equal((await post(kiosk,{name:'LAB01'})).approved,true);
+ assert.equal(db.query("SELECT COUNT(*) n FROM play_stations WHERE name='LAB01'")[0].n,1);
+ console.log('One-time kiosk transfer, same station, wrong IP, wrong ticket, busy session and replay OK');
+ const fresh='LumiDesktop '+crypto.randomUUID().replaceAll('-','').repeat(2);
+ const join={name:'LAB01',autoJoin:true};
+ assert.equal((await post(fresh,join)).retrying,true);
+ db.run('UPDATE station_pulse SET stamp=0 WHERE id=?',before);
+ assert.equal((await post(fresh,join)).approved,true);
+ assert.equal((await post(fresh,join)).approved,true);
+ const policy=await call('station/policy',undefined,undefined,undefined,fresh,true);
+ assert.notEqual(policy.stationId,before);
+ assert.equal(policy.exitAllowed,false);
+ assert.equal(db.query('SELECT COUNT(*) n FROM play_stations')[0].n,2);
+ db.run('DELETE FROM lan_enrollment');
+ const another='LumiDesktop '+crypto.randomUUID().replaceAll('-','').repeat(2);
+ assert.equal((await post(another,join)).approved,true);
+ assert.equal(db.query('SELECT COUNT(*) n FROM play_stations')[0].n,3);
+ console.log('Automatic enrollment after profile migration OK');
 }finally{udp.close();server.close();closeDatabase()}
