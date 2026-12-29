@@ -1,4 +1,4 @@
-import {darkFlame,projectile,type Skill} from './pet-skills'
+import {solarFlare,darkFlame,projectile,type Skill} from './pet-skills'
 type Brush=CanvasRenderingContext2D
 const tau=Math.PI*2
 function line(c:Brush,points:number[],color:string,width:number){
@@ -109,6 +109,12 @@ function cracks(c:Brush,r:number){
 }
 export type Shot={skill?:Skill;color?:string;beam?:boolean;x:number;y:number;tx:number;ty:number;start:number;duration:number;r:number;big:boolean}
 export function showShot(c:Brush,b:Shot,now:number,reduced:boolean){
+  if(b.skill?.shape==='solar'){
+    const phase=(now-b.start)/420
+    if(phase>=1)return false
+    solarFlare(c,b.x,b.y,b.r*(reduced ? .38 : 1),reduced ? .5 : phase)
+    return true
+  }
   const elapsed=now-b.start,age=elapsed-b.duration
   const t=Math.min(1,elapsed/b.duration)
   if(age<0){

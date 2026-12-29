@@ -1,3 +1,4 @@
+import {solarFlare} from './pet-skills'
 export async function mountRivals(root, enabled, signal, overControl, team = 'classic', equipped=[0,0], controls) {
     if (signal.aborted)
         return;
@@ -8,11 +9,11 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }
     const classic=team==='classic', ninja=team==='ninja', fusion=team==='fusion';
     const options = { signal }, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    const names = ninja ? ['Naruto','Sasuke'] : classic ? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+    const names = ninja ? ['Naruto','Sasuke'] : classic ? controls?.classicNames ?? ['Vegeta','Goku'] : ['Vegeto', 'Black Goku'], tau = 2 * Math.PI, dist = Math.hypot, clamp = (x, l, h) => Math.max(l, Math.min(h, x));
     // Remember a duel requested while the selected sprite sheets decode.
     let duelRequested=false;
     window.addEventListener('lumi-duel', () => { duelRequested=enabled; }, options);
-    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?['Vegeta','Goku','run-v','run-g']:['Vegeto','Rose','run-g']).map(async (name) => {
+    const [first,second,...runs] = await Promise.all((ninja?[...names,'run-g']:classic?[...names.map(n=>n==='Cell'?'cell':n),...names.map(n=>n==='Vegeta'?'run-v':'run-g')]:['Vegeto','Rose','run-g']).map(async (name) => {
         const im = new Image();
         im.src = '/assets/duo-' + name + '.webp';
         await im.decode();
@@ -20,7 +21,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
     }));
     if (signal.aborted || !ctx)
         return;
-    // Roster order is Goku, Vegeta. Their arena slots are reversed.
+    // Classic rivals occupy reversed roster slots, including both Cell matchups.
     const rosterIndex=i=>classic?1-i:i;
     const choices=names.map((_,i)=>equipped[rosterIndex(i)]);
     const originals=[first,second], originalRuns=runs.slice();
@@ -125,11 +126,16 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             else if(t>=3.37&&t<3.95)frame=t<3.60?16:17;
             else if(t>=4.95&&idx===6)frame=19;
         }
+        if(p.name==='Cell'&&round&&!morph&&p.state==='idle'&&round.t>=2.15&&round.t<2.65){
+            const u=(round.t-2.15)*2;
+            frame=u<.24?20:u<.72?21:u<.86?22:23;
+            if(frame===21)solarFlare(ctx,0,-.16*S,S,(u-.24)/.48);
+        }
         // The classic finisher uses the same outstretched palm as solo Final Flash.
         if(p.name==='Vegeta'&&(frame===16||frame===17||frame===18))frame=27;
         ctx.save();
         // The back kick is drawn facing the opposite direction.
-        ctx.scale((p.i===1?-1:1)*(frame===14?-1:1),1);
+        ctx.scale((p.i===1?-1:1)*(frame===14&&p.name!=='Cell'?-1:1),1);
         ctx.imageSmoothingEnabled=true;
         if(frame===24){
             ctx.globalAlpha*=.6+.4*Math.cos((round.t-2.15)*30);
@@ -471,13 +477,13 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const phase=(n,count)=>(n/count+t*1.5)%1;
         if(classic){
             // Vegeta's golden flash / Goku's blue wave retain their original sides.
-            const core=p.i?'#87ecff':'#ffdc46';
+            const core=p.name==='Vegeta'?'#ffdc46':'#87ecff';
             const width=[.13,.19,.22,.17][p.row];
             ray(width,()=>0,core);
             for(let i=0;i<3;i++){
                 const u=phase(i,3);
                 const r=S*(.04+.055*Math.sin(Math.PI*u));
-                if(p.i)orb(length*u,0,r,core);
+                if(p.name!=='Vegeta')orb(length*u,0,r,core);
                 else{
                     ctx.beginPath();
                     ctx.ellipse(length*u,0,r*.37,r*1.44,0,0,tau);
@@ -913,7 +919,13 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
             const u=unit(progress/.8);
             const x=mix(p.x+p.dir*S*.3,target.x+target.dir*S*.21,u);
             const y=cy-S*.12*Math.sin(u*Math.PI)*(shot===1?-1:1);
-            orb(x,y,S*.093,color(p));
+            if(p.name==='Cell'){
+                ctx.save();
+                ctx.strokeStyle='#e42888';ctx.lineWidth=S*.044;
+                ctx.beginPath();ctx.moveTo(p.x+p.dir*S*.31,cy);ctx.lineTo(x,y);ctx.stroke();
+                ctx.strokeStyle='#fff';ctx.lineWidth=S*.014;ctx.stroke();ctx.restore();
+                orb(x,y,S*.039,'#ff50ae');
+            }else orb(x,y,S*.093,color(p));
             if(crossed(2.65+(shot+.8)*.24)){
                 damage(1-shooter,4);
                 spray({x,y},color(p),9);
@@ -1926,6 +1938,11 @@ const gokuForms={
 };
 // Keys are equipped sprite rows from pixel-pets.mjs, independent of duel phases.
 const extraForms={
+    Cell:[
+        ['cell','pet-cell','#91d939'],
+        ['cell2','skin-cell-1','#58d836'],
+        ['cell-super','skin-cell-2','#ccf929']
+    ],
     Vegeta:{
         '-1':['vegeta-base','pet-vegeta','#ffbc29'],
         0:['vegeta-ssj2','skin-vegeta-1','#ffce23'],
@@ -2050,6 +2067,7 @@ function formStances(sheet,image,row){
     return strip;
 }
 const formColors={
+    Cell:extraForms.Cell.map(entry=>entry[2]),
     Goku:['#ffce23','#ff9a12','#ff394a','#a3dfff','#fa3349','#21cfff'],
     Vegeta:['#ffce23','#ff9a12','#ff394a','#bb57ff','#ff354e','#21cfff'],
     Vegeto:['#ffcf32','#fc354c','#19daff','#ff2542'],
