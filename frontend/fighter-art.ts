@@ -10,6 +10,7 @@ import type {Point} from './fighter-motion'
 
 type C=CanvasRenderingContext2D
 const tau=2*Math.PI,{cos,sin}=Math
+const holdRadius=29
 const forms=['ssj2','ssj3','ssj4','ui','god','blue']
 export const base=(f:Fighter)=>['Goku','Vegeta'].includes(f.sheet)?-1:0
 const formName=(row:number)=>forms[row]??'base'
@@ -98,7 +99,7 @@ export function paintFighter(c:C,o:Params){
  let x=(dx-42)*advance,y=hovering?-13-4*sin(t*.004):0
  if(high)y-=Math.min(Math.max(0,pos.y*100/size-206),pos.y*47/size)*power
  if(rush)y+=(dy+49)*advance-(kind==='meteor'?94:15)*sin(Math.PI*u)
- let frame=o.frame,ax=32,ay=-48,r=slot===2?29:13
+ let frame=o.frame,ax=32,ay=-48,r=slot===2?holdRadius:13
  if(shot&&after<.65){
   frame=fire?18:age<270?16:17
   if(evolved)frame=slot===2?fire?18:16:fire?(kind==='sword'||kind==='claw'?13:18):2
@@ -213,9 +214,9 @@ export function paintFighter(c:C,o:Params){
   if(armor){ax=39;ay=-52}
   if(fox){ax=37;ay=evolved?-49:-34}
   const a=x+ax,b=y+ay
-  // Keep the charge close to the hands, then widen the beam and its leading orb.
-  if(n==='Goku'&&row===-1&&slot===0&&skill.name==='Kamehameha')r*=fire?7.2:4.5
-  else if(skill.name.includes('Kamehameha'))r*=fire?2:1.35
+  // Use held God Kamehameha dimensions regardless of slot or pose.
+  const kamehameha=skill.name.includes('Kamehameha')
+  if(kamehameha)r=holdRadius*(fire?2:1.35)
   if(kind==='twin'){
    const spread=33*(1-u)+sin(u*Math.PI)*26
    c.save();c.globalAlpha*=1-unit(after*2)
@@ -233,7 +234,7 @@ export function paintFighter(c:C,o:Params){
    c.restore()
    if(!shot.clash)burst(c,dx,dy,98,(age-contact)/550,color)
   }else if(!fire){
-   if(!rush&&kind!=='tail'&&kind!=='dragon'&&kind!=='rift'&&kind!=='sword')projectile(c,skill,a,b,Math.max(1,r*charge),t,0)
+   if((!rush||kamehameha)&&kind!=='tail'&&kind!=='dragon'&&kind!=='rift'&&kind!=='sword')projectile(c,skill,a,b,Math.max(1,r*charge),t,0)
   }else{
    effects(c,o,skill,dx,dy,a,b,r,u,after)
    if(!shot.clash)burst(c,dx,dy,slot===2?87:47,(age-contact)/550,color)
@@ -316,7 +317,8 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
   }
  }else if(kind==='beam'||kind==='fuse'||shape==='death'||shape==='beam'||kind==='flash'){
   const w=shape==='death'||name==='Death Beam'?4:r*.85
-  if(m.gogeta)gogetaTrail(c,m,a,b,x,y,w,t)
+  // Gogeta's slot-zero trail draws at 1.5 times the supplied width.
+  if(m.gogeta)gogetaTrail(c,m,a,b,x,y,w/1.5,t)
   else ray(c,a,b,x,y,color,w)
   if(kind==='fuse')for(let i=0;i<20;i++){
    const k=i/20
