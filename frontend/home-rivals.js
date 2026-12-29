@@ -2194,7 +2194,7 @@ const formColors={
     Vegeto:['#ffcf32','#fc354c','#19daff','#ff2542'],
     Rose:['#ff5ca3','#ab52ff','#883ab9','#e2dfff'],
     Naruto:['#ff942e','#ffd11c','#ff431c'],
-    Sasuke:['#af52ff','#509bff']
+    Sasuke:['#af52ff','#509bff','#995aff']
 };
 
 // Time advances only on visible frames. The old artwork stays until the burst.

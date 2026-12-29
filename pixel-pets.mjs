@@ -28,7 +28,7 @@ const forms={
  Frieza:[['Golden Frieza',1],['Black Frieza',2]],
  Cell:[['Dạng 2',1],['Super Perfect Cell',2]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
- Sasuke:[['Ấn chú cấp 2',0]],
+ Sasuke:[['Ấn chú cấp 2',0],['Susanoo',2]],
  Vegeto:[['SSJ4',1,1],['SSJ God',3,3],['SSJ Blue',2,2]],
  Rose:[['Rosé Tím',1],['Hắc Ám',2],['Rosé Bạch Kim',3]]
 };
