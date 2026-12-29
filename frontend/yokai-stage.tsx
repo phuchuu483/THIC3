@@ -2,7 +2,8 @@ import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import type {Fighter} from '../pixel-pets.mjs'
 import {formIndex,yokaiSkill} from './yokaiSkills'
-import {actor,castPose,loadArt,morph,scaleFor,technique,unit} from './yokai'
+import {fencingTime,sparks,striker,swordBeat} from './yokai-swords'
+import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,technique,unit} from './yokai'
 
 type Member={fighter:Fighter;lane:number;row:number;unlocked:boolean;cycle:()=>boolean}
 type Props={cast:Member[];reduced:boolean}
@@ -19,6 +20,9 @@ export function YokaiStage(props:Props){
   const abort=new AbortController(),options={signal:abort.signal}
   const {cast,reduced}=latest.current,pair=cast.length===2
   let W=0,H=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
+  let fencing=-1
+  const swords=new Image()
+  if(pair)swords.src='/assets/duo-yokai-swords.webp'
   const pets=cast.map(({fighter,lane,row},i)=>({
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
    x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,
@@ -49,14 +53,14 @@ export function YokaiStage(props:Props){
    if(reduced){p.row=to;p.change=-2000}
   }
   function pause(){
-   beat=-1;round=0;next=clock+5400
+   fencing=-1;beat=-1;round=0;next=clock+5400
    for(const p of pets){p.running=false;p.hp=100}
   }
-  function fire(p:Pet,slot:number,aim?:Point){
+  function fire(p:Pet,slot:number,aim?:Point,held=false){
    const other=pets.find(q=>q!==p)
    const target=aim??(other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-S*.52})
    p.dir=target.x>=p.x?1:-1
-   p.shot={slot,start:clock-(slot===2&&aim?345:0),target,hit:false}
+   p.shot={slot,start:clock-(held?releaseAt-75:0),target,hit:false}
    p.button.dataset.skill=yokaiSkill(p.sheet,p.row,slot).name
   }
   function tap(p:Pet){
@@ -96,7 +100,7 @@ export function YokaiStage(props:Props){
     if(a.drag)return
     if(e.timeStamp-a.start>=340){
      p.tap=-1000
-     fire(p,2,Math.hypot(e.clientX-p.x,e.clientY-p.y+size(p)*.45)<S*.55?undefined:{x:e.clientX,y:e.clientY})
+     fire(p,2,Math.hypot(e.clientX-p.x,e.clientY-p.y+size(p)*.45)<S*.55?undefined:{x:e.clientX,y:e.clientY},true)
     }else tap(p)
    },options)
    b.addEventListener('lostpointercapture',()=>{p.press=null},options)
@@ -105,7 +109,7 @@ export function YokaiStage(props:Props){
   function duel(){
    if(!pair||pets.some(p=>p.press))return
    for(const p of pets){p.shot=null;p.hp=100}
-   next=clock;beat=-1;round=0
+   fencing=-1;next=clock;beat=-1;round=0
   }
   window.addEventListener('lumi-duel',duel,options)
   window.addEventListener('resize',layout,options)
@@ -132,10 +136,10 @@ export function YokaiStage(props:Props){
     const shot=p.shot
     if(shot){
      const elapsed=clock-shot.start
-     if(pair&&!shot.hit&&elapsed>880){
+     if(pair&&!shot.hit&&elapsed>=impactAt(form(p),shot.slot)){
       shot.hit=true
       const other=pets[1-i]
-      if(Math.abs(shot.target.x-other.x)<size(other)){
+      if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
        other.hit=clock
        if(beat>=0){
         const damage=shot.slot===2?22:13
@@ -143,7 +147,7 @@ export function YokaiStage(props:Props){
        }
       }
      }
-     if(elapsed>1990){p.shot=null;delete p.button.dataset.skill}
+     if(elapsed>castEnd){p.shot=null;delete p.button.dataset.skill}
     }
    }
    if(reduced||pets.some(p=>p.press||clock-p.change<1000))return
@@ -157,6 +161,7 @@ export function YokaiStage(props:Props){
     return
    }
    if(clock<next)return
+   fencing=-1
    if(beat<0){
     const left=pets[0].x<=pets[1].x?0:1
     const gap=Math.min(W*.29,(size(pets[0])+size(pets[1]))*.28)
@@ -164,6 +169,10 @@ export function YokaiStage(props:Props){
     if(moving.some(Boolean))return
     pets[left].dir=1;pets[1-left].dir=-1
     beat=0
+    if(pets.every(q=>!q.row)&&swords.naturalWidth){
+     fencing=clock;next=clock+fencingTime
+     return
+    }
    }
    if(beat===6){
     for(const [i,p] of pets.entries()){
@@ -180,6 +189,24 @@ export function YokaiStage(props:Props){
    fire(p,Math.floor(beat/2))
    beat++;next=clock+(beat===6?2050:1430)
   }
+  function paintSwords(){
+   const age=clock-fencing
+   const first=striker(age,leader)
+   const defender=pets[1-first],attacker=pets[first]
+   const move=swordBeat(age,leader,defender.sheet==='Sesshomaru')
+   for(const p of [defender,attacker]){
+    const attacking=p===attacker
+    const frame=(p.sheet==='Sesshomaru'?8:0)+(attacking?move.attacker:move.defender)
+    const x=p.x+p.dir*S*move.close*(attacking? .7:.3)
+    const y=p.y-(attacking?move.jump*S:0)
+    actor(c,swords,frame,x,y,S,p.dir)
+    p.button.dataset.frame=String(32+frame%8)
+    p.button.style.transform='translate('+(x-S*.44)+'px,'+(y-S*.91)+'px)'
+    c.fillStyle='#4be6a1';c.fillRect(x-S*.4,y-S-5,S*.8,5)
+   }
+   if(move.flash>=0)sparks(c,attacker.x+attacker.dir*S*(move.close*.7+move.reach),
+    attacker.y-S*move.height,S,move.flash)
+  }
   function paint(p:Pet,t:number){
    const b=p.button,s=size(p),a=p.press,shot=p.shot,f=form(p)
    p.x=clamp(p.x,s*.49,W-s*.49)
@@ -188,13 +215,13 @@ export function YokaiStage(props:Props){
    const idle=[0,1,2,1,0,0,3,0][Math.floor(clock/270)%8]
    let frame=reduced?0:idle,x=p.x,y=p.y
    if(changing)frame=phase<.25?28:phase<.5?29:phase<.82?30:31
-   else if(hold&&a)frame=t-a.start<600?20:t-a.start<900?21:22
+   else if(hold&&a)frame=castPose(f,2,Math.min(releaseAt-1,t-a.start-340))
    else if(a?.drag)frame=9
    else if(shot){
     const age=clock-shot.start
     frame=castPose(f,shot.slot,age)
     if(!reduced&&f===3&&shot.slot===0){
-     const jump=Math.sin(Math.PI*unit((age-320)/680))
+     const jump=Math.sin(Math.PI*unit((age-releaseAt)/680))
      x+=p.dir*Math.min(s*.4,Math.abs(shot.target.x-x)*.44)*jump;y-=s*.19*jump
     }
    }else if(!p.hp&&clock-p.hit>=270)frame=26
@@ -204,10 +231,10 @@ export function YokaiStage(props:Props){
    actor(c,p.art[p.row],frame,x,y,s,p.dir)
    if(changing)morph(c,x,y,s,formIndex(p.sheet,p.to),phase)
    if(hold&&a){
-    technique(c,f,2,Math.min(419,t-a.start-340),p,a.aim,p.dir,S,W,H)
+    technique(c,f,2,Math.min(releaseAt-1,t-a.start-340),p,a.aim,p.dir,S,W,H)
     c.strokeStyle=yokaiSkill(p.sheet,p.row,2).color;c.lineWidth=2;c.beginPath();c.arc(a.aim.x,a.aim.y,10,0,Math.PI*2);c.stroke()
    }
-   if(shot)technique(c,f,shot.slot,clock-shot.start,{x,y},shot.target,p.dir,S,W,H)
+   if(shot)technique(c,f,shot.slot,clock-shot.start,p,shot.target,p.dir,S,W,H)
    if(pair&&beat>=0){
     c.fillStyle='#192537';c.fillRect(x-S*.4,y-s-5,S*.8,5)
     c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(x-S*.4,y-s-5,S*.008*p.hp,5)
@@ -228,7 +255,8 @@ export function YokaiStage(props:Props){
    if(document.querySelector('dialog[open],[aria-modal=true]:not([hidden])'))return
    if(reduced&&pets.every((p,i)=>p.button.dataset.form===String(latest.current.cast[i].row)&&!p.press&&!p.shot&&!p.button.dataset.skill))return
    clock+=dt;update(dt);c.clearRect(0,0,W,H)
-   for(const p of pets)paint(p,t)
+   if(fencing>=0)paintSwords()
+   else for(const p of pets)paint(p,t)
   }
   layout()
   Promise.all(pets.map(async p=>{p.art=await loadArt(p.sheet)})).then(()=>{

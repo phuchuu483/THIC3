@@ -13,7 +13,7 @@ export const fighters=[
  {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'},
  {id:'pet-susanoo',name:'Susanoo',sheet:'Susanoo',team:'solo',skill:'Trảm kích',color:'#a447ff'},
  {id:'pet-inuyasha',name:'Inuyasha',sheet:'Inuyasha',team:'yokai',skill:'Phong Thương',color:'#ffad18'},
- {id:'pet-sesshomaru',name:'Sesshomaru',sheet:'Sesshomaru',team:'yokai',skill:'Minh Đạo Tàn Nguyệt Phá',color:'#995cff'}
+ {id:'pet-sesshomaru',name:'Sesshomaru',sheet:'Sesshomaru',team:'yokai',skill:'Bạo Toái Nha',color:'#42f680'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
