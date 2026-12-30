@@ -1,4 +1,5 @@
 export {Play} from './play';
+import {ShopHistory} from './shop-history';
 import type {ReactNode} from 'react';
 import {CharacterShop, characterOwner} from './character-shop';
 import {thumbnail} from './thumbnails';
@@ -293,7 +294,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
     </>
  }
  const balance=d&&<div className="shop-balance"><img className="shop-balance-ic" alt="" src={thumbnail(art('coins.png'))}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>;
- return <div className={'hv-course-page reward-store'+(spark?' spark-store':'')} data-gallery={grouped||undefined}>
+ return <div className={'hv-course-page reward-store'+(spark?' spark-store':'')}>
  <header className="market-head">
   <h1>{icon('ticket')} Cửa hàng</h1>{balance}
   <button className="button" aria-expanded={panel==='gift'||!!offer} disabled={!!offer} onClick={()=>openPanel(panel==='gift'?'':'gift')}>{icon('gift')} Nhập mã quà</button>
@@ -338,9 +339,10 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
      <div className="reward-thumb"><img loading="lazy" alt="" src={thumbnail((base??entries[0]).image)}/></div>
      <h3>{pet.name}</h3>
      <small>{base?.owned?'Đã sở hữu':base?base.access&&base.access.channel!=='buy'?channels[base.access.channel]:!base.stock?'Hết hàng':format(payable(base).price)+' xu':'Skin'} · {entries.length} dạng</small>
-     <button className="button primary" onClick={()=>{focus(id);filterOwned(false);setTab('characters');document.querySelector('.reward-store .shop-tabs')?.scrollIntoView({block:'start'})}}>Xem nhân vật</button>
+     <button className="button primary" onClick={()=>{focus(id);filterOwned(false);setTab('characters');document.querySelector('.reward-store .shop-tabs')?.scrollIntoView({block:'nearest'})}}>Xem nhân vật</button>
     </article>
    })}
   </div>
- {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}</>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}<section className="tile hv-board"><h2>Giao dịch gần đây</h2><ul className="hv-ledger">{d.log.map((t,i)=><li key={i}><div>{t.title}<small>{new Date(t.created).toLocaleDateString('vi-VN')}</small></div><b>{t.amount>0?'+':''}{format(t.amount)} xu</b></li>)}</ul></section></>}</div>;
+ {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}</>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}
+ <ShopHistory log={d.log} products={d.products}/></>}</div>;
 }
