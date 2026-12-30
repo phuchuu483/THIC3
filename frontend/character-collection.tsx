@@ -102,7 +102,7 @@ export function CharacterCollection({roster,close,control}:Props){
         {active.map(p=><button type="button" key={p.id} className="pc-chip"
           aria-label={'Bỏ chọn '+p.name} title={'Bỏ chọn '+p.name}
           onClick={()=>{toggle(p.id);notify('')}}>
-          <span className="pc-face"><img src={portrait(p,equipped(p.id)?.id)} alt=""/></span>
+          <span className="pc-face"><img decoding="async" src={portrait(p,equipped(p.id)?.id)} alt=""/></span>
           <strong>{p.name}</strong>
         </button>)}
       </div>}
@@ -118,7 +118,7 @@ export function CharacterCollection({roster,close,control}:Props){
         <div className="pc-cards">{cards.map(p=>
           <button key={p.id} type="button" aria-pressed={active.includes(p)} data-preview={fighter===p}
             onClick={()=>chooseCharacter(p)} title={!owned.includes(p)?'Xem trước '+p.name:active.includes(p)?'Bỏ chọn '+p.name:'Chọn '+p.name}>
-            <img alt="" src={portrait(p,equipped(p.id)?.id)}/><strong>{p.name}</strong>
+            <img loading="lazy" decoding="async" alt="" src={portrait(p,equipped(p.id)?.id)}/><strong>{p.name}</strong>
             {active.includes(p)?<i className="pc-check" aria-hidden="true">{icon('check')}</i>:!owned.includes(p)&&<i aria-label="Chưa sở hữu">{icon('locked')}</i>}
           </button>)}</div>
         {pages>1&&<div className="pc-pager">
@@ -142,7 +142,7 @@ export function CharacterCollection({roster,close,control}:Props){
             const locked=!products.get(o.id)?.owned||!!missing(o.id)
             const label=o.name+(locked?' · Chưa mở khóa':o.id===worn?' · Đang dùng':' · Trang bị')
             return <button type="button" key={o.id} aria-label={label} title={label} aria-pressed={id===o.id} onClick={()=>chooseForm(o.id)}>
-              <img alt="" src={portrait(fighter,o.id===fighter.id?undefined:o.id)}/>
+              <img loading="lazy" decoding="async" alt="" src={portrait(fighter,o.id===fighter.id?undefined:o.id)}/>
               <strong>{o.name}</strong>
               {locked?<i>{icon('locked')}</i>:o.id===worn&&<i className="pc-check">{icon('check')}</i>}
             </button>

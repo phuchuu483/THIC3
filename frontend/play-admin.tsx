@@ -93,25 +93,25 @@ export function PlayAdmin({api}:{api:PlayApi}){
     <table><thead><tr>{['Học sinh','Lớp','Trạng thái','Trò chơi','Còn lại','Thao tác'].map(t=><th key={t}>{t}</th>)}</tr></thead>
     <tbody>{live.visible.map(p=>{
      const left=Math.max(0,p.expires-d.time);
-     return <tr key={p.id}><td><Person name={p.name} id={p.id}/></td><td><span className="lp-chip">{p.room||'—'}</span></td>
-      <td><span className="lp-tag" data-tone={p.testing?"amber":p.game?"green":p.seen>d.time-60000?"blue":"gray"}>{p.testing?icon('edit'):p.game?<img src="/assets/play-pad.webp" alt=""/>:icon(p.seen>d.time-60000?'signal':'signalOff')}{p.testing?'Testing':p.game?'Đang chơi':p.seen>d.time-60000?'Trực tuyến':'Ngoại tuyến'}</span></td>
-      <td>{p.game||'—'}</td><td>{p.game?<>{playClock(left)}<progress value={left} max={Math.max(1,p.expires-p.started)}/></>:'—'}</td>
-      <td><button disabled={busy} title="Tặng vé cho lần chơi sau" onClick={()=>save({action:'gift',owner:p.id},'Tặng '+p.name+' vé 5 phút cho lần chơi sau?')}>+5 phút</button>
+     return <tr key={p.id}><td data-label="Học sinh"><Person name={p.name} id={p.id}/></td><td data-label="Lớp"><span className="lp-chip">{p.room||'—'}</span></td>
+      <td data-label="Trạng thái"><span className="lp-tag" data-tone={p.testing?"amber":p.game?"green":p.seen>d.time-60000?"blue":"gray"}>{p.testing?icon('edit'):p.game?<img src="/assets/play-pad.webp" alt=""/>:icon(p.seen>d.time-60000?'signal':'signalOff')}{p.testing?'Testing':p.game?'Đang chơi':p.seen>d.time-60000?'Trực tuyến':'Ngoại tuyến'}</span></td>
+      <td data-label="Trò chơi">{p.game||'—'}</td><td data-label="Còn lại">{p.game?<>{playClock(left)}<progress value={left} max={Math.max(1,p.expires-p.started)}/></>:'—'}</td>
+      <td data-label="Thao tác"><button disabled={busy} title="Tặng vé cho lần chơi sau" onClick={()=>save({action:'gift',owner:p.id},'Tặng '+p.name+' vé 5 phút cho lần chơi sau?')}>+5 phút</button>
        {p.game&&<button className="lp-stop" disabled={busy} onClick={()=>save({action:'stop',owner:p.id})}>Dừng</button>}</td></tr>
     })}</tbody></table>{live.pager}
    </>}
    {tab===3&&<>
     <table><thead><tr>{['Học sinh','Thời điểm','Trò chơi','Vé','Đã chơi','Chi phí','Trạng thái'].map(t=><th key={t}>{t}</th>)}</tr></thead>
     <tbody>{past.visible.map(h=><tr key={h.id}>
-     <td><Person name={h.name} id={h.owner}/></td><td>{new Date(h.started).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
-     <td>{h.title}</td><td title={h.kind}><span className="lp-chip">{h.minutes} phút</span></td><td>{playClock(Math.min(d.time,h.stopped||h.expires)-h.started)}</td>
-     <td>{h.price} xu{h.refund>0&&<small>Hoàn {h.refund} xu</small>}</td>
-     <td><span className="lp-tag" data-tone={h.stopped?"amber":"green"} title={h.reason}>{icon(result(h)==='Hết giờ'?'check':'clock')}{result(h)}</span>
+     <td data-label="Học sinh"><Person name={h.name} id={h.owner}/></td><td data-label="Thời điểm">{new Date(h.started).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
+     <td data-label="Trò chơi">{h.title}</td><td data-label="Vé" title={h.kind}><span className="lp-chip">{h.minutes} phút</span></td><td data-label="Đã chơi">{playClock(Math.min(d.time,h.stopped||h.expires)-h.started)}</td>
+     <td data-label="Chi phí">{h.price} xu{h.refund>0&&<small>Hoàn {h.refund} xu</small>}</td>
+     <td data-label="Trạng thái"><span className="lp-tag" data-tone={h.stopped?"amber":"green"} title={h.reason}>{icon(result(h)==='Hết giờ'?'check':'clock')}{result(h)}</span>
       {h.price>0&&!h.refund&&d.time-h.started<86400000&&<button disabled={busy} onClick={()=>save({action:'refund',id:h.id},'Xác nhận trò chơi lỗi? Dừng phiên và hoàn '+h.price+' xu cho '+h.name+'?')}>Hoàn xu do lỗi</button>}</td>
     </tr>)}</tbody></table>{past.pager}
    </>}
    {tab===5&&(detail?<><table><thead><tr>{['Học sinh','Lớp','Bài đã làm','Điểm TB','Lượt chơi','Thời gian','Xu đã chi'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-    <tbody>{scores.visible.map(s=><tr key={s.id}><td>{students.get(s.id)?.name}</td><td>{students.get(s.id)?.room}</td><td>{s.done}</td><td>{s.score==null?'—':s.score+'%'}</td><td>{s.plays}</td><td>{clock(s.minutes*60000)}</td><td>{s.cost}</td></tr>)}</tbody></table>{scores.pager}</>:
+    <tbody>{scores.visible.map(s=><tr key={s.id}><td data-label="Học sinh">{students.get(s.id)?.name}</td><td data-label="Lớp">{students.get(s.id)?.room}</td><td data-label="Bài đã làm">{s.done}</td><td data-label="Điểm TB">{s.score==null?'—':s.score+'%'}</td><td data-label="Lượt chơi">{s.plays}</td><td data-label="Thời gian">{clock(s.minutes*60000)}</td><td data-label="Xu đã chi">{s.cost}</td></tr>)}</tbody></table>{scores.pager}</>:
     <Charts stats={stats} usage={(d.usage??[]).filter(u=>students.has(u.owner))}/>)}
   </section>}
  </section>

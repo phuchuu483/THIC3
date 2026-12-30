@@ -1000,9 +1000,9 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   },[home,state.page,season]);
   const mobile=usePhone()&&!state.admin&&!!course;
   const port=mobile&&dashboard&&!ic3&&(state.page==='community'||state.page==='profile'||state.page==='home'||state.page==='lessons'||
-    (state.page==='attempt'&&(state.attempt?.mode==='training'||state.attempt?.mode==='testing')));
-  const phone=(mobile&&ic3)||port;
-  const focus=(ic3||port)&&!state.admin&&state.page==='attempt';
+    state.page==='attempt');
+  const phone=(mobile&&(ic3||state.page==='attempt'))||port;
+  const focus=(ic3||phone)&&!state.admin&&state.page==='attempt';
   const mobileScene=phone&&ic3?home?.ui?.theme?.scene:undefined;
   const page=state.page;
   const takingExam=page==='attempt' && state.attempt?.ended===null &&
@@ -1489,7 +1489,7 @@ function warnSubmit() {
   const missing = state.attempt.answers.flatMap((answer,i) => answer === null ? [i] : []);
   if (!missing.length) return submit();
   // The dialog lives outside the themed lesson layout.
-  const submitButton=app.querySelector('.focus-head [data-action="submit"]');
+  const submitButton=app.querySelector('.focus-stage [data-action="submit"]');
   const theme=submitButton && getComputedStyle(submitButton);
   state.warning = true;
   openModal(

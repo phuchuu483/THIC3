@@ -19,9 +19,11 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
     await (await import('./fighter-art')).preview(c,fighter,row,mode)
    if(disposed)return
    const start=performance.now()
+   const interval=matchMedia('(pointer:coarse)').matches?1000/30:0
+   let previous=-Infinity
    function tick(now:number){
     if(disposed||!visible)return
-    render(now-start)
+    if(now-previous>=interval-1){previous=now;render(now-start)}
     frame=requestAnimationFrame(tick)
    }
    if(typeof IntersectionObserver!=='undefined'){

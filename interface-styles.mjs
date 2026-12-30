@@ -9,6 +9,7 @@ export function interfaceStyles(){
  // Keep the original cascade, including media queries, fonts and keyframes.
  login.walkRules(rule=>{
   const selectors=rule.selector;
+  if(selectors.trim()===".study-theme::before"){rule.remove();return}
   if(/\.(sky-|recovery-|student-brand|dialog-|icon|button|loading|lumi-spinner|lumi-update|form-error|login-|lp-lesson-screen)|#(notice|dialog|app)\b/.test(selectors))return;
   if(rule.selectors.every(s=>/\.[a-zA-Z_]/.test(s.replace(/\.study-theme\b/g,''))))rule.remove();
  });

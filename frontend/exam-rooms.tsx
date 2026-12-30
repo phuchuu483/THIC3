@@ -163,21 +163,30 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
  }
  useEffect(()=>{
   if(!user.examRooms||user.role!=='user')return;
-  let stopped=false,timer:number;
+  let stopped=false,timer:number,running=false;
+  const idle=()=>!current.current?.room || current.current.room.phase==='end';
   async function loop(){
-   await poll();
+   if(stopped||running||(document.hidden&&idle()))return;
+   running=true;
+   try{await poll()}finally{running=false}
    if(stopped)return;
    const room=current.current?.room;
    const deadline=room?.phase==='wait'||room?.phase==='scheduled'?room.starts:room?.phase==='live'?room.ends:0;
-   timer=window.setTimeout(loop,deadline?Math.max(250,Math.min(2000,deadline-Date.now()-offset.current)):2000);
+   timer=window.setTimeout(loop,deadline?Math.max(250,Math.min(2000,deadline-Date.now()-offset.current)):idle()&&current.current?15000:2000);
   }
   const open=async()=>{
    try{const items=await api<MyRoom[]>(path+'?list=1');if(!stopped)browse(items.filter(x=>x.phase==='end'))}
    catch(e){window.alert(String(e))}
   };
+  function visibility(){
+   if(document.hidden&&!idle())return;
+   clearTimeout(timer);
+   if(!document.hidden)void loop();
+  }
+  document.addEventListener('visibilitychange',visibility);
   window.addEventListener('lumi-exams',open);
   loop();
-  return()=>{stopped=true;generation.current++;clearTimeout(timer);window.removeEventListener('lumi-exams',open)};
+  return()=>{stopped=true;generation.current++;clearTimeout(timer);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('lumi-exams',open)};
  },[]);
  useLayoutEffect(()=>{
   const el=modal.current;

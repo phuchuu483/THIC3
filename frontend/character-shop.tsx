@@ -16,24 +16,26 @@ export function CharacterShop({products,initial,ownedOnly,roster,controls}:Props
  const [search,query]=useState(''),[film,filter]=useState('')
  const [chosen,select]=useState(initial),[preview,show]=useState('')
  const entries=new Map(products.map(p=>[p.id,p]))
+ const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('đ','d').trim()
+ const term=normalize(search)
  const list=fighters.map(pet=>{
   const forms=[pet.id,...skins.filter(s=>s.owner===pet.id).map(s=>s.id)].flatMap(id=>entries.get(id)??[])
   const owned=forms.filter(p=>p.owned).length
   return {pet,forms,owned}
- }).filter(({pet,forms,owned})=>forms.length&&(!ownedOnly||owned>0)&&(!film||group(pet)===film)&&pet.name.toLowerCase().includes(search.trim().toLowerCase()))
+ }).filter(({pet,forms,owned})=>forms.length&&(!ownedOnly||owned>0)&&(!film||group(pet)===film)&&(!term||normalize(pet.name).includes(term)||forms.some(p=>normalize(p.title).includes(term))))
  const index=Math.max(0,list.findIndex(item=>item.pet.id===chosen))
  const page=Math.floor(index/pageSize),pages=Math.ceil(list.length/pageSize)
  function choose(id:string){select(id);show('')}
  const current=list[index]
  const pet=current?.pet
  const equipped=pet&&(roster.equipped(pet.id)?.id??pet.id)
- const selected=current&&(current.forms.find(p=>p.id===preview)??current.forms.find(p=>p.id===equipped)??current.forms[0])
+ const selected=current&&(current.forms.find(p=>p.id===preview)??(term?current.forms.find(p=>normalize(p.title).includes(term)):undefined)??current.forms.find(p=>p.id===equipped)??current.forms[0])
  const label=(p:Product)=>skins.find(s=>s.id===p.id)?.name??baseNames[pet.sheet]??'Mặc định'
  const missing=selected&&roster.missing(selected.id)
  return <div className="pet-market">
   <section aria-label="Danh sách nhân vật">
    <div className="pm-filter">
-    <input type="search" aria-label="Tìm nhân vật" placeholder="Tìm nhân vật" value={search} onChange={e=>{choose('');query(e.target.value)}}/>
+    <input type="search" aria-label="Tìm nhân vật" placeholder="Tìm nhân vật hoặc skin" value={search} onChange={e=>{choose('');query(e.target.value)}}/>
     <select aria-label="Lọc theo phim" value={film} onChange={e=>{choose('');filter(e.target.value)}}>
      <option value="">Tất cả phim</option>{series.slice(1).map(name=><option key={name}>{name}</option>)}
     </select>

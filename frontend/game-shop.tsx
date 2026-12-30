@@ -4,7 +4,7 @@ import type {ReactNode} from 'react';
 import {CharacterShop, characterOwner} from './character-shop';
 import {thumbnail,listThumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
-import {useContext,useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {icon,state} from './shared';
 import {useRoster} from './pet-roster';
 import {cardDescription} from './pet-skills';
@@ -189,7 +189,12 @@ function Exchange({wallet,store}:{wallet:Wallet;store:Store}){
   <small role="status">{notice|| (wallet.points<10?'Cần thêm '+(10-wallet.points)+' điểm để đổi 1 xu.':!valid?'Chọn bội số của 10 trong số điểm khả dụng.':'Đổi điểm và mua hàng vẫn giữ nguyên thành tích xếp hạng.')}</small>
  </section>;
 }
-export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games?:boolean;spark?:boolean}){const roster=useRoster(state.user!.id);const w=useContext(Context)!;const [tab,setTab]=usePageState<string>('rewards.tab',games?'game':'all'),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
+// Navigation only, in memory and scoped to the current student and course.
+let lastStore:{key:string;tab:string;search:string;top:number;pane:number;tabs:number;owned:boolean;pet:string}|undefined;
+const searchKey=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('đ','d').trim();
+export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games?:boolean;spark?:boolean}){const roster=useRoster(state.user!.id);const w=useContext(Context)!;const key=[state.user!.id,state.course?.id,games].join(':');
+ const previous=lastStore?.key===key?lastStore:undefined;
+ const [tab,setTab]=usePageState<string>('rewards.tab',previous?.tab??(games?'game':'all')),[pending,setPending]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[play,setPlay]=useState(false),[arcade,setArcade]=useState('');
  const [code,input]=useState(''),[offer,setOffer]=useState<Offer>(),[notice,notify]=useState('');
  const discount=offer?.kind==='discount'?offer:undefined;
  function reset(){input('');setOffer(undefined)}
@@ -201,7 +206,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
    const data=await res.json();
    if(!res.ok)throw Error(data.error);
    setOffer({...data,request:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')});
-   if(data.kind==='discount')setTab('all');
+   if(data.kind==='discount'){setSearch('');setTab('all')}
   }catch(e){notify(e instanceof Error?e.message:'Không kiểm tra được mã.')}
   finally{setBusy(false)}
  }
@@ -211,7 +216,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
   try{
    await w.claim(offer);
    notify('Đã nhận '+(offer.kind==='coins'?format(offer.coins)+' xu':offer.title)+'!');
-   if(offer.kind==='product')setTab('owned');
+   if(offer.kind==='product'){setSearch('');setTab('owned')}
    reset();
   }catch(e){notify(e instanceof Error?e.message:'Chưa đổi được mã.')}
   finally{setBusy(false)}
@@ -236,15 +241,57 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
  }
  const d=w.data;
  const catalog=d?.products.filter(p=>p.active&&!p.archived&&(!discount||!p.access||p.access.channel==='buy')&&matchesTarget(discount?.product??null,p))??[];
- const [panel,openPanel]=useState(''),[ownedOnly,filterOwned]=useState(false);
- const [focusPet,focus]=useState('');
+ const [panel,openPanel]=useState(''),[ownedOnly,filterOwned]=useState(previous?.owned??false);
+ const [focusPet,focus]=useState(previous?.pet??'');
+ const [search,setSearch]=useState(previous?.search??'');
+ const root=useRef<HTMLDivElement>(null);
+
+ useLayoutEffect(()=>{
+   const node=root.current;
+   const header=node?.closest('.layout')?.querySelector<HTMLElement>('.topbar,.ph-head');
+   if(!node||!header)return;
+   function offset(){
+     if(!node||!header)return;
+     const fixed=['sticky','fixed'].includes(getComputedStyle(header).position);
+     node.style.setProperty('--store-offset',(fixed?header.offsetHeight:0)+'px');
+   }
+   const observer=new ResizeObserver(offset);
+   offset();observer.observe(header);
+   return ()=>observer.disconnect();
+ },[]);
+ const view=useRef({tab,search,owned:ownedOnly,pet:focusPet});
+ view.current={tab,search,owned:ownedOnly,pet:focusPet};
+ useLayoutEffect(()=>{
+   if(!d||!root.current)return;
+   const pane=root.current.closest<HTMLElement>('.content');
+   const tabs=root.current.querySelector<HTMLElement>('.shop-tabs');
+   // Capture during scrolling. React can remove the header before unmount cleanup.
+   let top=0,paneTop=0;
+   const track=()=>{top=window.scrollY;paneTop=pane?.scrollTop??0};
+   window.addEventListener('scroll',track,{passive:true});
+   pane?.addEventListener('scroll',track,{passive:true});
+   const frame=requestAnimationFrame(()=>{
+     if(!previous)return;
+     window.scrollTo({top:previous.top,behavior:'instant'});
+     if(pane)pane.scrollTop=previous.pane;
+     if(tabs)tabs.scrollLeft=previous.tabs;
+   });
+   return ()=>{
+     cancelAnimationFrame(frame);
+     window.removeEventListener('scroll',track);
+     pane?.removeEventListener('scroll',track);
+     lastStore={key,...view.current,top,pane:paneTop,tabs:tabs?.scrollLeft??0};
+   };
+ },[!!d,key]);
+ const term=discount?'':searchKey(search);
  const characterTab=['characters','category:Nhân vật','category:Skin nhân vật'].includes(tab);
  const grouped=characterTab&&!discount?.product;
  const categories=Array.from(new Set(catalog.filter(p=>!characterOwner(p.id)).map(p=>p.category).filter(Boolean)));
  const source=tab==='owned'?d?.products.filter(p=>p.owned)??[]:catalog;
  const pets=source.filter(p=>characterOwner(p.id));
  const gallery=discount?pets:[...pets,...(d?.products??[]).filter(p=>p.owned&&characterOwner(p.id)&&!pets.includes(p))];
- const visibleProducts=source.filter(p=>tab==='owned'||tab==='all'||(p.category?'category:'+p.category:p.kind)===tab);
+ const visibleProducts=source.filter(p=>(tab==='owned'||tab==='all'||(p.category?'category:'+p.category:p.kind)===tab)
+   &&(!term||searchKey(p.title+' '+(fighters.find(f=>f.id===characterOwner(p.id))?.name??'')).includes(term)));
  const regular=visibleProducts.filter(p=>discount?.product||!characterOwner(p.id));
  const owners=[...new Set(visibleProducts.map(p=>characterOwner(p.id)).filter((id):id is string=>!!id))];
  function controls(p:Product,infoOnly=false){
@@ -292,7 +339,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
     </>
  }
  const balance=d&&<div className="shop-balance"><img className="shop-balance-ic" alt="" src={thumbnail(art('coins.png'))}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>;
- return <div className={'hv-course-page reward-store'+(spark?' spark-store':'')}>
+ return <div ref={root} className={'hv-course-page reward-store'+(spark?' spark-store':'')}>
  <header className="market-head">
   <h1>{icon('ticket')} Cửa hàng</h1>{balance}
   <button className="button" aria-expanded={panel==='gift'||!!offer} disabled={!!offer} onClick={()=>openPanel(panel==='gift'?'':'gift')}>{icon('gift')} Nhập mã quà</button>
@@ -312,11 +359,16 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
  </section>
  </div>
  <div hidden={panel!=='coins'}><Exchange wallet={d} store={w}/></div>
- {!discount?.product&&<nav className="shop-tabs" aria-label="Danh mục cửa hàng">
+ {!discount?.product&&<div className="store-tools">
+ <div className="store-find" hidden={grouped||!!discount}>
+ <button type="button" aria-label="Về trang chủ" className="store-home button" data-action="student-home">{icon('left')}</button>
+ {!grouped&&!discount&&<input type="search" className="store-search" placeholder="Tìm vật phẩm, skin…" aria-label="Tìm trong cửa hàng" value={search} onChange={event=>setSearch(event.target.value)}/>}
+ </div>
+ <nav className="shop-tabs" aria-label="Danh mục cửa hàng">
   {[['all','Tất cả'],['game','Trò chơi'],['avatar','Avatar'],['item','Vật phẩm'],...categories.map(name=>['category:'+name,name]),['characters','Nhân vật']].map(([k,label])=>
-   <button key={k} className="shop-tab" aria-pressed={k==='characters'?grouped:tab===k} onClick={()=>{setTab(k);setPending('');setMessage('');focus('');filterOwned(false)}}>{icon(k==='all'?'layers':k==='avatar'||k==='characters'?'user':'ticket')}{label}</button>)}
+   <button key={k} className="shop-tab" aria-pressed={k==='characters'?grouped:tab===k} onClick={()=>{setSearch('');setTab(k);setPending('');setMessage('');focus('');filterOwned(false)}}>{icon(k==='all'?'layers':k==='avatar'||k==='characters'?'user':'ticket')}{label}</button>)}
   <button className="shop-tab" aria-pressed={grouped?ownedOnly:tab==='owned'} onClick={()=>{if(grouped)filterOwned(!ownedOnly);else setTab(tab==='owned'?'all':'owned');setPending('')}}>{icon('check')} Đã sở hữu</button>
- </nav>}
+ </nav></div>}
  <section aria-label="Vật phẩm">
  {grouped?<CharacterShop products={gallery.map(payable)} roster={roster} controls={controls} initial={focusPet} ownedOnly={ownedOnly}/>:<>
   <div className="shop-grid hv-goods">
@@ -337,10 +389,10 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
      <div className="reward-thumb"><img loading="lazy" alt="" src={listThumbnail((base??entries[0]).image)}/></div>
      <h3>{pet.name}</h3>
      <small>{base?.owned?'Đã sở hữu':base?base.access&&base.access.channel!=='buy'?channels[base.access.channel]:!base.stock?'Hết hàng':format(payable(base).price)+' xu':'Skin'} · {entries.length} dạng</small>
-     <button className="button primary" onClick={()=>{focus(id);filterOwned(false);setTab('characters');document.querySelector('.reward-store .shop-tabs')?.scrollIntoView({block:'nearest'})}}>Xem nhân vật</button>
+     <button className="button primary" onClick={()=>{focus(id);filterOwned(false);setSearch('');setTab('characters');document.querySelector('.reward-store .shop-tabs')?.scrollIntoView({block:'nearest'})}}>Xem nhân vật</button>
     </article>
    })}
   </div>
- {visibleProducts.length===0&&<p>{tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}</>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}
+ {visibleProducts.length===0&&<p role="status">{term?'Không tìm thấy sản phẩm phù hợp.':tab==='owned'?'Bạn chưa đổi vật phẩm nào.':'Chưa có sản phẩm trong danh mục này.'}</p>}</>}<p role="status">{message}</p></section>{d.products.filter(p=>p.id===pending).map(payable).map(p=><PurchaseDialog key={p.id} item={p} balance={d.balance} busy={busy} message={message} onClose={()=>setPending('')} onConfirm={()=>act(p)}/>)}{arcade&&<OwnedArcade products={d.products} id={arcade} close={()=>setArcade('')}/>}{play&&d.products.some(p=>p.kind==='game'&&p.id==='memory'&&p.owned)&&<Memory/>}
  <ShopHistory log={d.log} products={d.products}/></>}</div>;
 }

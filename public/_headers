@@ -24,6 +24,8 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
+/assets/lumi-192.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /assets/nunito-*.woff2
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /assets/lumi-login-sky.webp

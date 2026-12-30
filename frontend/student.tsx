@@ -708,17 +708,20 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
           symbol: 'left',
           attrs: { 'aria-label':'Câu trước','data-index': a.position - 1, ...disabled(!a.position) },
         })}
-        {directNotes&&<button className="button note-jump" onClick={()=>{
+        {directNotes&&<button aria-label="Ghi chú" className="button note-jump" onClick={()=>{
           const panel=document.getElementById('practice-notes');
           requestAnimationFrame(()=>{
             panel?.querySelector('textarea')?.focus({preventScroll:true});
             panel?.scrollIntoView({block:'start'});
           });
-        }}>{icon('edit')} Ghi chú</button>}
-        {picker&&!side&&<button className="button focus-list" aria-haspopup="dialog" onClick={()=>picker.current?.showModal()}>
+        }}>{icon('edit')} <span>Ghi chú</span></button>}
+        {picker&&!side&&<button className="button focus-list" aria-haspopup="dialog" onClick={()=>{
+          picker.current?.showModal();
+          picker.current?.querySelector<HTMLElement>('[aria-current=step]')?.scrollIntoView({block:'nearest'});
+        }}>
           {icon('squares')} {phone?'Danh sách':'Danh sách câu hỏi'}
         </button>}
-        {picker&&last?button('Nộp bài','submit',{kind:'primary'}):button(picker?'Câu tiếp':'Câu tiếp theo', 'position', {
+        {last?button('Nộp bài','submit',{kind:'primary'}):button(picker?'Câu tiếp':'Câu tiếp theo', 'position', {
           kind: 'primary',
           symbol: 'right',
           attrs: { 'data-index': a.position + 1, ...disabled(last) },
@@ -768,7 +771,6 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
         <b>
           Đã làm {answered} / {a.size} câu
         </b>
-        {button('Nộp bài', 'submit', { kind: 'primary' })}
       </div>
       {!directNotes&&!side&&notes}
     </section>
@@ -799,7 +801,7 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
   const course=state.courses.find(c=>c.id===state.course?.id);
   const ic3=isIc3Course(course);
   const port=phone&&!ic3&&logistics(course);
-  const focus=ic3||port;
+  const focus=ic3||phone;
   const [wide,setWide]=useState(()=>matchMedia('(min-width:961px)').matches);
   useLayoutEffect(()=>{
     const media=matchMedia('(min-width:961px)');
@@ -835,11 +837,10 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
     const answered=a.answers.filter((answer,i)=>(pendingChoices.has(i)?pendingChoices.get(i):answer)!=null).length;
     const topic=port&&a.lesson&&/quản trị kho hàng/i.test(course?.name??'')?warehouseTopics[a.lesson-1]:undefined;
     return <section className="stage focus-stage" data-mode={a.mode}>
-      <header className="focus-head">
+      <div className="attempt-bar"><header className="focus-head">
         <button className="button" data-action="close-attempt" title="Quay lại và giữ tiến độ" aria-label="Quay lại và giữ tiến độ">{icon('left')}</button>
         <h1><span>{state.course?.name} · </span>{title}</h1>
         {!port&&a.deadline?timerMarkup():null}
-        {button('Nộp bài','submit',{kind:'primary',symbol:port?'upload':undefined})}
         {document.fullscreenEnabled&&!blocked&&<button className="button" aria-label={full?'Thu nhỏ':'Toàn màn hình'} onClick={async()=>{
           try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
           catch{setBlocked(true);}
@@ -852,7 +853,8 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
         </div>
         {a.deadline?timerMarkup():null}
       </div>:<div className="focus-progress">{progress(answered,a.size)}<b>{answered}/{a.size}{!phone&&' câu đã làm'}</b></div>}
-      {attemptContent(a,api,onAnswer,picker,phone,port?topic||'Bài '+a.lesson:undefined,ic3&&wide)}
+      </div>
+      {attemptContent(a,api,onAnswer,picker,phone,port?(a.mode==='mock'?'Đề thi thử':topic||'Bài '+a.lesson):undefined,ic3&&wide)}
     </section>;
   }
   const title =

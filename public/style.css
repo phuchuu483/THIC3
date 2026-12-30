@@ -10960,3 +10960,92 @@ dialog.er-student[open][data-status-screen]{
 .play-meter progress::-webkit-progress-value{background:#7647de}
 .week-task progress::-moz-progress-bar{background:#0876e8}
 .play-meter progress::-moz-progress-bar{background:#7647de}
+
+/* Keep sign-in reachable on short screens, including compact landscape. */
+@media (max-width: 720px) {
+  .sky-login :is(.sky-options label,.sky-options button,.sky-contact button,header button,.sky-field button){min-height:44px}
+  .sky-login .sky-options label{gap:5px}
+  .sky-login{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+  .sky-login input{scroll-margin-block:16px}
+}
+@media (max-width:720px) and (max-height:740px) {
+  .sky-login .sky-intro{margin:0 0 clamp(52px,calc(100svh - 510px),158px)}
+  .sky-login .sky-card{gap:8px;padding-block:14px 10px}
+  .sky-login>header{padding-block:4px}
+}
+@media (max-height:500px) and (min-width:721px) {
+  .sky-login{grid-template-rows:auto 1fr;padding-bottom:0}
+  .sky-login>header{padding-block:3px;min-height:44px}
+  .sky-login .sky-card{width:100%;font-size:14px;padding:8px 16px;gap:2px}
+  .sky-login .sky-card h2+p{display:none}
+  .sky-login .sky-card h2{font-size:20px}
+  .sky-login :is(.sky-options label,.sky-options button,.sky-contact button,.sky-submit){min-height:44px}
+  .sky-login .sky-field input:not([type=checkbox]){font-size:16px;max-height:44px}
+}
+.sky-pin-dialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.sky-pin-row input{scroll-margin-block:16px}
+
+/* Shop controls stay together while the student browses the grid. */
+.store-tools{display:grid;gap:8px;min-width:0}
+.store-home.button{display:none}
+.store-find:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px}
+.store-search{min-width:0;width:100%;max-width:34rem;min-height:44px;justify-self:center;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:white;color:#123646;font-size:16px}
+.attempt-bar{display:contents}
+@media(max-width:760px){
+  .store-find .store-home.button{display:inline-flex;min-width:44px;min-height:44px;padding:6px;justify-content:center}
+  .store-find .store-search{font-size:16px;padding-inline:9px}
+  .study-theme .reward-store{overflow:visible;min-width:0}
+  .reward-store .store-tools{position:sticky;top:var(--store-offset,0px);z-index:4;background:var(--paper,#fffdf7);padding:6px;gap:4px;border-radius:14px;box-shadow:0 3px 12px #14367512}
+  .reward-store .store-tools .shop-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;justify-content:flex-start;padding:3px;gap:6px;scroll-padding-inline:4px}
+  .reward-store .store-tools .shop-tab{min-height:44px;flex:none;white-space:nowrap;padding-inline:10px}
+  .study-theme .reward-store .shop-grid.hv-goods{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .study-theme .reward-store .shop-grid .product{min-width:0;padding:8px;gap:7px;overflow-wrap:anywhere}
+  .study-theme .reward-store .product .reward-thumb{height:clamp(84px,28vw,138px)}
+  .study-theme .reward-store .product h3{font-size:15px;line-height:1.28}
+  .study-theme .reward-store .product .button{white-space:normal;min-height:44px;max-width:100%;font-size:14px;padding:6px;line-height:1.25}
+  .study-theme .reward-store .product :is(small,p){font-size:13px}
+  .study-theme .reward-store :is(.pm-filter input,.pm-filter select){font-size:16px;min-height:44px}
+  .study-theme .layout :is(.ph-avatar,.ph-settings,.admin-bell,.wh-profile,.ph-nav button){min-width:44px;min-height:44px}
+  .study-theme .layout .ph-nav{padding-bottom:max(5px,env(safe-area-inset-bottom))}
+  .study-theme .layout:has(.ph-nav) .content{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .admin-theme .layout .user-directory :is(.status-toggle,.account-sort button),.admin-theme .layout .lplay-admin button{min-height:44px}
+  .admin-theme .layout :is(.icon-button,.cd-status,.online-pager button,.button,.lp-panel button){min-height:44px;min-width:44px}
+  .admin-theme .layout :is(.cd-actions,.live-actions,.online-pager){gap:6px;flex-wrap:wrap}
+  .admin-theme .layout :is(.cd-panel,.bank-scroll,.user-directory,.lp-panel,.online-panel,.md-list) tbody tr{
+    background:white;border:1px solid #dce7e0;border-radius:14px;box-shadow:0 2px 5px #1334270a;padding:12px;margin-block:10px
+  }
+  .admin-theme .layout :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px}
+  .admin-theme .lplay-admin .lp-panel table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .admin-theme .lplay-admin .lp-panel table tbody tr td{white-space:normal;overflow-wrap:anywhere;text-align:left}
+  .admin-theme .lp-panel td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font-size:12px;color:#496258;font-weight:700;margin-bottom:3px}
+  .admin-theme .lp-panel td:is(:first-child,:last-child){grid-column:1/-1}
+}
+@media(max-width:600px),(max-height:500px) and (max-width:960px) and (pointer:coarse){
+  .study-theme .layout[data-phone] .focus-stage .attempt-bar{display:block;position:sticky;top:0;z-index:5;background:white}
+  .study-theme .layout[data-phone] .attempt-bar :is(.focus-head,.focus-progress,.port-quiz-banner){position:static}
+  .study-theme .layout[data-phone] .focus-stage .exercise{overflow:visible;min-width:0}
+  .study-theme .layout[data-phone] .focus-stage .exercise .exercise-footer{
+    display:flex;position:sticky;bottom:0;z-index:3;gap:5px;flex-wrap:nowrap;align-items:center;
+    background:var(--paper,#fff);padding:7px 0 calc(7px + env(safe-area-inset-bottom));margin-top:auto
+  }
+  .study-theme .layout[data-phone] .exercise .exercise-footer .button{order:0;flex:0 1 auto;min-width:44px;min-height:44px;padding:6px;font-size:14px;gap:3px;white-space:normal}
+  .study-theme .layout[data-phone] .exercise .exercise-footer .button:last-child{margin-left:auto}
+  .study-theme .layout[data-phone] .exercise .exercise-footer .note-jump span{display:none}
+  .study-theme .layout[data-phone] .focus-stage .choice{min-height:48px;margin-block:4px;scroll-margin-block:148px 80px}
+  .study-theme .layout[data-phone] .focus-stage dialog.focus-picker{
+    position:fixed;inset:auto 0 0;margin:0 auto;max-height:85dvh;width:min(100%,560px);max-width:100%;
+    padding:15px 12px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;overflow:auto
+  }
+  .study-theme .layout[data-phone] .focus-picker .number-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;max-height:47dvh;overflow:auto;padding:5px}
+  .study-theme .layout[data-phone] .focus-picker .number-key{min-height:44px;width:100%}
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:600px){
+  .focus-picker[open]{animation:picker-rise .16s ease-out}
+}
+@keyframes picker-rise{from{transform:translateY(32px);opacity:.5}}
+@media(max-height:500px) and (orientation:landscape){
+  .study-theme .layout[data-phone][data-study-track=logistics] .attempt-bar .port-quiz-banner{height:auto;min-height:0;padding:3px 12px;display:flex;justify-content:space-between}
+  .study-theme .layout[data-phone][data-study-track=logistics] .port-quiz-banner>div{width:auto;display:flex;align-items:center;gap:8px}
+  .study-theme .layout[data-phone] .port-quiz-banner .course-companion{display:none}
+  .reward-store .store-tools{position:static}
+}
