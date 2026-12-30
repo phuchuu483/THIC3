@@ -14,3 +14,8 @@ export function ninjaSkill(sheet:string,row:number,slot:number){
 }
 export const release=610,contact=1210,end=1990
 export const finishers=[0,1,2]
+
+// Radius in 100-unit sprite coordinates. Only the base wind shuriken is enlarged.
+export function orbRadius(code:number,charge:number){
+ return (6+charge*11)*(code===2?2.5:1)
+}

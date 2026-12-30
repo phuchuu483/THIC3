@@ -107,3 +107,13 @@ test('Doraemon và Nobita dùng đúng bảo bối và đấu được theo cả
  assert.equal(cardSkills(d,0),'Đèn pin thu nhỏ · Pháo không khí · Cánh cửa thần kỳ');
  assert.equal(cardSkills(n,0),'Máy bay giấy · Gậy ngôi sao · Mưa sao băng');
 });
+
+test('Chỉ Rasenshuriken dạng thường tăng kích thước 2,5 lần khi tụ và khi phóng',async()=>{
+ const {orbRadius,ninjaMoves}=await import('./frontend/ninjaSkills.ts');
+ for(const [code,[name]] of ninjaMoves.entries()){
+  for(const charge of [0,.25,.5,.75,1]){
+   const before=6+11*charge;
+   assert.equal(orbRadius(code,charge),name==='Rasenshuriken'?before*2.5:before);
+  }
+ }
+});

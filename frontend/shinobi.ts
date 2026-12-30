@@ -1,4 +1,4 @@
-import {contact,end,ninjaForm,ninjaMoves,release} from './ninjaSkills'
+import {orbRadius,contact,end,ninjaForm,ninjaMoves,release} from './ninjaSkills'
 type C=CanvasRenderingContext2D
 type Point={x:number;y:number}
 type Cast={age:number;slot:number;target:Point;clash?:boolean}
@@ -170,7 +170,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   const swing=code===11?0:smooth(sat((age-release+45)/105))
   const startX=mix(top[0],hand[f],swing),startY=mix(top[1]-10,-51,swing)
   const px=mix(startX,dx,u),py=mix(startY+y,dy,u)
-  const radius=6+charge*11
+  const radius=orbRadius(code,charge)
   switch(code){
    case 0:case 8:case 9:{
     const hx=x+mix(4,reach,sat((age-release+80)/80)),hy=y+mix(-31,-50,sat((age-release+80)/80))
@@ -189,7 +189,13 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
     burst(c,xx,yy-32,35,k/265,'#b9c6da')
     if(after>.02)burst(c,xx,yy-32,41,after*2,'#e4eef7')
    }break
-   case 2:case 4:orb(c,px,py,radius,ink,time,true);break
+   case 2:{
+    // Leave room above the hand for the larger core until it launches.
+    const lift=charge*42
+    orb(c,mix(top[0],dx,u),mix(top[1]-10-lift,dy,u),radius,ink,time,true)
+    break
+   }
+   case 4:orb(c,px,py,radius,ink,time,true);break
    case 5:for(const j of [-1,1])orb(c,mix(j*60*charge,dx,u),mix(y-157*charge,dy,u),radius*1.27,j<0?'#1edaff':ink,time*j,true);break
    case 6:if(flight>0)for(let j=0;j<4;j++)path(c,ink,2,x-15,-42+y+j*6,x-66,-42+y+j*6);break
    case 10:{
