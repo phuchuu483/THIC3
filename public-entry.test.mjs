@@ -52,6 +52,13 @@ test('Rebuild conflicts involving only generated URLs, preserving manual HTML co
  const conflict=['<head>','<<<<<<< HEAD',links('abc123'),'=======',links('def456'),'>>>>>>> incoming','</head>'].join('\n');
  for(const nl of ['\n','\r\n']){
    const input=conflict.replaceAll('\n',nl);
+   const hint=' <link rel="preload" href="/assets/nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>';
+   for(const hash of ['abc123','def456']){
+     const block=links(hash).replaceAll('\n',nl);
+     const merged=input.replace(block,hint+nl+block);
+     assert.equal(cleanAssetConflict(merged),['<head>',hint,block,'</head>'].join(nl));
+     assert.throws(()=>cleanAssetConflict(merged.replace(hint,hint+nl+'<title>Other</title>')),/Resolve merge/);
+   }
    assert.equal(cleanAssetConflict(input),['<head>',links('abc123'),'</head>'].join('\n').replaceAll('\n',nl));
    assert.throws(()=>cleanAssetConflict(input.replace('=======','<title>Other</title>'+nl+'=======')),/Resolve merge/);
  }

@@ -1,12 +1,18 @@
 import {createHash} from 'node:crypto';
-// Only generated asset hashes can be discarded. Leave all authored HTML intact.
+// Preserve the Vietnamese font hint when merging a build from before it was added.
+const fontHint=/^[ \t]*<link rel="preload" href="\/assets\/nunito-vietnamese\.woff2" as="font" type="font\/woff2" crossorigin>\r?\n/m;
 export function cleanAssetConflict(html) {
   const normalize = block => block
     .replace(/^(\s*<link rel="stylesheet" (?:data-)?href="\/style\.css\?v=)[a-f0-9]+(">\s*)$/gm,'$1HASH$2')
     .replace(/^(\s*<link rel="modulepreload" href="\/chunks\/common-)[\w-]+(\.js">\s*)$/gm,'$1HASH$2')
     .replace(/^(\s*<script type="module" src="\/app\.js\?v=)[a-f0-9]+("><\/script>\s*)$/gm,'$1HASH$2');
   const result=html.replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\r?\n([\s\S]*?)^>>>>>>> [^\n]*(?:\n|$)/gm,
-    (conflict,left,right)=>normalize(left)===normalize(right)?left:conflict);
+    (conflict,left,right)=>{
+      if(normalize(left)===normalize(right))return left;
+      if(fontHint.test(left)===fontHint.test(right))return conflict;
+      const [withFont,withoutFont]=fontHint.test(left)?[left,right]:[right,left];
+      return normalize(withFont.replace(fontHint,''))===normalize(withoutFont)?withFont:conflict;
+    });
   if(/^(?:<{7}|={7}|>{7}|\|{7})/m.test(result)||result.match(/<script type="module"/g)?.length!==1)
     throw Error('Resolve merge conflicts and keep one app entry in public/index.html');
   return result;
