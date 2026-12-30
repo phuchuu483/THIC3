@@ -1,7 +1,7 @@
 import type {Skill} from './pet-skills'
 type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'|'sword'|'rift'|'lasso'|'drain'|'tail'|'split'|'nova'|'roar'|'claw'|'rings'|'bow'|'fuse'|'hakai'|'pulse'
 type Move=[string,Kind,string?]
-type Form=[string,Move,Move,Move]
+type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
  Buu:{
   0:['#f445a0',['Tia chocolate','beam'],['Cú húc kẹo ngọt','rush'],['Angry Explosion','pulse']],
@@ -9,7 +9,7 @@ const kits:Record<string,Record<number,Form>>={
   2:['#ff3481',['Mystic Ball','rush'],['Human Extinction Attack','volley'],['Ill Flash','beam']],
   3:['#f541cb',['Galactic Donut','rings','#ffbc15'],['Super Ghost Barrage','volley'],['Victory Cannon','beam']],
   4:['#df38fe',['Mystic Strike','meteor'],['Super Kamehameha','beam','#1cbcff'],['Super Ghost Bomb','nova']],
-  5:['#ff1584',['Vanishing Ball','blast'],['Đột kích điên cuồng','rush'],['Planet Burst','nova']]
+  5:['#ff1584',['Vanishing Ball','blast'],['Đột kích điên cuồng','rush'],['Planet Burst','nova'],['Kamehameha','beam','#f42baf']]
  },
  Broly:{
   0:['#6bde20',['Blaster Shell','blast'],['Wild Rush','rush'],['Eraser Cannon','beam']],
@@ -57,9 +57,12 @@ const kits:Record<string,Record<number,Form>>={
  Susanoo:{0:['#a24aff',['Chakra Sword – Song Kiếm Trảm','sword'],['Yasaka Magatama','rings'],['Indra no Ya','bow']],
   1:['#43eaff',['Lôi Kiếm','sword'],['Lôi Ngọc Kagutsuchi','rings','#ac60ff'],['Indra no Ya · Lôi Thần','bow']]}
 }
+export function skillCount(sheet:string,row:number){
+ return (kits[sheet]?.[row]?.length??4)-1
+}
 export function formSkill(sheet:string,row:number,slot:number):Skill|undefined{
  const kit=kits[sheet]?.[row]
- if(!kit)return
+ if(!kit?.[slot+1])return
  const [name,kind,ink]=kit[slot+1] as Move
  const shape:Skill['shape']=kind==='bow'?'arrow':kind==='sword'||kind==='claw'?'crescent':kind==='nova'?'spirit':kind==='blast'?'bang':kind==='beam'?'beam':kind==='hakai'?'blackfire':'ki'
  return {name,color:ink??kit[0],shape,kind}

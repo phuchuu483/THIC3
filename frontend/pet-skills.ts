@@ -19,7 +19,10 @@ export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid',row=0):Skill
 
 export function cardSkills(p:Fighter,row:number){
   const modes=['near','far','hold','rapid'] as const
-  return [...new Set(modes.map(mode=>skillFor(p,mode,row).name))].join(' · ')
+  const names=new Set(modes.map(mode=>skillFor(p,mode,row).name))
+  const extra=formSkill(p.sheet,row,3)
+  if(extra)names.add(extra.name+' (bấm 3 lần)')
+  return [...names].join(' · ')
 }
 const skillsById=new Map<string,string>()
 for(const p of fighters){

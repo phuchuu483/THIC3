@@ -19,22 +19,22 @@ for(const [id,count,partners] of [
  });
 }
 
-import {formSkill} from './frontend/fighter-kits.ts';
+import {formSkill,skillCount} from './frontend/fighter-kits.ts';
 import {existsSync} from 'node:fs';
-test('Mỗi dạng Buu và Broly có hình, hoạt ảnh và ba chiêu riêng',()=>{
+test('Mỗi dạng Buu và Broly có hình, hoạt ảnh và các chiêu riêng',()=>{
  const moves=new Set();
  for(const f of fighters.filter(p=>['Buu','Broly'].includes(p.sheet))){
   for(const {id,row} of [{id:f.id,row:0},...skins.filter(s=>s.owner===f.id)]){
    for(const asset of [id,'duo-'+f.sheet.toLowerCase()+'-'+row,'combat-'+f.sheet.toLowerCase()+'-'+row]){
     assert.ok(existsSync(new URL('./public/assets/'+asset+'.webp',import.meta.url)),asset);
    }
-   for(const slot of [0,1,2])moves.add(formSkill(f.sheet,row,slot).name);
+   for(let slot=0;slot<skillCount(f.sheet,row);slot++)moves.add(formSkill(f.sheet,row,slot).name);
   }
  }
- assert.equal(moves.size,30);
+ assert.equal(moves.size,31);
 });
 
-test('Tư thế và hiệu ứng của 30 chiêu Buu, Broly không trùng nhau',async()=>{
+test('Tư thế và hiệu ứng của 31 chiêu Buu, Broly không trùng nhau',async()=>{
  const {registerHooks}=await import('node:module');
  const hook=registerHooks({resolve(id,context,next){
   return next(id==='./ninjaSkills'?id+'.ts':id,context);
@@ -43,7 +43,7 @@ test('Tư thế và hiệu ứng của 30 chiêu Buu, Broly không trùng nhau',
   const {combat,combatMove}=await import('./frontend/majin-combat.ts');
   const traces=new Set();
   for(const [sheet,count] of [['Buu',6],['Broly',4]]){
-   for(let row=0;row<count;row++)for(let slot=0;slot<3;slot++){
+   for(let row=0;row<count;row++)for(let slot=0;slot<skillCount(sheet,row);slot++){
     const skill=formSkill(sheet,row,slot);
     assert.ok(combatMove(skill.name),skill.name);
     const trace=[];
@@ -60,6 +60,12 @@ test('Tư thế và hiệu ứng của 30 chiêu Buu, Broly không trùng nhau',
     traces.add(key);
    }
   }
-  assert.equal(traces.size,30);
+  assert.equal(traces.size,31);
  }finally{hook.deregister()}
+});
+
+test('Kid Buu thêm Kamehameha và giữ thứ tự ba chiêu cũ',()=>{
+ assert.deepEqual([0,1,2,3].map(slot=>formSkill('Buu',5,slot).name),
+  ['Vanishing Ball','Đột kích điên cuồng','Planet Burst','Kamehameha']);
+ assert.equal(skillCount('Buu',4),3);
 });

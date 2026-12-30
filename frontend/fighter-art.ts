@@ -1,3 +1,4 @@
+import {formSkill,skillCount} from './fighter-kits'
 import {combat,combatMove} from './majin-combat'
 import {bladeTrail,awaken} from './ichigo'
 import type {Fighter} from '../pixel-pets.mjs'
@@ -31,7 +32,7 @@ const loaded=new Map<string,Promise<HTMLImageElement>>()
 function image(name:string){
  const cached=loaded.get(name)
  if(cached)return cached
- const im=new Image();im.src='/assets/'+name+'.webp'
+ const im=new Image();im.src='/assets/'+name+'.webp'+(name==='combat-buu-4'?'?v=pink1':'')
  const load=im.decode().then(()=>im).catch(e=>{loaded.delete(name);throw e})
  loaded.set(name,load)
  return load
@@ -44,7 +45,7 @@ export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
  if(extra)art[20+row]=extra
  art[row]=body
 }
-export const moveFor=(f:Fighter,row:number,slot:number)=>skillFor(f,slot===2?'hold':slot?'far':'near',row)
+export const moveFor=(f:Fighter,row:number,slot:number)=>slot===3?formSkill(f.sheet,row,slot)!:skillFor(f,slot===2?'hold':slot?'far':'near',row)
 export function fighterSize(f:Fighter){
  return f.sheet==='Susanoo'?1.58:f.sheet==='Kurama'?1.22:1
 }
@@ -380,7 +381,7 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
  await loadForm(fighter,row,art)
  if(mode==='Biến hình'&&row!==base(fighter))await loadForm(fighter,base(fighter),art)
  return (time:number)=>{
-  const age=time%2600,slot=Math.floor(time/2600)%3
+  const age=time%2600,slot=Math.floor(time/2600)%skillCount(fighter.sheet,row)
   const running=mode==='Di chuyển',cast=mode==='Kỹ năng'
   const morph=mode==='Biến hình'&&age<1000?age/1000:-1
   const form=morph>=0&&morph<.5?base(fighter):row

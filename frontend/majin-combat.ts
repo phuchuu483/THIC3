@@ -31,6 +31,7 @@ const moves:Record<string,Move>={
  'Super Ghost Bomb':{wind:[7,0,-122],hit:hand(4),radius:28},
  'Vanishing Ball':{wind:hand(5),hit:hand(5),radius:12},
  'Đột kích điên cuồng':{wind:guard,hit:[1,33,-56],path:'flurry'},
+ 'Kamehameha':{wind:[5,-14,-41],hit:[6,36,-57],radius:29},
  'Planet Burst':{wind:[7,0,-133],hit:hand(5),radius:38},
  'Blaster Shell':{wind:hand(6),hit:hand(6),radius:12},
  'Wild Rush':{wind:guard,hit:[5,43,-38],path:'punch'},
@@ -234,6 +235,13 @@ export function combat(c:C,body:HTMLImageElement,extra:HTMLImageElement,skill:Sk
     }
     break
    case 'Victory Cannon':cone(16,'#ff921c');ring(X,Y,22,.38,angle+PI/2,'#ffe524',4);break
+   case 'Kamehameha':
+    beam(29*.85)
+    for(let i=0;i<3;i++){
+     const k=(i/3+t*.0016)%1
+     ring(a+vx*u*k,b+vy*u*k,14+4*k,.32,angle+PI/2,'#ffacfa',2)
+    }
+    break
    case 'Super Kamehameha':beam(29*.85);break
    case 'Super Ghost Bomb':
     ghost(X,Y-28*sin(PI*u),28)

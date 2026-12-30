@@ -1,3 +1,4 @@
+import {skillCount} from './fighter-kits'
 import {approachTime,comboEnd,evades,exchange,meleePose} from './duel-motion'
 import {MotionPath,bounce,volleySize,volleyDuration,volleyCount,volleyAngle,finishEnd,finishHit,type Flight} from './fighter-motion'
 import {dizzy,fury,execution} from './fighter-gestures'
@@ -42,7 +43,7 @@ export function FighterStage(props:Props){
    fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
    x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,candyUntil:0,healUntil:0,
-   press:null as Press|null,shot:null as Shot|null,tap:-1000,running:false,duelSlots:new Map<number,number>(),slot:0,step:0
+   press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,duelSlots:new Map<number,number>(),slot:0,step:0
   }))
   type Pet=typeof pets[number]
   function strike(attacker:Pet,victim:Pet,damage:number){
@@ -92,9 +93,11 @@ export function FighterStage(props:Props){
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
   function tap(p:Pet){
-   const double=clock-p.tap<365
-   p.tap=double?-1000:clock
-   fire(p,double?1:0)
+   const count=clock-p.tap<365?p.taps+1:1
+   const limit=skillCount(p.sheet,p.row)===4?3:2
+   p.taps=count
+   p.tap=count===limit?-1000:clock
+   fire(p,count===3?3:count-1)
   }
   pets.forEach((p,i)=>{
    const b=p.button
@@ -260,7 +263,7 @@ export function FighterStage(props:Props){
     if(clock<next||p.shot)return
     const edge=size(p)*(shinobi&&p.row===2 ? .88 : .52)
     if(!move(p,p.dir>0?W-edge:edge,dt)){
-     p.dir*=-1;fire(p,p.slot++%3);next=clock+3900
+     p.dir*=-1;fire(p,p.slot++%skillCount(p.sheet,p.row));next=clock+3900
     }
     return
    }
@@ -306,8 +309,9 @@ export function FighterStage(props:Props){
   // The two actors share a clock and a target. Both arrive before the clash resolves.
   function clashSlot(p:Pet,q:Pet,index:number,last:boolean){
    if(p.sheet==='Buu'||p.sheet==='Broly'){
-    const slot=p.duelSlots.get(p.row)??(last?2:index%3)
-    p.duelSlots.set(p.row,(slot+1)%3)
+    const count=skillCount(p.sheet,p.row)
+    const slot=p.duelSlots.get(p.row)??(last?2:index%count)
+    p.duelSlots.set(p.row,(slot+1)%count)
     return slot
    }
    if(shinobi)return finishers[index]
@@ -464,7 +468,7 @@ export function FighterStage(props:Props){
     if(standard){
      if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
      else if(p.running){
-      const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||p.sheet!=='Kurama'&&p.slot%3===2
+      const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
       if(fly&&!pair)y-=s*.48*unit(Math.min(p.x,W-p.x)/s-.55)
      }
@@ -530,7 +534,7 @@ export function FighterStage(props:Props){
     c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(middle-S*.4,bar,S*.008*p.hp,5)
    }
    if(b.dataset.form!==String(p.row)){
-    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ'].map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':'')+' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần'
+    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ','Bấm 3 lần'].slice(0,skillCount(p.sheet,p.row)).map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':'')+' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần'
     b.dataset.form=String(p.row)
    }
    p.visibleX=x;p.visibleY=y;b.hidden=false;b.style.width=s*.88+'px';b.style.height=s*.91+'px'
