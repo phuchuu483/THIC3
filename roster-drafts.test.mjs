@@ -25,11 +25,41 @@ test('Mỗi dạng Buu và Broly có hình, hoạt ảnh và ba chiêu riêng',(
  const moves=new Set();
  for(const f of fighters.filter(p=>['Buu','Broly'].includes(p.sheet))){
   for(const {id,row} of [{id:f.id,row:0},...skins.filter(s=>s.owner===f.id)]){
-   for(const asset of [id,'duo-'+f.sheet.toLowerCase()+'-'+row]){
+   for(const asset of [id,'duo-'+f.sheet.toLowerCase()+'-'+row,'combat-'+f.sheet.toLowerCase()+'-'+row]){
     assert.ok(existsSync(new URL('./public/assets/'+asset+'.webp',import.meta.url)),asset);
    }
    for(const slot of [0,1,2])moves.add(formSkill(f.sheet,row,slot).name);
   }
  }
  assert.equal(moves.size,30);
+});
+
+test('Tư thế và hiệu ứng của 30 chiêu Buu, Broly không trùng nhau',async()=>{
+ const {registerHooks}=await import('node:module');
+ const hook=registerHooks({resolve(id,context,next){
+  return next(id==='./ninjaSkills'?id+'.ts':id,context);
+ }});
+ try{
+  const {combat,combatMove}=await import('./frontend/majin-combat.ts');
+  const traces=new Set();
+  for(const [sheet,count] of [['Buu',6],['Broly',4]]){
+   for(let row=0;row<count;row++)for(let slot=0;slot<3;slot++){
+    const skill=formSkill(sheet,row,slot);
+    assert.ok(combatMove(skill.name),skill.name);
+    const trace=[];
+    const ctx=new Proxy({globalAlpha:1},{get(obj,k){
+     if(k in obj)return obj[k];
+     if(k==='createRadialGradient')return ()=>({addColorStop(){}});
+     return (...args)=>trace.push([k,...args]);
+    }});
+    for(const age of [500,865,1160,1360]){
+     combat(ctx,{height:256},{height:256},skill,age,300,-48,age,false);
+    }
+    const key=JSON.stringify(trace);
+    assert.ok(!traces.has(key),skill.name);
+    traces.add(key);
+   }
+  }
+  assert.equal(traces.size,30);
+ }finally{hook.deregister()}
 });

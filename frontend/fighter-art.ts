@@ -1,3 +1,4 @@
+import {combat,combatMove} from './majin-combat'
 import {bladeTrail,awaken} from './ichigo'
 import type {Fighter} from '../pixel-pets.mjs'
 import {skillFor,projectile,type Skill} from './pet-skills'
@@ -37,7 +38,8 @@ function image(name:string){
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
  const [body,fx,extra]=await Promise.all([image(atlas(f.sheet,row)),image('action-fx'),
-  base(f)===-1?image('action-'+formName(row)):undefined])
+  base(f)===-1?image('action-'+formName(row)):
+  f.sheet==='Buu'||f.sheet==='Broly'?image('combat-'+f.sheet.toLowerCase()+'-'+row):undefined])
  art[10]=fx
  if(extra)art[20+row]=extra
  art[row]=body
@@ -135,10 +137,6 @@ export function paintFighter(c:C,o:Params){
   else if(kind==='beam'&&n==='Cell'&&row===1)frame=27
   else if(!fire){ax=-19;ay=-38}
  }
- if((n==='Buu'||n==='Broly')&&shot&&after<.65){
-  frame=fire?(rush&&u<.72?6:18):16
-  if(!high){ax=fire?40:22;ay=fire?-50:-38}
- }
  if(morph>=0)frame=morph<.27?1:morph<.74?2:0
  if(o.rest&&!shot&&morph<0){
   if(n==='Goku')frame=t%8700<2100?33:t%8700<2600?13:0
@@ -204,6 +202,13 @@ export function paintFighter(c:C,o:Params){
    c.strokeStyle=ink;c.lineWidth=w;c.beginPath();c.moveTo(-11,-32)
    c.bezierCurveTo(-53,2,-65,-38+18*sin(t*.006),-43+14*sin(t*.004)+k*(dx+43),-48+k*(dy+48));c.stroke()
   }
+ }
+ if(shot&&(n==='Buu'||n==='Broly')&&combatMove(skill.name)){
+  c.restore()
+  const state=combat(c,art[row],art[20+row],skill,age,dx,dy,t,!!shot.clash)
+  if(!shot.clash&&fire)burst(c,dx,dy,slot===2?87:47,(age-contact)/550,color)
+  c.restore()
+  return {frame:state.frame,x:pos.x+dir*state.x*size/100,y:pos.y+state.y*size/100}
  }
  if(quality&&(rush&&advance>0||n==='Goku'&&row===3&&frame===35)){
   c.save();c.globalAlpha=.28

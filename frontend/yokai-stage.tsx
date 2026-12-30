@@ -42,7 +42,7 @@ export function FighterStage(props:Props){
    fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
    x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,candyUntil:0,healUntil:0,
-   press:null as Press|null,shot:null as Shot|null,tap:-1000,running:false,slot:0,step:0
+   press:null as Press|null,shot:null as Shot|null,tap:-1000,running:false,duelSlots:new Map<number,number>(),slot:0,step:0
   }))
   type Pet=typeof pets[number]
   function strike(attacker:Pet,victim:Pet,damage:number){
@@ -305,6 +305,11 @@ export function FighterStage(props:Props){
   }
   // The two actors share a clock and a target. Both arrive before the clash resolves.
   function clashSlot(p:Pet,q:Pet,index:number,last:boolean){
+   if(p.sheet==='Buu'||p.sheet==='Broly'){
+    const slot=p.duelSlots.get(p.row)??(last?2:index%3)
+    p.duelSlots.set(p.row,(slot+1)%3)
+    return slot
+   }
    if(shinobi)return finishers[index]
    if(p.sheet==='Goku'&&q.sheet==='Frieza'&&p.row===-1)return 2
    if(p.sheet==='Goku'&&p.row===-1)return 0
