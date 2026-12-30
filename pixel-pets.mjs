@@ -19,6 +19,8 @@ export const fighters=[
  {id:'pet-nobita',name:'Nobita',sheet:'Nobita',team:'friends',skill:'Máy bay giấy',color:'#ffc735'},
  {id:'pet-hashirama',name:'Hashirama',sheet:'Hashirama',team:'founders',skill:'Mộc Long',color:'#12c579'},
  {id:'pet-madara',name:'Madara',sheet:'Madara',team:'founders',skill:'Hào Hỏa Diệt Khước',color:'#ff5318'},
+ {id:'pet-minato',name:'Namikaze Minato',sheet:'Minato',team:'solo',skill:'Rasengan',color:'#16bffe'},
+ {id:'pet-tobirama',name:'Senju Tobirama',sheet:'Tobirama',team:'solo',skill:'Thủy Đoạn Ba',color:'#2279df'},
  {id:'pet-doraemon',name:'Doraemon',sheet:'Doraemon',team:'friends',skill:'Đèn pin thu nhỏ',color:'#149ffe'}
 ];
 
@@ -97,6 +99,7 @@ function oldDuelNote(id,text){
 }
 const catalog=fighters.map(p=>{
  if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote(p)];
+ if(p.sheet==='Minato'||p.sheet==='Tobirama')return [p.id,p.name,p.id,'Nhân vật',p.sheet==='Minato'?'Giữ để tụ Ōdama Rasengan · Chuột phải để chuyển sang Kurama Chakra Mode.':'Giữ để gọi Thủy Long Đạn · Chuột phải để dùng Phi Lôi Thần Trảm.'];
  const rivals=opponentLists.get(p.id);
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));

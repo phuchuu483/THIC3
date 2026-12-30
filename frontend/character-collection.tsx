@@ -1,6 +1,6 @@
 import {useState,useRef,useEffect} from 'react'
 import {fighters,skins,petCardName,type Fighter} from '../pixel-pets.mjs'
-import {friendOutfits,type useRoster} from './pet-roster'
+import {bundledForms,type useRoster} from './pet-roster'
 import {format,useWallet,type Product} from './rewards'
 import {icon} from './shared'
 import {CharacterPreview} from './character-preview'
@@ -65,14 +65,14 @@ export function CharacterCollection({roster,close,control}:Props){
     }finally{wait(false);confirm(null)}
   }
   const visible=cards.length>0
-  const forms=(fighter?.team==='friends'?friendOutfits:skins).filter(s=>s.owner===fighter?.id)
+  const forms=[...skins,...bundledForms].filter(s=>s.owner===fighter?.id)
   const options=visible?[{id:fighter.id,name:baseNames[fighter.sheet]??'Mặc định'},...forms]:[]
   const current=fighter&&equipped(fighter.id)
   const worn=owned.includes(fighter)?current?.id??fighter.id:''
   const id=options.find(o=>o.id===preview)?.id||worn||fighter?.id
   const skin=forms.find(s=>s.id===id)
   const products=new Map(data.products.map(p=>[p.id,p]))
-  if(fighter?.team==='friends'){
+  if(fighter?.team==='friends'||fighter?.sheet==='Minato'){
     const base=products.get(fighter.id)
     if(base)for(const f of forms)products.set(f.id,base)
   }
@@ -151,12 +151,12 @@ export function CharacterCollection({roster,close,control}:Props){
         {(!item?.owned||required)&&<div className="pc-actions">
           {target?<button onClick={()=>pick(target.id)}>Xem {required} {icon('right')}</button>:
            required||reason||!item?<button data-action="rewards-shop" onClick={close}>Xem cửa hàng {icon('right')}</button>:
-           pending?.id===id&&pending.price===item.price?<>
+           pending?.id===item.id&&pending.price===item.price?<>
             <button disabled={busy} onClick={()=>confirm(null)}>Hủy</button>
             <button disabled={busy} onClick={()=>void buy(item)}>{busy?'Đang xử lý…':'Xác nhận đổi '+format(item.price)+' xu'}</button>
            </>:<button disabled={busy} onClick={()=>{notify('');confirm(item)}}>Mua · {format(item.price)} xu</button>}
         </div>}
-        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.team==='friends'?'Chuột phải để đổi bảo bối · Bấm, bấm đúp hoặc giữ để dùng chiêu':'')||''}</div>
+        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.sheet==='Minato'?'Giữ trái để tụ lực · Chuột phải để đổi dạng':fighter.sheet==='Tobirama'?'Giữ trái để gọi Thủy Long Đạn · Chuột phải để chém':fighter.team==='friends'?'Chuột phải để đổi bảo bối · Bấm, bấm đúp hoặc giữ để dùng chiêu':'')||''}</div>
       </div>}
     </div>
   </section>

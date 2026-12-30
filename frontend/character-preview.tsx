@@ -14,7 +14,8 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
   let observer:IntersectionObserver|undefined
   async function play(){
    const row=skin?.row??baseRow(fighter)
-   const render=fighter.team==='ninja'?await (await import('./shinobi')).previewNinja(c,fighter.sheet,row,mode):
+   const render=['Minato','Tobirama'].includes(fighter.sheet)?await (await import('./hokage.mjs')).previewHokage(c,fighter.sheet,row,mode):
+    fighter.team==='ninja'?await (await import('./shinobi')).previewNinja(c,fighter.sheet,row,mode):
     fighter.team==='yokai'?await (await import('./yokai')).previewYokai(c,fighter.sheet,row,mode):
     await (await import('./fighter-art')).preview(c,fighter,row,mode)
    if(disposed)return
@@ -42,6 +43,6 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
  },[mode,fighter,skin,failed])
  return <div className="cm-preview">
   {!mode||failed?<img loading="lazy" decoding="async" src={portraitUrl(image)} alt=""/>:<canvas width="640" height="360" ref={canvas}/>}
-  {failed?<small>Không tải được hoạt ảnh.</small>:<div>{['Di chuyển',...(fighter.team==='friends'?['Đổi đồ']:skin?['Biến hình']:[]),'Kỹ năng'].map(label=><button className="button" key={label} aria-pressed={mode===label} onClick={()=>choose(mode===label?'':label)}>{label}</button>)}</div>}
+  {failed?<small>Không tải được hoạt ảnh.</small>:<div>{['Di chuyển',...(fighter.team==='friends'?['Đổi đồ']:skin||fighter.sheet==='Minato'?['Biến hình']:[]),'Kỹ năng'].map(label=><button className="button" key={label} aria-pressed={mode===label} onClick={()=>choose(mode===label?'':label)}>{label}</button>)}</div>}
  </div>
 }

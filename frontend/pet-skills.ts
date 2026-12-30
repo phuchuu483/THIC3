@@ -9,6 +9,8 @@ import {fighters,skins,petCardNote,type Fighter} from '../pixel-pets.mjs'
 
 export type Skill={kind?:Kind;name:string;color:string;blade?:{pattern:BladePattern;count:number;row:number;slot:number};frieza?:number;gogeta?:{row:number;slot:number};shape:'saucer'|'breaker'|'barrage'|'zanpakuto'|'death'|'solar'|'beam'|'spiral'|'wind'|'blackfire'|'bolt'|'arrow'|'fire'|'spirit'|'bang'|'nova'|'crescent'|'ki'}
 export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid',row=0):Skill{
+  if(p.sheet==='Minato')return {name:mode==='hold'?(row?'Vĩ Thú Ngọc':'Ōdama Rasengan'):row?'Rasengan Kurama':'Rasengan',color:row&&mode==='hold'?'#982dde':p.color,shape:'spiral'}
+  if(p.sheet==='Tobirama')return {name:mode==='hold'?'Thủy Long Đạn':mode==='far'?'Phi Lôi Thần Trảm':'Thủy Đoạn Ba',color:p.color,shape:'ki'}
   if(p.team==='ninja')return ninjaSkill(p.sheet,row,mode==='hold'?2:mode==='near'?0:1)
   if(p.team==='yokai')return yokaiSkill(p.sheet,row,mode==='hold'?2:mode==='near'?0:1)
   if(p.sheet==='Gogeta')return gogetaSkill(row,mode)

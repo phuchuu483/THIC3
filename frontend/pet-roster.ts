@@ -6,7 +6,8 @@ export const friendOutfits=fighters.filter(p=>p.team==='friends').flatMap(p=>
  ['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>({
    id:'outfit-'+p.sheet.toLowerCase()+'-'+(i+1),name,row:i+1,title:p.name+' · '+name,owner:p.id,requires:[p.id]
  })))
-const skins=[...shopSkins,...friendOutfits]
+export const bundledForms=[...friendOutfits,{id:'outfit-minato-1',owner:'pet-minato',name:'Kurama Chakra Mode',title:'Minato · Kurama Chakra Mode',row:1,requires:['pet-minato']}]
+const skins=[...shopSkins,...bundledForms]
 const change='lumi-duo-change'
 
 // Preferences only contain IDs. Ownership always comes from the current wallet.
@@ -48,7 +49,7 @@ export function useRoster(user:number){
   const inventory=new Set(wallet?.products.filter(item=>item.owned).map(p=>p.id))
   const owns=(id:string)=>inventory.has(id)
   const owned=fighters.filter(p=>owns(p.id))
-  const available=[...shopSkins.filter(s=>owns(s.id)&&!missingSkinRequirement(s.id,owns)),...friendOutfits.filter(s=>owns(s.owner))]
+  const available=[...shopSkins.filter(s=>owns(s.id)&&!missingSkinRequirement(s.id,owns)),...bundledForms.filter(s=>owns(s.owner))]
   const equipped=(id:string)=>available.find(s=>s.owner===id&&selected.includes(s.id))
   function row(p:Fighter){
     return equipped(p.id)?.row??baseRow(p)
