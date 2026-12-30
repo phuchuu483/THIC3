@@ -53,7 +53,25 @@ test('Rebuild conflicts involving only generated URLs, preserving manual HTML co
 });
 
 import {createHash} from 'node:crypto';
-import {recoverRelease,needsReleaseBuild} from './repair-entry.mjs';
+import {recoverRelease,needsReleaseBuild,localRelease} from './repair-entry.mjs';
+
+test('running server rebuilds a conflicted bundle and its chunks without writing files',async()=>{
+ const read=name=>readFileSync(new URL('./public/'+name,import.meta.url),'utf8');
+ const before=read('app.js');
+ const conflict=(a,b)=>['<<<<<<< HEAD',a.trimEnd(),'=======',b.trimEnd(),'>>>>>>> upstream',''].join('\n');
+ const version=JSON.parse(read('version.json')).version;
+ const merged=name=>name==='app.js'?conflict('broken left','broken right'):
+  name==='style.css'?read(name):conflict(read(name),read(name).replaceAll(version,'112233aabbcc'));
+ const files=await localRelease(merged);
+ const js=files['/app.js'],html=files['/index.html'];
+ const hash=createHash('sha256').update(js).update(read('style.css')).digest('hex').slice(0,12);
+ assert.equal(JSON.parse(files['/version.json']).version,hash);
+ assert.ok(html.includes('/app.js?v='+hash));
+ const chunk=html.match(/\/chunks\/common-[\w-]+\.js/)[0];
+ assert.ok(files[chunk]&&js.includes(chunk.slice(1)));
+ assert.equal(read('app.js'),before);
+ await assert.rejects(localRelease(name=>name==='index.html'?conflict('<title>A</title>','<title>B</title>'):merged(name)),/Resolve merge/);
+});
 
 test('release ID matches the JavaScript and CSS served together',()=>{
  const read=name=>readFileSync(new URL('./public/'+name,import.meta.url));

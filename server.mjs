@@ -15,19 +15,20 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sampleQuestions } from './seed.mjs';
 
-import {recoverRelease} from './repair-entry.mjs';
+import {localRelease} from './repair-entry.mjs';
 const root = new URL('./', import.meta.url);
 // Recheck after a local pull without affecting API requests or the Git index.
 let entryStamp, recovered;
-function recoveredEntry(asset){
- if(asset!=='/index.html' && asset!=='/version.json')return;
+async function recoveredEntry(asset){
+ if(!['/index.html','/version.json','/app.js'].includes(asset)&&!asset.startsWith('/chunks/'))return;
  const file=name=>new URL('public/'+name,root);
- const stamp=['index.html','version.json'].map(name=>statSync(file(name)).mtimeMs).join(':');
+ const stamp=['index.html','version.json','app.js','style.css'].map(name=>statSync(file(name)).mtimeMs).join(':');
  if(stamp!==entryStamp){
-  recovered=recoverRelease(name=>readFileSync(file(name),'utf8'));
+  recovered=localRelease(name=>readFileSync(file(name),'utf8'));
   entryStamp=stamp;
  }
- return recovered?.[asset];
+ try{return (await recovered)?.[asset]}
+ catch(error){if(entryStamp===stamp)entryStamp=undefined;throw error}
 }
 const defaultFile = fileURLToPath(new URL('data/study.sqlite', root));
 const file = process.env.STUDY_DB || defaultFile;
@@ -226,7 +227,7 @@ export async function handleRequest(req,res,backend) {
   const immutable=asset.startsWith('/chunks/')||/^\/assets\/opt-[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(asset);
   const policy=immutable?'public, max-age=31536000, immutable':
     asset.startsWith('/assets/')?'public, max-age=3600':asset==='/version.json'?'no-store':'no-cache';
-  const body=recoveredEntry(asset);
+  const body=await recoveredEntry(asset);
   if(body){
    res.writeHead(200,{'Content-Type':mime[asset.split('.').at(-1)],'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});
    return res.end(req.method==='HEAD'?undefined:body);

@@ -44,11 +44,11 @@ if(import.meta.main){
 
 // Resolve only generated version disagreements. Never serve conflict markers,
 // guess a release policy or rewrite the working tree on server startup.
-export function recoverRelease(read) {
+export function recoverRelease(read,rebuiltApp) {
   const html=read('index.html'), metadata=read('version.json');
-  if(!markers.test(html)&&!markers.test(metadata))return null;
+  if(!rebuiltApp&&!markers.test(html)&&!markers.test(metadata))return null;
   const clean=cleanAssetConflict(html);
-  const app=read('app.js'), css=read('style.css');
+  const app=rebuiltApp??read('app.js'), css=read('style.css');
   if(markers.test(app)||markers.test(css))throw Error('Unresolved asset conflict. Run npm run build.');
   const version=createHash('sha256').update(app).update(css).digest('hex').slice(0,12);
   const common=app.match(/chunks\/common-[\w-]{8}\.js/)?.[0];
@@ -57,4 +57,19 @@ export function recoverRelease(read) {
   const entry=clean.replace(/"(\/(?:app\.js|style\.css))\?v=[a-f0-9]+"/g,'"$1?v='+version+'"')
     .replace(/href="\/chunks\/common-[\w-]+\.js"/g,'href="/'+common+'"');
   return {'/index.html':entry,'/version.json':JSON.stringify({...JSON.parse(json),version})+'\n'};
+}
+
+// A running local server may see a pull after prestart. Compile generated
+// conflicts in memory, keeping the checkout and any user edits untouched.
+export async function localRelease(read){
+  const app=read('app.js');
+  if(!markers.test(app))return recoverRelease(read);
+  cleanAssetConflict(read('index.html'));
+  JSON.parse(cleanMetadata(read('version.json')));
+  if(markers.test(read('style.css')))throw Error('Resolve public/style.css before rebuilding.');
+  const {build}=await import('vite');
+  const {output}=await build({root:import.meta.dirname,logLevel:'error',build:{write:false}});
+  const files=Object.fromEntries(output.filter(chunk=>chunk.type==='chunk').map(chunk=>['/'+chunk.fileName,chunk.code]));
+  if(!files['/app.js'])throw Error('Missing rebuilt entry');
+  return {...files,...recoverRelease(read,files['/app.js'])};
 }
