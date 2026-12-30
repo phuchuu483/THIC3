@@ -1,3 +1,4 @@
+import {travel} from './friend-motion'
 import {paintFriend,dress,swapTime} from './friend-art'
 import {susanooPose,magatama,awakening,spiritSprite,travelFrame} from './spirit-motion'
 import {paintFounder} from './founder-art'
@@ -42,7 +43,7 @@ function image(name:string){
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
  if(f.team==='friends'){
-  const sheets=await Promise.all(['friends-closet','friends-actions','friends-motion'].map(image))
+  const sheets=await Promise.all(['friends-closet','friends-actions','friends-motion','friends-air'].map(image))
   art.splice(0,art.length,...sheets)
   return
  }
@@ -418,6 +419,15 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
   }
   const age=time%2600,slot=Math.floor(time/2600)%skillCount(fighter.sheet,row)
   const running=mode==='Di chuyển',cast=mode==='Kỹ năng'
+  if(running&&fighter.team==='friends'){
+   const fly=time%4000<2600
+   const phase=fly?time%4000/2600:(time%4000-2600)/1400
+   const point=travel(fly?105:535,fly?535:105,phase,fly?122:0)
+   c.clearRect(0,0,640,360)
+   paintFriend(c,{fighter,art,row,pos:{x:point.x,y:315-point.lift},dir:fly?1:-1,
+    size:148,quality:2,time,frame:fly?10:4})
+   return
+  }
   const reverse=(fighter.sheet==='Kurama'||fighter.team==='founders')&&row===1&&mode==='Biến hình'&&Math.floor(time/2600)%2===1
   const morph=mode==='Biến hình'&&age<1000?age/1000:-1
   const form=(morph>=0&&morph<.5)!==reverse?base(fighter):row

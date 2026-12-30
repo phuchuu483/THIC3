@@ -262,14 +262,44 @@ function magic(c:C,o:Params,cat:boolean){
  }
  c.restore()
 }
+function bamboo(c:C,t:number,x:number,y:number){
+ c.save();c.translate(x,y)
+ c.lineCap='round'
+ c.strokeStyle='#703d0e';c.lineWidth=4
+ c.beginPath();c.moveTo(0,2);c.lineTo(0,-10);c.stroke()
+ c.strokeStyle='#ffdc4d';c.lineWidth=2;c.stroke()
+ oval(c,0,1,6,2.3,'#995416');oval(c,0,0,5,1.9,'#ffd836')
+ c.translate(0,-11)
+ oval(c,0,0,27,4,'#fff6b85e')
+ c.scale(1,.2)
+ const a=t*.036
+ for(let i=0;i<3;i++){
+  c.globalAlpha=[.12,.35,1][i]
+  c.save();c.rotate(a+(i-2)*.41)
+  for(let side=0;side<2;side++){
+   c.rotate(Math.PI)
+   oval(c,13,0,14,5.8,'#98520c');oval(c,13,0,13,4.4,'#ffdc34')
+  }
+  c.restore()
+ }
+ c.restore()
+ oval(c,x,y-11,3.4,3.2,'#954e14');oval(c,x,y-11.5,2.6,2.4,'#ffde46')
+}
 export function paintFriend(c:C,o:Params){
  const {frame,shot,pos,size,time,dir,row}=o,cat=o.fighter.sheet==='Doraemon'
  c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
- if(frame===10&&!row&&!shot){
-  actor(c,o.art,cat,0,'cheer',time)
-  c.fillStyle='#e6a019';c.fillRect(-2,-107,3,14)
-  oval(c,0,-106,24*Math.abs(Math.cos(time/43))+1,2,'#ffde35')
-  oval(c,0,-106,4,4,'#e69b0c')
+ const index=row+(cat?0:5)
+ if(frame===10&&!shot){
+  c.rotate(.045*Math.sin(time/280))
+  sprite(c,o.art[3],index+10,5)
+  bamboo(c,time,[-3,-9,-9,-1,-2,-3,-9,-8,-2,-3][index],-93)
+ }else if(frame===9&&!shot){
+  c.rotate(.048*Math.sin(time/105))
+  sprite(c,o.art[3],index,5)
+ }else if(!shot&&!o.rest&&frame===0&&time>0){
+  const beat=(time+(cat?0:630))%2360
+  c.scale(1,1+.018*Math.sin(beat*tau/2360))
+  sprite(c,beat>1890?o.art[3]:o.art[0],index,5)
  }else if(shot&&!row&&cat){
   actor(c,o.art,true,0,shot.slot===2?'raise':'give',time)
   if(shot.slot<2){
@@ -282,7 +312,7 @@ export function paintFriend(c:C,o:Params){
    c.restore()
   }
  }else if(shot&&!row)actor(c,o.art,false,0,shot.slot===2?'raise':'cast',time)
- else actor(c,o.art,cat,row,shot?'cast':frame===9?'cheer':frame>=4&&frame<=8?'run':o.rest?'sleep':'stand',time)
+ else actor(c,o.art,cat,row,shot?'cast':frame>=4&&frame<=8?'run':o.rest?'sleep':'stand',time)
  if(row===2&&!shot&&frame===0&&!o.rest)pistol(c,cat?25:16,cat?-29:-30,-.37)
  if(shot)(row?magic:gadget)(c,o,cat)
  c.restore()
