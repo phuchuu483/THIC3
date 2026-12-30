@@ -84,7 +84,27 @@ export function reconcileLocal(db){
   const [[user,...params],[sql,...args]]=checks(a);
   db.exec('BEGIN IMMEDIATE');
   try{
-   const state=classify(a,db.prepare(user).get(...params),db.prepare(sql).all(...args));
+   const account=db.prepare(user).get(...params);
+   const rows=db.prepare(sql).all(...args);
+   let state=classify(a,account,rows);
+   if(state==='collision'&&db.prepare('SELECT 1 FROM lumi_mirrors WHERE owner=?').get(a.user)){
+    const existing=db.prepare('SELECT * FROM attempts WHERE user=? AND course=? AND mode=? AND started=?').get(a.user,a.course,a.mode,a.started);
+    if(existing.questions===a.questions&&existing.deadline===a.deadline&&existing.lesson===a.lesson&&existing.signature===a.signature){
+     if(existing.ended===null){
+      // Close the shared draft at the same ID, without firing UPDATE settlement triggers.
+      db.prepare(`INSERT OR REPLACE INTO attempts(id,user,course,mode,lesson,signature,questions,answers,marks,position,started,deadline,ended,correct,percent)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(existing.id,a.user,a.course,a.mode,a.lesson,a.signature,a.questions,a.answers,a.marks,a.position,a.started,a.deadline,a.ended,a.correct,100*a.correct/JSON.parse(a.questions).length);
+      state='resumed';
+     }else if(existing.answers===a.answers&&existing.correct===a.correct){
+      db.prepare('UPDATE lumi_outbox SET delivered=? WHERE attempt=? AND delivered IS NULL').run(Date.now(),existing.id);
+      state='resumed';
+     }
+    }
+   }
+   if(state==='resumed'){
+    db.prepare("UPDATE lumi_inbox SET state='resumed',payload='' WHERE event=?").run(job.event);
+    db.prepare("UPDATE lumi_inbox SET state='accepted' WHERE event=?").run(job.event);
+   }else
    db.prepare(decide).run(state,job.event);
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e}

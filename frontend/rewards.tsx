@@ -56,7 +56,15 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
   useEffect(()=>{
     const refresh=()=>setRevision(v=>v+1);
     window.addEventListener('lumi-profile',refresh);
-    return ()=>window.removeEventListener('lumi-profile',refresh);
+    const active=()=>{if(!document.hidden)refresh()};
+    document.addEventListener('visibilitychange',active);
+    const timer=window.location.hostname==='127.0.0.1'||window.location.hostname==='localhost'
+      ?window.setInterval(active,30000):undefined;
+    return ()=>{
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',active);
+      window.removeEventListener('lumi-profile',refresh);
+    };
   },[]);
   const resetAt=data?.refreshAt??data?.missions?.endsAt;
   useEffect(()=>{

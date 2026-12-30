@@ -5,6 +5,44 @@ sealed partial class Desktop {
  static readonly bool StudentShell=!HostOnly&&Environment.GetCommandLineArgs().Contains("--student-shell");
  readonly Button leave=ActionButton("Thoát Lumi");
  bool exitAllowed;
+ bool restarting,checkingRestart;
+ string? preparing,continuation=AgentUpdate.Continuation;
+ const string PreparePath="/api/station/prepare-restart";
+ async Task<string?> PrepareContinuation(){
+  var core=school!.CoreWebView2;
+  var ready=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+  void Observe(object? sender,Microsoft.Web.WebView2.Core.CoreWebView2WebResourceResponseReceivedEventArgs e){
+   if(e.Request.Uri==new Uri(site,PreparePath).AbsoluteUri&&e.Request.Method=="POST")
+    ready.TrySetResult(e.Response.StatusCode==200);
+  }
+  preparing=Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+  core.WebResourceResponseReceived+=Observe;
+  try{
+   await core.ExecuteScriptAsync("void fetch('/api/station/prepare-restart',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{})");
+   return await ready.Task.WaitAsync(TimeSpan.FromSeconds(6))?preparing:null;
+  }catch(TimeoutException){return null;}
+  finally{preparing=null;core.WebResourceResponseReceived-=Observe;}
+ }
+ bool CanRestart()=>StudentShell&&!online&&!checkingLink&&!IsDisposed&&!lifetime.IsCancellationRequested&&connected&&proof!=null&&
+  !examActive&&presentationDeadline==0&&coverUntil==0&&viewKey==null&&game==null&&
+  departures.Count==0&&!sendingDeparture&&!restarting&&school?.CoreWebView2!=null;
+ async Task RestartWhenSafe(){
+  if(checkingRestart||AgentUpdate.Pending is not string release)return;
+  checkingRestart=true;
+  try{
+   const string check="window.lumiRestartSafe?.() === true";
+   if(await school!.CoreWebView2.ExecuteScriptAsync(check)!="true"||!CanRestart())return;
+   if(!await Task.Run(()=>AgentUpdate.Verified(release))||!CanRestart())return;
+   var ticket=await PrepareContinuation();
+   if(ticket==null||!CanRestart())return;
+   var ready=await school!.CoreWebView2.ExecuteScriptAsync(check);
+   if(ready!="true"||!CanRestart()||release!=AgentUpdate.Pending)return;
+   if(!AgentUpdate.Launch(release,ticket))return;
+   restarting=true;
+   Close();
+  }catch(InvalidOperationException){}catch(System.Runtime.InteropServices.COMException){}
+  finally{checkingRestart=false;}
+ }
  long presentationDeadline;
  bool resumeGame,restoreNotice;
  void SetPresentation(bool active){
@@ -116,10 +154,6 @@ sealed partial class Desktop {
  void ConfigureStudentWindow(){
   http.DefaultRequestHeaders.Add("X-Lumi-Instance",Guid.NewGuid().ToString("N"));
   ConfigureSharing();
-  if(Room){
-   noticeText.Text="Khi em chuyển khỏi Lumi, giáo viên sẽ thấy số lần và thời điểm em rời cửa sổ.";
-   notice.Visible=true;
-  }
   var dismiss=ActionButton("Đã đọc");
   dismiss.Click+=(_,_)=>notice.Visible=false;
   notice.Controls.AddRange([noticeText,dismiss]);
@@ -138,7 +172,7 @@ sealed partial class Desktop {
   leave.Click+=(_,_)=>{if(CanLeave)Close();};
   FormClosing+=(_,e)=>{
    // Only the app's ordinary close request. Windows sign-out and shutdown remain available.
-   if(e.CloseReason==CloseReason.UserClosing&&!CanLeave)e.Cancel=true;
+   if(e.CloseReason==CloseReason.UserClosing&&!CanLeave&&!restarting)e.Cancel=true;
   };
  }
 

@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import type {RewardApi} from './user-rewards';
 
 type Student={id:number;name:string;username:string;checked:number|null;waiting:number;retry:number|null};
-type Status={origin:string|null;auto:boolean;automatic:boolean;last:null|{time:number;sent:number;received:number;wallets:number;error?:boolean};students:Student[]};
+type Status={origin:string|null;auto:boolean;automatic:boolean;hybrid?:boolean;wallets?:boolean;continuity?:boolean;last:null|{time:number;sent:number;received:number;wallets:number;error?:boolean;rooms?:number;updated?:boolean;drafts?:{changes:number;conflicts:number}};students:Student[]};
 type Preview={token:string;checks:{id:number;reason?:string}[]};
 const time=(t:number)=>new Date(t).toLocaleString('vi-VN');
 export function WalletManager({api,refresh}:{api:RewardApi;refresh:()=>void}){
@@ -40,18 +40,26 @@ export function WalletManager({api,refresh}:{api:RewardApi;refresh:()=>void}){
  const ready=visible.filter(s=>s.checked===null&&!s.waiting);
  const last=data?.last;
  return <section className="wallet-manager" aria-label="Ghép ví học sinh">
-  <div className="wm-line"><strong>Quản lý ví học sinh</strong>
+  <div className="wm-line"><strong>{data?.hybrid?'Đồng bộ Hybrid · Local + Production':'Quản lý ví học sinh'}</strong>
    <small>{data?.automatic?'Đang tự đồng bộ':'Tự đồng bộ đang tắt'}</small>
   </div>
   <p>{data?.origin|| (data?'Chưa cấu hình ví. Kiểm tra .env.sync, đường dẫn dữ liệu và máy chủ HTTPS trên laptop.':'Đang tải danh sách…')}</p>
+  {data?.hybrid&&<p>Học sinh và câu hỏi lấy từ máy chủ web. Điểm học tập đồng bộ hai chiều. Điểm phòng thi gửi sau khi công bố. Lumi Agent hoạt động qua LAN.</p>}
+  {data?.continuity&&<p>Đã ghép {data.students.filter(s=>s.checked!==null).length}/{data.students.length} ví. Xu, EXP và vật phẩm lấy theo Production. Bài đang làm được đồng bộ hai chiều.</p>}
+  {last?.drafts&&<p>Lượt gần nhất đã cập nhật {last.drafts.changes} lần lưu bài. <strong className={last.drafts.conflicts?'wm-warn':''}>{last.drafts.conflicts} bài cần đối chiếu.</strong></p>}
   {!preview&&<div className="wm-line">
-   <button type="button" disabled={busy} onClick={()=>act('status')}>Làm mới ví</button>
+   <button type="button" disabled={busy} onClick={()=>act('status')}>Làm mới trạng thái</button>
    <button type="button" disabled={busy||!data?.origin} onClick={()=>act('run')}>Đồng bộ một lượt</button>
    <button type="button" disabled={busy||(!data?.origin&&!data?.automatic)} onClick={()=>act(data?.automatic?'stop':'start')}>{data?.automatic?'Dừng tự đồng bộ':'Bật tự đồng bộ'}</button>
   </div>}
   <small>{data?.auto?'Tự đồng bộ khi máy chủ khởi động. Nút dừng chỉ áp dụng cho phiên này.':'Tự đồng bộ trong phiên máy chủ này, kể cả khi đóng trình duyệt.'} Không chạy cùng sync:watch.</small>
   {preview&&<p>Lumi sẽ lưu bản sao mã hóa trên laptop trước khi ghép. Nếu sao lưu thất bại, ví sẽ được giữ nguyên.</p>}
-  {last&&<p>{time(last.time)} · {last.error?'Chưa kết nối được':`Gửi ${last.sent} bài · Nhận ${last.received} bài · Kiểm tra ${last.wallets} ví`}</p>}
+  {last&&<p>{time(last.time)} · {last.error?'Đồng bộ gián đoạn. Kiểm tra kết nối, cấu hình và dữ liệu.':<>
+   Gửi {last.sent} bài · Nhận {last.received} bài
+   {data?.hybrid&&<> · {last.updated?'Đã cập nhật danh mục':'Danh mục không đổi'} · Gửi {last.rooms} điểm phòng thi</>}
+   {data?.wallets!==false&&<> · Kiểm tra {last.wallets} ví</>}
+  </>}</p>}
+  {data?.wallets===false?<span role="status">{message}</span>:<>
   {preview?<p><b>{eligible.length}/{ids.length} ví đủ điều kiện</b> · Chỉ ghép các ví khớp. Sau khi ghép, học sinh dùng xu trên web. Bài nộp ở trường chờ máy chủ xác nhận thưởng.</p>:
   <div className="wm-line">
    <input placeholder="Tìm tên, tài khoản hoặc ID" aria-label="Tìm học sinh" value={search} onChange={e=>setSearch(e.target.value)}/>
@@ -80,5 +88,6 @@ export function WalletManager({api,refresh}:{api:RewardApi;refresh:()=>void}){
     onClick={()=>act(preview?'confirm':'preview')}>{busy?'Đang xử lý…':preview?'Xác nhận ghép '+eligible.length+' ví':'Đối chiếu '+ids.length+' ví'}</button>
    <span role="status">{message}</span>
   </div>
+  </>}
  </section>;
 }

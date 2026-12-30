@@ -111,4 +111,20 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  assert.deepEqual(await call('admin/data?section=questions'),full.questions);
  assert.ok(JSON.stringify(summary).length<JSON.stringify(full).length);
  for(const path of ['admin/alerts','admin/dashboard','admin/activity'])await call(path);
+ // The school mirror can contain admins without any student wallet rows.
+ const admin=full.users.find(u=>u.username==='admin');
+ const tables=['point_balance','coin_balance','rank_points','rank_coins'];
+ for(const table of tables)db.prepare('DELETE FROM '+table+' WHERE owner=?').run(admin.id);
+ const wallet=await call('student-rewards?rankings=skip');
+ assert.equal(wallet.points,0);
+ assert.equal(wallet.balance,0);
+ for(const rows of [(await call('admin/data?section=summary')).users,await call('admin/activity')]){
+  const row=rows.find(u=>u.id===admin.id);
+  assert.deepEqual([row.points,row.coins],[0,0]);
+  for(const u of full.users.filter(u=>u.role==='user')){
+   const current=rows.find(r=>r.id===u.id);
+   assert.deepEqual([current.points,current.coins],[u.points,u.coins]);
+  }
+ }
+ for(const table of tables)assert.equal(db.prepare('SELECT 1 FROM '+table+' WHERE owner=?').get(admin.id),undefined);
 });

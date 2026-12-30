@@ -10,7 +10,10 @@
   <RuntimeIdentifier>win-x64</RuntimeIdentifier>
  </PropertyGroup>
  <ItemGroup>
+  <AssemblyMetadata Include="AgentRelease" Value="$(AgentRelease)" />
+  <AssemblyMetadata Include="AgentModulus" Value="$(AgentModulus)" />
   <Compile Include="../Relay.cs" Link="Relay.cs" />
+  <Compile Include="../../classroom-setup/StudentCleanup.cs" Link="StudentCleanup.cs" />
   <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
  </ItemGroup>
  <Target Name="WinFormsOnly" BeforeTargets="ResolveAssemblyReferences">

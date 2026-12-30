@@ -34,6 +34,7 @@ interface IShellLinkW {
 
 partial class StudentSetup : Form {
  const string Title="Lumi Agent • Học sinh";
+ const string StudentLink="Lumi Agent - Học sinh.lnk";
  readonly Button install=new Button{Text="Cài đặt và mở",Width=144,Height=40};
  readonly ComboBox mode=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
  readonly Label note=new Label{AutoSize=false};
@@ -72,7 +73,7 @@ partial class StudentSetup : Form {
   return target.ToString();
  }
  static void Shortcut(string desktop,string dir,bool lan,bool kiosk=false,bool startup=false,bool manual=false){
-  string path=Path.Combine(desktop,manual?DesktopFile:startup?StartupFile:kiosk?AssignedAccess.Link:"Lumi Agent - Học sinh.lnk");
+  string path=Path.Combine(desktop,manual?DesktopFile:startup?StartupFile:kiosk?AssignedAccess.Link:StudentLink);
   var type=Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"));
   var link=(IShellLinkW)Activator.CreateInstance(type);
   var launch=Agent(dir,lan);
@@ -84,10 +85,45 @@ partial class StudentSetup : Form {
   link.SetPath(exe);link.SetWorkingDirectory(dir);link.SetArguments(args);
   link.SetIconLocation(Path.Combine(dir,"Lumi.ico"),0);
   link.SetDescription("Mở Lumi Agent dành cho học sinh");
-  ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Save(path,true);
-  string flags;
-  if(!String.Equals(ReadLink(path,out flags),exe,StringComparison.OrdinalIgnoreCase)||flags!=args)
-   throw new Exception("Không tạo được biểu tượng Desktop.");
+  string temp=Path.Combine(desktop,".lumi-"+Guid.NewGuid().ToString("N")+".lnk");
+  try{
+   ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Save(temp,true);
+   string flags;
+   if(!String.Equals(ReadLink(temp,out flags),exe,StringComparison.OrdinalIgnoreCase)||flags!=args)
+    throw new Exception("Không tạo được biểu tượng Desktop.");
+   if(File.Exists(path)){
+    if(!StudentCleanup.Ordinary(path))throw new IOException("Không thể thay lối tắt chuyển hướng.");
+    File.Replace(temp,path,null);
+   }else File.Move(temp,path);
+  }finally{if(File.Exists(temp))File.Delete(temp);}
+ }
+ static void RemoveOldLinks(string root,string desktop){
+  foreach(string path in Directory.GetFiles(desktop,"*.lnk")){
+   if(StudentCleanup.Same(path,Path.Combine(desktop,StudentLink)))continue;
+   try{
+    if(!StudentCleanup.Ordinary(path))continue;
+    string args;
+    var target=ReadLink(path,out args);
+    if(StudentCleanup.StudentTarget(root,target)&&
+       (args==""||args=="--room"||args=="--student-shell"||args=="--student-shell --room"))File.Delete(path);
+   }catch(COMException){}catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
+  }
+ }
+ static void Activate(string root,string desktop,string dir,bool lan,bool test){
+  Shortcut(desktop,dir,lan);
+  var marker=Path.Combine(root,StudentCleanup.Marker);
+  var temp=Path.Combine(root,"install-"+Guid.NewGuid().ToString("N")+".tmp");
+  File.WriteAllText(temp,Path.GetFileName(dir));
+  if(File.Exists(marker))File.Replace(temp,marker,null);
+  else File.Move(temp,marker);
+  RemoveOldLinks(root,desktop);
+  if(!test){
+   System.Threading.Mutex running;
+   if(System.Threading.Mutex.TryOpenExisting(@"Local\LumiStudentLAN",out running)){
+    running.Dispose();return;
+   }
+  }
+  StudentCleanup.Sweep(root,dir,BuildInfo.Release,true);
  }
  static string Install(string root,string desktop,bool lan,bool test,Action<string> report){
   report("Đang kiểm tra bộ cài…");
@@ -95,6 +131,7 @@ partial class StudentSetup : Form {
    if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","")!=BuildInfo.Hash)throw new InvalidDataException("Bộ cài không còn nguyên vẹn.");
   }
   Directory.CreateDirectory(root);
+  if(!StudentCleanup.Ordinary(root))throw new IOException("Thư mục Lumi bị chuyển hướng.");
   string dir=Path.Combine(root,"app-"+BuildInfo.Hash.Substring(0,12));
   string stage=Path.Combine(root,"stage-"+Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(stage);
@@ -118,12 +155,16 @@ partial class StudentSetup : Form {
   foreach(var name in new[]{"LumiAgent.exe","LumiAgent.dll","Lumi.ico","WebView2Loader.dll","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","node.exe","room.mjs","client.mjs","server.crt","laptop.txt","discovery.mjs"})
    if(!File.Exists(Path.Combine(stage,name)))throw new InvalidDataException(name);
   report("Đang tạo biểu tượng trên Desktop…");
-  if(Directory.Exists(dir))dir=stage;
-  else Directory.Move(stage,dir);
-  if(!machine)Shortcut(desktop,dir,lan);
+  if(Directory.Exists(dir))dir+="-"+Guid.NewGuid().ToString("N");
+  Directory.Move(stage,dir);
+  if(!machine){
+   report("Đang thay biểu tượng và dọn phiên bản Lumi cũ…");
+   Activate(root,desktop,dir,lan,test);
+  }
   return dir;
  }
- StudentSetup(bool resume){
+ internal string VerifiedLaunch;
+ StudentSetup(bool resume,bool advanced,string testRoot=null){
   Text=Title;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;
   MaximizeBox=false;MinimizeBox=false;BackColor=Color.White;
   Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(540,302);
@@ -148,8 +189,19 @@ partial class StudentSetup : Form {
    install.Text=index<2?"Cài đặt và mở":index==4?"Kiểm tra":"Khôi phục";
   };
   bool studentSession=IsStudent(Environment.UserName,Environment.UserDomainName,Environment.MachineName);
-  mode.SelectedIndex=resume||File.Exists(StartupPath)||File.Exists(ResumePath)||File.Exists(LegacyDesktop)?2:0;
-  install.Click+=async delegate{
+  bool legacy=testRoot==null&&(File.Exists(StartupPath)||File.Exists(ResumePath)||File.Exists(LegacyDesktop)||
+   !String.IsNullOrEmpty(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Lumi\StudentKiosk","Profile","") as string));
+  mode.SelectedIndex=resume||legacy?2:0;
+  bool automatic=!resume&&!advanced&&!legacy;
+  var progress=new ProgressBar{Style=ProgressBarStyle.Marquee,MarqueeAnimationSpeed=30,Visible=automatic};
+  progress.SetBounds(30,100,480,12);Controls.Add(progress);
+  if(automatic){
+   mode.Visible=install.Visible=ControlBox=false;
+   ClientSize=new Size(540,230);
+   note.Text="Đang chuẩn bị cài Lumi Agent cho tài khoản Windows hiện tại…";
+  }
+  if(testRoot!=null){ShowInTaskbar=false;Opacity=0;}
+  EventHandler begin=async delegate{
    int index=mode.SelectedIndex;
    bool lan=index==0||index==2;
    install.Enabled=mode.Enabled=ControlBox=false;
@@ -168,10 +220,14 @@ partial class StudentSetup : Form {
      install.Enabled=mode.Enabled=ControlBox=true;
      return;
     }
-    if(studentSession&&File.Exists(StartupPath))throw new Exception("Chọn Trở về Windows ban đầu trước khi cài lại.");
-    string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","LumiStudent");
-    string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-    var dir=await System.Threading.Tasks.Task.Run(()=>Install(root,desktop,lan,false,msg=>BeginInvoke(new Action(()=>note.Text=msg))));
+    if(testRoot==null&&studentSession&&File.Exists(StartupPath))throw new Exception("Chọn khôi phục Windows trước khi cài lại.");
+    string root=testRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","LumiStudent");
+    string desktop=testRoot??Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+    var dir=await System.Threading.Tasks.Task.Run(()=>Install(root,desktop,lan,testRoot!=null,msg=>BeginInvoke(new Action(()=>note.Text=msg))));
+    if(testRoot!=null){
+     if(automatic&&Agent(dir,lan).Arguments=="--student-shell --room")VerifiedLaunch=dir;
+     Close();return;
+    }
     if(index==2){
      note.Text="Đã cài Lumi LAN. Đang kiểm tra tài khoản cũ…";
      if(await System.Threading.Tasks.Task.Run(()=>RunRecovery(5))!=0){
@@ -182,7 +238,7 @@ partial class StudentSetup : Form {
     System.Threading.Mutex running;
     if(System.Threading.Mutex.TryOpenExisting(@"Local\LumiStudentLAN",out running)){
      running.Dispose();
-     MessageBox.Show("Đã cập nhật biểu tượng Desktop. Lumi Agent đang chạy. Khi kết thúc phiên, hãy mở lại từ Desktop để dùng bản mới.",Title);
+     if(!automatic)MessageBox.Show("Đã cập nhật biểu tượng Desktop. Lumi Agent đang chạy. Khi kết thúc phiên, hãy mở lại từ Desktop để dùng bản mới.",Title);
     }else{
      note.Text="Đã cài đặt. Đang mở Lumi Agent…";
      using(var agent=Process.Start(Agent(dir,lan))){
@@ -190,9 +246,15 @@ partial class StudentSetup : Form {
      }
     }
     Close();
-   }catch(Exception ex){note.Text=ex.Message;install.Enabled=mode.Enabled=ControlBox=true;}
+   }catch(Exception ex){
+    if(testRoot!=null){Close();return;}
+    progress.Visible=false;ClientSize=new Size(540,302);
+    mode.Visible=install.Visible=true;
+    note.Text=ex.Message;install.Enabled=mode.Enabled=ControlBox=true;
+   }
   };
-  if(resume&&!studentSession)Shown+=delegate{install.PerformClick();};
+  install.Click+=begin;
+  if(automatic||(resume&&!studentSession))Shown+=begin;
  }
  [STAThread] static int Main(string[] args){
   if(args.Length==1&&args[0]=="--startup-restore")return RestoreStartup(false);
@@ -203,7 +265,40 @@ partial class StudentSetup : Form {
   if(args.Length==1&&args[0]=="--verify"){
    try{
     var root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"verify-học-sinh-"+Guid.NewGuid().ToString("N"));
-    var dir=Install(root,null,true,true,s=>{});
+    Application.EnableVisualStyles();
+    var old=Path.Combine(root,"app-"+BuildInfo.Hash.Substring(0,12));
+    var previous=Path.Combine(root,"release-1000000000");
+    var locked=Path.Combine(root,"stage-"+Guid.NewGuid().ToString("N"));
+    var newer=Path.Combine(root,"release-9999999999");
+    var other=Path.Combine(root,"MyFiles");
+    foreach(var folder in new[]{old,previous,locked,newer,other}){
+     Directory.CreateDirectory(folder);
+     File.WriteAllText(Path.Combine(folder,"LumiAgent.exe"),"test");
+     File.WriteAllText(Path.Combine(folder,"LumiAgent.dll"),"test");
+    }
+    File.WriteAllText(Path.Combine(root,"trial-1000000000"),"ready");
+    File.WriteAllText(Path.Combine(root,"station.dat"),"keep");
+    Shortcut(root,old,true);
+    var duplicate=Path.Combine(root,"Lumi Agent - Copy.lnk");
+    File.Copy(Path.Combine(root,StudentLink),duplicate);
+    Shortcut(root,other,true);
+    var foreign=Path.Combine(root,"Lumi - unrelated.lnk");
+    File.Move(Path.Combine(root,StudentLink),foreign);
+    Shortcut(root,previous,true);
+    var check=new StudentSetup(false,false,root);
+    using(File.Open(Path.Combine(locked,"LumiAgent.dll"),FileMode.Open,FileAccess.Read,FileShare.None))
+     Application.Run(check);
+    var dir=check.VerifiedLaunch;
+    if(dir==null)throw new InvalidDataException("Automatic install did not finish");
+    if(Directory.Exists(old)||Directory.Exists(previous)||File.Exists(duplicate)||File.Exists(Path.Combine(root,"trial-1000000000"))||
+       !File.Exists(foreign)||!File.Exists(Path.Combine(other,"LumiAgent.exe"))||
+       !File.Exists(Path.Combine(newer,"LumiAgent.exe"))||File.ReadAllText(Path.Combine(root,"station.dat"))!="keep"||
+       !File.Exists(Path.Combine(locked,"LumiAgent.exe")))throw new InvalidDataException("Upgrade cleanup scope");
+    StudentCleanup.Sweep(root,dir,BuildInfo.Release,true);
+    if(Directory.Exists(locked))throw new InvalidDataException("Deferred cleanup");
+    string autoArgs;
+    if(ReadLink(Path.Combine(root,"Lumi Agent - Học sinh.lnk"),out autoArgs)!=Path.Combine(dir,"LumiAgent.exe")||autoArgs!="--student-shell --room")
+     throw new InvalidDataException("Automatic LAN shortcut");
     CheckKioskRules();
     CheckStartup(root,dir);
     AssignedAccess.Verify(dir);
@@ -219,6 +314,12 @@ partial class StudentSetup : Form {
     return 0;
    }catch(Exception ex){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"verify-error.txt"),ex.ToString());return 1;}
   }
-  Application.EnableVisualStyles();Application.Run(new StudentSetup(args.Length==1&&args[0]=="--resume-lan"));return 0;
+  Application.EnableVisualStyles();
+  bool first;
+  using(var single=new System.Threading.Mutex(false,@"Local\LumiStudentInstaller",out first)){
+   if(!first)return 0;
+   Application.Run(new StudentSetup(args.Length==1&&args[0]=="--resume-lan",args.Length!=0||(Control.ModifierKeys&Keys.Shift)!=0));
+  }
+  return 0;
  }
 }

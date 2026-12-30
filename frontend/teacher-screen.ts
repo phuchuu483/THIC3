@@ -65,16 +65,25 @@ export async function playVideo(canvas:HTMLCanvasElement,paint:()=>void,signal:A
  const abort=new AbortController();
  const response=await fetch('/api/play?presentation=vp8',{cache:'no-store',signal:AbortSignal.any([abort.signal,signal])});
  if(!response.ok||!response.body||response.headers.get('content-type')!=='application/octet-stream')throw Error('No video');
- const reader=response.body.getReader(),ctx=canvas.getContext('2d',{alpha:false})!;
+ const reader=response.body.getReader(),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true})!;
+ let latest:VideoFrame|undefined,animation=0;
+ function render(){
+  animation=0;
+  const frame=latest;latest=undefined;
+  if(!frame)return;
+  try{
+   if(signal.aborted)return;
+   if(canvas.width!==frame.displayWidth)canvas.width=frame.displayWidth;
+   if(canvas.height!==frame.displayHeight)canvas.height=frame.displayHeight;
+   ctx.drawImage(frame,0,0);
+   paint();
+  }finally{frame.close()}
+ }
  const decoder=new VideoDecoder({
   output(frame){
-   try{
-    if(signal.aborted)return;
-    if(canvas.width!==frame.displayWidth)canvas.width=frame.displayWidth;
-    if(canvas.height!==frame.displayHeight)canvas.height=frame.displayHeight;
-    ctx.drawImage(frame,0,0);
-    paint();
-   }finally{frame.close()}
+   if(signal.aborted||abort.signal.aborted){frame.close();return}
+   latest?.close();latest=frame;
+   if(!animation)animation=requestAnimationFrame(render);
   },error:()=>abort.abort()
  });
  let bytes=new Uint8Array(0),waiting=true;
@@ -96,7 +105,11 @@ export async function playVideo(canvas:HTMLCanvasElement,paint:()=>void,signal:A
     const chunk=bytes.subarray(4,4+size);
     bytes=bytes.subarray(4+size);
     const key=(chunk[0]&1)===0;
-    if(decoder.decodeQueueSize>4)waiting=true;
+    if(decoder.decodeQueueSize>6){
+     decoder.reset();
+     decoder.configure({codec:'vp8',optimizeForLatency:true});
+     waiting=true;
+    }
     if(waiting&&!key)continue;
     waiting=false;
     decoder.decode(new EncodedVideoChunk({type:key?'key':'delta',data:chunk,timestamp:Math.round(performance.now()*1000)}));
@@ -104,6 +117,7 @@ export async function playVideo(canvas:HTMLCanvasElement,paint:()=>void,signal:A
   }
  }finally{
   abort.abort();
+  cancelAnimationFrame(animation);latest?.close();
   if(decoder.state!=='closed')decoder.close();
  }
 }

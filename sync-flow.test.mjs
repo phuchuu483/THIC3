@@ -13,6 +13,8 @@ import {round,reconcileLocal,batch,outgoing} from './storage/exchange.mjs';
 import {pair,syncWallets} from './storage/wallet-local.mjs';
 import {adminSync} from './storage/admin-sync.mjs';
 import {walletExchange,snapshot} from './storage/wallet-sync.mjs';
+import {adoptWallets} from './storage/wallet-local.mjs';
+import {draftsCloud,syncDrafts,prepareDraft} from './storage/continuity.mjs';
 
 async function setup(t){
  const dir=await mkdtemp(join(tmpdir(),'LumiFlow-'));
@@ -46,6 +48,67 @@ async function setup(t){
  const a=await open('school'),b=await open('home');
  return {a,b,active};
 }
+test('Hybrid: continue in both directions, settle only once, keep inventory and interrupted work',async t=>{
+ const {a,b}=await setup(t);
+ const io={query:(s,...p)=>b.db.prepare(s).all(...p),get:(s,...p)=>b.db.prepare(s).get(...p),
+  run:(s,...p)=>b.db.prepare(s).run(...p),remoteWrite:(s,...p)=>b.db.prepare(s).run(...p),transact:fn=>fn()};
+ const remote={prepare:s=>({bind:(...p)=>({first:()=>io.get(s,...p),all:()=>({results:io.query(s,...p)})})})};
+ const execute=(_,fn)=>{b.db.exec('BEGIN');try{const out=fn(io);b.db.exec('COMMIT');return out}catch(e){b.db.exec('ROLLBACK');throw e}};
+ const origin='https://test.invalid',send=req=>walletExchange(remote,req,execute);
+ const drafts=()=>syncDrafts(a.db,req=>draftsCloud(remote,req,execute));
+ const id=io.get("SELECT id FROM users WHERE role='user'").id;
+ io.run("INSERT INTO student_rewards(owner,entry,title,amount,created,equipped) VALUES(?,'shop:demo','Demo',-1,1,1)",id);
+ io.run('UPDATE point_balance SET amount=100 WHERE owner=?',id);
+ await adoptWallets(a.db,origin,send);
+ assert.equal(a.db.prepare("SELECT equipped FROM student_rewards WHERE entry='shop:demo'").get().equipped,1);
+ const purchase={id,shop:{action:'exchange',points:20,requestId:'test-exchange-id-01'}};
+ for(let n=0;n<2;n++)await syncWallets(a.db,origin,send,false,true,purchase);
+ assert.equal(a.db.prepare('SELECT amount FROM point_balance WHERE owner=?').get(id).amount,80);
+ for(const [start,end,mode] of [[a,b,'training'],[b,a,'testing']]){
+  const args={course:1,lesson:1,mode};
+  const first=await start.call('attempts',args);
+  if(start===a){
+   const seed=owner=>prepareDraft(a.db,req=>draftsCloud(remote,req,execute),owner,first.id);
+   await assert.rejects(seed(id+100));
+   const mapped=await seed(id);
+   assert.equal(mapped.started,first.started);
+   assert.equal(io.get('SELECT started FROM attempts WHERE id=?',mapped.remote).started,first.started);
+   assert.deepEqual(await seed(id),mapped);
+  }
+  await start.call('attempts/'+first.id,{choice:0,index:0,position:1},'PATCH');
+  assert.equal((await drafts()).changes,1);
+  const resumed=await end.call('attempts',args);
+  assert.equal(resumed.answers[0],0);
+  assert.equal(resumed.position,1);
+  assert.equal(resumed.deadline,first.deadline);
+  await end.call('attempts/'+resumed.id,{index:1,choice:1},'PATCH');
+  await start.call('attempts/'+first.id,{index:2,choice:0},'PATCH');
+  assert.equal((await drafts()).conflicts,0);
+  for(const side of [a,b])assert.deepEqual(JSON.parse(side.db.prepare('SELECT answers FROM attempts WHERE mode=?').get(mode).answers).slice(0,3),[0,1,0]);
+  await end.call('attempts/'+resumed.id+'/submit',{});
+  if(end===a){
+   await assert.rejects(syncWallets(a.db,origin,async req=>{await send(req);throw Error('lost ack')},false,true));
+   await syncWallets(a.db,origin,send,false,true);
+  }else{
+   await round(a.db,async req=>({version:1,pull:batch(io.query(outgoing+'o.seq>?',req.after)),ack:[]}));
+   reconcileLocal(a.db);
+  }
+  for(const side of [a,b])assert.equal(side.db.prepare('SELECT count(*) n FROM attempts WHERE mode=? AND ended IS NOT NULL').get(mode).n,1);
+  assert.equal((await drafts()).changes,0);
+ }
+ assert.equal(io.get('SELECT count(*) n FROM lumi_outbox').n,1);
+ const race=await a.call('attempts',{course:1,lesson:1,mode:'testing'});
+ await drafts();
+ const other=await b.call('attempts',{course:1,lesson:1,mode:'testing'});
+ await a.call('attempts/'+race.id,{index:0,choice:0},'PATCH');
+ await b.call('attempts/'+other.id,{index:0,choice:1},'PATCH');
+ assert.equal((await drafts()).conflicts,1);
+ assert.equal(JSON.parse(io.get('SELECT answers FROM attempts WHERE id=?',other.id).answers)[0],1);
+ assert.equal(JSON.parse(a.db.prepare('SELECT answers FROM attempts WHERE id=?').get(race.id).answers)[0],0);
+ await a.call('attempts/'+race.id,{index:0,choice:1},'PATCH');
+ assert.equal((await drafts()).conflicts,0);
+ assert.equal(a.db.prepare('SELECT sum(conflict) n FROM lumi_drafts').get().n,0);
+});
 test('Lumi HTTP: two independent LMS histories, duplicate submits and unchanged earned balances',async t=>{
  const {a,b,active}=await setup(t);
  for(const side of [a,b]){

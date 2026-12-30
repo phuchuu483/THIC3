@@ -8025,6 +8025,8 @@ dialog:has(.ue-form)::backdrop {background:#25396465;backdrop-filter:blur(5px)}
 .ue-fields>small {grid-column:1/-1;color:#505e81;margin-top:-5px}
 .ue-reset{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ue-reset>.button{flex:1 1 155px;min-height:42px;justify-content:center}
+.ue-new-password{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:var(--ue-gap);flex:1 0 100%;min-width:0}
+.ue-new-password label{min-width:0}
 .ue-reset .ue-preset{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-weight:700}
 .ue-reset .ue-preset button{min-width:48px;padding:8px 14px;background:white;color:#4936ad;border:1px solid #bfcced;border-radius:10px}
 .admin-theme .ue-reset button[aria-pressed=true]{background:#6044d8;color:white;border-color:#6044d8}

@@ -5,11 +5,12 @@ import {appendFile,writeFile} from 'node:fs/promises';
 import {backupDatabase,restoreDatabase} from './database.mjs';
 import {mirror,notify} from './mirror.mjs';
 import {backupPostgres} from './pg-backup.mjs';
+import {configuredDatabase} from './startup.mjs';
 
 const env=process.env;
 const home=join(env.LOCALAPPDATA,'LumiBackup');
 const folder=env.LUMI_DRIVE_DIR;
-const dbPath=env.STUDY_DB||fileURLToPath(new URL('../data/study.sqlite',import.meta.url));
+const dbPath=env.STUDY_DB||(process.argv[2]==='daily'&&env.LUMI_DB_BACKUP==='1'&&configuredDatabase(true))||fileURLToPath(new URL('../data/study.sqlite',import.meta.url));
 const [mode,file,target]=process.argv.slice(2);
 if(mode==='init'){
  await writeFile(join(home,'recovery.key'),randomBytes(32),{flag:'wx',mode:0o600});

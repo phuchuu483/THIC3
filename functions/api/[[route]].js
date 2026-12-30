@@ -2,6 +2,9 @@ import {chatEvents} from '../../cloud/events.mjs';
 import {onRequestPost as issueChat,flush25} from '../../lms25.mjs';
 import {onRequestPost as adminChat} from '../../admin27.mjs';
 import {authorize,exchange,reconcileCloud} from '../../storage/exchange.mjs';
+import {hybridCloud} from '../../storage/hybrid-cloud.mjs';
+import {draftsCloud} from '../../storage/continuity.mjs';
+import {agentPass,sessionHash,sessionCookie} from '../../storage/agent-pass.mjs';
 import {walletExchange} from '../../storage/wallet-sync.mjs';
 import {stationRead} from '../../classroom.mjs';
 import {directRead} from '../../cloud/reads.mjs';
@@ -39,6 +42,29 @@ export async function onRequest(context) {
  try {
   const write=!['GET','HEAD'].includes(method);
   const origin=request.headers.get('Origin');
+  if(['/api/lumi-agent','/api/agent-pass','/api/agent-enter'].includes(url.pathname)){
+   if(env.LUMI_SYNC_HYBRID!=='1'||url.hostname!=='learning-6os.pages.dev')fail(403,'Không hỗ trợ chuyển phiên.');
+   if(url.pathname==='/api/lumi-agent'){
+    if(method!=='POST'||origin||!authorize(request.headers.get('Authorization'),env.LUMI_HYBRID_KEY))fail(403,'Không có quyền chuyển phiên.');
+    const data=await bodyOf(request,1024);
+    if(!['prepare','redeem'].includes(data.action))fail(403,'Sai hướng chuyển phiên.');
+    return Response.json(await agentPass(env.DB,data),{headers});
+   }
+   const device=request.headers.get('X-Lumi-Device');
+   if(!/^[a-f0-9]{64}$/.test(device||''))fail(403,'Thiếu mã phiên Agent.');
+   if(url.pathname==='/api/agent-pass'){
+    const source=sessionHash(request.headers.get('Cookie'));
+    if(!source||method!=='POST'||origin!==url.origin)fail(403,'Cần đăng nhập.');
+    return Response.json(await agentPass(env.DB,{action:'return',device,source}),{headers});
+   }
+   if(method!=='GET')fail(405,'Yêu cầu không hợp lệ.');
+   const code=request.headers.get('X-Lumi-Transfer');
+   let token='';
+   if(code!=='guest')try{({token}=await agentPass(env.DB,{action:'enter',device,code}))}catch{}
+   headers.set('Set-Cookie',sessionCookie(token,true));
+   headers.set('Location','/');
+   return new Response(null,{status:303,headers});
+  }
   const chatEnabled=env.LUMI27_ENABLED==='1'&&env.LUMI27_LMS_ORIGIN===url.origin&&!!env.LUMI27_PROD_PKCS8;
   const chatAdmin=chatEnabled&&env.LUMI27_ADMIN==='1'&&!!env.LUMI27_CHAT_USER&&!!env.LUMI27_CHAT_PASSWORD;
   if(url.pathname==='/api/lumi25'||url.pathname==='/api/lumi-admin27'){
@@ -49,6 +75,16 @@ export async function onRequest(context) {
    const body=await bodyOf(request,512);
    try{return await (admin?adminChat:issueChat)({env,request,body})}
    catch{return new Response(null,{status:503,headers})}
+  }
+  if(url.pathname==='/api/lumi-hybrid'||url.pathname==='/api/lumi-drafts'){
+   if(method!=='POST'||origin||env.LUMI_SYNC_HYBRID!=='1'||env.LUMI_SYNC_IMPORT!=='1'||
+      env.LUMI_HYBRID_KEY===env.LUMI_SYNC_KEY||!authorize(request.headers.get('Authorization'),env.LUMI_HYBRID_KEY))
+    fail(403,'Đồng bộ chưa được cấp quyền.');
+   if(url.pathname==='/api/lumi-drafts'){
+    if(env.LUMI_SYNC_WALLET!=='1')fail(403,'Chưa bật đồng bộ ví.');
+    return Response.json(await draftsCloud(env.DB,await bodyOf(request,1000000),withDatabase),{headers});
+   }
+   return Response.json(await hybridCloud(env.DB,await bodyOf(request)),{headers});
   }
   if(url.pathname==='/api/lumi-wallet'||url.pathname==='/api/lumi-sync'){
    if(method!=='POST'||origin||!authorize(request.headers.get('Authorization'),env.LUMI_SYNC_KEY))

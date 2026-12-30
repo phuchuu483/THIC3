@@ -12,7 +12,10 @@ test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lum
  let db;
  (await import('./api.mjs')).onLocalApiReady(x=>{db=x});
  const {handleRequest}=await import('./server.mjs');
- const server=createServer(handleRequest).listen(0,'127.0.0.1');
+ const server=createServer((req,res)=>{
+  if(req.headers['x-simulated-lan']==='1')req.lumiStudentLan=true;
+  return handleRequest(req,res);
+ }).listen(0,'127.0.0.1');
  await once(server,'listening');
  t.after(()=>server.close());
  const base='http://127.0.0.1:'+server.address().port+'/api/';
@@ -38,6 +41,26 @@ test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lum
  const agent=key=>request('station/policy',{authorization:'LumiDesktop '+secret,'x-lumi-instance':key});
  assert.equal((await agent(instance)).exitFor,0);
  assert.equal((await manage())[0].instance,instance);
+ {
+ const prepare='station/prepare-restart';
+ const ticket=crypto.randomUUID().replaceAll('-','').repeat(2);
+ const resumeHeaders=async key=>({'x-simulated-lan':'1','x-lumi-station':row.id,'x-lumi-instance':key,
+  'x-lumi-pilot':(await agent(key)).proof,'x-lumi-handoff':ticket});
+ const previous=await resumeHeaders(instance);
+ await request(prepare,{...previous,...student,'x-simulated-lan':'0'},{},403);
+ await request(prepare,{...previous,...admin},{},403);
+ await request(prepare,{...previous,...student},{});
+ assert.equal((await request('session',previous)).user,null);
+ const resumed=await resumeHeaders('d'.repeat(32));
+ assert.equal((await request('session',{...resumed,'x-lumi-station':'another'})).user,null);
+ assert.equal((await request('session',{...resumed,'x-lumi-handoff':'f'.repeat(64)})).user,null);
+ assert.equal((await request('session',resumed)).user.id,id);
+ assert.equal((await request('session',resumed)).user,null);
+ const revoke=await request('login',{},{username:'student',password});
+ await request(prepare,{...resumed,...revoke},{});
+ await request('logout',revoke,{});
+ assert.equal((await request('session',await resumeHeaders(instance))).user,null);
+ }
  const departure={eventId:crypto.randomUUID().replaceAll('-',''),ageMs:75};
  const signedAgent={authorization:'LumiDesktop '+secret,'x-lumi-instance':instance};
  await request('station/departure',student,departure,403);
@@ -92,6 +115,11 @@ test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lum
  assert.equal(first.image,frame.image);
  assert.equal((await request(watch+'&last='+first.seq,viewer)).image,undefined);
  assert.equal((await request(cast,admin,frame)).viewers,1);
+ assert.equal((await request(watch+'&last='+first.seq,viewer)).image,undefined);
+ const slide={...frame,image:'data:image/jpeg;base64,/9j/'+'A'.repeat(220000)};
+ await request(cast,admin,slide);
+ assert.equal((await request(watch+'&last='+first.seq,viewer)).image,slide.image);
+ await request(cast,admin,frame);
  const pushVideo=headers=>fetch(base+cast,{method:'POST',headers:{...headers,'content-type':'video/vp8','x-lumi-cast':broadcast.key},
   body:Buffer.from([0,0,0,157,1,42,64,0,64,0])});
  assert.equal((await pushVideo(student)).status,415);

@@ -40,7 +40,7 @@ export default defineConfig({
   emptyOutDir: false,
   rollupOptions: {input: 'frontend/entry.tsx', output: {entryFileNames: 'app.js',chunkFileNames:'chunks/[name]-[hash].js',
     manualChunks(id){
-      if(id.includes('vite/preload-helper') || id.includes('/node_modules/') || /frontend\/(shared|login|screen|pin-dialog|password-recovery|api-response|updates)\.tsx?$/.test(id))return 'common';
+      if(id.includes('vite/preload-helper') || id.includes('/node_modules/') || /frontend\/(shared|login|screen|pin-dialog|password-recovery|api-response|updates|agent-draft)\.tsx?$/.test(id))return 'common';
       if(/frontend\/(character-preview|character-catalog|reward-conditions|pet-skills|pet-roster|rewards|student|admin-header-tools|admin-icons|studio-model|product-price)\.tsx?$/.test(id))return 'learning';
     }}}
  },

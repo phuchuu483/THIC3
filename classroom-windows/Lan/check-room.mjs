@@ -23,7 +23,7 @@ let db;
 const {handleRequest,closeDatabase}=await import('../../server.mjs');
 const read=f=>readFileSync(process.env.LOCALAPPDATA+'/LumiLanPilot/'+f);
 const cert=read('room.crt');
-const server=lanListener({cert,key:read('room.key'),client:['127.0.0.1','127.0.0.2']},(req,res)=>{
+const server=lanListener({cert,key:read('room.key'),updates:process.env.LUMI_TEST_FEED,client:['127.0.0.1','127.0.0.2']},(req,res)=>{
  if(req.url==='/version.json')return res.end('{}');
  return handleRequest(req,res);
 }).listen(0,'127.0.0.1');
@@ -32,7 +32,7 @@ const auth='LumiDesktop '+crypto.randomUUID().replaceAll('-','').repeat(2);
 function call(path,ip='127.0.0.1',body,bridge='a'.repeat(32),identity=auth,readBody=false){
  return new Promise((resolve,reject)=>{
   const req=request({hostname:'127.0.0.1',servername:'lumi-classroom.local',ca:cert,agent:false,localAddress:ip,
-   port:server.address().port,path:'/api/'+path,method:body?'POST':'GET',
+   port:server.address().port,path:path.startsWith('/')?path:'/api/'+path,method:body?'POST':'GET',
    headers:{host:'127.0.0.1:3000',authorization:identity,'content-type':'application/json','x-lumi-bridge':bridge,'x-lumi-instance':'c'.repeat(32)}},
    res=>{let text='';res.on('data',data=>{if(readBody)text+=data});res.on('end',()=>resolve(readBody?JSON.parse(text):res.statusCode))});
   req.on('error',reject);req.end(body&&JSON.stringify(body));
@@ -55,7 +55,15 @@ try{
  assert.equal(candidates(Date.now()).length,0);
  assert.equal(db.query("SELECT COUNT(*) n FROM play_stations WHERE name='LAB01'")[0].n,1);
  assert.equal(await call('session'),403);
+ assert.equal(await call('/agent-release/latest.json'),403);
  assert.equal(await call('station/policy'),200);
+ if(process.env.LUMI_TEST_FEED){
+  assert.equal(await call('/agent-release/latest.json'),200);
+  assert.equal(await call('/agent-release/latest.json',undefined,undefined,'f'.repeat(32)),403);
+  assert.equal(await call('/agent-release/../room.key'),403);
+  assert.equal(await call('/agent-release/'+'0'.repeat(64)),404);
+  console.log('LAN update access and file restrictions OK');
+ }
  const departure={eventId:'d'.repeat(32),ageMs:10};
  assert.equal(await call('station/departure',undefined,departure),200);
  assert.equal(await call('station/departure',undefined,departure),200);

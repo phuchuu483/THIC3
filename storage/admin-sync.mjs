@@ -2,16 +2,24 @@ import {readFileSync,realpathSync} from 'node:fs';
 import {parseEnv} from 'node:util';
 import {randomUUID} from 'node:crypto';
 import {digest,snapshot} from './wallet-sync.mjs';
-import {enroll,syncWallets} from './wallet-local.mjs';
+import {enroll,syncWallets,adoptWallets} from './wallet-local.mjs';
+import {prepareDraft,syncDrafts} from './continuity.mjs';
 import {reconcileLocal,round} from './exchange.mjs';
 import {transport} from './transport.mjs';
 import {recovery,alerts} from './safeguards.mjs';
+import {pullCatalog,pushRooms} from './hybrid-local.mjs';
 
 function config(file){
  try{
   const env=parseEnv(readFileSync(new URL('../.env.sync',import.meta.url),'utf8'));
-  if(!env.STUDY_DB||realpathSync(env.STUDY_DB)!==realpathSync(file)||env.LUMI_SYNC_IMPORT!=='1'||env.LUMI_SYNC_WALLET!=='1')return;
-  return {origin:env.LUMI_SYNC_ORIGIN,auto:env.LUMI_SYNC_AUTOSTART==='1',send:transport(env.LUMI_SYNC_ORIGIN,env.LUMI_SYNC_KEY)};
+  const wallets=env.LUMI_SYNC_WALLET==='1',hybrid=env.LUMI_SYNC_HYBRID==='1';
+  if(!env.STUDY_DB||realpathSync(env.STUDY_DB)!==realpathSync(file)||env.LUMI_SYNC_IMPORT!=='1'||(!wallets&&!hybrid))return;
+  if(hybrid&&env.LUMI_HYBRID_KEY===env.LUMI_SYNC_KEY)return;
+  const origin=env.LUMI_SYNC_ORIGIN;
+  const catalog=hybrid&&transport(origin,env.LUMI_HYBRID_KEY);
+  const continuity=hybrid&&wallets&&env.LUMI_SYNC_CONTINUITY==='1';
+  return {origin,wallets,continuity,agent:continuity&&(body=>catalog(body,'lumi-agent')),drafts:continuity&&(body=>catalog(body,'lumi-drafts')),hybrid:catalog&&(body=>catalog(body,'lumi-hybrid')),
+   auto:env.LUMI_SYNC_AUTOSTART==='1',send:transport(origin,env.LUMI_SYNC_KEY)};
  }catch{return}
 }
 function reject(message,status=409){throw Object.assign(Error(message),{status,publicMessage:message})}
@@ -25,7 +33,8 @@ export function adminSync({db,file},settings=()=>config(file),safe=recovery(file
    WHERE u.role='user' AND u.active=1 ORDER BY u.id`);
  }
  function status(ready){
-  return {origin:ready?.origin||null,auto:!!ready?.auto,automatic:!!automatic,last,students:list()};
+  return {origin:ready?.origin||null,auto:!!ready?.auto,automatic:!!automatic,last,hybrid:!!ready?.hybrid,continuity:!!ready?.continuity,
+   wallets:ready?.wallets!==false,students:ready?.wallets===false?[]:list()};
  }
  async function inspect(ids,send){
   const students=new Map(list().map(row=>[row.id,row]));
@@ -64,13 +73,24 @@ export function adminSync({db,file},settings=()=>config(file),safe=recovery(file
   return checks;
  }
  async function tick(ready){
-  const {send,origin}=ready;
+  const {send,origin,hybrid}=ready;
+  if(ready.wallets===false&&read.get('SELECT 1 FROM lumi_mirrors LIMIT 1'))reject('Hãy bật đồng bộ ví cho các tài khoản đã ghép.');
+  const updated=hybrid&&await pullCatalog(db,origin,hybrid,safe);
+  const wallet=body=>send(body,'lumi-wallet');
+  if(ready.continuity)await adoptWallets(db,origin,wallet);
   const result=await round(db,send);
   reconcileLocal(db);
-  result.wallets=await syncWallets(db,origin,body=>send(body,'lumi-wallet'),true);
+  result.wallets=ready.wallets===false?0:await syncWallets(db,origin,wallet,true,ready.continuity);
+  if(ready.continuity)result.drafts=await syncDrafts(db,ready.drafts);
+  if(hybrid){
+   result.updated=updated;
+   result.rooms=await pushRooms(db,hybrid);
+   db.exec('CREATE TABLE IF NOT EXISTS lumi_hybrid_status(id INTEGER PRIMARY KEY CHECK(id=1),checked INTEGER NOT NULL)');
+   db.prepare('INSERT OR REPLACE INTO lumi_hybrid_status VALUES(1,?)').run(Date.now());
+  }
   void alert(!!read.get('SELECT 1 FROM lumi_wallet_retry LIMIT 1'));
   last={...result,time:Date.now()};
-  return result.sent||result.received||result.wallets;
+  return result.sent||result.received||result.wallets||result.rooms;
  }
  function schedule(delay){
   clearTimeout(timer);
@@ -83,6 +103,7 @@ export function adminSync({db,file},settings=()=>config(file),safe=recovery(file
     const ready=settings();
     if(!ready||ready.origin!==automatic){automatic=false;throw Error()}
     if(await tick(ready))next=1000;
+    else if(ready.hybrid)next=ready.continuity?15000:30000;
    }catch{last={error:true,time:Date.now()};next=30000;void alert()}
    finally{busy=false;schedule(next)}
   },delay);
@@ -94,7 +115,7 @@ export function adminSync({db,file},settings=()=>config(file),safe=recovery(file
    automatic=ready.origin;schedule(3000);
   }
  }
- return async(data,admin,authorized=()=>true)=>{
+ const manage=async(data,admin,authorized=()=>true)=>{
   const ready=settings();
   if(data?.action==='status')return status(ready);
   if(data?.action==='archives')return safe.archives();
@@ -115,11 +136,12 @@ export function adminSync({db,file},settings=()=>config(file),safe=recovery(file
     try{
      const more=await tick(ready);
      if(data.action==='start')automatic=origin;
-     schedule(more?1000:120000);
+     schedule(more?1000:ready.continuity?15000:ready.hybrid?30000:120000);
     }
     catch(e){last={time:Date.now(),error:true};schedule(30000);void alert();throw e}
     return status(ready);
    }
+   if(ready.wallets===false)reject('Chưa bật đồng bộ ví.');
    const ids=data.ids;
    if(!Array.isArray(ids)||!ids.length||ids.length>60||new Set(ids).size!==ids.length||!ids.every(Number.isSafeInteger))reject('Chọn từ 1 đến 60 học sinh.',400);
    if(data.action==='preview'){
@@ -142,4 +164,28 @@ export function adminSync({db,file},settings=()=>config(file),safe=recovery(file
    return {paired:approved.length,archive:archive.name};
   }finally{busy=false}
  };
+ manage.purchase=async(id,shop)=>{
+  const ready=settings();
+  if(!ready?.continuity)reject('Ví này được quản lý trên web Lumi.');
+  if(busy)reject('Đang đồng bộ ví, em thử lại sau vài giây nhé.');
+  busy=true;
+  try{
+   await syncWallets(db,ready.origin,body=>ready.send(body,'lumi-wallet'),false,true,{id,shop});
+  }catch(e){
+   if(e.status===400||e.status===409)reject('Kiểm tra lại số dư, giá và trạng thái vật phẩm.');
+   reject('Chưa xác nhận được giao dịch. Hãy tải lại ví trước khi thử lại.',503);
+  }finally{busy=false}
+ };
+ manage.prepareDraft=(owner,id)=>{
+  const ready=settings();
+  if(!ready?.drafts||ready.origin!=='https://learning-6os.pages.dev'||!automatic)reject('Chưa bật đồng bộ bài làm.');
+  return prepareDraft(db,ready.drafts,owner,id);
+ };
+ manage.transfer=body=>{
+  const ready=settings();
+  if(!ready?.agent||ready.origin!=='https://learning-6os.pages.dev'||!automatic)reject('Chưa sẵn sàng chuyển phiên.');
+  return ready.agent(body);
+ };
+ manage.synced=()=>automatic&&last&&!last.error&&!last.drafts?.conflicts&&!last.received&&!last.sent&&Date.now()-last.time<45000?last.time:0;
+ return manage;
 }

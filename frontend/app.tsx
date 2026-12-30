@@ -6,6 +6,7 @@ import type {startUpdates} from './updates';
 import {suggestedLogo} from '../course-logos.mjs';
 import {choiceCount} from '../answer-code.mjs';
 import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
+import {acknowledge,attemptWrite,checkpoint,finishDraft,recover,temporary,usingCloud} from './agent-draft';
 import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
 import type {SentNotice} from './admin-header-tools';
 import type {
@@ -1563,23 +1564,33 @@ function moveToQuestion(index: number) {
   a.position = index;
   scheduleProgress(a, previous);
 }
-function scheduleProgress(a: AttemptDataUnion, previous: number) {
+async function resumeDraft(a:AttemptDataUnion){
+ const position=a.position;
+ await recover(a,flash,()=>{
+  if(!positionSave&&!state.busy&&state.attempt===a&&!a.ended)scheduleProgress(a,-1,true);
+ });
+ if(state.attempt!==a)return;
+ if(position!==a.position||pendingChoices.size||pendingMarks.size)scheduleProgress(a,position);
+ else await renderAttempt();
+}
+function scheduleProgress(a: AttemptDataUnion, previous: number,force=false) {
+  checkpoint(a,flash);
   if (!positionSave) {
-    positionSave = saveLatestProgress(a, previous)
+    positionSave = saveLatestProgress(a,previous,force)
       .finally(() => {
         positionSave = null;
       });
   }
   renderAttempt();
 }
-async function saveLatestProgress(a: AttemptDataUnion, saved: number) {
+async function saveLatestProgress(a: AttemptDataUnion, saved: number,force=false) {
   try {
     while (a === state.attempt && (saved !== a.position || pendingChoices.size || pendingMarks.size)) {
       const position = a.position;
       const index = pendingChoices.keys().next().value ?? pendingMarks.keys().next().value;
       const choice = index === undefined ? undefined : pendingChoices.get(index),
         mark = index === undefined ? undefined : pendingMarks.get(index);
-      const r = await api<AttemptDataUnion | CompactProgress>('/attempts/' + a.id, 'PATCH', {
+      const body = {
         position,
         index,
         choice,
@@ -1587,11 +1598,25 @@ async function saveLatestProgress(a: AttemptDataUnion, saved: number) {
         started: a.started,
         version: a.version,
         compact: true,
-      });
+      };
+      const save=()=>attemptWrite(a,body,false,()=>api('/attempts/'+a.id,'PATCH',body),force);
+      let r:AttemptDataUnion | CompactProgress;
+      for(;;){
+        try{r=await save();break}
+        catch(error){
+          force=false;
+          if(!('lumiLink' in window)||a!==state.attempt||!temporary(error)||
+             (a.deadline&&Date.now()+clockOffset>=a.deadline))throw error;
+          flash('Đang chờ kết nối để lưu đáp án. Em hãy giữ cửa sổ này mở.');
+          await new Promise(resolve=>setTimeout(resolve,3000));
+          if(a!==state.attempt)return false;
+        }
+      }
       if (index !== undefined && pendingChoices.get(index) === choice) pendingChoices.delete(index);
       if (index !== undefined && mark !== undefined && pendingMarks.get(index) === mark)
         pendingMarks.delete(index);
       if (r.ended || r.updated) {
+        finishDraft(a);
         pendingMarks.clear();
         pendingChoices.clear();
         state.attempt = r;
@@ -1604,6 +1629,8 @@ async function saveLatestProgress(a: AttemptDataUnion, saved: number) {
         JSON.stringify(r.answers) !== JSON.stringify(a.answers) ||
         JSON.stringify(r.marks) !== JSON.stringify(a.marks);
       Object.assign(a, { answers: r.answers, marks: r.marks });
+      acknowledge(a,r);
+      checkpoint(a,flash);
       if (r.compact) {
         for (const { index, ...feedback } of r.feedback) Object.assign(a.questions[index], feedback);
       } else a.questions = r.questions;
@@ -1640,12 +1667,14 @@ async function updateAttempt(suffix: string, method: string, body: object) {
   const a = state.attempt;
   if (!a) return;
   try {
-    const result = await api<AttemptDataUnion | CompactProgress>('/attempts/' + a.id + suffix, method, {
+    const payload={
       ...body,
       version: a.version,
       started: a.started,
       compact: method === 'PATCH',
-    });
+    };
+    const result=await attemptWrite(a,payload,method==='POST',()=>api('/attempts/'+a.id+suffix,method,payload));
+    if(result.ended)finishDraft(a);
     if (result.compact) {
       for (const { index, ...feedback } of result.feedback) Object.assign(a.questions[index], feedback);
       Object.assign(a, { position: result.position, answers: result.answers, marks: result.marks });
@@ -1685,7 +1714,7 @@ async function start(mode: string | undefined, lesson: number | null) {
   state.attempt = result;
   rememberStudyLocation();
   clockOffset = result.serverTime - Date.now();
-  await renderAttempt();
+  await resumeDraft(result);
   } finally {
     if(await entering && state.page!=='attempt' && document.fullscreenElement===document.documentElement)
       await document.exitFullscreen().catch(()=>{});
@@ -1978,16 +2007,27 @@ type BalancePermit = {
   signature: string;
 };
 function AccountReset({student}:{student:boolean}){
-  const [preset,select]=useState<'default'|'one'>();
+  const [preset,select]=useState<'default'|'one'|'custom'>();
+  const custom=preset==='custom';
   const [pin,reset]=useState(false);
   return <div className="ue-reset">
-    <button type="button" className="button" aria-pressed={!!preset} onClick={()=>select(preset?undefined:'default')}>
+    <button type="button" className="button" aria-pressed={!!preset&&!custom} onClick={()=>select(preset&&!custom?undefined:'default')}>
       {icon('locked')} Cấp lại mật khẩu
+    </button>
+    <button type="button" className="button" aria-expanded={custom} aria-pressed={custom} onClick={()=>select(custom?undefined:'custom')}>
+      {icon('edit')} Tạo mật khẩu mới
     </button>
     {student&&<button type="button" className="button" disabled={!!preset} aria-pressed={pin||!!preset} onClick={()=>reset(!pin)}>
       {icon('shield')} Reset mã PIN
     </button>}
-    {preset&&<>
+    {custom&&<>
+      <div className="ue-new-password" ref={node=>{if(node)syncAccountPassword(node.closest('form')!)}}>
+        {passwordInput('Mật khẩu mới','password',true)}
+        {passwordInput('Nhập lại mật khẩu mới','confirm',true)}
+      </div>
+      <small role="status">Khi lưu, mật khẩu mới sẽ thay thế mật khẩu cũ và các thiết bị khác sẽ đăng xuất.{student&&' Học sinh sẽ tạo lại mã PIN khi đăng nhập.'}</small>
+    </>}
+    {preset&&!custom&&<>
       <input type="hidden" name="resetPassword" value={preset}/>
       <div className="ue-preset" role="group" aria-label="Mật khẩu cấp lại">
         <span>Mật khẩu</span>
@@ -2480,7 +2520,7 @@ async function boot(initial?:Session) {
           if(a.course===saved.course && a.started===saved.started && !a.ended){
             state.attempt=a;
             clockOffset=a.serverTime-Date.now();
-            return renderAttempt();
+            return resumeDraft(a);
           }
         }else if(saved.page==='catalog'){
           return await openCatalog(state.course.id,!!saved.levels);
@@ -2795,6 +2835,10 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'confirm-submit':
       return submit();
     case 'close-attempt':
+      if(usingCloud()&&!(await fetch('/api/session',{signal:AbortSignal.timeout(3000)})).ok){
+        flash('Máy giáo viên chưa kết nối lại. Bài đang được lưu trên Production.');
+        return;
+      }
       state.attempt = null;
       state.warning = false;
       if (dialog.open) dialog.close();
@@ -3351,6 +3395,7 @@ function handleSubmit(event: FormEvent) {
         delete data.answerDraft;
       }
       if (tab === 'users') {
+        if(info.has('password')&&data.password!==data.confirm)throw Error('Hai mật khẩu chưa khớp.');
         if(form.querySelector('.balance-unlock')){
           throw new Error('Hãy mở khóa bằng mật khẩu quản trị viên hoặc bỏ chọn điều chỉnh điểm, xu và Streak.');
         }
@@ -3380,7 +3425,7 @@ function handleSubmit(event: FormEvent) {
 }
 let checkingSession = false;
 async function checkActiveSession() {
-  if (!state.user || document.hidden || checkingSession) return;
+  if (!state.user || document.hidden || checkingSession || usingCloud()) return;
   checkingSession = true;
   try {
     await api('/session/active');
@@ -3396,7 +3441,7 @@ setInterval(tick, 1000);
 // A full presence refresh also checks authentication. Avoid two requests on the same tick.
 let refreshingSession=false, lastPresence=Date.now();
 setInterval(async () => {
-  if (!state.user || document.hidden || checkingSession) return;
+  if (!state.user || document.hidden || checkingSession || usingCloud()) return;
   if (refreshingSession) return;
   if (Date.now()-lastPresence<29500) return checkActiveSession();
   lastPresence=Date.now();

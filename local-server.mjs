@@ -6,14 +6,22 @@ import {join} from 'node:path';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import {onLocalApiReady} from './api.mjs';
 import {adminSync} from './storage/admin-sync.mjs';
+import {localSession,principal,sessionCookie} from './storage/agent-pass.mjs';
 import {reconciliation} from './storage/reconciliation.mjs';
+import {releaseManager} from './classroom-windows/Lan/releases.mjs';
 
 const file=path=>new URL(path,import.meta.url);
+if(!process.env.STUDY_DB&&existsSync(file('./.env.sync'))){
+ const {configuredDatabase}=await import('./storage/startup.mjs');
+ const database=configuredDatabase(true);
+ if(database)process.env.STUDY_DB=database;
+}
 if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
 let runtime;
 onLocalApiReady(api=>{runtime=api});
 const {handleRequest,localStorageContext}=await import('./server.mjs');
 const manageSync=adminSync(localStorageContext());
+runtime.purchase=manageSync.purchase;
 const reviewData=reconciliation(localStorageContext());
 const {get,run,query,userOf,expireAll,transact}=runtime;
 const seed=readFileSync(file('./cloud/arcade.sql'),'utf8');
@@ -23,8 +31,48 @@ const delivery={rows:query,write:(sql,...args)=>run(sql,...args).changes};
 runtime.queuePush=id=>void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
 
 const types={html:'text/html',css:'text/css',js:'text/javascript'};
+const releases=releaseManager();
 async function serve(req,res){
  const route=new URL(req.url,'http://local').pathname;
+ if(['/api/agent-ready','/api/agent-pass','/api/agent-enter'].includes(route)){
+  res.setHeader('Cache-Control','no-store');
+  const device=req.headers['x-lumi-device'];
+  if(!req.lumiStudentLan||!/^[a-f0-9]{64}$/.test(device||''))return res.writeHead(403).end();
+  if(route==='/api/agent-ready'){
+   res.setHeader('Content-Type','application/json');
+   return res.end(JSON.stringify({checked:manageSync.synced()}));
+  }
+  if(route==='/api/agent-pass'){
+   if(req.method!=='POST'||req.headers.origin!=='http://127.0.0.1:3000')return res.writeHead(403).end();
+   const user=userOf(req);
+   if(user?.role!=='user'||get(`SELECT 1 FROM exam_rooms r JOIN exam_seats s ON r.id=s.room
+     WHERE s.student=? AND r.cancelled=0 AND r.released=0 AND r.ends>?`,user.id,Date.now()))return res.writeHead(403).end();
+   const sessionEnd=get('SELECT expires FROM sessions WHERE key=?',user.sessionKey)?.expires;
+   try{
+    const attempt=Number(req.headers['x-lumi-attempt']);
+    const draft=Number.isSafeInteger(attempt)&&attempt>0?await manageSync.prepareDraft(user.id,attempt):{};
+    const grant=await manageSync.transfer({action:'prepare',device,id:user.id,binding:principal(user),sessionEnd});
+    if(userOf(req)?.sessionKey!==user.sessionKey)return res.writeHead(403).end();
+    res.setHeader('Content-Type','application/json');
+    return res.end(JSON.stringify({...grant,...draft}));
+   }catch{return res.writeHead(503).end()}
+  }
+  if(req.method!=='GET')return res.writeHead(405).end();
+  const code=req.headers['x-lumi-transfer'];
+  let token='';
+  if(code!=='guest'&&manageSync.synced())try{
+   const pass=await manageSync.transfer({action:'redeem',device,code});
+   token=localSession(localStorageContext().db,pass);
+  }catch{}
+  return res.writeHead(303,{'Set-Cookie':sessionCookie(token,false),Location:'/'}).end();
+ }
+ if(route==='/api/admin/stations/publish'){
+  const result=releases.start(req,userOf(req));
+  res.writeHead(result.status,{'Content-Type':'application/json','Cache-Control':'no-store'});
+  return res.end(JSON.stringify(result.body));
+ }
+ if((req.lumiStudentLan&&route==='/api/station/policy')||
+    (route==='/api/admin/stations'&&releases.local(req)))req.agentReleases=releases;
  if(route==='/api/admin/storage/wallets'||route==='/api/admin/storage/reconcile'){
   res.setHeader('Cache-Control','no-store');
   const reply=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(body))};

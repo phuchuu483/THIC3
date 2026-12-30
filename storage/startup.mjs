@@ -4,16 +4,25 @@ import {resolve} from 'node:path';
 import {transport} from './transport.mjs';
 
 export function startupFile(env){
- if(env.LUMI_SYNC_AUTOSTART!=='1'||env.LUMI_SYNC_WALLET!=='1'||env.LUMI_SYNC_IMPORT!=='1')return null;
+ const hybrid=env.LUMI_SYNC_HYBRID==='1';
+ if(env.LUMI_SYNC_AUTOSTART!=='1'||(!hybrid&&env.LUMI_SYNC_WALLET!=='1')||env.LUMI_SYNC_IMPORT!=='1')return null;
+ if(hybrid){
+  transport(env.LUMI_SYNC_ORIGIN,env.LUMI_HYBRID_KEY);
+  if(env.LUMI_SYNC_KEY===env.LUMI_HYBRID_KEY)throw Error('Hybrid requires separate keys');
+ }
  transport(env.LUMI_SYNC_ORIGIN,env.LUMI_SYNC_KEY);
  if(!env.STUDY_DB||!statSync(env.STUDY_DB).isFile()||!statSync(env.STUDY_DB).size)throw Error('Missing study database');
  return resolve(env.STUDY_DB);
 }
-if(import.meta.main){
+export function configuredDatabase(hybridOnly=false){
  let env;
  try{env=parseEnv(readFileSync(new URL('../.env.sync',import.meta.url),'utf8'))}
  catch(e){if(e.code!=='ENOENT')throw e}
- const file=startupFile(env||{});
+ if(hybridOnly&&env?.LUMI_SYNC_HYBRID!=='1')return null;
+ return startupFile(env||{});
+}
+if(import.meta.main){
+ const file=configuredDatabase();
  if(file){
   process.env.STUDY_DB=file;
   process.env.HOST='127.0.0.1';

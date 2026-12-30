@@ -4,7 +4,7 @@ import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
 import {lumiPlay} from './lumi-play.mjs';
-import {stationAdmin,stationRead,enroll,candidates} from './classroom.mjs';
+import {stationAdmin,stationRead,enroll,candidates,pilotProof} from './classroom.mjs';
 import {classroomViews} from './classroom-views.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
@@ -57,6 +57,15 @@ export function onLocalApiReady(callback){localReady=callback}
 export function createApi({roomFactory,now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{},mirrored=()=>false}) {
 const gifts=giftService({query,get,run,transact,fail});
 const views=roomFactory&&classroomViews({get,fail,now,digest});
+// Temporary, single-use continuation of an existing HttpOnly student session.
+const handoffs=new Map();
+function handoffStation(req){
+ const id=req.headers['x-lumi-station'],instance=req.headers['x-lumi-instance'],time=now();
+ if(!req.lumiStudentLan||!views||!id||!instance)return;
+ const row=get('SELECT m.secret FROM play_stations m JOIN station_agent a ON m.id=a.id WHERE m.id=? AND a.instance=? AND a.stamp>?',id,instance,time-20000);
+ if(row&&[time,time-15000].some(t=>pilotProof(row.secret,t)===req.headers['x-lumi-pilot']))
+  return {id,instance,secret:row.secret};
+}
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
 function rewardNotice(owner,kind,body){
  run('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',owner,eventPrefix+json({kind,body}),now());
@@ -720,9 +729,39 @@ function writePin(account,encoded){
  run(`INSERT INTO student_pins(owner,binding,pin_hash,misses) VALUES(?,?,?,0)
   ON CONFLICT(owner) DO UPDATE SET binding=excluded.binding,pin_hash=excluded.pin_hash,misses=0`,account.id,pinBinding(account),encoded);
 }
+let centralPurchase;
 async function api(req,res,url,user,data) {
  const path=url.pathname;
  const method=req.method;
+ const ticket=req.headers['x-lumi-handoff'];
+ if(path==='/api/station/prepare-restart'&&method==='POST'){
+  const station=handoffStation(req);
+  if(!station||!/^([a-f0-9]{64})$/.test(ticket??'')||(user&&user.role!=='user'))fail(403,'Không thể chuyển phiên.');
+  const old=handoffs.get(station.id);
+  clearTimeout(old?.timer);
+  handoffs.delete(station.id);
+  if(!user)return {ok:true};
+  const cookie=/(?:^|;\s*)study_session=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1];
+  if(!cookie||digest(cookie)!==user.sessionKey)fail(403,'Phiên không hợp lệ.');
+  const entry={...station,cookie,key:digest(ticket),expires:now()+90000};
+  entry.timer=setTimeout(()=>handoffs.delete(station.id),90000);
+  entry.timer.unref?.();
+  handoffs.set(station.id,entry);
+  return {ok:true};
+ }
+ if(path==='/api/session'&&method==='GET'&&ticket&&!user){
+  const station=handoffStation(req);
+  const entry=station&&handoffs.get(station.id);
+  if(entry&&entry.key===digest(ticket)&&entry.secret===station.secret&&entry.instance!==station.instance){
+   clearTimeout(entry.timer);
+   handoffs.delete(station.id);
+   const active=entry.expires>now()&&userOf({headers:{cookie:'study_session='+entry.cookie}});
+   if(active?.role==='user'){
+    user=active;
+    res.setHeader('Set-Cookie',publicCookie(entry.cookie,null));
+   }
+  }
+ }
  if(path==='/api/password-recovery'||path==='/api/admin/password-recovery'){
   return passwordRecovery({get,query,run,transact,now,digest,hash,matches,password,fail,required,queuePush,env},
    {admin:path.startsWith('/api/admin/'),method,user,data,lan:req.lumiStudentLan,address:req.socket.remoteAddress,requestId:url.searchParams.get('request')});
@@ -750,6 +789,7 @@ async function api(req,res,url,user,data) {
    policy.viewRequest=views.request(policy.stationId,instance);
    policy.instruction=views.instruction(policy.stationId,instance);
    policy.screen=views.screen(policy.stationId,instance);
+   if(req.agentReleases)policy.agentRelease=req.agentReleases.report(policy.stationId,instance,req.headers);
   }
   return policy;
  }
@@ -909,7 +949,11 @@ async function api(req,res,url,user,data) {
  if(path==='/api/student-rewards' && (method==='GET'||method==='POST')){
   const course=Number(url.searchParams.get('course'))||0;
   if(course)access(user,course);
-  if(method==='POST'&&data.action==='goal'){
+  if(method==='POST'&&centralPurchase&&mirrored(user.id)&&(!data.action||data.action==='exchange')){
+   try{await centralPurchase(user.id,data)}
+   catch(e){fail(e.status||503,e.publicMessage||'Chưa thể cập nhật ví.')}
+  }
+  else if(method==='POST'&&data.action==='goal'){
    transact(()=>{
     if(data.id===null)run('DELETE FROM store_goal WHERE owner=?',user.id);
     else{
@@ -1163,9 +1207,10 @@ async function api(req,res,url,user,data) {
      for(const row of rows){
       row.departures=today.get(row.id)??null;
       row.screen=views.screen(row.id,row.instance);
+      if(req.agentReleases)row.agentUpdate=req.agentReleases.status(row);
      }
     }
-    return {rows,pending:candidates(time),canView:!!views,time};
+    return {rows,pending:candidates(time),canView:!!views,time,release:req.agentReleases?.info()};
    }
    if(method==='GET')return stationRead({rows:query,write:run,fail},now(),null,true);
    if(method==='POST')return transact(()=>stationAdmin({get,run,fail},data,now()));
@@ -1650,6 +1695,7 @@ if(localReady){
  const ready=localReady;
  localReady=undefined;
  ready(runtime);
+ centralPurchase=(id,data)=>runtime.purchase(id,data);
  queuePush=id=>runtime.queuePush(id);
 }
 return {api,userOf,expireAll,pruneDeletedQuestions};

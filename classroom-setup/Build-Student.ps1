@@ -1,3 +1,4 @@
+param([switch]$PublishUpdate,[switch]$FeedOnly)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $windows=(Resolve-Path "$PSScriptRoot\..\classroom-windows").Path
@@ -5,7 +6,22 @@ $bin=Join-Path $windows 'bin'
 $build=Join-Path $bin ("StudentSetup-"+(Get-Date -Format yyyyMMdd-HHmmss))
 New-Item -ItemType Directory -Path $build | Out-Null
 $app=Join-Path $build 'publish'
-dotnet publish "$windows\Desktop\LumiDesktop.csproj" -c Release --no-restore --self-contained false -o $app -p:DebugType=None -v:q
+$keyName='Lumi.Agent.Release.v1'
+if(![Security.Cryptography.CngKey]::Exists($keyName)){
+ if($FeedOnly){throw 'Missing original teacher signing key'}
+ if(Test-Path "$bin\agent-release.pub"){throw 'Original signing key unavailable. Build using the original teacher Windows account.'}
+ $params=[Security.Cryptography.CngKeyCreationParameters]::new()
+ $params.ExportPolicy=[Security.Cryptography.CngExportPolicies]::None
+ $params.KeyUsage=[Security.Cryptography.CngKeyUsages]::Signing
+ $params.Parameters.Add([Security.Cryptography.CngProperty]::new('Length',[BitConverter]::GetBytes([int]3072),0))
+ [Security.Cryptography.CngKey]::Create([Security.Cryptography.CngAlgorithm]::Rsa,$keyName,$params).Dispose()
+}
+$signer=[Security.Cryptography.RSACng]::new([Security.Cryptography.CngKey]::Open($keyName))
+$pub=[BitConverter]::ToString($signer.ExportParameters($false).Modulus).Replace('-','')
+if((Test-Path "$bin\agent-release.pub") -and (Get-Content "$bin\agent-release.pub") -ne $pub){throw 'Unexpected release signer'}
+Set-Content "$bin\agent-release.pub" $pub -Encoding ASCII
+$release=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()
+dotnet publish "$windows\Desktop\LumiDesktop.csproj" -c Release --no-restore --self-contained false -o $app -p:DebugType=None "-p:AgentRelease=$release" "-p:AgentModulus=$pub" -v:q
 if($LASTEXITCODE){throw "Publish failed"}
 $parts=[ordered]@{}
 foreach($f in 'LumiAgent.exe','LumiAgent.dll','LumiAgent.deps.json','LumiAgent.runtimeconfig.json','WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll'){$parts[$f]=Join-Path $app $f}
@@ -28,6 +44,7 @@ $parts['laptop.txt']="$build\laptop.txt"
 $parts['desktop.exe']="$bin\SetupBuild\desktop.exe"
 $parts['webview.exe']="$bin\SetupBuild\WebView-x64.exe"
 foreach($name in 'node.exe','desktop.exe','webview.exe'){
+ if($FeedOnly -and $name -ne 'node.exe'){continue}
  $sig=Get-AuthenticodeSignature -LiteralPath $parts[$name]
  $vendor=if($name -eq 'node.exe'){'OpenJS Foundation'}else{'Microsoft Corporation'}
  if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $vendor){throw "Invalid signature $name"}
@@ -42,6 +59,7 @@ try{
  $writer.Write($png)
 }finally{$writer.Dispose()}
 $parts['Lumi.ico']=$ico
+if(!$FeedOnly){
 $zip="$build\student.zip"
 $archive=[IO.Compression.ZipFile]::Open($zip,'Create')
 try{
@@ -58,12 +76,53 @@ if($LASTEXITCODE){throw 'Assigned Access compile failed'}
 $cimTest=Start-Process -FilePath $policy -ArgumentList '--verify-cim' -WindowStyle Hidden -PassThru -Wait
 if($cimTest.ExitCode -ne 0){throw "Assigned Access CIM test failed: $($cimTest.ExitCode)"}
 Write-Output 'CIM read fallback and failure checks passed'
-Set-Content "$build\BuildInfo.cs" ('class BuildInfo { public const string Hash="'+$hash+'"; }') -Encoding ASCII
+Set-Content "$build\BuildInfo.cs" ('class BuildInfo { public const string Hash="'+$hash+'"; public const string Release="'+$release+'"; }') -Encoding ASCII
 $file="$build\Lumi-Agent-Student-Setup-x64.exe"
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:$file "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /reference:UIAutomationClient.dll,UIAutomationTypes.dll,WindowsBase.dll "/win32icon:$ico" "/resource:$zip,student.zip" "/resource:$policy,LumiAssignedAccess.exe" /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.CSharp.dll,System.Security.dll,System.Management.dll,System.DirectoryServices.AccountManagement.dll,System.DirectoryServices.dll,System.Xml.Linq.dll "$PSScriptRoot\StudentSetup.cs" "$PSScriptRoot\StudentKiosk.cs" "$PSScriptRoot\StudentStartup.cs" "$PSScriptRoot\AssignedAccess.cs" "$build\BuildInfo.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:$file "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /reference:UIAutomationClient.dll,UIAutomationTypes.dll,WindowsBase.dll "/win32icon:$ico" "/resource:$zip,student.zip" "/resource:$policy,LumiAssignedAccess.exe" /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.CSharp.dll,System.Security.dll,System.Management.dll,System.DirectoryServices.AccountManagement.dll,System.DirectoryServices.dll,System.Xml.Linq.dll "$PSScriptRoot\StudentSetup.cs" "$PSScriptRoot\StudentCleanup.cs" "$PSScriptRoot\StudentKiosk.cs" "$PSScriptRoot\StudentStartup.cs" "$PSScriptRoot\AssignedAccess.cs" "$build\BuildInfo.cs"
 if($LASTEXITCODE){throw 'Compile failed'}
 Write-Output $file
 $test=Start-Process -FilePath $file -ArgumentList '--verify' -WindowStyle Hidden -PassThru -Wait
 if($test.ExitCode -ne 0){throw "Verify failed in $build"}
 Get-Item $file | Select-Object Length
 Get-FileHash $file | Select-Object -ExpandProperty Hash
+}
+$feed=Join-Path $build 'updates'
+New-Item -ItemType Directory -Path $feed | Out-Null
+$files=[ordered]@{}
+foreach($item in $parts.GetEnumerator()){
+ if($item.Key -in 'desktop.exe','webview.exe'){continue}
+ $digest=(Get-FileHash -LiteralPath $item.Value).Hash
+ $files[$item.Key]=$digest
+ Copy-Item -LiteralPath $item.Value -Destination "$feed\$digest"
+}
+$payload=[Text.Encoding]::UTF8.GetBytes((@{release=$release;files=$files}|ConvertTo-Json -Compress))
+$signature=$signer.SignData($payload,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
+$signer.Dispose()
+$manifest=@{data=[Convert]::ToBase64String($payload);signature=[Convert]::ToBase64String($signature)}|ConvertTo-Json -Compress
+[IO.File]::WriteAllText("$feed\latest.json",$manifest)
+$test=Start-Process -FilePath "$app\LumiAgent.exe" -ArgumentList '--verify-update',('"' + $feed + '"') -WindowStyle Hidden -PassThru -Wait
+if($test.ExitCode -ne 0){throw 'Update signature or package verification failed'}
+Write-Output "Verified signed release $release"
+function Publish-LumiRelease([string]$live){
+ [void][IO.Directory]::CreateDirectory($live)
+ foreach($digest in $files.Values){
+  if(!(Test-Path "$live\$digest")){Copy-Item -LiteralPath "$feed\$digest" -Destination "$live\$digest"}
+  if((Get-FileHash "$live\$digest").Hash -ne $digest){throw 'Release blob mismatch'}
+ }
+ $pending=Join-Path $live "$release.pending"
+ Copy-Item -LiteralPath "$feed\latest.json" -Destination $pending
+ if(Test-Path "$live\latest.json"){[IO.File]::Replace($pending,"$live\latest.json","$live\previous-$release.json")}
+ else{[IO.File]::Move($pending,"$live\latest.json")}
+}
+$testFeed=Join-Path $build 'test-feed'
+Publish-LumiRelease $testFeed
+Publish-LumiRelease $testFeed
+if((Get-FileHash "$testFeed\latest.json").Hash -ne (Get-FileHash "$feed\latest.json").Hash){throw 'Update publication check failed'}
+Write-Output 'Staged publication and manifest replacement OK'
+if($PSVersionTable.PSVersion.Major -ge 7 -and !$FeedOnly){
+ [IO.File]::WriteAllText("$bin\release-shell.txt",(Join-Path $PSHOME 'pwsh.exe'))
+}
+if($PublishUpdate){
+ Publish-LumiRelease (Join-Path $pilot 'updates')
+ Write-Output "Published LAN release $release"
+}

@@ -1,5 +1,29 @@
 # Đồng bộ lịch sử bài làm Lumi • Bản thử nghiệm
 
+## Hybrid cho phòng máy
+
+### Tiếp tục học ở trường và ở nhà
+
+Khi bật cả Hybrid, ví và `LUMI_SYNC_CONTINUITY=1` tại trường, dùng Production làm nguồn chính cho ví. Bật `LUMI_SYNC_WALLET=1` trên cả hai phía. Sao lưu hai database trước khi bật vì máy trường tự ghép tài khoản học sinh đủ điều kiện, thay số dư và kho đồ cục bộ theo Production. Các bước ghép thủ công phía dưới dành cho chế độ cũ. Dùng một tiến trình đồng bộ duy nhất. Không đưa khóa vào Agent.
+
+- Máy chủ kiểm tra bài dở Training, Testing và Thi thử khoảng 15 giây một lần khi rảnh. Danh sách câu, thứ tự đáp án, lựa chọn, đánh dấu, vị trí và hạn giờ đi cùng lượt làm bài. Phòng thi đồng loạt vẫn do máy trường quản lý. Chờ đồng bộ xong rồi mở lại bài trên máy khác. Thời gian làm bài vẫn chạy khi mất mạng.
+- Nếu hai bên cùng sửa các câu khác nhau, Lumi gộp các thay đổi. Nếu cùng sửa một câu thành hai lựa chọn khác nhau, hai bản được giữ riêng và Admin thấy số bài cần đối chiếu. Kiểm tra trước khi nộp, tránh mở cùng một bài trên hai máy. Không mở lại bài đã hết hạn hoặc đã nộp.
+- Các ví đang hoạt động được kiểm tra theo lô 10 tài khoản khoảng 30 giây một lần. Máy trường chuyển yêu cầu mua vật phẩm, đeo avatar và đổi điểm lên Production khi có mạng. Nếu mất phản hồi, kiểm tra ví trước khi thử lại. Đổi quà bằng mã, bảo vệ chuỗi và các thao tác ví khác vẫn thực hiện trên web chính. Bài làm ở trường có thể tiếp tục khi mất Internet và chờ Production chốt thưởng sau khi kết nối lại.
+
+Máy giáo viên chạy `local-server.mjs`. Học sinh vẫn kết nối Lumi Agent tới máy giáo viên qua LAN. Chỉ máy giáo viên gọi Functions qua HTTPS. Mất Internet vẫn dùng được dữ liệu đã tải và hàng đợi SQLite. Phân quyền, mật khẩu mới và khóa tài khoản trên web chỉ có hiệu lực ở trường sau lượt đồng bộ thành công.
+
+- Quản lý tài khoản học sinh, quyền học, ngành, môn, thời lượng và câu hỏi trên web trung tâm. Local nhận một chiều, gồm cả giá trị băm mật khẩu để đăng nhập ngoại tuyến. Sửa các trường này ở local có thể bị ghi đè khi danh mục web thay đổi. Tài khoản admin, phiên đăng nhập, ví, tài nguyên hình rời, dữ liệu màn hình và lệnh phòng máy nằm ngoài bản tải danh mục.
+- Training, Testing và Thi thử đã nộp đi hai chiều qua hàng đợi hiện có. Không tự nhập lại lịch sử trước khi có hàng đợi. Không bật ghép ví chỉ để đồng bộ điểm.
+- Sau lần ghép đầu, các ca tại trường đã công bố có học sinh tham dự được gửi lên bảng D1 `lumi_room_scores` theo từng học sinh. Bảng này lưu điểm tổng hợp riêng, không tính thêm lượt Testing hay thưởng. Chi tiết đáp án và bảng điểm phòng thi vẫn xem tại trường.
+
+### Kích hoạt trên một cặp cơ sở dữ liệu
+
+1. Thử bằng hai database riêng có dữ liệu giả. Kiểm tra binding DB của Pages, tệp STUDY_DB, ID, thời điểm tạo tài khoản, vị trí câu hỏi và các bài còn chờ trong lumi_outbox. Không trỏ database trường vào Preview. Sao lưu hai phía trước khi ghép. Kiểm tra tính năng sao lưu mã hóa của máy trường vì lượt ghép đầu gọi recovery.backup().
+2. Trên D1 đích đã có schema Lumi, kiểm tra cloud/revision.sql, áp dụng storage/exchange.sql và storage/hybrid.sql. Triển khai Functions cùng phiên bản. Bật LUMI_SYNC_IMPORT=1 và LUMI_SYNC_HYBRID=1. Tạo hai secret độc lập LUMI_SYNC_KEY và LUMI_HYBRID_KEY, mỗi khóa ngẫu nhiên 32 byte biểu diễn bằng 64 ký tự hex thường.
+3. Trên máy giáo viên, dùng storage/sync.example làm mẫu cho .env.sync. Điền đúng STUDY_DB, LUMI_SYNC_ORIGIN và hai khóa tương ứng. Bật LUMI_SYNC_IMPORT=1, LUMI_SYNC_HYBRID=1, LUMI_SYNC_AUTOSTART=1. Giữ nguyên chế độ ví nếu đã ghép ví. Bảo vệ tệp cấu hình, database và bản sao lưu. Không gửi các tệp này tới máy học sinh.
+4. Khởi động lại máy chủ local. Mở Admin → Trang chủ → Đồng bộ bài làm và sao lưu. Lượt đầu chạy sau khoảng 3 giây, sau đó khoảng 30 giây khi rảnh và 1 giây khi có bài. Nút dừng chỉ áp dụng cho phiên hiện tại. Không chạy thêm sync:watch khi máy chủ đang tự đồng bộ.
+5. Nếu thấy gián đoạn, kiểm tra secret, schema và bản sao lưu. Nếu trùng ID khác danh tính, lượt nhập danh mục bị hủy. Đối chiếu trên bản sao trước khi xử lý. Đổi máy chủ đích cần ghép lại trên database riêng để tránh lẫn con trỏ. Muốn tắt hẳn, dừng tự đồng bộ, tắt cờ Hybrid và tự khởi động tại trường, thu hồi khóa trên Functions.
+
 Ghép một máy chủ trường với một cơ sở dữ liệu D1 riêng. Các máy học sinh chỉ cần nộp bài trên Lumi. Tiến trình trên máy chủ trường gửi và nhận theo lô, tối đa 10 bài mỗi chiều. Khi laptop tắt, bản web vẫn có thể ghi bài vào D1 nếu đã cài bản hỗ trợ đồng bộ. Lần chạy tiếp theo sẽ đọc tiếp hàng đợi.
 
 ## Kiểm thử ngoại tuyến

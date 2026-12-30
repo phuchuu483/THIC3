@@ -69,6 +69,9 @@ export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notif
     return !dirty && !document.querySelector('dialog[open], [aria-modal="true"], iframe:focus') &&
       !document.activeElement?.matches('textarea, input, select, [contenteditable="true"]');
   }
+  // Native Agent checks this again immediately before handing off to a signed update.
+  Object.assign(window,{lumiRestartSafe:()=>!loading&&safe()&&Date.now()-lastInput>=10000&&
+    !document.querySelector('.lp-lesson-screen, [data-exam], [data-study-page="attempt"]')});
   function refresh(){
     window.clearTimeout(refreshTimer);
     if(!pending || document.hidden || !navigator.onLine){box.hidden=true;return;}

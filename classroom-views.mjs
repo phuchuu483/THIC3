@@ -31,21 +31,30 @@ export function classroomViews({get,fail,now,digest}){
     packet.writeUInt32BE(d.bytes.length);
     d.bytes.copy(packet,4);
     live.videoAt=time;
+    let waiting=0,slow=0;
     for(const [id,client] of live.clients){
      if(client.res.destroyed||client.res.writableEnded||screen(id,live.targets.get(id))!=='open'){
       client.res.end();live.clients.delete(id);continue;
      }
      // Do not accumulate stale deltas on a slow machine. Restart at the next key frame.
-     if(client.res.writableLength>262144){client.ready=false;continue}
+     if(client.res.writableLength>0){
+      client.blockedAt??=time;
+      if(client.res.writableLength>98304||time-client.blockedAt>100){
+       client.ready=false;slow++;continue;
+      }
+     }else client.blockedAt=null;
      if(keyFrame)client.ready=true;
      if(client.ready)client.res.write(packet);
+     else waiting++;
     }
-    return {ok:true};
+    return {ok:true,waiting,slow,receivers:live.clients.size};
    }
-   if(d.action!=='frame'||typeof d.image!=='string'||d.image.length>96000||
+   if(d.action!=='frame'||typeof d.image!=='string'||d.image.length>340000||
     !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(d.image))fail(400,'Khung hình không hợp lệ.');
-   live.image=d.image;
-   live.seq=randomUUID();
+   if(live.image!==d.image){
+    live.image=d.image;
+    live.seq=randomUUID();
+   }
   }
   clearTimeout(live.timer);
   live.until=time+8000;
@@ -66,6 +75,7 @@ export function classroomViews({get,fail,now,digest}){
    clients.get(id)?.res.end();
    const client={res:videoResponse,ready:false};
    clients.set(id,client);
+   videoResponse.socket?.setNoDelay(true);
    videoResponse.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store'});
    videoResponse.flushHeaders();
    const check=setInterval(()=>{

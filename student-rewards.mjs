@@ -65,7 +65,8 @@ function youtubeVideo(link){
 }
 export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice=()=>{}}) {
  const access=rewardAccess({get,query,run,transact,fail,clock});
- const balance=id=>get('SELECT amount FROM coin_balance WHERE owner=?',id).amount;
+ const balance=id=>get('SELECT amount FROM coin_balance WHERE owner=?',id)?.amount;
+ const pointBalance=id=>get('SELECT amount FROM point_balance WHERE owner=?',id)?.amount;
  function exchange(user,points,requestId){
   if(!Number.isSafeInteger(points)||points<10||points%10!==0)fail(400,'Số điểm cần đổi phải là bội số của 10.');
   if(typeof requestId!=='string'||!/^[a-z0-9-]{16,64}$/i.test(requestId))fail(400,'Mã giao dịch không hợp lệ.');
@@ -76,7 +77,9 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     if(prior.amount!==points/10)fail(409,'Mã giao dịch đã được sử dụng.');
     return;
    }
-   if(get('SELECT amount FROM point_balance WHERE owner=?',user.id).amount<points)fail(400,'Số dư điểm chưa đủ.');
+   const available=pointBalance(user.id);
+   if(available==null||balance(user.id)==null)fail(409,'Ví chưa sẵn sàng. Vui lòng thử lại sau.');
+   if(available<points)fail(400,'Số dư điểm chưa đủ.');
    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,entry,'Đổi '+points+' điểm',points/10,clock());
   });
  }
@@ -224,7 +227,9 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     const offer=shopPrices({get,query},user.id,time)(p);
     p.price=offer.price;
     if(price!==undefined && price!==p.price)fail(409,'Giá đã thay đổi. Hãy kiểm tra lại trước khi mua.');
-    if(balance(user.id)<p.price)fail(400,'Số dư xu chưa đủ.');
+    const coins=balance(user.id);
+    if(coins==null)fail(409,'Ví chưa sẵn sàng. Vui lòng thử lại sau.');
+    if(coins<p.price)fail(400,'Số dư xu chưa đủ.');
     if(offer.source)run('INSERT INTO store_used VALUES(?,?,?,?,?)',user.id,offer.source,p.id,time,offer.basePrice-p.price);
     run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',id);
     run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',user.id,key,p.title,-p.price,clock());
@@ -391,7 +396,8 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     UNION ALL SELECT 'Hoàn xu · '||title,refund,created FROM reward_actions WHERE owner=? AND refund>0 ORDER BY created DESC LIMIT 30`,id,id);
   const opening=user.opening_coins??legacyWelcomeCoins;
   if(log.length<30&&opening>0)log.push({title:user.opening_coins==null?'Xu chào mừng':'Xu ban đầu',amount:opening,created:user.created});
-  const points=get('SELECT amount FROM point_balance WHERE owner=?',id).amount;
+  // A local admin may have no student wallet. Default only the displayed amounts.
+  const points=pointBalance(id)??0;
   const rankings=includeRankings?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,c.amount AS coins,p.amount AS points,
    (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
    FROM users u JOIN rank_coins c ON c.owner=u.id JOIN rank_points p ON p.owner=u.id
@@ -405,27 +411,39 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     (SELECT count(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered
     FROM attempts a WHERE user=? AND course=? AND ended IS NULL AND mode IN ('training','testing')
     ORDER BY started DESC,id DESC`,id,course):undefined;
-  return {...schedule,experience:experience(id),learning:learning.info(id,course),recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id),products,board,log};
+  return {...schedule,experience:experience(id),learning:learning.info(id,course),recent,ongoing,points,streak,rankings,missions,badges,balance:balance(id)??0,products,board,log};
  }
  const accounts={points:'point_balance',rankPoints:'rank_points',coins:'coin_balance',rankCoins:'rank_coins'};
- function balances(owner){
-  const values=get(`SELECT p.amount AS points,r.amount AS rankPoints,c.amount AS coins,k.amount AS rankCoins
-    FROM point_balance p JOIN rank_points r USING(owner) JOIN coin_balance c USING(owner)
-    JOIN rank_coins k USING(owner) WHERE p.owner=?`,owner);
+ function storedBalances(owner){
+  // An account can exist without student wallet rows on a school mirror.
+  const values=get(`SELECT p.amount AS points,r.amount AS rankPoints,
+    c.amount AS coins,k.amount AS rankCoins
+    FROM users u LEFT JOIN point_balance p ON p.owner=u.id LEFT JOIN rank_points r ON r.owner=u.id
+    LEFT JOIN coin_balance c ON c.owner=u.id LEFT JOIN rank_coins k ON k.owner=u.id
+    WHERE u.id=?`,owner);
   if(!values)fail(404,'Không tìm thấy tài khoản.');
-  return {...values,streak:studyDays(timeline(owner)).current};
+  return values;
+ }
+ function balances(owner,stored=storedBalances(owner)){
+  return {points:stored.points??0,rankPoints:stored.rankPoints??0,
+   coins:stored.coins??0,rankCoins:stored.rankCoins??0,streak:studyDays(timeline(owner)).current};
  }
  function adjust(owner,before,values){
-  const current=balances(owner);
+  const stored=storedBalances(owner);
+  const current=balances(owner,stored);
   for(const key of Object.keys(current)){
    const value=values?.[key];
    if(!Number.isSafeInteger(value)||value<0||value>2147483647)fail(400,'Hãy nhập số nguyên từ 0 đến 2.147.483.647.');
-   if(value===before[key])continue;
+   // Only an authenticated save fills missing rows, including unchanged zeroes.
+   const missing=key!=='streak' && stored[key]==null;
+   if(value===before[key]&&!missing)continue;
    if(current[key]!==before[key])fail(409,'Dữ liệu vừa thay đổi. Hãy bỏ chọn rồi xác thực lại để xem giá trị mới.');
-   if(key==='rankPoints')learning.freeze(owner);
+   if(key==='rankPoints'&&value!==before[key])learning.freeze(owner);
    if(key==='streak'){
     const day=Math.floor((clock()+25200000)/86400000);
     run('INSERT INTO streak_adjustments(owner,day,value) VALUES(?,?,?) ON CONFLICT(owner,day) DO UPDATE SET value=excluded.value',owner,day,value);
+   }else if(missing){
+    run('INSERT INTO '+accounts[key]+'(owner,amount) VALUES(?,?)',owner,value);
    }else{
     run('UPDATE '+accounts[key]+' SET amount=? WHERE owner=?',value,owner);
    }
@@ -440,7 +458,9 @@ export function attachStreaks(users,days){
    if(!grouped.has(row.owner))grouped.set(row.owner,[]);
    grouped.get(row.owner).push(row);
   }
-  return users.map(user=>({...user,streak:studyDays(grouped.get(user.id)??[]).current}));
+  // Keep both the initial admin directory and its periodic activity updates numeric.
+  return users.map(user=>({...user,points:user.points??0,coins:user.coins??0,
+   streak:studyDays(grouped.get(user.id)??[]).current}));
  }
  function studyDays(days){
   const today=Math.floor((Date.now()+25200000)/86400000);

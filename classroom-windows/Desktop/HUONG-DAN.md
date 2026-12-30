@@ -2,11 +2,37 @@
 
 Dùng bản Desktop thay cho bản dòng lệnh. Cần Microsoft Edge WebView2 Runtime và .NET 8 Desktop Runtime x64. Đây là gói thử chưa ký số. Giải nén cả thư mục, giữ các tệp DLL cạnh LumiAgent.exe.
 
+## Cập nhật Agent trong phòng LAN
+
+Cài bản hỗ trợ cập nhật một lần trên mỗi tài khoản Windows học sinh sử dụng. Setup tự chọn **Phòng máy LAN • Tài khoản Windows hiện tại**. Giữ lối tắt Desktop do Setup tạo. Bản cũ, chế độ kết nối bằng mã máy và kiosk cũ không tự nâng cấp. Không cần chạy Agent bằng quyền quản trị.
+
+Khi cài lại, Setup kiểm tra gói mới, thay lối tắt **Lumi Agent - Học sinh** và dọn các lối tắt trùng trỏ tới bản học sinh trong thư mục chương trình của tài khoản Windows hiện tại. Nên đóng Agent trước khi cài. Nếu Agent còn chạy, mở lại bằng lối tắt mới sau khi kết thúc phiên để dọn bản cũ. Thông tin ghép máy và bản nháp được giữ nguyên. Thư mục có tệp lạ, liên kết chuyển hướng hoặc tệp đang bị khóa được giữ lại để tránh xóa nhầm. Setup không dọn tài khoản khác hoặc tự gỡ cấu hình kiosk.
+
+Sau mỗi lần nâng cấp qua LAN, Agent giữ bộ khởi chạy từ lần cài Setup và bản cập nhật đang chạy. Các bản cập nhật cũ hơn được dọn khi bản mới kết nối thành công. Deploy web hoặc cập nhật mã nguồn chưa phát hành gói ứng dụng Windows. Khi ứng dụng Windows thay đổi, giáo viên cần phát hành qua nút **Cập nhật Lumi Agent** trên máy giáo viên.
+
+Sau khi kết nối, Agent kiểm tra ngay, khi máy chủ báo bản mới và khoảng 15 phút một lần. Agent chỉ tải tệp đã đổi, xác minh chữ ký danh sách bản phát hành và SHA-256 của từng tệp trước khi sử dụng.
+
+Agent có chức năng tự khởi động lại sẽ chờ trang an toàn và ít nhất 10 giây không thao tác. Agent hoãn khi có bài đang làm, thi, nhập liệu, hộp thoại, trò chơi, khóa máy, trình chiếu hoặc chia sẻ đang hoạt động. Khi đủ điều kiện, bản mới chờ bản cũ đóng rồi mở lại. Windows không khởi động lại. Nếu lần chạy thử không kết nối được, lần mở sau quay lại bản đã dùng được. Nếu bản mới lỗi, sửa và phát hành một bản có số phiên bản cao hơn.
+
+Khi cả hai bản Agent và máy chủ đều hỗ trợ chuyển phiên, lần tự khởi động lại sau cập nhật tiếp tục phiên học sinh còn hiệu lực trên cùng máy. Mã chuyển phiên chỉ dùng một lần trong 90 giây. Mở lại thủ công, đăng xuất, tài khoản bị khóa, hết hạn phiên, máy chủ khởi động lại giữa lúc chuyển hoặc kết nối lại quá muộn đều cần đăng nhập lại. Không lưu mật khẩu hay mã chuyển phiên vào tệp. Chuyển phiên không kéo dài thời hạn đăng nhập và không áp dụng cho admin.
+
+Máy dùng bản tự cập nhật cũ cần mở lại Agent một lần sau khi tải bản hỗ trợ tự khởi động lại. Máy chưa hỗ trợ cập nhật cần cài bản nền mới. Mở lại Agent nếu máy vẫn đang chạy giao diện web cũ chưa có kiểm tra an toàn.
+
+Trên máy giáo viên dùng tài khoản Windows đã tạo bản nền, mở **Admin → Lumi Play → Phòng máy → Cập nhật Lumi Agent**. Một lần bấm sẽ tạo bản mới từ mã nguồn cục bộ, ký, kiểm thử rồi phát hành tới toàn phòng. Nút này không tải mã từ Git. Mở **Trạng thái cập nhật** để phân biệt máy đã tải với máy đang chạy bản mới. Bản tự cập nhật đời đầu vẫn kiểm tra mỗi 15 phút và chưa báo phiên bản cho tới khi mở lại bản mới.
+
+Lệnh tùy chọn cho người bảo trì nếu cần tạo cả bộ cài đầy đủ và phát hành cùng lúc
+
+```powershell
+.\classroom-setup\Build-Student.ps1 -PublishUpdate
+```
+
+Không có tham số này, script chỉ build và kiểm thử trong thư mục bin. Các thay đổi web vẫn theo quy trình build web. Máy chủ LAN đọc bản phát hành trong thư mục LumiLanPilot của tài khoản giáo viên. Khóa riêng được giữ trong Windows CNG, không nằm trong bộ cài. Mất khóa hoặc đổi máy ký cần cài lại bản nền. Chữ ký này dành cho gói cập nhật nội bộ, không phải chữ ký Authenticode của bộ cài. Bản phát hành cũ được giữ trên đĩa để phục hồi. Cập nhật .NET và WebView2 riêng nếu yêu cầu hệ thống thay đổi.
+
 ## Cài bằng Lumi-Agent-Student-Setup-x64.exe
 
 1. Trên máy giáo viên, chạy bản máy chủ Lumi mới có chức năng cấp quyền thoát. Với phòng LAN hiện tại, dùng `chay-local.cmd` trong dự án sau khi kết thúc các ca đang chạy. Máy học sinh cần nằm trong danh sách IP được phép của phòng.
-2. Đăng nhập Windows bằng tài khoản học sinh trên máy cần cài. Chạy Setup, chọn **Phòng máy LAN** để tự tìm máy giáo viên hoặc chọn kết nối bằng địa chỉ máy chủ HTTPS và mã máy. Bấm **Cài đặt**. Setup cài dưới tài khoản hiện tại, có thể cần quản trị viên xác nhận cài .NET hoặc WebView2 nếu máy thiếu.
-3. Mở **Lumi Agent - Học sinh** trên Desktop. Máy có tên mới và địa chỉ IP chưa đăng ký trong danh sách cho phép của phòng LAN sẽ tự đăng ký. Máy trùng thông tin cần giáo viên kiểm tra trong **Admin → Lumi Play → Phòng máy → Chờ duyệt**. Chế độ thủ công dùng mã từ **Đăng ký máy**.
+2. Mở Setup trong tài khoản Windows thường dùng. Setup tự cài và tạo biểu tượng **Lumi Agent - Học sinh** trên Desktop. Windows có thể yêu cầu quản trị viên xác nhận nếu thiếu .NET hoặc WebView2. Để chọn chế độ thủ công, giữ Shift cho tới khi cửa sổ Setup xuất hiện hoặc chạy với tham số `--advanced`. Máy còn cấu hình cũ sẽ hiển thị tùy chọn khôi phục.
+3. Setup tự mở Agent và đóng cửa sổ cài đặt. Nếu Agent đang chạy, Setup giữ phiên hiện tại. Khi kết nối máy giáo viên, học sinh đăng nhập Lumi. Nếu máy trùng thông tin và không thể tự ghép, giáo viên kiểm tra **Admin → Lumi Play → Phòng máy → Chờ duyệt**.
 4. Khi đã kết nối, cửa sổ học sinh không có thanh tiêu đề. Để cho học sinh ra ngoài, vào **Phòng máy**, chọn đúng máy, bấm **Cho phép thoát** và xác nhận. Trong vài giây Agent sẽ hiện **Thoát Lumi**. Quyền có hiệu lực cho lần mở hiện tại đến khi đóng ứng dụng hoặc bấm **Thu hồi quyền thoát**. Thay đổi có hiệu lực khi Agent nhận chính sách tiếp theo.
 5. Nếu đang thi, hãy thu bài trước khi cấp quyền. Sau khi giáo viên thu bài, Agent vẫn ở toàn màn hình. Mất mạng không tự cấp quyền thoát. Nếu không khôi phục được kết nối, giáo viên có thể dùng chức năng đăng xuất của Windows. Lưu ý đăng xuất sẽ đóng các ứng dụng và có thể làm mất dữ liệu chưa lưu.
 
@@ -16,7 +42,17 @@ Mở **Lumi Play → Phòng máy** trong Chrome hoặc Edge trên localhost. L�
 
 Mỗi lần phát dành cho tối đa 60 phiên Agent đang kết nối khi bắt đầu. Máy đang khóa hoặc che sẽ nhận hình sau khi mở khóa. Agent tự trình chiếu toàn màn hình, ẩn thông báo Lumi và không hiển thị nút thu nhỏ. Khi giáo viên dừng phát, giao diện học tập trở lại. Muốn thêm máy mới, dừng rồi bắt đầu lại. Chưa truyền âm thanh.
 
-Lumi dùng video VP8 với mục tiêu 60 fps. Chỉ số trên trang admin là tốc độ phát, từng máy có thể nhận chậm hơn. Từ 16 máy, Lumi giảm độ phân giải tối đa xuống 1280 × 720 để tiết kiệm băng thông. Nên dùng Ethernet cho máy giáo viên. Máy không hỗ trợ WebCodecs sẽ nhận ảnh JPEG dự phòng. Máy chủ chuyển tiếp video trong bộ nhớ và tự kết thúc khi mất tín hiệu điều khiển trong 8 giây.
+Chọn **Cân bằng** khi trình chiếu thao tác. Với 16–60 máy, video VP8 nhắm tới 1600 × 900 ở 36 fps. Với ít hơn 16 máy, mức tối đa là 1920 × 1080 ở 60 fps. Chọn **Ưu tiên chữ rõ** khi đọc văn bản hoặc bảng tính để phát tối đa 1920 × 1080 ở 30 fps. Lumi giảm chất lượng khi nhiều máy nhận chậm và tăng lại khi mạng ổn định. Chỉ số fps trên trang admin là tốc độ phát, từng máy có thể nhận chậm hơn.
+
+Với 60 máy, băng thông gửi video dự kiến ở mức cao nhất lần lượt là 186 và 264 Mbps, chưa tính chi phí mạng. Nên dùng Ethernet Gigabit cho máy giáo viên. Máy không hỗ trợ WebCodecs sẽ nhận ảnh JPEG dự phòng. Máy chủ chuyển tiếp video trong bộ nhớ và tự kết thúc khi mất tín hiệu điều khiển trong 8 giây.
+
+### Mất LAN trong lúc làm bài
+
+Máy giáo viên cần chạy bản web local mới với Hybrid, đồng bộ bài làm dở và chuyển phiên đã bật. Cài Agent mới cho học sinh. Khi mở Training, Testing hoặc Thi thử cá nhân, Lumi chuẩn bị một bản nháp tương ứng trên Production. Ca thi do giáo viên điều hành vẫn theo đồng hồ và quy trình thu bài của phòng thi.
+
+Nếu mất LAN sau khi chuẩn bị xong và máy học sinh còn Internet, Agent kiểm tra tài khoản, đề, thứ tự đáp án và hạn làm bài trước khi chuyển việc lưu và nộp sang Production. Màn hình làm bài giữ nguyên. Lượt đang làm tiếp tục dùng Production đến khi kết thúc để tránh gửi hai nơi. Khi không xác nhận được đúng lượt, Agent giữ bài trên máy và thử lại.
+
+Nếu cả hai đường đều mất, giữ cửa sổ mở. Khi phải mở lại, đăng nhập đúng tài khoản trên cùng hồ sơ Windows và mở lại đúng lượt còn hạn. Bản tạm gồm lựa chọn, đánh dấu và vị trí câu, được bảo vệ bằng Windows DPAPI. Agent xóa bản tạm sau khi xác nhận nộp và dọn bản quá 7 ngày khi đọc bản tạm. Thời gian mất mạng vẫn tính vào thời gian làm bài. Bản lưu tạm không thay thế xác nhận nộp bài của máy chủ.
 
 ### Xem trực tiếp và quản lý nhóm
 
@@ -31,7 +67,7 @@ Chế độ Phòng máy LAN cài cho tài khoản hiện tại và tạo biểu 
 
 ## Windows Pro • Dùng tài khoản Windows hiện tại
 
-Máy mới chọn **Phòng máy LAN • Tài khoản Windows hiện tại** rồi **Cài đặt và mở**. Setup tạo biểu tượng trên Desktop cá nhân, không tạo tài khoản, không bật Autologon hay Windows Startup.
+Máy mới chỉ cần mở Setup. Setup tạo biểu tượng trên Desktop cá nhân, không tạo tài khoản, không bật Autologon hay Windows Startup.
 
 Với máy đã dùng HocSinh, lưu công việc và sao lưu dữ liệu trước khi chuyển. Nếu dùng Assigned Access hoặc Shell Launcher, khôi phục Desktop cho kiosk cũ trước.
 

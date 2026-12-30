@@ -143,6 +143,15 @@ test('PIN học sinh giới hạn theo tài khoản và chỉ tạo phiên khi x
  assert.equal((await login({...password,password:'lumi2026'})).body.step,'setup');
  await edit({resetPassword:'one'});
  assert.equal((await login({...password,password:'1'})).body.step,'setup');
+ await login({...create,password:'1'});
+ const custom={password:'Test-new-2026',confirm:'Test-new-2026'};
+ await edit({...custom,confirm:'mismatch'},400);
+ await edit({...custom,resetPassword:'default'},400);
+ assert.equal(await status(),'pin');
+ await edit(custom);
+ assert.equal(await status(),'password');
+ await login({...password,password:'1'},401);
+ assert.equal((await login({...password,password:custom.password})).body.step,'setup');
  const adminProfile=async value=>fetch(origin+'/api/profile',{method:'POST',
   headers:{cookie:admin,'Content-Type':'application/json'},
   body:JSON.stringify({fullName:'Quản trị viên',change:true,password:value,confirm:value})});

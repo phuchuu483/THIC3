@@ -6,7 +6,17 @@ import {useEffect,useRef,useState} from 'react';
 import type {PlayApi,Panel} from './play';
 import {ClassroomLive} from './classroom-live';
 import {Present} from './present';
-export type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null;instance:string|null;exitAllowed:boolean;screen?:'open'|'pause'|'blank';departures?:{total:number;latest:number}|null};
+type Release={latest:string|null;phase:'idle'|'building'|'published'|'failed'};
+export type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null;instance:string|null;exitAllowed:boolean;screen?:'open'|'pause'|'blank';departures?:{total:number;latest:number}|null;agentUpdate?:{running:string;staged:string|null;failed:boolean;autoRestart?:boolean}|null};
+function updateLabel(row:Station,latest:string|null){
+ const info=row.agentUpdate;
+ if(!row.instance)return 'Chờ kết nối';
+ if(!info)return 'Chưa báo phiên bản';
+ if(!latest)return 'Bản '+info.running;
+ if(info.running>=latest)return 'Đang chạy bản mới';
+ if(info.staged===latest)return info.autoRestart?'Đã tải · chờ tự khởi động lại khi rảnh':'Đã tải · cần mở lại Agent';
+ return info.failed?'Tải lỗi · sẽ thử lại':'Chờ tải xong';
+}
 const vnTime=(stamp:number)=>new Date(stamp).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});
 function DepartureHistory({api,station}:{api:PlayApi;station:Station}){
  const [page,go]=useState(0),[expanded,set]=useState(false);
@@ -33,6 +43,8 @@ const path='/admin/stations';
 export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel['people']}){
  const [canView,enableView]=useState(false),[target,watch]=useState<Station[]>();
  const [serverTime,clock]=useState(0);
+ const [release,setRelease]=useState<Release>();
+ const [publishing,setPublishing]=useState(false);
  const known=useRef(new Set<string>());
  const [rows,list]=useState<Station[]>([]),[secret,show]=useState(''),[busy,wait]=useState(false),[error,report]=useState('');
  const code=useRef<HTMLInputElement>(null);
@@ -52,10 +64,17 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const seq=useRef(0);
  async function load(){
   const n=++seq.current;
-  try{const next=await api<{rows:Station[];pending:Pending[];canView?:boolean;time?:number}>(path+'?room=1');if(n===seq.current){list(next.rows);clock(next.time??0);enableView(!!next.canView);queue(next.pending);report('')}}
+  try{const next=await api<{rows:Station[];pending:Pending[];canView?:boolean;time?:number;release?:Release}>(path+'?room=1');if(n===seq.current){list(next.rows);clock(next.time??0);enableView(!!next.canView);setRelease(next.release);queue(next.pending);report('')}}
   catch(e){if(n===seq.current){list([]);report((e as Error).message)}}
  }
  useEffect(()=>{void load();const t=setInterval(()=>{if(!document.hidden)void load()},3000);return ()=>{clearInterval(t);seq.current++}},[]);
+ async function publish(){
+  if(publishing||release?.phase==='building')return;
+  setPublishing(true);
+  try{setRelease(await api<Release>(path+'/publish','POST',{}))}
+  catch(e){report((e as Error).message)}
+  finally{setPublishing(false)}
+ }
  async function send(action:string,more:object={}){
   if(busy)return;
   wait(true);
@@ -99,6 +118,8 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  return <>
   <section className="lp-panel lp-tools">
    {canView&&<button className="lplay-go" disabled={!liveMachines.length} onClick={()=>watch(liveMachines.slice(0,60))}>{icon("monitor")} Xem trực tiếp ({Math.min(60,liveMachines.length)})</button>}
+   {release&&<button type="button" disabled={publishing||release.phase==='building'} onClick={publish}>
+    {publishing||release.phase==='building'?'Đang tạo bản cập nhật…':'Cập nhật Lumi Agent'}</button>}
    <PlaySearch label="Tìm máy hoặc học sinh" value={search} find={find}/>
    <select aria-label="Phòng" value={room} onChange={e=>scope(e.target.value)}><option value="">Tất cả phòng</option>
     {[...new Set(rows.map(group))].map(r=><option key={r}>{r}</option>)}</select>
@@ -107,6 +128,14 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
     <button type="button" disabled={busy||!rows.length} onClick={()=>confirm('Chuyển tất cả máy về chế độ chỉ Lumi?')&&send('lockAll')}>Chỉ Lumi cho tất cả máy</button>
     <button type="button" disabled={busy||!rows.some(s=>s.automatic===0)} onClick={()=>confirm('Cho phép mua vé lại trên tất cả máy tự động đã khóa?')&&send('resumeAll')}>Mở lại máy tự động</button>
   </section>
+  {release&&<section className="lp-panel lp-tools">
+   <strong role="status">{release.phase==='building'?'Đang đóng gói, ký và kiểm tra…':release.phase==='failed'?'Phát hành thất bại. Kiểm tra máy chủ và khóa ký.':release.latest?'Đã phát hành bản '+release.latest:'Lumi Agent · Chưa phát hành bản cập nhật'}</strong>
+   <small>Áp dụng cho tất cả máy, kể cả ngoài bộ lọc. Agent hỗ trợ tự khởi động lại sẽ chờ đến khi học sinh rảnh.</small>
+   {!!rows.length&&<details>
+    <summary>Trạng thái cập nhật · {rows.length} máy</summary>
+    {rows.map(r=><p key={r.id}><b>{r.name}</b> · {updateLabel(r,release.latest)}</p>)}
+   </details>}
+  </section>}
   {canView&&<section className="lp-panel lp-tools">
    <b>{s?s.name:'Chưa chọn máy'}{s&&!s.instance?' · Chưa kết nối Agent':''}</b>
    <button type="button" className="lplay-go" disabled={busy||!s?.instance} onClick={()=>s?.instance&&control('pause',[s])}>{icon('locked')} Khóa máy</button>

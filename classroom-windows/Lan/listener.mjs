@@ -1,11 +1,12 @@
 import {createServer} from 'node:https';
-import {readFileSync,existsSync,watchFile} from 'node:fs';
+import {readFileSync,existsSync,watchFile,createReadStream} from 'node:fs';
+import {pipeline} from 'node:stream';
 import {join} from 'node:path';
 import {networkInterfaces} from 'node:os';
 import {isIPv4} from 'node:net';
 import {announce} from './discovery.mjs';
 
-export function lanListener({key,cert,client},serve){
+export function lanListener({key,cert,client,updates},serve){
  const clients=new Set(Array.isArray(client)?client:[client]);
  if(!clients.size||clients.size>254||![...clients].every(ip=>typeof ip==='string'&&isIPv4(ip)))throw Error('Invalid LAN client');
  const until=new Map();
@@ -19,6 +20,17 @@ export function lanListener({key,cert,client},serve){
   delete req.headers['x-lumi-bridge'];
   if(bridge&&!/^[a-f0-9]{32}$/.test(bridge))return reject();
   if(req.url!=='/version.json'&&!policy&&!enroll&&(Date.now()>=(until.get(ip)?.expires||0)||until.get(ip)?.bridge!==bridge))return reject();
+  if(req.url.startsWith('/agent-release/')){
+   const file=/^\/agent-release\/(latest\.json|[A-F0-9]{64})$/.exec(req.url)?.[1];
+   if(!updates||!bridge||!file||req.method!=='GET')return reject();
+   const source=createReadStream(join(updates,file));
+   source.once('error',()=>{if(!res.headersSent)res.writeHead(404).end()});
+   source.once('open',()=>{
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    pipeline(source,res,()=>{});
+   });
+   return;
+  }
   if(policy){
    if(!/^LumiDesktop [a-f0-9]{64}$/.test(req.headers.authorization||''))return reject();
    res.once('finish',()=>{if(res.statusCode===200)until.set(ip,{expires:Date.now()+15000,bridge})});
@@ -71,7 +83,7 @@ export function startLan(serve){
   const allowed=room&&config.subnet==='192.168.1.0/24'&&host.startsWith('192.168.1.')
    ?Array.from({length:254},(_,i)=>'192.168.1.'+(i+1)).filter(ip=>!hosts.includes(ip)):clients??client;
   const prefix=room?'room':'server';
-  const options={key:read(prefix+'.key'),cert:read(prefix+'.crt'),client:allowed};
+  const options={key:read(prefix+'.key'),cert:read(prefix+'.crt'),client:allowed,updates:room?join(dir,'updates'):undefined};
   address=signature;
   for(const ip of hosts){
    const server=lanListener(options,serve);
