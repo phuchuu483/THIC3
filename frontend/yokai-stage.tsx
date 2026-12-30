@@ -41,10 +41,18 @@ export function FighterStage(props:Props){
   const pets=cast.map(({fighter,lane,row},i)=>({
    fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
-   x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,
+   x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,candyUntil:0,healUntil:0,
    press:null as Press|null,shot:null as Shot|null,tap:-1000,running:false,slot:0,step:0
   }))
   type Pet=typeof pets[number]
+  function strike(attacker:Pet,victim:Pet,damage:number){
+   const bonus=attacker.sheet==='Broly'?Math.floor((100-attacker.hp)/20):0
+   victim.hp=Math.max(1,victim.hp-damage-bonus)
+   if(victim.sheet==='Buu'&&victim.row===5&&victim.hp<85&&clock>=victim.healUntil){
+    victim.hp=Math.min(100,victim.hp+12)
+    victim.healUntil=clock+2400
+   }
+  }
   let finish:{victim:Pet;attacker:Pet;start:number;landed:boolean}|null=null
   const floor=(p:Pet)=>H-6-(pair?0:p.lane*S*.9)
   const form=(p:Pet)=>formIndex(p.sheet,p.row)
@@ -235,9 +243,11 @@ export function FighterStage(props:Props){
       const other=pets[1-i]
       if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
        other.hit=clock
+       if(p.sheet==='Buu'&&p.row===0&&shot.slot===0)other.candyUntil=clock+1200
        if(beat>=0){
         const damage=shot.slot===2?22:13
-        other.hp=round&&beat===6?0:Math.max(1,other.hp-damage)
+        if(round&&beat===6)other.hp=0
+        else strike(p,other,damage)
        }
       }
      }
@@ -331,7 +341,7 @@ export function FighterStage(props:Props){
       const victim=pets[1-hit.attacker]
       if(!evades(victim)){
        victim.hit=clock
-       victim.hp=Math.max(1,victim.hp-(standard?Math.max(1,Math.floor(15/rounds)):4))
+       strike(pets[hit.attacker],victim,standard?Math.max(1,Math.floor(15/rounds)):4)
       }
      }
      return
@@ -413,7 +423,21 @@ export function FighterStage(props:Props){
     c.save();c.translate(x,y-s*.5);c.rotate(p.flight.time*.012*Math.sign(p.flight.v.x));c.translate(-x,-y+s*.5)
    }
    const restRow=['Naruto','Sasuke','Ichigo','Inuyasha'].indexOf(p.sheet)
-   if(restRow>=0&&p.row===(restRow===1?1:0)&&rest.naturalWidth&&!reduced&&!shot&&!a&&!changing&&!finish&&
+   if(clock<p.candyUntil&&!finish&&!shot&&!a&&!changing){
+    c.save()
+    c.translate(x,y-s*.32)
+    c.rotate(.25*Math.sin((p.candyUntil-clock)*.01))
+    c.scale(s/100,s/100)
+    c.fillStyle='#51271e';c.fillRect(-20,-30,40,60)
+    for(let i=0;i<6;i++){
+     const u=-18+i%2*19,v=-28+Math.floor(i/2)*19
+     c.fillStyle='#90452c';c.fillRect(u,v,17,17)
+     c.fillStyle='#da9460';c.fillRect(u+1,v,15,2)
+    }
+    c.fillStyle='#ff5a9b';c.fillRect(-21,5,42,18)
+    c.fillStyle='white';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('Buu',0,19)
+    c.restore()
+   }else if(restRow>=0&&p.row===(restRow===1?1:0)&&rest.naturalWidth&&!reduced&&!shot&&!a&&!changing&&!finish&&
       !p.running&&beat<0&&forced===undefined&&clock%8700<1900){
     frame=Math.floor(clock%1900/475)
     c.save();c.translate(x,y);c.scale(p.dir,1)
@@ -487,6 +511,11 @@ export function FighterStage(props:Props){
     if(shot)technique(c,f,shot.slot,clock-shot.start,{x,y},shot.target,p.dir,S,W,H)
    }
    if(p.flight&&!reduced)c.restore()
+   if(!reduced&&p.healUntil-clock>1550&&p.hp>0){
+    c.save();c.globalAlpha=(p.healUntil-clock-1550)/850
+    c.font='bold 14px sans-serif';c.fillStyle='#168449'
+    c.fillText('+12',x-10,y-s*(1.35-c.globalAlpha*.4));c.restore()
+   }
    if(dizzyNow)dizzy(c,p,s,clock)
    if(p.rage>=0)fury(c,{x,y,dir:p.dir},s,clock-p.rage,skill(p.sheet,p.row,0).color,volleySize(p.sheet,p.row),p.sheet==='Susanoo'&&p.row===1)
    if(pair&&(beat>=0||finish)){

@@ -13,11 +13,15 @@ export const fighters=[
  {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'},
  {id:'pet-susanoo',name:'Susanoo',sheet:'Susanoo',team:'solo',skill:'Trảm kích',color:'#a447ff'},
  {id:'pet-inuyasha',name:'Inuyasha',sheet:'Inuyasha',team:'yokai',skill:'Phong Thương',color:'#ffad18'},
- {id:'pet-sesshomaru',name:'Sesshomaru',sheet:'Sesshomaru',team:'yokai',skill:'Bạo Toái Nha',color:'#42f680'}
+ {id:'pet-sesshomaru',name:'Sesshomaru',sheet:'Sesshomaru',team:'yokai',skill:'Bạo Toái Nha',color:'#42f680'},
+ {id:'pet-majin-buu',name:'Majin Buu',sheet:'Buu',team:'fusion',skill:'Tia chocolate',color:'#fb49a5'},
+ {id:'pet-broly',name:'Broly',sheet:'Broly',team:'fusion',skill:'Blaster Shell',color:'#55d912'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const forms={
+ Buu:[['Evil Buu',1],['Super Buu',2],['Buutenks',3],['Buuhan',4],['Kid Buu',5]],
+ Broly:[['Ikari',1],['Super Saiyan',2],['Full Power',3]],
  Kurama:[['Asura Kurama Mode',1]],
  Susanoo:[['Indra Susanoo Mode',1]],
  Inuyasha:[['Yêu hóa',1]],
@@ -62,14 +66,10 @@ export function checkSkinPurchase(id,owner,get,fail){
  const missing=missingSkinRequirement(id,key=>get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',owner,'shop:'+key));
  if(missing)fail(409,'Cần sở hữu '+missing+' trước khi mua skin này.');
 }
-// Catalog drafts stay out of fighters and petSeed until their art is available.
-export const pendingFighters=[
- {id:'pet-majin-buu',forms:['Majin Buu mập','Evil Buu','Super Buu','Buutenks','Buuhan','Kid Buu'],
-  opponents:['pet-vegeto','pet-goku','pet-vegeta']},
- {id:'pet-broly',forms:['Broly','Ikari','Super Saiyan','Full Power'],
-  opponents:['pet-gogeta','pet-goku','pet-vegeta']}
-];
-const opponentLists=new Map(pendingFighters.map(p=>[p.id,p.opponents]));
+const opponentLists=new Map([
+ ['pet-majin-buu',['pet-vegeto','pet-goku','pet-vegeta']],
+ ['pet-broly',['pet-gogeta','pet-goku','pet-vegeta']]
+]);
 export function canDuel(a,b){
  const left=opponentLists.get(a.id),right=opponentLists.get(b.id);
  if(left||right)return (!left||left.includes(b.id))&&(!right||right.includes(a.id));
@@ -83,6 +83,8 @@ const obsoleteNotes=new Map([
  ['pet-kurama','Bom Vĩ Thú · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.']
 ]);
 const catalog=fighters.map(p=>{
+ const rivals=opponentLists.get(p.id);
+ if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));
  if(p.sheet==='Gogeta')return [p.id,'Gogeta · SSJ2',p.id,'Nhân vật','Bấm, bấm đúp hoặc giữ để tung 3 chiêu riêng mỗi dạng · Giao đấu với Vegeto hoặc Black Goku.'];
  if(p.sheet==='Frieza')return [p.id,'Frieza · Final Form',p.id,'Nhân vật','Death Beam · Death Saucer · Giữ để tụ Supernova · Bật cùng Goku hoặc Vegeta để giao đấu.'];
@@ -99,6 +101,7 @@ for(const s of skins){
 // Card labels use the full base form and avoid repeating names like "Frieza · Golden Frieza".
 export function petCardName(id){
  const skin=skins.find(s=>s.id===id);
+ if(skin?.owner==='pet-majin-buu')return skin.name;
  if(skin?.name.endsWith(' Mode'))return skin.name;
  if(skin&&skin.name.endsWith(' '+skin.title.split(' · ')[0]))return skin.name;
  return catalog.find(row=>row[0]===id)?.[1].replace(' · ',' ');
@@ -114,6 +117,7 @@ export function petCardRequirement(id,owns){
 export function petCardNote(id,text){
  const row=catalog.find(item=>item[0]===id);
  if(!row)return text;
+ if(opponentLists.has(id)&&text===row[4])return text;
  if(text===row[4]&&row[4].includes('20 phát'))return text.slice(text.indexOf('.')+1).trim();
  if(text===row[4]||text===obsoleteNotes.get(id)||text===row[4].replace("để giao đấu.","để giao đấu trên Trang chủ."))return '';
  return text.replace(/^(\[(?:Sự kiện|Giới hạn)\]\s*)?Bậc \d+\s*·\s*Mở sau [^.\n]+\.[ \t]*/,'$1').trim();

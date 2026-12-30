@@ -61,6 +61,19 @@ function stamp(c:C,fx:HTMLImageElement,i:number,x:number,y:number,w:number,h:num
  c.drawImage(fx,(i%2)*320,Math.floor(i/2)*320,320,320,x-w/2,y-h,w,h)
 }
 function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,time:number){
+ if(sheet==='Buu'||sheet==='Broly'){
+  const im=art[row]
+  if(!im)return
+  const run=pose>=4&&pose<=9,down=pose===31,hurt=pose===28||pose===30
+  const index=run?1:pose===2||pose===12||pose===16||pose===17||hurt?2:pose>=13&&!down?3:0
+  const lift=run?5+4*sin(time*.028):index===0&&!down?1.4*sin(time*.005):0
+  c.save()
+  if(down){c.translate(-38,-45);c.rotate(-Math.PI/2)}
+  if(hurt){c.rotate(-.19);c.globalAlpha*=.72}
+  c.drawImage(im,index*im.height,0,im.height,im.height,-51,-100-lift,102,102)
+  c.restore()
+  return
+ }
  if(row===1&&(sheet==='Kurama'||sheet==='Susanoo')){
   const im=art[row]
   if(!im)return
@@ -122,6 +135,10 @@ export function paintFighter(c:C,o:Params){
   else if(kind==='beam'&&n==='Cell'&&row===1)frame=27
   else if(!fire){ax=-19;ay=-38}
  }
+ if((n==='Buu'||n==='Broly')&&shot&&after<.65){
+  frame=fire?(rush&&u<.72?6:18):16
+  if(!high){ax=fire?40:22;ay=fire?-50:-38}
+ }
  if(morph>=0)frame=morph<.27?1:morph<.74?2:0
  if(o.rest&&!shot&&morph<0){
   if(n==='Goku')frame=t%8700<2100?33:t%8700<2600?13:0
@@ -141,6 +158,16 @@ export function paintFighter(c:C,o:Params){
   c.save();c.scale(100,100)
   if(n==='Frieza')friezaAwaken(c,row,morph,Math.sin(morph*Math.PI))
   if(n==='Ichigo')awaken(c,row,morph,Math.sin(morph*Math.PI))
+  c.restore()
+ }
+ if(n==='Broly'&&quality){
+  const anger=1-hp/100
+  c.save();c.globalAlpha=.32+anger*.55
+  for(let i=0;i<quality*(5+row*2+anger*10);i++){
+   const h=(i*.618+t*(.0008+anger*.0007))%1
+   const x=(i%2?-1:1)*(33+sin(i+t*.009)*9)
+   line(c,i%3?'#72ef26':'#d4ff51',2+anger*2,x,-96*h,x+4,-96*h-7-anger*10,x-1,-96*h-12-anger*11)
+  }
   c.restore()
  }
  if(quality&&saiyan&&row>=0){
