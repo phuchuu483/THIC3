@@ -27,7 +27,6 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
   play().catch(()=>{if(!disposed)fail(true)})
   return ()=>{disposed=true;cancelAnimationFrame(frame)}
  },[mode,fighter,skin])
- if(fighter.sheet==='Nobita')return <div className="cm-preview"><img src={image} alt="Nobita ngồi vẫy tay"/></div>
  return <div className="cm-preview">
   {!mode||failed?<img src={image} alt=""/>:<canvas width="640" height="360" ref={canvas}/>}
   {failed?<small>Không tải được hoạt ảnh.</small>:<div>{['Di chuyển',...(skin?['Biến hình']:[]),'Kỹ năng'].map(label=><button className="button" key={label} aria-pressed={mode===label} onClick={()=>choose(mode===label?'':label)}>{label}</button>)}</div>}

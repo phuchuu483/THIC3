@@ -1,6 +1,5 @@
 import {useEffect,useState} from 'react'
 import {baseRow,useRoster} from './pet-roster'
-import {NobitaCompanion} from './nobita-companion'
 import {FighterStage} from './yokai-stage'
 import {CharacterCollection} from './character-collection'
 import {useQuality} from './fighter-quality'
@@ -60,7 +59,5 @@ export function HomeDuo({user}:{user:number}){
   useEffect(()=>{window.dispatchEvent(new Event('lumi-pet-layout'))},[pairKey,reduced])
   const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],forms:forms[i],unlocked:forms[i].length>1,cycle:(shown?:number)=>cycle(i,shown)}))
   if(team&&!reduced)return <FighterStage key={pairKey} cast={cast} reduced={false} quality={quality}/>
-  return <>{cast.map(member=>member.fighter.sheet==='Nobita'
-    ? <NobitaCompanion key={member.fighter.id} lane={member.lane}/>
-    : <FighterStage key={member.fighter.id} cast={[member]} reduced={reduced} quality={quality}/>)}</>
+  return <>{cast.map(member=><FighterStage key={member.fighter.id} cast={[member]} reduced={reduced} quality={quality}/>)}</>
 }

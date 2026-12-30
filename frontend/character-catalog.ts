@@ -7,10 +7,10 @@ export function portrait(p:Fighter,skin?:string){
 
 export const series=['Tất cả','Dragon Ball','Naruto','Bleach','Inuyasha','Doraemon']
 export function group(p:Fighter){
-  if(p.sheet==='Nobita')return 'Doraemon'
+  if(p.team==='friends')return 'Doraemon'
   if(p.team==='yokai')return 'Inuyasha'
   if(p.sheet==='Ichigo')return 'Bleach'
   if(['Naruto','Sasuke','Kurama','Susanoo'].includes(p.sheet))return 'Naruto'
   return 'Dragon Ball'
 }
-export const baseNames:Record<string,string>={Nobita:'Ngồi vẫy tay',Buu:'Buu mập',Broly:'Thường',Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}
+export const baseNames:Record<string,string>={Nobita:'Thường',Doraemon:'Thường',Buu:'Buu mập',Broly:'Thường',Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}

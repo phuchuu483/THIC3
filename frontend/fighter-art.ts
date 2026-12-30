@@ -1,3 +1,4 @@
+import {paintFriend} from './friend-art'
 import {formSkill,skillCount} from './fighter-kits'
 import {combat,combatMove} from './majin-combat'
 import {bladeTrail,awaken} from './ichigo'
@@ -97,8 +98,9 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
-type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean}
+export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean}
 export function paintFighter(c:C,o:Params){
+ if(o.fighter.team==='friends')return paintFriend(c,o)
  const {fighter,art,row,pos,dir,size,time:t,quality,shot,morph=-1,hp=100}=o
  const n=fighter.sheet,fox=n==='Kurama',armor=n==='Susanoo',saiyan=base(fighter)===-1
  const evolved=(fox||armor)&&row===1

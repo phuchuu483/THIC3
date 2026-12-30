@@ -16,7 +16,8 @@ export const fighters=[
  {id:'pet-sesshomaru',name:'Sesshomaru',sheet:'Sesshomaru',team:'yokai',skill:'Bạo Toái Nha',color:'#42f680'},
  {id:'pet-majin-buu',name:'Majin Buu',sheet:'Buu',team:'fusion',skill:'Tia chocolate',color:'#fb49a5'},
  {id:'pet-broly',name:'Broly',sheet:'Broly',team:'fusion',skill:'Blaster Shell',color:'#55d912'},
- {id:'pet-nobita',name:'Nobita',sheet:'Nobita',team:'solo',skill:'Chào bạn',color:'#ffc735'}
+ {id:'pet-nobita',name:'Nobita',sheet:'Nobita',team:'friends',skill:'Máy bay giấy',color:'#ffc735'},
+ {id:'pet-doraemon',name:'Doraemon',sheet:'Doraemon',team:'friends',skill:'Đèn pin thu nhỏ',color:'#149ffe'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
@@ -79,12 +80,12 @@ export function canDuel(a,b){
  return true;
 }
 const obsoleteNotes=new Map([
+ ['pet-nobita','Bấm để chào, kéo để di chuyển Nobita.'],
  ['pet-susanoo','Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.'],
  ['pet-cell','Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.'],
  ['pet-kurama','Bom Vĩ Thú · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.']
 ]);
 const catalog=fighters.map(p=>{
- if(p.sheet==='Nobita')return [p.id,p.name,p.id,'Nhân vật','Bấm để chào, kéo để di chuyển Nobita.'];
  const rivals=opponentLists.get(p.id);
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));

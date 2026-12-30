@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {fighters,skins,petSeed,petCardName,petCardRequirement,missingSkinRequirement} from './pixel-pets.mjs';
+import {canDuel,fighters,skins,petSeed,petCardName,petCardRequirement,missingSkinRequirement} from './pixel-pets.mjs';
 
 // Resolve the same extensionless local TypeScript imports as Vite.
 const hooks=registerHooks({resolve(specifier,context,next){
  if(/(pet-skills[.]ts|home-rivals[.]js)$/.test(context.parentURL)&&/^\.\/[a-zA-Z-]+$/.test(specifier))return next(specifier+'.ts',context);
  return next(specifier,context);
 }});
-const {cardDescription}=await import('./frontend/pet-skills.ts');
+const {cardSkills,cardDescription}=await import('./frontend/pet-skills.ts');
 globalThis.Path2D=class {};
 const {soloAtlas}=await import('./frontend/home-rivals.js');
 delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Doraemon'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
  assert.equal(skins.length,48);
  for(const f of fighters){
@@ -99,4 +99,11 @@ test('Hai ninja dùng đúng bộ chiêu trên thẻ và trong ba lượt giao �
  const [old]=orderedPetProducts([{id:'skin-sasuke-1',title:'Sasuke · Ấn chú cấp 2',owned:true}]);
  assert.equal(old.title,'Sasuke · Rinne Sharingan');
  assert.equal(old.owned,true);
+});
+
+test('Doraemon và Nobita dùng đúng bảo bối và đấu được theo cả hai thứ tự',()=>{
+ const d=fighters.find(f=>f.id==='pet-doraemon'),n=fighters.find(f=>f.id==='pet-nobita');
+ assert.ok(canDuel(d,n)&&canDuel(n,d));
+ assert.equal(cardSkills(d,0),'Đèn pin thu nhỏ · Pháo không khí · Cánh cửa thần kỳ');
+ assert.equal(cardSkills(n,0),'Máy bay giấy · Gậy ngôi sao · Mưa sao băng');
 });

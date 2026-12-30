@@ -42,7 +42,7 @@ export function FighterStage(props:Props){
   const pets=cast.map(({fighter,lane,row},i)=>({
    fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
-   x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,candyUntil:0,healUntil:0,
+   x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,shrinkUntil:0,candyUntil:0,healUntil:0,
    press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,duelSlots:new Map<number,number>(),slot:0,step:0
   }))
   type Pet=typeof pets[number]
@@ -57,7 +57,7 @@ export function FighterStage(props:Props){
   let finish:{victim:Pet;attacker:Pet;start:number;landed:boolean}|null=null
   const floor=(p:Pet)=>H-6-(pair?0:p.lane*S*.9)
   const form=(p:Pet)=>formIndex(p.sheet,p.row)
-  const size=(p:Pet)=>standard?S*fighterSize(p.fighter):shinobi?S:S*scaleFor(form(p))
+  const size=(p:Pet)=>standard?S*fighterSize(p.fighter)*(clock<p.shrinkUntil?.58:1):shinobi?S:S*scaleFor(form(p))
   function layout(){
    const old=W
    W=innerWidth
@@ -246,6 +246,7 @@ export function FighterStage(props:Props){
       const other=pets[1-i]
       if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
        other.hit=clock
+       if(p.sheet==='Doraemon'&&shot.slot===0)other.shrinkUntil=clock+1200
        if(p.sheet==='Buu'&&p.row===0&&shot.slot===0)other.candyUntil=clock+1200
        if(beat>=0){
         const damage=shot.slot===2?22:13
@@ -308,7 +309,7 @@ export function FighterStage(props:Props){
   }
   // The two actors share a clock and a target. Both arrive before the clash resolves.
   function clashSlot(p:Pet,q:Pet,index:number,last:boolean){
-   if(p.sheet==='Buu'||p.sheet==='Broly'){
+   if(p.fighter.team==='friends'||p.sheet==='Buu'||p.sheet==='Broly'){
     const count=skillCount(p.sheet,p.row)
     const slot=p.duelSlots.get(p.row)??(last?2:index%count)
     p.duelSlots.set(p.row,(slot+1)%count)

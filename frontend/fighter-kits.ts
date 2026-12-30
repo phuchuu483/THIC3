@@ -3,6 +3,12 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Doraemon:{
+  0:['#1aaafa',['Đèn pin thu nhỏ','beam','#ff70ba'],['Pháo không khí','pulse'],['Cánh cửa thần kỳ','rift','#ed569d']]
+ },
+ Nobita:{
+  0:['#f6a31d',['Máy bay giấy','blast','#2da0ed'],['Gậy ngôi sao','volley'],['Mưa sao băng','nova','#995af2']]
+ },
  Buu:{
   0:['#f445a0',['Tia chocolate','beam'],['Cú húc kẹo ngọt','rush'],['Angry Explosion','pulse']],
   1:['#a156c9',['Evil Ray','beam'],['Tà khí liên hoàn','volley'],['Evil Buster','blast']],
