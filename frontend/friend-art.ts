@@ -23,7 +23,7 @@ function portal(c:C,x:number,y:number,k:number){
 function gadget(c:C,o:Params,cat:boolean){
  const {age,slot,target}=o.shot!
  const tx=(target.x-o.pos.x)*o.dir*100/o.size,ty=(target.y-o.pos.y)*100/o.size
- const x=slot===2?0:cat?42:slot?39:36,y=slot===2?-110:cat?-40:slot?-73:-65
+ const x=slot===2?0:cat?42:27,y=slot===2?-110:cat?-40:-49
  const u=unit((age-release)/(contact-release)),charge=unit(age/release),fade=unit((end-age)/(end-contact))
  const color=(cat?['#ff69a9','#00baff','#ff68af']:['#178fea','#ffb108','#975aff'])[slot]
  c.globalAlpha=fade
@@ -87,34 +87,27 @@ function sprite(c:C,img:HTMLImageElement,i:number,cols:number){
  c.drawImage(img,i%cols*256,Math.floor(i/cols)*256,256,256,-50,-98,100,100)
 }
 export function actor(c:C,art:HTMLImageElement[],cat:boolean,row:number,pose:Pose,t:number){
+ const index=row+(cat?0:5)
  c.save()
  if(pose==='run'){
-  const step=Math.sin(t/76)
-  c.translate(0,-Math.abs(step)*6);c.rotate(step*.08)
-  if(step<-.5)pose='stand'
- }
- if(pose==='stand')sprite(c,art[0],row+(cat?0:5),5)
- else{
-  const index={run:cat?8:10,sleep:cat?9:11,give:cat?1:5,fetch:cat?0:5,raise:cat?2:6,cheer:cat?3:7,cast:cat?1:5}[pose]
-  const hx=[2,-5,-1,-8,0,-8,0,-6,-3,-1,3,-4][index]
-  if(row===1||row===2){c.translate(0,-1);c.scale(.86,.86)}
-  if(row===1||row===3){
-   shape(c,'M-12 -57Q-22 -36 -53 -21L-23 -17L-1 -8L7 -52Z',row===1?'#7940df':'#f42d41')
-   if(row===1)star(c,-32,-24,5,'#ffde49')
-  }
-  sprite(c,art[1],index,4)
-  if(row===1||row===2){
-   c.save();c.translate(hx,-89);c.rotate(-.16);c.scale(cat?1.46:1.16,1.17);accessory(c,row);c.restore()
-   if(row===2)shape(c,'M-16 -55L4 -50L-2 -44Z','#fb3225')
-  }else if(row===3)star(c,cat?8:2,cat?-34:-39,7,'#ffb900')
-  else if(row===4){
-   const y=cat?-72:-76,r=cat?32:25
-   oval(c,hx,y,r,r,'#5bdcff22');oval(c,hx,y,r,r,'#166aa7',false)
-   oval(c,hx,y,r-2,r-2,'#fff',false);oval(c,hx-r,y,5,7,'#427cfd');oval(c,hx-r,y,3,5,'#ffe343')
-  }
+  const phase=(t%420)/420
+  c.translate(0,-3*Math.sin(phase*Math.PI*2)**2)
+  sprite(c,art[2],index+(phase<.5?0:10),5)
+ }else if(pose==='stand'){
+  sprite(c,art[0],index,5)
+ }else if(!row&&pose!=='cast'){
+  const action={sleep:cat?9:11,give:cat?1:5,fetch:cat?0:5,raise:cat?2:6,cheer:cat?3:7,cast:cat?1:5}[pose]
+  sprite(c,art[1],action,4)
+ }else if(pose==='sleep'){
+  c.scale(1,.95+.014*Math.sin(t/460))
+  sprite(c,art[0],index,5)
+ }else{
+  if(pose==='cheer')c.rotate(-.065)
+  sprite(c,art[2],20+index,5)
  }
  c.restore()
 }
+
 function shape(c:C,d:string,fill:string){
  const path=new Path2D(d)
  c.lineJoin='round';c.strokeStyle='#24204c';c.lineWidth=1.5;c.fillStyle=fill;c.fill(path);c.stroke(path)
@@ -195,7 +188,7 @@ export function dress(c:C,art:HTMLImageElement[],cat:boolean,from:number,to:numb
 }
 function magic(c:C,o:Params,cat:boolean){
  const {age,slot,target}=o.shot!,row=o.row
- const x=cat?25:24,y=cat?-41:-46
+ const x=cat?28:24,y=cat?-39:-47
  const dx=(target.x-o.pos.x)*o.dir*100/o.size-x,dy=(target.y-o.pos.y)*100/o.size-y
  const u=unit((age-release)/(contact-release)),fade=unit((end-age)/(end-contact))
  const ink=['','#9854fa','#ef9936','#129fff','#713aea'][row]
@@ -288,7 +281,7 @@ export function paintFriend(c:C,o:Params){
    }
    c.restore()
   }
- }else if(shot&&!row)sprite(c,o.art[2],4+shot.slot,3)
+ }else if(shot&&!row)actor(c,o.art,false,0,shot.slot===2?'raise':'cast',time)
  else actor(c,o.art,cat,row,shot?'cast':frame===9?'cheer':frame>=4&&frame<=8?'run':o.rest?'sleep':'stand',time)
  if(row===2&&!shot&&frame===0&&!o.rest)pistol(c,cat?25:16,cat?-29:-30,-.37)
  if(shot)(row?magic:gadget)(c,o,cat)
