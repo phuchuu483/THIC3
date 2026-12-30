@@ -1,4 +1,5 @@
 import {susanooPose,magatama,awakening,spiritSprite,travelFrame} from './spirit-motion'
+import {paintFounder} from './founder-art'
 import {paintFriend} from './friend-art'
 import {formSkill,skillCount} from './fighter-kits'
 import {combat,combatMove} from './majin-combat'
@@ -40,7 +41,7 @@ function image(name:string){
  return load
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
- const [body,fx,extra,spirit]=await Promise.all([image(atlas(f.sheet,row)),image('action-fx'),
+ const [body,fx,extra,spirit]=await Promise.all([image(atlas(f.sheet,row)),image(f.team==='founders'?'founder-effects':'action-fx'),
   base(f)===-1?image('action-'+formName(row)):
   f.sheet==='Buu'||f.sheet==='Broly'?image('combat-'+f.sheet.toLowerCase()+'-'+row):undefined,
   (f.sheet==='Kurama'||f.sheet==='Susanoo'&&row===1)?image('spirit-forms').catch(()=>undefined):undefined])
@@ -103,6 +104,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
 export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean;reverse?:boolean;travel?:number}
 export function paintFighter(c:C,o:Params){
+ if(o.fighter.team==='founders')return paintFounder(c,o)
  if(o.fighter.team==='friends')return paintFriend(c,o)
  const {fighter,art,row,pos,dir,size,time:t,quality,shot,morph=-1,hp=100}=o
  const n=fighter.sheet,fox=n==='Kurama',armor=n==='Susanoo',saiyan=base(fighter)===-1

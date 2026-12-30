@@ -96,7 +96,7 @@ export function emotion(c:Brush,x:number,y:number,s:number,t:number,angry:boolea
 }
 
 // Fixed offsets keep branching fractures stable as they spread.
-function cracks(c:Brush,r:number){
+export function cracks(c:Brush,r:number){
   for(let i=0;i<12;i++){
     c.save();c.rotate(i*tau/12+.16*Math.sin(i*17))
     const d=r*(.7+.29*Math.cos(i*7)),a=d*.09*Math.cos(i*19)
