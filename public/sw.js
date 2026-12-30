@@ -4,8 +4,17 @@ self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 const staticCache='lumi-ui-v1';
 function immutableAsset(path){
  return /^\/chunks\/[\w-]+-[\w-]{8}\.js$/.test(path) ||
-   /^\/chunks\/(?:login|interface)-[a-f0-9]{12}\.css$/.test(path) ||
+   /^\/chunks\/(?:login|interface|study|admin|shop)-[a-f0-9]{12}\.css$/.test(path) ||
    /^\/assets\/opt-[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(path);
+}
+// Batch eviction scans during a burst of module downloads.
+let pruning;
+function prune(cache){
+ if(!pruning)pruning=new Promise(resolve=>setTimeout(resolve,350)).then(async()=>{
+  const keys=await cache.keys();
+  await Promise.all(keys.slice(0,Math.max(0,keys.length-96)).map(k=>cache.delete(k)));
+ }).finally(()=>{pruning=undefined});
+ return pruning;
 }
 async function loadAsset(request){
  const cache=await caches.open(staticCache).catch(()=>null);
@@ -17,10 +26,7 @@ async function loadAsset(request){
     !/private|no-store/i.test(response.headers.get('cache-control')||'')){
   const copy=response.clone();
   // Cache writes must not delay JS delivery on a cold start.
-  return {response,write:cache.put(request,copy).then(async()=>{
-   const keys=await cache.keys();
-   await Promise.all(keys.slice(0,Math.max(0,keys.length-96)).map(k=>cache.delete(k)));
-  }).catch(()=>{})};
+  return {response,write:cache.put(request,copy).then(()=>prune(cache)).catch(()=>{})};
  }
  return response;
 }

@@ -10,7 +10,7 @@ import {fastApi} from './cloud/fast-api.mjs';
 test('PWA admits only fingerprinted UI files and excludes private data',()=>{
  const context={self:{addEventListener(){}}};
  runInNewContext(readFileSync('public/sw.js','utf8'),context);
- for(const path of ['/chunks/interface-123456789abc.css','/chunks/common-aB_8356-.js','/assets/opt-cat-123456789abc.webp'])
+ for(const path of ['/chunks/study-aabbccddeeff.css','/chunks/admin-aabbccddeeff.css','/chunks/shop-aabbccddeeff.css','/chunks/interface-123456789abc.css','/chunks/common-aB_8356-.js','/assets/opt-cat-123456789abc.webp'])
   assert.ok(context.immutableAsset(path));
  for(const path of ['/api/session','/api/login','/api/admin/data','/api/attempts/1','/assets/questions.png','/app.js','/version.json'])
   assert.equal(context.immutableAsset(path),false);

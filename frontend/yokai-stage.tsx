@@ -549,6 +549,17 @@ export function FighterStage(props:Props){
    b.style.transform='translate('+(x-s*.44)+'px,'+(y-s*.91)+'px)'
    b.dataset.frame=String(frame)
   }
+  let ready=false,visible=true
+  function schedule(){
+   if(abort.signal.aborted)return
+   if(!ready||document.hidden||!visible){cancelAnimationFrame(raf);raf=0;return}
+   if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}
+  }
+  const visibility=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{
+   visible=entry.isIntersecting;schedule()
+  })
+  visibility?.observe(canvas)
+  document.addEventListener('visibilitychange',schedule,options)
   function tick(t:number){
    if(abort.signal.aborted)return
    raf=requestAnimationFrame(tick)
@@ -582,9 +593,9 @@ export function FighterStage(props:Props){
     if(pair)for(const row of cast[i].forms)if(row!==p.row)void loadForm(p.fighter,row,p.art).catch(()=>{})
    }
   })).then(()=>{
-   if(!abort.signal.aborted)raf=requestAnimationFrame(tick)
+   ready=true;schedule()
   }).catch(e=>console.warn('Không tải được hoạt ảnh nhân vật',e))
-  return ()=>{abort.abort();observer.disconnect();cancelAnimationFrame(raf)}
+  return ()=>{abort.abort();observer.disconnect();visibility?.disconnect();cancelAnimationFrame(raf)}
  },[props.reduced,props.quality])
  return createPortal(<div ref={root} className="kurama-stage" data-team={props.cast[0].fighter.team}>
   <canvas className="kurama-fx" aria-hidden="true"/>

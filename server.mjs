@@ -220,7 +220,7 @@ export async function handleRequest(req,res,backend) {
    const user=backend?await backend.user(req):userOf(req);
    if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':'/'}); return res.end(); }
   }
-  const staticPath=/^\/(?:chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav|glb|woff2))$/.test(route)?route:null;
+  const staticPath=/^\/(?:chunks\/(?:admin|study|shop|interface|login)-[a-f0-9]{12}\.css|chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav|glb|woff2))$/.test(route)?route:null;
   if (!staticPath && !['/','/index.html','/admin','/study'].includes(route) && !route.startsWith('/admin/')) fail(404,'Không tìm thấy trang.');
   const asset=staticPath || '/index.html';
   if(asset==='/ui-preview.html') res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");

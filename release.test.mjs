@@ -23,7 +23,8 @@ test('Release polling stays independent of the API and bypasses static caches',(
 
 test('Immutable images match their fingerprints and the browser loads one shared runtime',()=>{
   const css=read('public/style.css').toString(), entry=read('public/app.js').toString();
-  const chunks=new Set(entry.match(/chunks\/[a-z-]+-[\w-]{8}\.js/g));
+  const runtime=read('public/'+entry.match(/chunks\/app-[\w-]{8}\.js/)[0]).toString();
+  const chunks=new Set((entry+runtime).match(/chunks\/[a-z-]+-[\w-]{8}\.js/g));
   const common=Array.from(chunks).find(name=>name.startsWith('chunks/common-'));
   assert.ok(common && read('public/index.html').toString().includes('rel="modulepreload" href="/'+common+'"'));
   assert.ok([...chunks].some(name=>name.startsWith('chunks/game-shop-')));

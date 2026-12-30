@@ -1,8 +1,8 @@
-import type {LoginResponse} from './types';
-import {PinDialog} from './pin-dialog';
-import {RecoveryAdmin,RecoveryStudent,savedRecovery} from './password-recovery';
+import {RecoveryAdmin} from './password-recovery';
+import {appRoot,modalRoot,Login,StudentBrand,togglePassword,toggleSound} from './login';
+import {loadStyle,signedView,shopStyle} from './screen';
 import {requestJSON} from './api-response';
-import {startUpdates} from './updates';
+import type {startUpdates} from './updates';
 import {suggestedLogo} from '../course-logos.mjs';
 import {choiceCount} from '../answer-code.mjs';
 import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
@@ -61,7 +61,7 @@ import {
 import { activityLabel, tables, scopedQuestions } from './admin-model';
 import { createRef, useContext, useEffect, useRef, useState } from 'react';
 import {PhoneStudy,usePhone} from './phone';
-import { createRoot } from 'react-dom/client';
+
 import {listenForTeacher} from './teacher-screen';
 import { useChatPosition } from './chat-position';
 import { flushSync } from 'react-dom';
@@ -72,32 +72,12 @@ let editors:typeof import('./admin-editors');
 let adminPanels:typeof import('./admin-panels');
 let gameShop:typeof import('./game-shop');
 async function prepareShop(){
-  gameShop ??= await import('./game-shop');
+  [gameShop]=await Promise.all([import('./game-shop'),shopStyle()]);
 }
-declare const __LUMI_STYLES__: {login:string;full:string};
-const screenStyle=document.querySelector<HTMLLinkElement>('link[data-href^="/style.css"]');
-let activeStyle:Promise<void>|undefined;
-function loadStyle(view:'login'|'full'){
-  if(!screenStyle)return Promise.resolve();
-  const path=__LUMI_STYLES__[view];
-  if(screenStyle.getAttribute('href')===path && activeStyle)return activeStyle;
-  activeStyle=new Promise<void>((resolve,reject)=>{
-    screenStyle.onload=()=>resolve();
-    screenStyle.onerror=()=>{
-      if(screenStyle.getAttribute('href')===path)screenStyle.href=screenStyle.dataset.href!;
-      else reject(new Error('Không tải được giao diện. Hãy thử lại.'));
-    };
-    screenStyle.href=path;
-  });
-  return activeStyle;
-}
-const onLanding=location.pathname==='/'||location.pathname==='/index.html';
-const entryStyle=loadStyle(onLanding?'login':'full');
 const app = document.querySelector<HTMLElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 const notice = document.querySelector<HTMLElement>('#notice')!;
-const appRoot = createRoot(app);
-const modalRoot = createRoot(dialog);
+
 listenForTeacher();
 const inboxContent = createRef<Dispatch<SetStateAction<ReactNode>>>(),
   logContent = createRef<Dispatch<SetStateAction<ReactNode>>>();
@@ -332,10 +312,6 @@ function courseNavigation(destination: 'home' | 'lessons' = 'home') {
     }),
   );
 }
-function StudentBrand() {
-  return <div className="student-brand"><img src="/assets/lumi-192.png" width="44" height="44" alt=""/><div><strong>Lumi</strong></div></div>;
-}
-
 function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
   const memberTitle=signed.useMemberTitle(state.user?.id);
   const wallet=signed.useWallet()?.data;
@@ -728,11 +704,6 @@ window.addEventListener('appinstalled', () => {
   installPrompt = null;
   render();
 });
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker
-    .register('/sw.js')
-    .catch((error) => console.warn('Lumi service worker:', error));
-}
 function installButton(withLabel=false) {
   if (
     installedHere ||
@@ -786,153 +757,6 @@ const events = {
   onFocus: prepareRead,
 };
 
-function Login() {
-  const [recovery,setRecovery]=useState(()=>savedRecovery()!==null);
-  const form=useRef<HTMLFormElement>(null);
-  const [popup,show]=useState<'pin'|'setup'>();
-  const [message,tell]=useState(''),[problem,warn]=useState(''),[busy,lock]=useState(false);
-  const [resetPin,reset]=useState(false);
-  const timer=useRef<number|undefined>(undefined),sequence=useRef(0),bypass=useRef('');
-  const field=(name:string)=>form.current!.elements.namedItem(name) as HTMLInputElement;
-  function cancelLookup(){
-    window.clearTimeout(timer.current);
-    sequence.current++;
-  }
-  useEffect(()=>()=>cancelLookup(),[]);
-  function passwordMode(note='',replacePin=false){
-    cancelLookup();
-    bypass.current=field('username').value.trim();
-    field('password').value='';
-    show(undefined);warn('');tell(note);reset(replacePin);
-    requestAnimationFrame(()=>form.current?.querySelector<HTMLInputElement>('#sky-password')?.focus());
-  }
-  async function lookup(advance=false){
-    cancelLookup();
-    const username=field('username').value.trim(),ticket=sequence.current;
-    if(!username||busy||popup||recovery)return;
-    if(bypass.current===username||field('password').value){
-      if(advance)field('password').focus();
-      return;
-    }
-    try{
-      const result=await api<LoginResponse>('/login','POST',{action:'pin-status',username});
-      if(ticket!==sequence.current||!form.current||username!==field('username').value.trim()||dialog.open)return;
-      if('step' in result&&result.step==='pin'&&!field('password').value){
-        warn('');show('pin');
-      }else if(advance)field('password').focus();
-    }catch{if(advance&&ticket===sequence.current&&form.current)field('password').focus()}
-  }
-  async function submitLogin(event:FormEvent){
-    event.preventDefault();event.stopPropagation();
-    if(busy)return;
-    cancelLookup();
-    const form=event.currentTarget as HTMLFormElement;
-    const data=new FormData(form);
-    const username=field('username').value.trim(),remember=field('remember').checked;
-    const pin=data.getAll('pin').join(''),confirm=data.getAll('confirm').join('');
-    function clearRow(name:'pin'|'confirm'){
-      const cells=form.querySelectorAll<HTMLInputElement>('input[name="'+name+'"]');
-      cells.forEach(cell=>cell.value='');
-      cells[0]?.focus();
-    }
-    if(popup==='setup'&&pin!==confirm){clearRow('confirm');warn('Hai mã PIN chưa khớp. Em hãy nhập lại.');return}
-    lock(true);warn('');tell('');
-    try{
-      const result=await api<LoginResponse>('/login','POST',{username,remember,
-        ...(popup==='pin'?{action:'pin',pin}:{action:popup?'set-pin':'password',password:field('password').value,resetPin,pin,confirm})});
-      if('step' in result){
-        if(result.step==='password'){
-          passwordMode(result.remaining===0?'Em đã nhập sai PIN 5 lần. Hãy đăng nhập bằng mật khẩu.':'Hãy đăng nhập bằng mật khẩu.');
-        }else if(result.step==='setup')show('setup');
-        else {
-          warn('Mã PIN chưa đúng. Em còn '+result.remaining+' lần thử.');
-          clearRow('pin');
-        }
-        return;
-      }
-      if(result.role==='admin')return location.replace('/admin');
-      show(undefined);
-      history.replaceState(null,'','/study');
-      await boot();
-    }catch(e){warn(e instanceof Error?e.message:'Không thể đăng nhập. Vui lòng thử lại.')}
-    finally{lock(false)}
-  }
-  function recover(){
-    cancelLookup();show(undefined);warn('');tell('');setRecovery(true);
-    if(recovery)window.dispatchEvent(new Event('show-recovery'));
-  }
-  const help=(topic:'help'|'teacher')=>{
-    const name=document.querySelector<HTMLInputElement>('[data-form="login"] input[name=username]')?.value.trim();
-    const message='Thầy cô ơi, em cần hỗ trợ đăng nhập Lumi'+(name?' với tài khoản '+name:'')+'.';
-    openModal(topic==='help'?'Trợ giúp đăng nhập':'Liên hệ giáo viên',
-      <div className="sky-guide">
-        {topic==='help'&&<><p>Lần đầu, nhập tên tài khoản và mật khẩu thầy cô đã cấp, rồi tạo mã PIN gồm 4 chữ số.</p>
-          <p>Lần sau, nhập tên tài khoản rồi dùng PIN. Nếu quên PIN hoặc nhập sai 5 lần, em cần dùng mật khẩu. Trên máy ở trường, hãy bỏ chọn “Ghi nhớ đăng nhập”.</p></>}
-        <p>Em có thể gửi lời nhắn này cho thầy cô qua nhóm lớp. Đừng gửi mật khẩu hoặc mã PIN nhé!</p>
-        <blockquote>{message}</blockquote>
-        <button type="button" onClick={async e=>{
-          const btn=e.currentTarget;
-          try{await navigator.clipboard.writeText(message);btn.textContent='Đã sao chép'}
-          catch{btn.textContent='Hãy chọn lời nhắn để sao chép'}
-        }}>Sao chép lời nhắn</button>
-      </div>,{type:'sky-guide'});
-  };
-  return <main className="sky-login" {...events}>
-    <header>
-      <StudentBrand/>
-      {actionIcon(state.sound?'Tắt nhạc':'Bật nhạc','audio','sound',{'aria-pressed':state.sound})}
-      <button type="button" onClick={()=>help('help')}><span aria-hidden="true">?</span>Trợ giúp</button>
-    </header>
-    <div className="sky-intro">
-      <h1>Bật sáng tiềm năng</h1>
-      <p>Khám phá tri thức cùng Lumi</p>
-    </div>
-    <form ref={form} className="sky-card" data-form="login" aria-labelledby="sky-title" onSubmit={submitLogin}>
-      <div>
-        <h2 id="sky-title">Đăng nhập <span aria-hidden="true">👋</span></h2>
-        <p>Chào mừng bạn trở lại!</p>
-      </div>
-      <div>
-        <label htmlFor="sky-account">Tên tài khoản</label>
-        <div className="sky-field">{icon('user')}
-          <input id="sky-account" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Nhập tên tài khoản" required maxLength={48}
-            readOnly={busy} onInput={()=>{
-              cancelLookup();bypass.current='';reset(false);warn('');tell('');
-              timer.current=window.setTimeout(()=>void lookup(),750);
-            }} onBlur={()=>void lookup()} onKeyDown={e=>{
-              if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();void lookup(true)}
-            }}/>
-        </div>
-      </div>
-      <div>
-        <label htmlFor="sky-password">Mật khẩu</label>
-        <div className="sky-field">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
-          <input id="sky-password" name="password" type="password" autoComplete="current-password" placeholder="Nhập mật khẩu" required maxLength={128} readOnly={busy} onInput={cancelLookup}/>
-          {actionIcon('Hiện mật khẩu','eye','eye')}
-        </div>
-      </div>
-      <div className="sky-options">
-        <label><input type="checkbox" name="remember"/> Ghi nhớ đăng nhập</label>
-        <button type="button" disabled={busy} onClick={recover}>Quên mật khẩu?</button>
-      </div>
-      {message&&<p role="status">{message}</p>}
-      <p className="form-error" aria-live="polite">{!popup&&problem}</p>
-      <button className="sky-submit" type="submit" disabled={busy}>{resetPin?'Đặt lại mã PIN':'Đăng nhập'} {icon('right')}</button>
-      <div className="sky-contact">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v5q0 5-9 5"/><rect x="2" y="12" width="5" height="7" rx="2"/><rect x="17" y="12" width="5" height="7" rx="2"/></svg>
-        Cần hỗ trợ? <button type="button" onClick={()=>help('teacher')}>Liên hệ giáo viên</button>
-      </div>
-    </form>
-    {popup&&<PinDialog setup={popup==='setup'} username={field('username').value.trim()} problem={problem}
-      busy={busy} submit={submitLogin} password={passwordMode} recover={recover}/>}
-    {recovery&&<RecoveryStudent api={api} username={form.current?field('username').value.trim():''}
-      close={username=>{
-        setRecovery(false);
-        if(username){field('username').value=username;passwordMode('Đã đổi mật khẩu. Em hãy đăng nhập bằng mật khẩu mới.');}
-      }}/>}
-  </main>;
-}
 const fetchNoticeHistory = () => api<SentNotice[]>('/admin/notices');
 function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: number }) {
   const draftKey='notice:'+(userId??'group');
@@ -1024,8 +848,11 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
 
       }
       if(!admin){
+        const next=result.friends??{};
+        if(supportUnread===result.unread && Object.keys(next).length===Object.keys(friendUnread).length &&
+           Object.keys(next).every(k=>friendUnread[Number(k)]===next[Number(k)]) && lastUnread.current!==undefined)return;
         supportUnread=result.unread;
-        friendUnread=result.friends??{};
+        friendUnread=next;
         window.dispatchEvent(new CustomEvent('lumi-support-count',{detail:{supportUnread,friendUnread}}));
       }
       const total=result.unread+Object.values(result.friends??{}).reduce((a,b)=>a+b,0);
@@ -2329,43 +2156,6 @@ function promptDelete(id: number) {
     </div>,
   );
 }
-let audio: AudioContext,
-  musicInterval: number,
-  chordIndex = 0;
-function playChord() {
-  const progression = [
-    [48, 55, 60, 64, 67],
-    [45, 52, 57, 60, 64],
-    [41, 48, 53, 57, 60],
-    [43, 50, 55, 59, 62],
-  ];
-  progression[chordIndex++ % progression.length].forEach((n, i) => {
-    const time = audio.currentTime + i * 0.45;
-    const note = audio.createOscillator();
-    const gain = audio.createGain();
-    note.type = i % 2 ? 'sine' : 'triangle';
-    note.frequency.value = 440 * 2 ** ((n - 69) / 12);
-    gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(0.025, time + 0.25);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + 3.7);
-    note.connect(gain).connect(audio.destination);
-    note.start(time);
-    note.stop(time + 3.8);
-  });
-}
-async function toggleSound() {
-  if (state.sound) {
-    clearInterval(musicInterval);
-    await audio.suspend();
-  } else {
-    audio ||= new AudioContext();
-    await audio.resume();
-    playChord();
-    musicInterval = setInterval(playChord, 4200);
-  }
-  state.sound = !state.sound;
-  refreshMedia();
-}
 function refreshMedia() {
   setBackground();
   render();
@@ -2435,7 +2225,7 @@ function Learning() {
    window.removeEventListener('pageshow',restore);
   };
  },[accountId,viewing]);
-  if (!state.user) return <Login />;
+  if (!state.user) return <Login api={api} boot={boot} />;
   if (state.admin)
     return (
       <Layout activityStatus={activityStatus}>
@@ -2631,7 +2421,7 @@ async function resumeStudy(saved:ReloadPosition){
   render();
   return true;
 }
-async function boot() {
+async function boot(initial?:Session) {
   profileGift=undefined;
   const study = location.pathname === '/study' || location.pathname === '/study/';
   const saved = study ? history.state?.study : null;
@@ -2640,24 +2430,14 @@ async function boot() {
     params.set('course', saved.course);
     params.set('owner', saved.user);
   }
-  if(location.pathname==='/' || location.pathname==='/index.html'){
-    // Start the login background in parallel with the session request.
-    const src='/assets/lumi-login-sky.webp';
-    if(!document.querySelector('link[data-login-art]')){
-      const hint=document.createElement('link');
-      hint.dataset.loginArt='true';
-      hint.rel='preload';hint.as='image';hint.href=src;
-      document.head.append(hint);
-    }
-  }
-  const data = await api<Session>('/session' + (study ? '?' + params : ''));
+  const data = initial ?? await api<Session>('/session' + (study ? '?' + params : ''));
   if(data.user && location.pathname!=='/' && location.pathname!=='/index.html'){
-    [signed]=await Promise.all([import('./signed-in'),loadStyle('full')]);
+    [signed]=await Promise.all([import('./signed-in'),loadStyle(study?'study':signedView)]);
   }
   state.notes = data.notes || {};
   state.user = data.user;
   if (!data.user) {
-    await entryStyle;
+    await loadStyle('login');
     state.admin = false;
     return render();
   }
@@ -2733,16 +2513,8 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
   switch (action) {
     case 'install-learning':
       return installLearning();
-    case 'eye': {
-      const field = element.parentElement?.querySelector('input');
-      if (!field) return;
-      field.type = field.type === 'password' ? 'text' : 'password';
-      element.title = field.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu';
-      element.setAttribute('aria-label', element.title);
-      break;
-    }
-    case 'sound':
-      return toggleSound();
+    case 'eye': return togglePassword(element);
+    case 'sound': return toggleSound(refreshMedia);
     case 'logout':
       chatDrafts.clear();friendDrafts.clear();lastPeer=0;supportUnread=0;friendUnread={};
       await api('/logout', 'POST', {});
@@ -3178,14 +2950,31 @@ function historyPath(lesson: number | string | undefined, mode?: string) {
   return '/courses/' + state.course.id + '/history?' + (mode === 'mock' ? 'mode=mock' : 'lesson=' + lesson);
 }
 let preparedRead: { path: string; time: number; request: Promise<unknown> } | null;
+let courseHover:number|undefined;
 function prepareRead(event: SyntheticEvent) {
   if (!(event.target instanceof HTMLElement || event.target instanceof SVGElement)) return;
   const el = event.target.closest<HTMLButtonElement>('[data-action]');
   if (!el || el.disabled || !state.course || state.busy) return;
   const { action, lesson, mode, id } = el.dataset;
+  if(document.hidden||!state.user||state.admin||navigator.onLine===false)return;
+  const connection=(navigator as Navigator & {connection?:{saveData:boolean;effectiveType:string}}).connection;
+  if(connection?.saveData||connection?.effectiveType?.endsWith('2g'))return;
+  if((action==='course'||action==='student-home') && id && !state.attempt){
+    const target=Number(id);
+    if(recentReport(target)||!state.courses.some(c=>c.id===target))return;
+    const owner=state.user.id,epoch=reportEpoch;
+    clearTimeout(courseHover);
+    courseHover=window.setTimeout(()=>{
+      if(document.hidden||!el.isConnected||!el.matches(':hover,:focus-within')||state.busy||state.attempt||
+          state.user?.id!==owner||epoch!==reportEpoch||recentReport(target))return;
+      void api<HomeData>('/courses/'+target).then(home=>{
+        if(state.user?.id===owner&&reportEpoch===epoch&&home.course.id===target)rememberReport(home);
+      }).catch(()=>{});
+    },180);
+    return;
+  }
   if(action==='rewards-shop' && !gameShop && shopAvailable()){
-    const network=(navigator as Navigator & {connection?:{saveData:boolean;effectiveType:string}}).connection;
-    if(!network?.saveData && !network?.effectiveType?.endsWith('2g') && !('relatedTarget' in event && event.relatedTarget instanceof Node && el.contains(event.relatedTarget))){
+    if(!('relatedTarget' in event && event.relatedTarget instanceof Node && el.contains(event.relatedTarget))){
       const warm=()=>{if(!document.hidden && el.isConnected && el.matches(':hover,:focus-within'))void prepareShop().catch(()=>{});};
       if('requestIdleCallback' in window)window.requestIdleCallback(warm,{timeout:800});
       else setTimeout(warm,150);
@@ -3619,21 +3408,22 @@ setInterval(async () => {
     for (const key of ['online', 'offline'] as const)
       document
         .querySelectorAll('[data-presence=' + key + ']')
-        .forEach((el) => (el.textContent = String(fresh.presence[key])));
+        .forEach(el=>{
+          const count=String(fresh.presence[key]);
+          if(el.textContent!==count)el.textContent=count;
+        });
     if (state.admin) await refreshActivity();
   } catch {
     /* The next heartbeat retries. */
   } finally {refreshingSession=false}
 }, 15000);
-Promise.all([boot(),entryStyle]).then(()=>startUpdates(
+export async function startWorkspace(session:Session):Promise<Parameters<typeof startUpdates>>{
+  await boot(session);
+  return [
   ()=>!state.busy && !state.attempt && !positionSave && !pendingChoices.size && !pendingMarks.size &&
     !chatDrafts.size && !friendDrafts.size && !state.review?.saving.size && (state.admin ? state.adminTab==='home' :
       ['home','lessons','catalog','history','readback'].includes(state.page)),
   ()=>!state.admin && state.page==='home' && !!state.user && !document.querySelector('input:focus,textarea:focus'),
   flash
-)).catch((error) => appRoot.render(
-  <main className="loading">
-    <p role="alert">{errorMessage(error)}</p>
-    <button type="button" className="button primary" onClick={()=>location.reload()}>Thử lại</button>
-  </main>
-));
+  ];
+}

@@ -13,8 +13,9 @@ test('Lumi loads one consistent build without merge markers',()=>{
  const html=read('index.html');
  assert.deepEqual([...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(m=>m[1]),['/app.js?v='+version]);
  assert.ok(html.includes('data-href="/style.css?v='+version+'"'));
- for(const part of ['login','interface']){
-  const asset=read('app.js').match(new RegExp('chunks/'+part+'-[a-f0-9]{12}\\.css'))?.[0];
+ const shared=read(read('app.js').match(/chunks\/common-[\w-]{8}\.js/)[0]);
+ for(const part of ['login','interface','study','admin','shop']){
+  const asset=shared.match(new RegExp('chunks/'+part+'-[a-f0-9]{12}\\.css'))?.[0];
   assert.ok(asset && existsSync(file(asset)),part);
  }
  const chunks=[...html.matchAll(/rel="modulepreload" href="\/(chunks\/common-[^"]+\.js)"/g)];
@@ -24,9 +25,9 @@ test('Lumi loads one consistent build without merge markers',()=>{
 
 test('the active admin bundle includes live submission tracking',()=>{
  const read=name=>readFileSync(new URL('./public/'+name,import.meta.url),'utf8');
- const panel=read('app.js').match(/import\(["']\.\/(chunks\/admin-panels-[\w-]+\.js)["']\)/);
+ const panel=read(read('app.js').match(/chunks\/app-[\w-]{8}\.js/)[0]).match(/import\(["']\.\/(admin-panels-[\w-]+\.js)["']\)/);
  assert.ok(panel,'Missing admin panel import');
- const admin=read(panel[1]);
+ const admin=read('chunks/'+panel[1]);
  for(const label of ['Vừa chuyển bài','Đang theo dõi','/admin/submissions?history=1']){
   assert.ok(admin.includes(label),'Rebuild admin panel to include '+label);
  }
@@ -34,9 +35,9 @@ test('the active admin bundle includes live submission tracking',()=>{
 
 test('the served Lumi Play admin panel and stylesheet include the same dashboard views',()=>{
  const read=name=>readFileSync(new URL('./public/'+name,import.meta.url),'utf8');
- const path=read('app.js').match(/import\(["']\.\/(chunks\/admin-panels-[\w-]+\.js)["']\)/)?.[1];
+ const path=read(read('app.js').match(/chunks\/app-[\w-]{8}\.js/)[0]).match(/import\(["']\.\/(admin-panels-[\w-]+\.js)["']\)/)?.[1];
  assert.ok(path,'Missing admin panel import');
- const panel=read(path),css=read('style.css');
+ const panel=read("chunks/"+path),css=read('style.css');
  for(const marker of ['ps-conditions','lp-person','lp-tag','lp-pc','lp-ring','lp-manage']){
   assert.ok(panel.includes(marker)&&css.includes('.'+marker),'Missing Lumi Play UI in current build: '+marker);
  }

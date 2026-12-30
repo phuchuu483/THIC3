@@ -207,12 +207,13 @@ export async function directRead(db,key,url,fail){
  if(session){
   // Count the authenticated viewer as present on this heartbeat, even after inactivity.
   const row=await db.prepare(`SELECT u.id,u.role,u.first,u.last,u.username,u.email,u.seen,
-    (SELECT COUNT(*) FROM users WHERE active=1) AS total,
-    (SELECT COUNT(*) FROM users WHERE id=u.id OR (${onlineSql})) AS online
+    (SELECT json_array(COUNT(*),COUNT(*) FILTER (WHERE id=u.id OR (${onlineSql})))
+     FROM users WHERE active=1) AS counts
     FROM sessions s JOIN users u ON s.user=u.id WHERE s.key=? AND s.expires>? AND u.active=1`)
     .bind(time-90000,time,key,time).first();
   if(!row)return {user:null};
-  const {seen,total,online,...profile}=row;
+  const {seen,counts,...profile}=row;
+  const [total,online]=JSON.parse(counts);
   if(seen<time-20000)await db.prepare('UPDATE users SET seen=? WHERE id=? AND seen<?').bind(time,profile.id,time-20000).run();
   return {user:profile,presence:{online,offline:total-online}};
  }

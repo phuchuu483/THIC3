@@ -38,9 +38,9 @@ export default defineConfig({
  build: {
   outDir: 'public',
   emptyOutDir: false,
-  rollupOptions: {input: 'frontend/app.tsx', output: {entryFileNames: 'app.js',chunkFileNames:'chunks/[name]-[hash].js',
+  rollupOptions: {input: 'frontend/entry.tsx', output: {entryFileNames: 'app.js',chunkFileNames:'chunks/[name]-[hash].js',
     manualChunks(id){
-      if(id.includes('vite/preload-helper') || /\/(course-logos|answer-code)\.mjs$/.test(id) || id.includes('/node_modules/') || /frontend\/(shared|controls|phone|pin-dialog|password-recovery|api-response|teacher-screen|chat-position|admin-model|admin-drafts|reload-position|updates)\.tsx?$/.test(id))return 'common';
+      if(id.includes('vite/preload-helper') || id.includes('/node_modules/') || /frontend\/(shared|login|screen|pin-dialog|password-recovery|api-response|updates)\.tsx?$/.test(id))return 'common';
       if(/frontend\/(character-preview|character-catalog|reward-conditions|pet-skills|pet-roster|rewards|student|admin-header-tools|admin-icons|studio-model|product-price)\.tsx?$/.test(id))return 'learning';
     }}}
  },

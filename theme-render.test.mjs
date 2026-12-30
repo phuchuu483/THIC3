@@ -157,6 +157,8 @@ test('Server trả đúng phiên bản JS và CSS của Gói chủ đề',async(
       hash.update(bytes);
       let content=bytes.toString();
       if(name==='app.js'){
+        const runtime=content.match(/chunks\/app-[\w-]{8}\.js/)[0];
+        content+=await (await fetch(url+'/'+runtime)).text();
         const panels=content.match(/chunks\/admin-panels-[\w-]{8}\.js/)?.[0];
         assert.ok(panels);
         const response=await fetch(url+'/'+panels);
