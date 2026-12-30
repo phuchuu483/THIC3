@@ -1,12 +1,15 @@
 // Form order is independent of the legacy sprite rows stored in the catalog.
-export const ninjaForm=(sheet:string,row:number)=>sheet==='Naruto'?row:[4,3,5][row]
+export const ninjaForm=(sheet:string,row:number)=>sheet==='Naruto'?row:sheet==='Minato'?6+row:sheet==='Tobirama'?8:[4,3,5][row]
 export const ninjaMoves=[
  ['Rasengan','#13bcff'],['Đa Trọng Ảnh Phân Thân','#ff9d29'],['Rasenshuriken','#18ddff'],
  ['Cầu Đạo Ngọc','#7152b8'],['Dung Độn Rasenshuriken','#ff4c0b'],['Lục Đạo Siêu Đại Ngọc Rasenshuriken','#ffb600'],
  ['Baryon Liên Kích','#f42b15'],['Cửu Vĩ Loạn Kích','#ff571c'],['Baryon Rasengan','#ff2614'],
  ['Chidori','#148bff'],['Hỏa Độn – Hào Hỏa Cầu','#ff5217'],['Kirin','#367bff'],
  ['Chidori Katana','#9a35ff'],['Amaterasu','#8927cc'],['Chibaku Tensei','#5837ba'],
- ['Susanoo Trảm Kích','#a830ff'],['Yasaka Magatama','#962cff'],['Indra no Ya','#852aff']
+ ['Susanoo Trảm Kích','#a830ff'],['Yasaka Magatama','#962cff'],['Indra no Ya','#852aff'],
+ ['Rasengan','#13bcff'],['Phi Lôi Thần Nhị Đoạn','#ffbd23'],['Ōdama Rasengan','#12caff'],
+ ['Rasengan Kurama','#16ecff'],['Phi Lôi Thần Kurama','#ff9315'],['Vĩ Thú Ngọc','#a33aff'],
+ ['Thủy Đoạn Ba','#088edf'],['Phi Lôi Thần Trảm','#27c6ff'],['Thủy Long Đạn','#18bcff']
 ]
 export function ninjaSkill(sheet:string,row:number,slot:number){
  const [name,color]=ninjaMoves[ninjaForm(sheet,row)*3+slot]

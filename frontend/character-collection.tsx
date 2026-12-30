@@ -156,7 +156,7 @@ export function CharacterCollection({roster,close,control}:Props){
             <button disabled={busy} onClick={()=>void buy(item)}>{busy?'Đang xử lý…':'Xác nhận đổi '+format(item.price)+' xu'}</button>
            </>:<button disabled={busy} onClick={()=>{notify('');confirm(item)}}>Mua · {format(item.price)} xu</button>}
         </div>}
-        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.sheet==='Minato'?'Giữ trái để tụ lực · Chuột phải để đổi dạng':fighter.sheet==='Tobirama'?'Giữ trái để gọi Thủy Long Đạn · Chuột phải để chém':fighter.team==='friends'?'Chuột phải để đổi bảo bối · Bấm, bấm đúp hoặc giữ để dùng chiêu':'')||''}</div>
+        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.sheet==='Minato'?'Bấm hoặc bấm đúp để ra chiêu · Giữ để ngắm · Chuột phải để đổi dạng':fighter.sheet==='Tobirama'?'Bấm đúp hoặc chuột phải để chém · Giữ để gọi Thủy Long Đạn':fighter.team==='friends'?'Chuột phải để đổi bảo bối · Bấm, bấm đúp hoặc giữ để dùng chiêu':'')||''}</div>
       </div>}
     </div>
   </section>

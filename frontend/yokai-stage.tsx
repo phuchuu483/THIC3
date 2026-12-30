@@ -117,7 +117,9 @@ export function FighterStage(props:Props){
    const b=p.button
    b.addEventListener('contextmenu',e=>{
     e.preventDefault()
-    if(finish||p.flight||p.rage>=0||!latest.current.cast[i].unlocked||p.press||clock-p.change<1000)return
+    if(finish||p.flight||p.rage>=0||p.press||clock-p.change<1000)return
+    if(p.sheet==='Tobirama'){pause();p.tap=-1000;fire(p,1);return}
+    if(!latest.current.cast[i].unlocked)return
     pause()
     if(shinobi||standard){
      const options=latest.current.cast[i].forms
@@ -182,7 +184,13 @@ export function FighterStage(props:Props){
      fire(p,2,holdTarget(p,{x:e.clientX,y:e.clientY}),e.timeStamp-a.start-340)
     }else tap(p)
    },options)
-   b.addEventListener('lostpointercapture',()=>{p.press=null},options)
+   function cancelPress(e:PointerEvent){
+    if(p.press?.id===e.pointerId)p.press=null
+   }
+   b.addEventListener('lostpointercapture',cancelPress,options)
+   b.addEventListener('pointercancel',cancelPress,options)
+   window.addEventListener('blur',()=>{p.press=null},options)
+   window.addEventListener('keydown',e=>{if(e.key==='Escape')p.press=null},options)
    b.addEventListener('click',e=>{if(!e.detail&&!finish&&p.rage<0){pause();tap(p)}},options)
   })
   function duel(){
@@ -492,6 +500,9 @@ export function FighterStage(props:Props){
     }else if(a?.drag)frame=4
     else if(clock-p.hit<410)frame=17
     else if(p.running)frame=6+Math.floor(p.step)%6
+    else if(!reduced&&!shot&&!a&&!changing&&clock%8700<1900&&(p.sheet==='Minato'||p.sheet==='Tobirama')){
+     frame=[0,30,30,32][Math.floor(clock%8700/475)]
+    }
     else if(p.sheet==='Sasuke')frame=p.row===2?18:p.row===0?26:0
     const motion=p.running&&p.row===1&&(p.sheet==='Kurama'||p.sheet==='Susanoo')&&forced===undefined&&!shot&&!changing
      ?travelFrame(p.sheet==='Kurama',p.distance,p.remaining):undefined
@@ -513,8 +524,8 @@ export function FighterStage(props:Props){
       if(p.rage>=0)frame=clock-p.rage<140?46:[47,48,27][volleyCount(clock-p.rage)%3]
      }
     }
-    const aim=hold&&a&&founders?holdTarget(p,a.aim):a?.aim
-    if(hold&&founders&&aim)p.dir=aim.x>=p.x?1:-1
+    const aim=hold&&a&&(founders||shinobi)?holdTarget(p,a.aim):a?.aim
+    if(hold&&(founders||shinobi)&&aim)p.dir=aim.x>=p.x?1:-1
     const cast=hold&&a&&aim?{age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
@@ -567,7 +578,7 @@ export function FighterStage(props:Props){
     c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(middle-S*.4,bar,S*.008*p.hp,5)
    }
    if(b.dataset.form!==String(p.row)){
-    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ','Bấm 3 lần'].slice(0,skillCount(p.sheet,p.row)).map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':'')+' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần'
+    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ','Bấm 3 lần'].slice(0,skillCount(p.sheet,p.row)).map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':p.sheet==='Tobirama'?' · Chuột phải để chém':'')+' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần'
     b.dataset.form=String(p.row)
    }
    p.visibleX=x;p.visibleY=y;b.hidden=false;b.style.width=s*.88+'px';b.style.height=s*.91+'px'

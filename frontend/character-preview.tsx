@@ -14,8 +14,7 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
   let observer:IntersectionObserver|undefined
   async function play(){
    const row=skin?.row??baseRow(fighter)
-   const render=['Minato','Tobirama'].includes(fighter.sheet)?await (await import('./hokage.mjs')).previewHokage(c,fighter.sheet,row,mode):
-    fighter.team==='ninja'?await (await import('./shinobi')).previewNinja(c,fighter.sheet,row,mode):
+   const render=fighter.team==='ninja'?await (await import('./shinobi')).previewNinja(c,fighter.sheet,row,mode):
     fighter.team==='yokai'?await (await import('./yokai')).previewYokai(c,fighter.sheet,row,mode):
     await (await import('./fighter-art')).preview(c,fighter,row,mode)
    if(disposed)return

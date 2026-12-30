@@ -1,6 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
 import {baseRow,useRoster} from './pet-roster'
-import {HokageStage} from './hokage-stage'
 import {FriendStage} from './friend-stage'
 import {FighterStage} from './yokai-stage'
 import {CharacterCollection} from './character-collection'
@@ -66,11 +65,9 @@ export function HomeDuo({user}:{user:number}){
   useEffect(()=>{window.dispatchEvent(new Event('lumi-pet-layout'))},[pairKey,reduced])
   const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],reverting:reverting&&p.sheet==='Kurama',forms:forms[i],unlocked:forms[i].length>1,cycle:(shown?:number)=>cycle(i,shown)}))
   const friends=cast.filter(m=>m.fighter.team==='friends')
-  const hokage=cast.filter(m=>['Minato','Tobirama'].includes(m.fighter.sheet))
-  if(friends.length||hokage.length)return <>
-    {!!hokage.length&&<HokageStage key={'hokage/'+pairKey} cast={hokage} quality={quality} reduced={reduced}/>}
-    {!!friends.length&&<FriendStage key={pairKey} cast={friends} quality={quality} reduced={reduced}/>}
-    {cast.filter(m=>!friends.includes(m)&&!hokage.includes(m)).map(m=><FighterStage key={m.fighter.id} cast={[m]} quality={quality} reduced={reduced}/>)}
+  if(friends.length)return <>
+    <FriendStage key={pairKey} cast={friends} quality={quality} reduced={reduced}/>
+    {cast.filter(m=>!friends.includes(m)).map(m=><FighterStage key={m.fighter.id} cast={[m]} quality={quality} reduced={reduced}/>)}
   </>
   if(team&&!reduced)return <FighterStage key={pairKey} cast={cast} reduced={false} quality={quality}/>
   return <>{cast.map(member=><FighterStage key={member.fighter.id} cast={[member]} reduced={reduced} quality={quality}/>)}</>

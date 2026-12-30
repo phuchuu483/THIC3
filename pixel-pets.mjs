@@ -19,8 +19,8 @@ export const fighters=[
  {id:'pet-nobita',name:'Nobita',sheet:'Nobita',team:'friends',skill:'Máy bay giấy',color:'#ffc735'},
  {id:'pet-hashirama',name:'Hashirama',sheet:'Hashirama',team:'founders',skill:'Mộc Long',color:'#12c579'},
  {id:'pet-madara',name:'Madara',sheet:'Madara',team:'founders',skill:'Hào Hỏa Diệt Khước',color:'#ff5318'},
- {id:'pet-minato',name:'Namikaze Minato',sheet:'Minato',team:'solo',skill:'Rasengan',color:'#16bffe'},
- {id:'pet-tobirama',name:'Senju Tobirama',sheet:'Tobirama',team:'solo',skill:'Thủy Đoạn Ba',color:'#2279df'},
+ {id:'pet-minato',name:'Namikaze Minato',sheet:'Minato',team:'ninja',skill:'Rasengan',color:'#16bffe'},
+ {id:'pet-tobirama',name:'Senju Tobirama',sheet:'Tobirama',team:'ninja',skill:'Thủy Đoạn Ba',color:'#2279df'},
  {id:'pet-doraemon',name:'Doraemon',sheet:'Doraemon',team:'friends',skill:'Đèn pin thu nhỏ',color:'#149ffe'}
 ];
 
@@ -79,6 +79,8 @@ const opponentLists=new Map([
  ['pet-broly',['pet-gogeta','pet-goku','pet-vegeta']]
 ]);
 export function canDuel(a,b){
+ // Hokage share the shinobi controls but remain non-duelling companions.
+ if([a,b].some(p=>p.sheet==='Minato'||p.sheet==='Tobirama'))return false;
  if(a.team==='friends'||b.team==='friends')return false;
  const left=opponentLists.get(a.id),right=opponentLists.get(b.id);
  if(left||right)return (!left||left.includes(b.id))&&(!right||right.includes(a.id));
