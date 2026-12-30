@@ -29,6 +29,7 @@ export function FighterStage(props:Props){
   const abort=new AbortController(),options={signal:abort.signal}
   const {cast,reduced}=latest.current,pair=cast.length===2
   let W=0,H=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
+  const founders=cast[0].fighter.team==='founders'
   const shinobi=cast[0].fighter.team==='ninja'
   const standard=!shinobi&&cast[0].fighter.team!=='yokai'
   const skill=(sheet:string,row:number,slot:number)=>standard?moveFor(cast.find(m=>m.fighter.sheet===sheet)!.fighter,row,slot):
@@ -87,9 +88,15 @@ export function FighterStage(props:Props){
    combo=duelStart=swordClash=-1;fencing=-1;beat=-1;round=0;next=clock+5400
    for(const p of pets){p.running=false;if(!keepHealth)p.hp=100}
   }
-  function fire(p:Pet,slot:number,aim?:Point,heldMs?:number){
+  function defaultTarget(p:Pet){
    const other=pets.find(q=>q!==p)
-   const target=aim??(other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-S*.52})
+   return (other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-S*.52})
+  }
+  function holdTarget(p:Pet,aim:Point){
+   return Math.hypot(aim.x-p.x,aim.y-p.y+size(p)*.45)<S*.55?defaultTarget(p):aim
+  }
+  function fire(p:Pet,slot:number,aim?:Point,heldMs?:number){
+   const target=aim??defaultTarget(p)
    p.dir=target.x>=p.x?1:-1
    p.shot={slot,start:clock-(heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75),target,hit:false}
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
@@ -172,7 +179,7 @@ export function FighterStage(props:Props){
     }
     if(e.timeStamp-a.start>=340){
      p.tap=-1000
-     fire(p,2,Math.hypot(e.clientX-p.x,e.clientY-p.y+size(p)*.45)<S*.55?undefined:{x:e.clientX,y:e.clientY},e.timeStamp-a.start-340)
+     fire(p,2,holdTarget(p,{x:e.clientX,y:e.clientY}),e.timeStamp-a.start-340)
     }else tap(p)
    },options)
    b.addEventListener('lostpointercapture',()=>{p.press=null},options)
@@ -193,7 +200,8 @@ export function FighterStage(props:Props){
    if(Math.abs(dist)<2){p.distance=0;return false}
    if(p.dir!==Math.sign(dist))p.distance=0
    p.dir=Math.sign(dist);p.running=true
-   const step=Math.min(Math.abs(dist),dt*S*(form(p)===1? .0034:.0023))
+   const ramp=founders ? .45+.55*unit(Math.min(p.distance,Math.abs(dist)/S)/.34):1
+   const step=Math.min(Math.abs(dist),dt*S*ramp*(form(p)===1? .0034:.0023))
    p.x+=p.dir*step;p.step+=step/(S*.24)
    p.distance+=step/S;p.remaining=(Math.abs(dist)-step)/S
    return true
@@ -490,7 +498,7 @@ export function FighterStage(props:Props){
     if(standard){
      if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
      else if(p.running){
-      const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
+      const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
       if(motion)y-=s*.39*motion.lift
       else if(fly&&!pair)y-=s*.48*unit(Math.min(p.x,W-p.x)/s-.55)
@@ -505,14 +513,16 @@ export function FighterStage(props:Props){
       if(p.rage>=0)frame=clock-p.rage<140?46:[47,48,27][volleyCount(clock-p.rage)%3]
      }
     }
-    const cast=hold&&a?{age:Math.min(release-1,t-a.start-340),target:a.aim,slot:2}:
+    const aim=hold&&a&&founders?holdTarget(p,a.aim):a?.aim
+    if(hold&&founders&&aim)p.dir=aim.x>=p.x?1:-1
+    const cast=hold&&a&&aim?{age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
-      frame,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
+      frame,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
     x=drawn.x;y=drawn.y;frame=drawn.frame
-    if(hold&&a){
+    if(hold&&aim){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
-     c.beginPath();c.arc(a.aim.x,a.aim.y,10,0,Math.PI*2);c.stroke()
+     c.beginPath();c.arc(aim.x,aim.y,10,0,Math.PI*2);c.stroke()
     }
    }else{
     if(changing)frame=phase<.25?28:phase<.5?29:phase<.82?30:31
@@ -578,7 +588,7 @@ export function FighterStage(props:Props){
   function tick(t:number){
    if(abort.signal.aborted)return
    raf=requestAnimationFrame(tick)
-   if(t-last<[48,33,20][latest.current.quality])return
+   if(t-last<(founders?[32,16,12]:[48,33,20])[latest.current.quality])return
    const dt=Math.min(70,t-last);last=t
    if(document.querySelector('dialog[open],[aria-modal=true]:not([hidden])'))return
    if(reduced&&!finish&&pets.every((p,i)=>p.button.dataset.form===String(latest.current.cast[i].row)&&!p.press&&!p.shot&&!p.flight&&p.daze<clock&&p.rage<0&&!p.button.dataset.skill&&p.button.dataset.action==='idle'))return
