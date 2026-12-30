@@ -1,3 +1,4 @@
+import {travel} from './friend-motion'
 import {useRef,useEffect} from 'react'
 import {createPortal} from 'react-dom'
 import type {Fighter} from '../pixel-pets.mjs'
@@ -21,17 +22,18 @@ export function FriendStage(props:Props){
   const {cast,reduced,quality}=latest.current
   const pets=cast.map(({fighter,lane},i)=>({
    fighter,cat:fighter.sheet==='Doraemon',i,lane,b:root.querySelectorAll('button')[i],
-   x:0,y:0,dir:lane?-1:1,tap:-999,press:null as Press|null,shot:null as Action|null
+   x:0,y:0,start:0,side:lane?1:-1,dir:lane?-1:1,tap:-999,press:null as Press|null,shot:null as Action|null
   }))
   type Pet=typeof pets[number]
   const helper=pets.find(p=>p.cat)
   const member=(p:Pet)=>latest.current.cast[p.i]
   let swap:{p:Pet;from:number;to:number;start:number}|undefined
   let dirty=true
-  let w=0,h=0,s=0,last=0,clock=0,raf=0,next=2700,meeting=-1,turn=0
+  let w=0,h=0,s=0,last=0,clock=0,raf=0,next=720,meeting=-1,turn=0
   function layout(){
    dirty=true
    const old=w
+   if(old)pause()
    w=innerWidth
    const nav=document.querySelector('.ph-nav')?.getBoundingClientRect()
    h=nav?.height&&nav.top>0?nav.top:innerHeight
@@ -44,7 +46,7 @@ export function FriendStage(props:Props){
    }
   }
   function pause(){
-   next=clock+4900;meeting=-1
+   next=clock+720;meeting=-1
   }
   function change(p:Pet){
    if(swap||pets.some(q=>q.press))return
@@ -106,18 +108,26 @@ export function FriendStage(props:Props){
     if(member(swap.p).row===swap.from)member(swap.p).cycle(swap.from)
     swap=undefined;pause()
    }
-   const auto=!reduced&&!swap&&clock>next&&pets.every(p=>!p.press&&!p.shot)
-   const sleep=!reduced&&clock%22000>19800
+   const auto=!reduced&&!swap&&clock>next&&pets.every(p=>!p.press&&!p.shot&&(meeting>=0||p.y>=h-5))
+   const sleep=!reduced&&!auto&&clock%30000>29000
    const animating=!!swap||auto||pets.some(p=>p.press||p.shot)
-   if(!dirty&&!animating&&pets.every(p=>p.b.dataset.form===String(member(p).row)&&p.b.dataset.action===(sleep?'sleep':'idle')))return
+   if(reduced&&!dirty&&!animating&&pets.every(p=>p.b.dataset.form===String(member(p).row)&&p.b.dataset.action===(sleep?'sleep':'idle')))return
    dirty=false
    c.clearRect(0,0,w,h)
    const pair=pets.length===2
-   if(auto&&meeting<0)meeting=clock
+   if(auto&&meeting<0){
+    meeting=clock
+    for(const p of pets)p.start=p.x
+    if(pair){
+     pets[0].side=pets[0].x<=pets[1].x?-1:1
+     pets[1].side=-pets[0].side
+    }else pets[0].side=pets[0].x<w/2?-1:1
+   }
    const elapsed=clock-meeting
-   const greet=auto&&pair&&turn%2===0
-   const approach=Math.max(950,Math.min(2400,w*.95))
-   const happy=greet&&elapsed>=approach
+   const flight=turn%3===0
+   const greet=pair&&turn%3===1
+   const duration=flight?clamp(w*2.7,2800,4700):clamp(w*1.2,850,2200)
+   const happy=auto&&greet&&elapsed>=duration
    for(const p of pets){
     const {b,cat,fighter,press}=p,row=member(p).row
     const hidden=swap&&swap.to&&!swap.p.cat&&cat
@@ -127,21 +137,23 @@ export function FriendStage(props:Props){
     const hold=press&&!press.drag&&clock-press.time>=340
     const shot=hold?{slot:2,age:Math.min(release-1,clock-press.time-340),target:press.aim}:p.shot??undefined
     if(shot)p.dir=shot.target.x>p.x?1:-1
-    let running=false
+    const fly=auto&&flight&&elapsed<duration
+    const running=auto&&!flight&&elapsed<duration
     if(auto){
-     const sign=p.lane?1:-1
-     const goal=w/2+sign*(greet?s*(row===1||row===2?.266:.31):w*(turn%4===1?.31:.18))
-     const step=dt*(w*.55+s)/approach
-     running=Math.abs(goal-p.x)>step
-     if(running)p.dir=goal>p.x?1:-1
-     else p.dir=-sign
-     p.x+=clamp(goal-p.x,-step,step)
-     p.y=Math.min(h-5,p.y+step)
+     const edge=Math.max(s*.61,w*(turn%2?.14:.2))
+     const offset=greet?s*.36:w/2-edge
+     const goal=w/2+p.side*(flight||!pair?-offset:offset)
+     const high=pair?(turn%2===0?cat:!cat):true
+     const altitude=Math.min(s*(high?2.25:.84),(h-5-s*1.18)*(high?.94:.31))
+     const point=travel(p.start,goal,elapsed/duration,flight?altitude:0)
+     p.dir=happy?-p.side:goal>p.start?1:-1
+     p.x=point.x
+     p.y=h-5-point.lift
+    }else if(!reduced&&!press&&!shot&&!swap){
+     p.y=Math.min(h-5,p.y+dt*s*.004)
     }
-    const joy=happy&&elapsed<approach+1650
-    const fly=running&&!row&&turn%4===3
-    const lift=fly?s*.45*Math.sin(Math.PI*clamp(elapsed/approach,0,1)):0
-    const y=p.y-lift-(joy?s*(cat?.12:0)+s*.06*Math.abs(Math.sin(elapsed/188)):0)
+    const joy=happy&&elapsed<duration+800
+    const y=p.y-(joy?s*.11*Math.abs(Math.sin((elapsed-duration)*Math.PI/400)):0)
     const swapping=swap?.p===p
     if(swapping&&swap){
      c.save();c.translate(p.x,y);c.scale(s*p.dir/100,s/100)
@@ -164,8 +176,8 @@ export function FriendStage(props:Props){
     c.textAlign='center';c.font='bold '+s*.26+'px sans-serif';c.fillStyle='#f34274'
     c.fillText('♥',w/2,h-s*(1.2+.11*Math.sin(elapsed/240)))
    }
-   if(auto&&elapsed>approach+(greet?1650:200)){
-    turn++;meeting=-1;next=clock+(greet?300:5900)
+   if(auto&&elapsed>=duration+(greet?800:0)){
+    turn++;meeting=-1;next=clock+(greet?260:620)
    }
   }
   layout()
