@@ -290,7 +290,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
           onClick={()=>{setMessage('');setPending(p.id);}}>
           {!p.stock?'Hết hàng':d.balance<p.price?'Chưa đủ xu':'Đổi xu'}
         </button>}
-        {!discount&&(!p.access||p.access.channel==='buy')&&<GoalButton product={p}/>}
+        {!grouped&&!discount&&(!p.access||p.access.channel==='buy')&&<GoalButton product={p}/>}
     </>
  }
  const balance=d&&<div className="shop-balance"><img className="shop-balance-ic" alt="" src={thumbnail(art('coins.png'))}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>;
