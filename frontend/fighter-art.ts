@@ -1,3 +1,4 @@
+import {awakening,spiritSprite,travelFrame} from './spirit-motion'
 import {paintFriend} from './friend-art'
 import {formSkill,skillCount} from './fighter-kits'
 import {combat,combatMove} from './majin-combat'
@@ -39,9 +40,11 @@ function image(name:string){
  return load
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
- const [body,fx,extra]=await Promise.all([image(atlas(f.sheet,row)),image('action-fx'),
+ const [body,fx,extra,spirit]=await Promise.all([image(atlas(f.sheet,row)),image('action-fx'),
   base(f)===-1?image('action-'+formName(row)):
-  f.sheet==='Buu'||f.sheet==='Broly'?image('combat-'+f.sheet.toLowerCase()+'-'+row):undefined])
+  f.sheet==='Buu'||f.sheet==='Broly'?image('combat-'+f.sheet.toLowerCase()+'-'+row):undefined,
+  (f.sheet==='Kurama'||f.sheet==='Susanoo'&&row===1)?image('spirit-forms').catch(()=>undefined):undefined])
+ if(spirit)art[11]=spirit
  art[10]=fx
  if(extra)art[20+row]=extra
  art[row]=body
@@ -98,7 +101,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
-export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean}
+export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean;reverse?:boolean;travel?:number}
 export function paintFighter(c:C,o:Params){
  if(o.fighter.team==='friends')return paintFriend(c,o)
  const {fighter,art,row,pos,dir,size,time:t,quality,shot,morph=-1,hp=100}=o
@@ -155,7 +158,7 @@ export function paintFighter(c:C,o:Params){
  c.lineCap='round';c.lineJoin='round'
  c.save();c.translate(x,y)
  if(quality&&morph>=0){
-  burst(c,0,-45,95,morph,color)
+  burst(c,0,-45,95,morph,fox?'#ffb623':color)
   c.save();c.scale(100,100)
   if(n==='Frieza')friezaAwaken(c,row,morph,Math.sin(morph*Math.PI))
   if(n==='Ichigo')awaken(c,row,morph,Math.sin(morph*Math.PI))
@@ -186,16 +189,13 @@ export function paintFighter(c:C,o:Params){
   }
   c.restore()
  }
- if(armor&&!evolved)stamp(c,fx,2,0,-10,124,90+9*sin(t*.005))
+
  if(evolved&&quality){
   for(let i=0;i<quality*5;i++){
    const k=(i*.618+t*.00085)%1,X=cos(i*4)*45-k*15,Y=-k*96
    if(fox){c.fillStyle=i%2?'#ff9225':'#ffe887';c.fillRect(X,Y,2,4)}
    else line(c,'#5ceaff',1.4,X,Y,X+sin(k*30)*6,Y-6,X-3,Y-13)
   }
- }
- if(fox&&!evolved&&frame!==15)for(let i=-4;i<=4;i++){
-  c.save();c.translate(-14,-33);c.rotate(i*.33-.48+sin(i+t*.004)*.11);stamp(c,fx,3,0,2,40,69+5*cos(t*.005+i));c.restore()
  }
  if(fox&&frame===15){c.font='bold 12px sans-serif';c.fillStyle='#564aca';c.fillText('z Z',18,-46+sin(t*.003)*4)}
  if(n==='Cell'&&row!==2||n==='Frieza'||saiyan&&row===2){
@@ -218,7 +218,11 @@ export function paintFighter(c:C,o:Params){
   for(let i=1;i<=quality;i++){c.translate(-21,0);draw(c,art,n,row,frame,t)}
   c.restore()
  }
- draw(c,art,n,row,frame,t)
+ if(fox&&morph>=0&&o.reverse!==undefined&&art[11]){
+  spiritSprite(c,art[11],awakening(morph,o.reverse),morph,quality)
+ }else if(evolved&&art[11]&&morph<0&&!shot&&o.travel!==undefined){
+  spiritSprite(c,art[11],o.travel)
+ }else draw(c,art,n,row,frame,t)
  if(n==='Cell'&&(morph>=0||frame===30)){
   for(let j=0;j<24;j++){
    const d=(j*.61+t*.001)%1
@@ -388,9 +392,12 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
   const morph=mode==='Biến hình'&&age<1000?age/1000:-1
   const form=morph>=0&&morph<.5?base(fighter):row
   const pos={x:running?147+350*(1-Math.abs(age/1300-1)):cast?128:320,y:311}
+  const motion=running&&row===1&&(fighter.sheet==='Kurama'||fighter.sheet==='Susanoo')
+   ?travelFrame(fighter.sheet==='Kurama',age%1300/360,(1300-age%1300)/360):undefined
+  if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
   paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size:(cast?107:148)*fighterSize(fighter),
-   quality:2,time,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
+   quality:2,time,travel:motion?.index,reverse:row===1?false:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){
    c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'
    c.fillText(moveFor(fighter,row,slot).name,320,347)

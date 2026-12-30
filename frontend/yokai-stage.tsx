@@ -1,3 +1,4 @@
+import {travelFrame} from './spirit-motion'
 import {skillCount} from './fighter-kits'
 import {approachTime,comboEnd,evades,exchange,meleePose} from './duel-motion'
 import {MotionPath,bounce,volleySize,volleyDuration,volleyCount,volleyAngle,finishEnd,finishHit,type Flight} from './fighter-motion'
@@ -43,7 +44,7 @@ export function FighterStage(props:Props){
    fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
    x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,shrinkUntil:0,candyUntil:0,healUntil:0,
-   press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,duelSlots:new Map<number,number>(),slot:0,step:0
+   press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,duelSlots:new Map<number,number>(),slot:0,step:0,distance:0,remaining:0
   }))
   type Pet=typeof pets[number]
   function strike(attacker:Pet,victim:Pet,damage:number){
@@ -77,7 +78,7 @@ export function FighterStage(props:Props){
   function change(p:Pet,to:number){
    if(p.to===to)return
    if(standard&&!p.art[to])void loadForm(p.fighter,to,p.art).catch(error=>{if(p.to===to)p.to=p.row;console.warn('Không tải được dạng biến hình',error)})
-   p.shot=null;delete p.button.dataset.skill;p.tap=-1000;p.change=clock;p.to=to;p.running=false
+   p.distance=0;p.shot=null;delete p.button.dataset.skill;p.tap=-1000;p.change=clock;p.to=to;p.running=false
    if(reduced&&p.art[to]){p.row=to;p.change=-2000}
   }
   function pause(keepHealth=false){
@@ -181,10 +182,12 @@ export function FighterStage(props:Props){
   if(bar)observer.observe(bar)
   function move(p:Pet,dest:number,dt:number){
    const dist=dest-p.x
-   if(Math.abs(dist)<2)return false
+   if(Math.abs(dist)<2){p.distance=0;return false}
+   if(p.dir!==Math.sign(dist))p.distance=0
    p.dir=Math.sign(dist);p.running=true
    const step=Math.min(Math.abs(dist),dt*S*(form(p)===1? .0034:.0023))
    p.x+=p.dir*step;p.step+=step/(S*.24)
+   p.distance+=step/S;p.remaining=(Math.abs(dist)-step)/S
    return true
   }
   function advance(dt:number){
@@ -466,12 +469,15 @@ export function FighterStage(props:Props){
     else if(clock-p.hit<410)frame=17
     else if(p.running)frame=6+Math.floor(p.step)%6
     else if(p.sheet==='Sasuke')frame=p.row===2?18:p.row===0?26:0
+    const motion=p.running&&p.row===1&&(p.sheet==='Kurama'||p.sheet==='Susanoo')&&forced===undefined&&!shot&&!changing
+     ?travelFrame(p.sheet==='Kurama',p.distance,p.remaining):undefined
     if(standard){
      if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
      else if(p.running){
       const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
-      if(fly&&!pair)y-=s*.48*unit(Math.min(p.x,W-p.x)/s-.55)
+      if(motion)y-=s*.39*motion.lift
+      else if(fly&&!pair)y-=s*.48*unit(Math.min(p.x,W-p.x)/s-.55)
      }
      else if(combo<0)frame=clock-p.hit<390?30:0
     }
@@ -486,7 +492,7 @@ export function FighterStage(props:Props){
     const cast=hold&&a?{age:Math.min(release-1,t-a.start-340),target:a.aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
-      frame,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
+      frame,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
     x=drawn.x;y=drawn.y;frame=drawn.frame
     if(hold&&a){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
@@ -571,6 +577,7 @@ export function FighterStage(props:Props){
    if(!standard)p.art=await (shinobi?loadNinja:loadArt)(p.sheet)
    else{
     await loadForm(p.fighter,p.row,p.art)
+    if(!reduced&&p.sheet==='Kurama'&&p.row===1)p.change=0
     if(pair)for(const row of cast[i].forms)if(row!==p.row)void loadForm(p.fighter,row,p.art).catch(()=>{})
    }
   })).then(()=>{
