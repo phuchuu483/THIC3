@@ -1,3 +1,4 @@
+import {listThumbnail} from './thumbnails';
 import {CharacterManager,CharacterPreview,skinTag} from './character-manager';
 import {cardDescription} from './pet-skills';
 import type {AdminUser} from './types';
@@ -255,7 +256,7 @@ export function ShopManager({api,awards=false,courses=[],users=[]}:{api:Api;user
       <div className="prize-list">{visible.map(p=>{
         const reward=gift(p,data.products);
         return <article key={p.id}>
-          <button className="prize-thumb" title="Xem trước" aria-label={'Xem trước '+p.title} onClick={()=>show(p)}><img src={p.image} alt=""/></button>
+          <button className="prize-thumb" title="Xem trước" aria-label={'Xem trước '+p.title} onClick={()=>show(p)}><img loading="lazy" decoding="async" src={listThumbnail(p.image)} alt=""/></button>
           <div className="prize-info">
             <small>{award?<span>{scopes[p.scope!]??'Môn đã xóa'}</span>:<>{p.category||kinds[p.kind]} · <b className={(p.stock??0)<=5?'prize-low':''}>{p.stock?(p.stock<=5?'Sắp hết · ':'')+'Còn '+p.stock:'Hết hàng'}</b></>}</small>
             <h3>{p.title}</h3>

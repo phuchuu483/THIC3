@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 // Only generated asset hashes can be discarded. Leave all authored HTML intact.
 export function cleanAssetConflict(html) {
   const normalize = block => block
-    .replace(/^(\s*<link rel="stylesheet" href="\/style\.css\?v=)[a-f0-9]+(">\s*)$/gm,'$1HASH$2')
+    .replace(/^(\s*<link rel="stylesheet" (?:data-)?href="\/style\.css\?v=)[a-f0-9]+(">\s*)$/gm,'$1HASH$2')
     .replace(/^(\s*<link rel="modulepreload" href="\/chunks\/common-)[\w-]+(\.js">\s*)$/gm,'$1HASH$2')
     .replace(/^(\s*<script type="module" src="\/app\.js\?v=)[a-f0-9]+("><\/script>\s*)$/gm,'$1HASH$2');
   const result=html.replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\r?\n([\s\S]*?)^>>>>>>> [^\n]*(?:\n|$)/gm,
@@ -69,7 +69,7 @@ export async function localRelease(read){
   if(markers.test(read('style.css')))throw Error('Resolve public/style.css before rebuilding.');
   const {build}=await import('vite');
   const {output}=await build({root:import.meta.dirname,logLevel:'error',build:{write:false}});
-  const files=Object.fromEntries(output.filter(chunk=>chunk.type==='chunk').map(chunk=>['/'+chunk.fileName,chunk.code]));
+  const files=Object.fromEntries(output.map(chunk=>['/'+chunk.fileName,chunk.type==='chunk'?chunk.code:chunk.source]));
   if(!files['/app.js'])throw Error('Missing rebuilt entry');
   return {...files,...recoverRelease(read,files['/app.js'])};
 }

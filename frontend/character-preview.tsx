@@ -7,9 +7,10 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
  const canvas=useRef<HTMLCanvasElement>(null)
  const [mode,choose]=useState(''),[failed,fail]=useState(false)
  useEffect(()=>{
-  if(!mode)return
+  if(!mode||failed)return
   const node=canvas.current!,c=node.getContext('2d')!
-  let frame=0,disposed=false
+  let frame=0,disposed=false,visible=true
+  let observer:IntersectionObserver|undefined
   async function play(){
    const row=skin?.row??baseRow(fighter)
    const render=fighter.team==='ninja'?await (await import('./shinobi')).previewNinja(c,fighter.sheet,row,mode):
@@ -18,17 +19,26 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
    if(disposed)return
    const start=performance.now()
    function tick(now:number){
-    if(disposed)return
+    if(disposed||!visible)return
     render(now-start)
     frame=requestAnimationFrame(tick)
+   }
+   if(typeof IntersectionObserver!=='undefined'){
+    observer=new IntersectionObserver(([entry])=>{
+     if(disposed||entry.isIntersecting===visible)return
+     visible=entry.isIntersecting
+     if(visible)frame=requestAnimationFrame(tick)
+     else cancelAnimationFrame(frame)
+    })
+    observer.observe(node)
    }
    frame=requestAnimationFrame(tick)
   }
   play().catch(()=>{if(!disposed)fail(true)})
-  return ()=>{disposed=true;cancelAnimationFrame(frame)}
- },[mode,fighter,skin])
+  return ()=>{disposed=true;observer?.disconnect();cancelAnimationFrame(frame)}
+ },[mode,fighter,skin,failed])
  return <div className="cm-preview">
-  {!mode||failed?<img src={image} alt=""/>:<canvas width="640" height="360" ref={canvas}/>}
+  {!mode||failed?<img loading="lazy" decoding="async" src={image} alt=""/>:<canvas width="640" height="360" ref={canvas}/>}
   {failed?<small>Không tải được hoạt ảnh.</small>:<div>{['Di chuyển',...(skin?['Biến hình']:[]),'Kỹ năng'].map(label=><button className="button" key={label} aria-pressed={mode===label} onClick={()=>choose(mode===label?'':label)}>{label}</button>)}</div>}
  </div>
 }

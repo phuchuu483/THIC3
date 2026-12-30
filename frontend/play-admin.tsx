@@ -27,7 +27,7 @@ export function PlayAdmin({api}:{api:PlayApi}){
   try{const data=await api<Panel>(path+(tab===5?'&stats=1':''));if(n===seq.current)set(data)}
   catch(e){note((e as Error).message)}
  }
- useEffect(()=>{void load();if(tab===2||tab===4){const i=setInterval(load,5000);return ()=>clearInterval(i)}},[tab]);
+ useEffect(()=>{void load();if(tab===2||tab===4){const i=setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)void load()},10000);return ()=>clearInterval(i)}},[tab]);
  async function save(data:object,question?:string){
   if(busy||question&&!confirm(question))return;
   wait(true);note('');

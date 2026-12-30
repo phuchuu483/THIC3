@@ -14,8 +14,12 @@ export async function fastApi(env,req,url,data,key,headers,retries=2){
   ||(url.pathname==='/api/admin/password-recovery'&&req.method==='GET');
  if(!recoveryRead && !honor && !club && !auth && !starting && (req.method!=='GET'||(!readRoutes.test(url.pathname)&&url.pathname!=='/api/play')))return;
  const profile=url.pathname==='/api/profile';
- const revision=(starting||profile||honor||(club&&req.method==='POST')) && (await db.prepare('SELECT revision FROM app_revision WHERE id=1').first()).revision;
- const account=key && await db.prepare(sessionSql).bind(key,time).first();
+ // Read the optimistic write guard and authenticated account in the same D1 snapshot.
+ const guarded=starting||profile||honor||(club&&req.method==='POST');
+ const sql=guarded?sessionSql.replace('u.*','u.*, (SELECT revision FROM app_revision WHERE id=1) AS guard_revision'):sessionSql;
+ const account=key && await db.prepare(sql).bind(key,time).first();
+ const revision=account?.guard_revision;
+ if(guarded && account)delete account.guard_revision;
  const user=account?{...account,sessionKey:key}:null;
  const base={env,secureCookie:true,notifyChat(){},now:()=>time};
  if(auth){

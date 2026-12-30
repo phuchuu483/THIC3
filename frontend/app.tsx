@@ -1,31 +1,13 @@
-import {ExamAdmin,ExamStudent,GradebookLink} from './exam-rooms';
 import type {LoginResponse} from './types';
 import {PinDialog} from './pin-dialog';
 import {RecoveryAdmin,RecoveryStudent,savedRecovery} from './password-recovery';
-import {CourseShelf} from './course-shelf';
-import {Companion,syncCompanion} from './companion';
-import {Community} from './community';
-import {thumbnail} from './thumbnails';
 import {requestJSON} from './api-response';
-import {Profile} from './profile';
-import {MemberAvatar,useMemberTitle} from './frames';
 import {startUpdates} from './updates';
-import {kit,skin} from './festival';
-import {HALLOWEEN,Spell,updateCountdownWarning} from './halloween';
-import {softIcon} from './admin-icons';
-import {studyPalette,StudyResult,studyNavigation} from './study-ui';
 import {suggestedLogo} from '../course-logos.mjs';
-import {CourseLogo,LogoPicker} from './course-logo';
-import {syncChatBadge} from './admin-alerts';
-import {TrainingHistory,usePendingNotes} from './training-notes';
 import {choiceCount} from '../answer-code.mjs';
-import {BulkInput} from './bulk-input';
-import {parseBulkQuestions} from './bulk-questions';
 import {takePosition,restoreScroll,type ReloadPosition} from './reload-position';
-import {QuestionPreview,filterBank} from './question-bank';
-import {MajorEditor} from './major-directory';
 import {keepDraft,readDraft,restoreDraft,outsideDialog} from './admin-drafts';
-import { AdminHeaderTools, BellIcon, type SentNotice } from './admin-header-tools';
+import type {SentNotice} from './admin-header-tools';
 import type {
   AdminData,
   AdminUser,
@@ -76,31 +58,41 @@ import {
   pendingChoices,
   pendingMarks,
 } from './shared';
-import {RewardProvider,WalletButton,StudentAvatar,useWallet,SavingsGoal} from './rewards';
-import {Ic3Art} from './ic3-art';
-import {RewardSummary,RankTag} from './journey';
-import {SparkChat,SparkMessage,catSticker} from './spark-chat';
-import {Catalog, ExerciseList, levelOf, familyOf, courseFamilies, isIc3Course, logistics} from './course-pages';
-import { Home, Readback, History, ReviewOverview, Review, Attempt } from './student';
 import { activityLabel, tables, scopedQuestions } from './admin-model';
 import { createRef, useContext, useEffect, useRef, useState } from 'react';
 import {PhoneStudy,usePhone} from './phone';
-import {QuestionEditor,questionPayload,questionTypes} from './question-editor';
-import {skillNames} from './exam-report';
-import {draftIssue} from './structured-answer';
 import { createRoot } from 'react-dom/client';
 import {listenForTeacher} from './teacher-screen';
 import { useChatPosition } from './chat-position';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
-import {NoticeCenter} from './notice-center';
-import {HomeDuo,DuoSettings} from "./home-duo";
+let signed:typeof import('./signed-in');
+let editors:typeof import('./admin-editors');
 // Load feature modules before rendering their synchronous dialogs and restoring scroll.
 let adminPanels:typeof import('./admin-panels');
 let gameShop:typeof import('./game-shop');
 async function prepareShop(){
   gameShop ??= await import('./game-shop');
 }
+declare const __LUMI_STYLES__: {login:string;full:string};
+const screenStyle=document.querySelector<HTMLLinkElement>('link[data-href^="/style.css"]');
+let activeStyle:Promise<void>|undefined;
+function loadStyle(view:'login'|'full'){
+  if(!screenStyle)return Promise.resolve();
+  const path=__LUMI_STYLES__[view];
+  if(screenStyle.getAttribute('href')===path && activeStyle)return activeStyle;
+  activeStyle=new Promise<void>((resolve,reject)=>{
+    screenStyle.onload=()=>resolve();
+    screenStyle.onerror=()=>{
+      if(screenStyle.getAttribute('href')===path)screenStyle.href=screenStyle.dataset.href!;
+      else reject(new Error('Không tải được giao diện. Hãy thử lại.'));
+    };
+    screenStyle.href=path;
+  });
+  return activeStyle;
+}
+const onLanding=location.pathname==='/'||location.pathname==='/index.html';
+const entryStyle=loadStyle(onLanding?'login':'full');
 const app = document.querySelector<HTMLElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 const notice = document.querySelector<HTMLElement>('#notice')!;
@@ -137,7 +129,7 @@ async function api<T = unknown>(path:string,method='GET',body?:unknown):Promise<
     if(path!=='/session/activity'){inFlight.clear();invalidateReports();}
     return sendRequest<T>(path,method,body);
   }
-  if(!/^\/(?:admin\/(?:activity|dashboard|alerts|chat-unread|chats|training-notes|online-students)|chat|notices|session|student-catalog|courses)(?:[/?]|$)/.test(path))
+  if(!/^\/(?:admin\/(?:data|activity|dashboard|alerts|chat-unread|chats|training-notes|online-students)|chat|notices|session|profile|student-rewards|student-catalog|courses)(?:[/?]|$)/.test(path))
     return sendRequest<T>(path);
   const key=state.user?.id+':'+path;
   const pending=inFlight.get(key);
@@ -313,13 +305,13 @@ function courseNavigation(destination: 'home' | 'lessons' = 'home') {
     Array.from(groups, ([id, courses]) => {
       const open = !state.foldedMajors.has(id);
       const courseButton = (c: Course, label = c.name) => (
-        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action={destination==='lessons'?'course':'student-home'} data-id={c.id}><CourseLogo course={c}/>{label}</button>
+        <button key={c.id} className={'nav-entry' + cssActive(state.course?.id, c.id)} data-action={destination==='lessons'?'course':'student-home'} data-id={c.id}><signed.CourseLogo course={c}/>{label}</button>
       );
-      const groups=courseFamilies(courses);
-      const links=courses.filter(c=>!familyOf(c)).map(c=>courseButton(c));
+      const groups=signed.courseFamilies(courses);
+      const links=courses.filter(c=>!signed.familyOf(c)).map(c=>courseButton(c));
       for(const [name,levels] of groups){
         links.push(<details key={'family-'+name} className="spark-levels"><summary>{name}</summary>
-          {levels.map(c=>courseButton(c,'Level '+levelOf(c)))}</details>);
+          {levels.map(c=>courseButton(c,'Level '+signed.levelOf(c)))}</details>);
       }
       return (
         <section className="nav-major">
@@ -345,8 +337,8 @@ function StudentBrand() {
 }
 
 function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
-  const memberTitle=useMemberTitle(state.user?.id);
-  const wallet=useWallet()?.data;
+  const memberTitle=signed.useMemberTitle(state.user?.id);
+  const wallet=signed.useWallet()?.data;
   const exp=wallet?.experience;
   const max=exp?.level===100;
   const needed=wallet?.learning?.needed??100,current=wallet?.learning?.current??exp?.progress??0;
@@ -358,10 +350,10 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
     </strong>
     <p>{ic3?'Học · Luyện · Nhận xu · Chơi':'Học tập · Training · Testing'}</p>
     <button className="ic3-account" data-action="personal-profile" title={titleName()+' · '+description}>
-      <StudentAvatar/>
+      <signed.StudentAvatar/>
       <span>
         <b>{titleName()}</b>
-        <small>{memberTitle||(state.user?.role==='admin'?'Quản trị viên':exp?<RankTag level={exp.level}/>:'Học sinh')}</small>
+        <small>{memberTitle||(state.user?.role==='admin'?'Quản trị viên':exp?<signed.RankTag level={exp.level}/>:'Học sinh')}</small>
       </span>
     </button>
     <div className="lumi-xp" data-max={max} role="progressbar" aria-label="Cấp độ người chơi"
@@ -376,7 +368,7 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
 }
 
 function AccountMenu({phone=false}:{phone?:boolean}){
-  const title=useMemberTitle(state.user?.id);
+  const title=signed.useMemberTitle(state.user?.id);
   const menu=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const close=()=>menu.current?.hidePopover();
@@ -390,12 +382,12 @@ function AccountMenu({phone=false}:{phone?:boolean}){
         menu.current!.style.top=rect.bottom+9+'px';
         menu.current!.style.right=Math.max(10,innerWidth-rect.right)+'px';
       }}>
-      <StudentAvatar/>{!phone&&<><b>{titleName()}</b>{icon('chevron')}</>}
+      <signed.StudentAvatar/>{!phone&&<><b>{titleName()}</b>{icon('chevron')}</>}
     </button>
     <div id="lumi-account" popover="auto" ref={menu} onClick={e=>{if((e.target as Element).closest('button'))menu.current?.hidePopover()}}>
-      <div><StudentAvatar/><strong>{titleName()}<small>{title||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small></strong></div>
+      <div><signed.StudentAvatar/><strong>{titleName()}<small>{title||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small></strong></div>
       <button data-action="personal-profile">{icon('user')} Hồ sơ</button>
-      <GradebookLink/>
+      <signed.GradebookLink/>
       <button disabled={!state.course} onClick={()=>void openChat(undefined,true).catch(e=>flash(errorMessage(e),true))}>{icon('book')} Ghi chú của em</button>
       <button onClick={()=>document.querySelector<HTMLDialogElement>('.wh-settings .settings-dialog')?.showModal()}>{icon('gear')} Cài đặt</button>
       <button data-action="logout">{icon('logout')} Đăng xuất</button>
@@ -421,7 +413,7 @@ function CourseSettings({compact=false}:{compact?:boolean}) {
         <div className="settings-body">
           <div className="settings-account">
             <div className="settings-user">
-              <StudentAvatar/>
+              <signed.StudentAvatar/>
               <div><b>{titleName()}</b><small>{admin?'Quản trị viên':'Học viên'}</small></div>
             </div>
             <div className="prefs-section" aria-current="page">{icon('game')} Nhân vật</div>
@@ -433,7 +425,7 @@ function CourseSettings({compact=false}:{compact?:boolean}) {
             <button data-action="logout">{icon('logout')} Đăng xuất</button>
           </div>
           <div className="prefs-content">
-            {pets&&<DuoSettings key={pets.id} user={pets.id} close={()=>panel.current?.close()}/>}
+            {pets&&<signed.DuoSettings key={pets.id} user={pets.id} close={()=>panel.current?.close()}/>}
           </div>
         </div>
       </div>
@@ -442,10 +434,10 @@ function CourseSettings({compact=false}:{compact?:boolean}) {
 }
 
 function LearningIcon({course}:{course:Course}){
-  const level=levelOf(course);
+  const level=signed.levelOf(course);
   if(level&&/^[123]$/.test(level)&&/\bIC3\s+Spark\b/i.test(course.name))
     return <span className="learn-spark" data-level={level} aria-hidden="true"/>;
-  return level?<span className="learn-level" aria-hidden="true">{level}</span>:<CourseLogo course={course}/>;
+  return level?<span className="learn-level" aria-hidden="true">{level}</span>:<signed.CourseLogo course={course}/>;
 }
 
 function Ic3LessonMenu({compact=false}:{compact?:boolean}={}) {
@@ -529,8 +521,8 @@ function LearningGroup({courses,visible,card}:{courses:Course[];visible:boolean;
   if(card)return <>{links}</>;
   return <section className="learn-group nav-major">
     <button className="learn-toggle major-toggle" data-action="toggle-major" data-id={first.major} aria-expanded={open} aria-controls={id}>
-      {logistics(first)&&!isIc3Course(first)?<i className="learn-container" aria-hidden="true"/>:
-        <img alt="" src={'/assets/picker-'+(isIc3Course(first)?'tin-hoc':'khac')+'.png'}/>}
+      {signed.logistics(first)&&!signed.isIc3Course(first)?<i className="learn-container" aria-hidden="true"/>:
+        <img alt="" src={'/assets/picker-'+(signed.isIc3Course(first)?'tin-hoc':'khac')+'.png'}/>}
       <span>{name}</span>{icon('chevron')}
     </button>
     <div className="learn-list" id={id} hidden={!open}>
@@ -553,11 +545,11 @@ function LearningMenu({visible}:{visible:boolean}){
 }
 
 let shareAttempt:number|undefined;
-function StudentCommunity(){return <Community onMessage={id=>void openChat(undefined,false,id)} api={api} attempt={shareAttempt}/>}
+function StudentCommunity(){return <signed.Community onMessage={id=>void openChat(undefined,false,id)} api={api} attempt={shareAttempt}/>}
 let profileGift:string|undefined;
 function StudentProfile(){
   const user=state.user!;
-  return <Profile key={user.id+':'+(profileGift||'')} api={api} user={user} gift={profileGift} onSave={updated=>{
+  return <signed.Profile key={user.id+':'+(profileGift||'')} api={api} user={user} gift={profileGift} onSave={updated=>{
     if(state.user?.id!==user.id)return;
     state.user=updated;
     profileGift=undefined;
@@ -567,12 +559,12 @@ function StudentProfile(){
 }
 function Sidebar() {
   const course=state.courses.find(c=>c.id===state.course?.id);
-  const dashboard=!state.admin && course && (logistics(course)||isIc3Course(course));
-  const navigation=studyNavigation(state.page,!!dashboard&&isIc3Course(course));
+  const dashboard=!state.admin && course && (signed.logistics(course)||signed.isIc3Course(course));
+  const navigation=signed.studyNavigation(state.page,!!dashboard&&signed.isIc3Course(course));
   const [learning,setLearning]=useState(navigation.expanded);
   const flags=state.home?.ui?.enabled?state.home.ui.flags:{};
   if(dashboard){
-    const ic3=isIc3Course(course);
+    const ic3=signed.isIc3Course(course);
     const learningActive=ic3?navigation.active:learning&&state.page!=='profile'&&state.page!=='community';
     const port=!ic3&&(state.page==='home'||state.page==='lessons'||state.page==='profile'||state.page==='community');
     const active=state.page==='attempt'?state.attempt?.mode:state.page==='lessons'?state.lessonMode:
@@ -588,7 +580,7 @@ function Sidebar() {
       {ic3||port?<CourseProfileCard ic3={ic3} showWallet={ic3&&flags.wallet!==false}/>:<StudentBrand/>}
       <nav>
         <button {...nav('home')} data-action="student-home">{icon('house')} Trang chủ</button>
-        {ic3&&!skin(state.home?.ui?.theme?.scene)?
+        {ic3&&!signed.skin(state.home?.ui?.theme?.scene)?
           <button className={'nav-entry'+(navigation.active?' active':'')} aria-current={navigation.active?'page':undefined}
             data-action="course" data-id={course.id} data-mode="overview">{icon('book')} Học tập</button>:
         <details className="learning" open={learning} onToggle={event=>setLearning(event.currentTarget.open)}>
@@ -614,19 +606,19 @@ function Sidebar() {
         {!ic3&&flags.stats!==false&&(!state.home?.ui?.enabled||state.home.ui.widgets.includes('stats'))&&
           <button className="nav-entry" onClick={()=>jump('warehouse-stats')}>{icon('chart')} Thống kê</button>}
       </nav>
-      <div className="wh-plant" aria-hidden="true"><Companion>{ic3&&<Ic3Art name="laptop"/>}</Companion></div>
+      <div className="wh-plant" aria-hidden="true"><signed.Companion>{ic3&&<signed.Ic3Art name="laptop"/>}</signed.Companion></div>
       <CourseSettings/>
     </aside>;
   }
   const menu = state.admin ? (
     <>
       <button className={'nav-entry' + cssActive(state.adminTab, 'home')} data-action="admin-tab" data-tab="home" aria-current={state.adminTab === 'home' ? 'page' : undefined}>
-        {softIcon('house')} Trang chủ
+        {signed.softIcon('house')} Trang chủ
       </button>
       <div className="admin-course-group">
 
       <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen} aria-controls="admin-course-submenu">
-          {softIcon('book')} Quản lý môn học {icon('chevron')}
+          {signed.softIcon('book')} Quản lý môn học {icon('chevron')}
         </button>
         <div id="admin-course-submenu" className="course-accordion" inert={!state.menuOpen}>
           <div className="course-accordion-clip">
@@ -637,7 +629,7 @@ function Sidebar() {
                 ['questions', 'Câu hỏi'],
               ].map(([t, n]) => (
                 <button key={t} className={'nav-entry' + cssActive(state.adminTab, t)} data-action="admin-tab" data-tab={t}>
-                  {softIcon(t==='majors'?'layers':t==='courses'?'book':'question')}{n}
+                  {signed.softIcon(t==='majors'?'layers':t==='courses'?'book':'question')}{n}
                 </button>
               ))}
             </div>
@@ -649,22 +641,22 @@ function Sidebar() {
         data-action="admin-tab"
         data-tab="users"
       >
-        {softIcon('group')} Quản lý người dùng
+        {signed.softIcon('group')} Quản lý người dùng
       </button>
-      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{softIcon('signal')}Tình trạng hoạt động</button>
-      <button className={'nav-entry'+cssActive(state.adminTab,'community')} data-action="admin-tab" data-tab="community">{softIcon('group')}Cộng đồng</button>
-      {state.user?.examRooms&&<button className={'nav-entry'+cssActive(state.adminTab,'rooms')} data-action="admin-tab" data-tab="rooms">{softIcon('clipboard')} Phòng thi</button>}
+      <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{signed.softIcon('signal')}Tình trạng hoạt động</button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'community')} data-action="admin-tab" data-tab="community">{signed.softIcon('group')}Cộng đồng</button>
+      {state.user?.examRooms&&<button className={'nav-entry'+cssActive(state.adminTab,'rooms')} data-action="admin-tab" data-tab="rooms">{signed.softIcon('clipboard')} Phòng thi</button>}
       <button className={'nav-entry'+cssActive(state.adminTab,'submissions')} data-action="admin-tab" data-tab="submissions">
-        {softIcon('clipboard')} Quản lý bài làm
+        {signed.softIcon('clipboard')} Quản lý bài làm
       </button>
       <button className={'nav-entry' + cssActive(state.adminTab, 'packs')} data-action="admin-tab" data-tab="packs">
-        {softIcon('palette')} Gói chủ đề
+        {signed.softIcon('palette')} Gói chủ đề
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab==='achievements'?'shop-manager':state.adminTab,'shop-manager')} data-action="admin-tab" data-tab="shop-manager">
-        {softIcon('gift')} Quản lý phần thưởng
+        {signed.softIcon('gift')} Quản lý phần thưởng
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab,'progression')} data-action="admin-tab" data-tab="progression">
-        {softIcon('layers')} Điểm &amp; cấp độ
+        {signed.softIcon('layers')} Điểm &amp; cấp độ
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab,'play')} data-action="admin-tab" data-tab="play">
         <img className="lumi-play-nav" src="/assets/play-pad.webp" alt=""/> Lumi Play
@@ -674,10 +666,10 @@ function Sidebar() {
         data-action="admin-tab"
         data-tab="giftcodes"
       >
-        {softIcon('ticket')} Gift code
+        {signed.softIcon('ticket')} Gift code
       </button>
       <a className="nav-entry" href="/study">
-        {softIcon('studentCap')} Trang người dùng
+        {signed.softIcon('studentCap')} Trang người dùng
       </a>
     </>
   ) : (
@@ -710,12 +702,12 @@ function Sidebar() {
       {state.admin && <button type="button" className="admin-brand" aria-label="Lumi · Trang chủ quản trị" data-action="admin-tab" data-tab="home"><img src="/assets/lumi-192.png" alt="" /><div><strong>Lumi</strong><small>Quản trị hệ thống</small></div></button>}
       {!state.admin && <StudentBrand />}
       {!state.admin && <div className="account">
-        <StudentAvatar/>
+        <signed.StudentAvatar/>
         <div className="student-profile"><small>{state.user?.role === 'admin' ? 'Quản trị viên' : 'Học viên'}</small><b>{titleName()}</b></div>
         {actionIcon('Thông tin cá nhân', 'gear', 'personal-profile')}
         {actionIcon('Đăng xuất', 'logout', 'logout')}
       </div>}
-      {!state.admin && <WalletButton/>}
+      {!state.admin && <signed.WalletButton/>}
       {!state.admin && presenceMarkup()}
       <nav>{menu}</nav>
       {state.admin && presenceMarkup()}
@@ -985,7 +977,7 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
   </form>;
 }
 function UserNoticeBell(){
- return <NoticeCenter api={api}
+ return <signed.NoticeCenter api={api}
    canNavigate={!state.attempt&&state.page!=='attempt'}/>;
 }
 function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating: boolean; tab?:boolean }) {
@@ -1011,7 +1003,7 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
     navigator.serviceWorker?.addEventListener('message',onPush);
     return ()=>navigator.serviceWorker?.removeEventListener('message',onPush);
   },[admin]);
-  const pending=usePendingNotes(api,admin);
+  const pending=signed.usePendingNotes(api,admin);
   const previousPending=useRef<number|undefined>(undefined);
   useEffect(()=>{
     if(pending!==undefined && previousPending.current!==undefined && pending>previousPending.current){
@@ -1026,7 +1018,7 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
       const result = await api<{unread:number;friends?:Record<number,number>}>(admin?'/admin/chat-unread':'/chat/unread?friends=1');
       if (current !== request)return;
       if(admin){
-        syncChatBadge(result.unread);
+        signed.syncChatBadge(result.unread);
         if(lastUnread.current!==undefined&&result.unread>lastUnread.current&&!dialog.open&&!document.hidden)
           flash('Hộp thư có '+result.unread+' tin nhắn chưa đọc từ học sinh.');
 
@@ -1046,11 +1038,16 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
       updateCount();
       void refreshChat(reset).catch((error) => flash(errorMessage(error), true));
     };
-    let events:EventSource|undefined,opened=document.hidden;
+    let events:EventSource|undefined,opened=document.hidden,liveChat=false;
+    const watch=new MutationObserver(connect);
+    watch.observe(dialog,{attributes:true,attributeFilter:['open','class']});
     function connect(){
      if(document.hidden){events?.close();events=undefined;return}
-     if(events)return;
-     events = new EventSource('/api/chat/events');
+     const live=dialog.open&&dialog.matches('.compact-chat,.spark-chat');
+     if(events && liveChat===live)return;
+     events?.close();
+     liveChat=live;
+     events = new EventSource(live?'/api/chat/events?live=1':'/api/chat/events');
       function refreshSubmissions() {
         if(!admin) return;
         window.dispatchEvent(new Event('submissions-refresh'));
@@ -1086,6 +1083,7 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
     document.addEventListener('visibilitychange', connect);
     return () => {
       request++;
+      watch.disconnect();
       events?.close();
       window.removeEventListener('chat-unread-refresh', updateCount);
       document.removeEventListener('visibilitychange', connect);
@@ -1111,26 +1109,26 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
 }
 
 function PortBalance(){
-  const wallet=useWallet()?.data;
-  return <span className="port-balance"><img src={thumbnail('/assets/hv-coins.png')} alt="Xu"/>{wallet?wallet.balance.toLocaleString('vi-VN'):'…'}</span>;
+  const wallet=signed.useWallet()?.data;
+  return <span className="port-balance"><img src={signed.thumbnail('/assets/hv-coins.png')} alt="Xu"/>{wallet?wallet.balance.toLocaleString('vi-VN'):'…'}</span>;
 }
 function CourseHeader({ic3}:{ic3:boolean}){
-  const wallet=useWallet()?.data;
+  const wallet=signed.useWallet()?.data;
   return <div className="wh-header">
     <strong className="wh-path">Trang chủ　›　{state.page==='community'?'Cộng đồng':state.page==='profile'?'Hồ sơ cá nhân':ic3?(state.page==='lessons'?'Học tập':'Tin học quốc tế'):state.page==='lessons'?'Logistics　›　Học tập':'Logistics'}{state.page==='shop'?(openGames?'　›　Trò chơi':'　›　Cửa hàng'):''}</strong>
     {wallet&&<span>🔥 {wallet.streak.current} ngày</span>}
-    {ic3&&state.collapsed&&state.home?.ui?.flags.wallet!==false&&<WalletButton/>}
+    {ic3&&state.collapsed&&state.home?.ui?.flags.wallet!==false&&<signed.WalletButton/>}
   </div>;
 }
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
   const viewRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab,openGames]);
   const course = state.courses.find(item => item.id === state.course?.id);
-  const ic3=isIc3Course(course);
-  const dashboard=ic3||logistics(course);
+  const ic3=signed.isIc3Course(course);
+  const dashboard=ic3||signed.logistics(course);
   const home=!state.admin && state.home?.course.id===state.course?.id ? state.home : null;
-  const season=ic3?skin(home?.ui?.theme?.scene):undefined;
-  const palette=studyPalette(season,home?.ui?.theme?.color);
+  const season=ic3?signed.skin(home?.ui?.theme?.scene):undefined;
+  const palette=signed.studyPalette(season,home?.ui?.theme?.color);
   useEffect(()=>{
     if(!dialog.open)return;
     if(dialog.querySelector('.spark-desk'))setChatFestival(season);
@@ -1141,7 +1139,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
     if(!home)return;
     let live=true, pending=false;
     async function refreshTheme(){
-      if(!home || pending || document.hidden)return;
+      if(!home || pending || document.hidden || navigator.onLine===false || state.attempt)return;
       pending=true;
       try {
         const {ui}=await api<Pick<HomeData,'ui'>>('/courses/'+home.course.id+'/ui');
@@ -1153,7 +1151,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
       }catch{/* Retry on the next visible heartbeat. */}
       finally{pending=false}
     }
-    const timer=setInterval(refreshTheme,30000);
+    const timer=setInterval(refreshTheme,60000);
     document.addEventListener('visibilitychange',refreshTheme);
     window.addEventListener('focus',refreshTheme);
     return ()=>{
@@ -1186,7 +1184,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
     <PhoneStudy.Provider value={phone}>
     {state.admin&&state.user?.role==='admin'&&<RecoveryAdmin api={api}/>}
     <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
-      style={phone?studyPalette(undefined,home?.ui?.theme?.color):palette} data-kit={!state.admin?kit(home?.ui?.theme?.scene):undefined} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
+      style={phone?signed.studyPalette(undefined,home?.ui?.theme?.color):palette} data-kit={!state.admin?signed.kit(home?.ui?.theme?.scene):undefined} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&!phone&&<Sidebar key={ic3?state.course?.id+':'+state.page:state.course?.id} />}
       <div className="content" ref={viewRef}>
         {port&&page==='lessons'&&<header className="port-top ph-study">
@@ -1210,7 +1208,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
               <div className="admin-banner-title">
                 {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
               </div>
-              <AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
+              <signed.AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
           ) : (
             <div className="clock-controls">
@@ -1229,10 +1227,10 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           key={state.admin ? state.adminTab : state.page + ':' + (state.course?.id ?? '')}
         >
           {state.user&&!takingExam&&(state.admin
-            ? <RewardProvider key={state.user.id} page="admin"><HomeDuo user={state.user.id}/></RewardProvider>
-            : <HomeDuo key={state.user.id} user={state.user.id}/>)}
+            ? <signed.RewardProvider key={state.user.id} page="admin"><signed.HomeDuo user={state.user.id}/></signed.RewardProvider>
+            : <signed.HomeDuo key={state.user.id} user={state.user.id}/>)}
           {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Cửa hàng · Lumi Play</button>}
-          {!state.admin&&page==='home'&&course&&shopAvailable()&&<SavingsGoal home/>}
+          {!state.admin&&page==='home'&&course&&shopAvailable()&&<signed.SavingsGoal home/>}
           {children}
         </main>
       </div>
@@ -1297,7 +1295,7 @@ async function chooseReviewAnswer(choice: number | null) {
     refreshReview(r);
   }
 }
-function setChatFestival(season:ReturnType<typeof skin>){
+function setChatFestival(season:ReturnType<typeof signed.skin>){
   if(season)dialog.dataset.festival=season;
   else delete dialog.dataset.festival;
 }
@@ -1308,7 +1306,7 @@ function openModal(
   { wide = false, close = 'close-modal', type = '', compactChat = false, sparkChat=false } = {},
 ) {
   dialog.className = sparkChat ? 'spark-chat' : compactChat ? 'compact-chat' : wide ? 'wide-dialog' : '';
-  setChatFestival(sparkChat && isIc3Course(state.courses.find(c=>c.id===state.course?.id)) && state.home?.course.id===state.course?.id ? skin(state.home?.ui?.theme?.scene) : undefined);
+  setChatFestival(sparkChat && signed.isIc3Course(state.courses.find(c=>c.id===state.course?.id)) && state.home?.course.id===state.course?.id ? signed.skin(state.home?.ui?.theme?.scene) : undefined);
   dialog.dataset.type = type;
   const body = (
     <>
@@ -1358,7 +1356,7 @@ let friendUnread:Record<number,number>={};
 function TeacherThread(){
   useEffect(()=>{void refreshChat(true).catch(e=>flash(errorMessage(e),true))},[]);
   return <section className="lumi-teacher">
-    <div className="spark-person"><img src={thumbnail('/assets/admin-profile-avatar.png')} alt=""/>
+    <div className="spark-person"><img src={signed.thumbnail('/assets/admin-profile-avatar.png')} alt=""/>
       <strong>Giáo viên · Quản trị viên<small data-presence="">Đang kết nối…</small></strong>
     </div>
     {chatPanel(undefined,chatDrafts.get('support')?.body,<span/>)}
@@ -1366,23 +1364,23 @@ function TeacherThread(){
 }
 function openChat(owner?: { id: number; name: string }, notes=false, peer=lastPeer) {
   if (state.admin && !owner) {
-    openModal(<>{softIcon('mail')}<span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
+    openModal(<>{signed.softIcon('mail')}<span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
       <div data-mail-root=""><LiveContent ref={inboxContent} /></div>, {type:'chat'});
   } else if (owner) {
     openModal('Chat với ' + owner.name, chatPanel(owner), {type:'chat'});
   } else {
     const course=state.courses.find(c=>c.id===state.course?.id);
-    const ic3=isIc3Course(course);
-    const port=!ic3&&logistics(course);
+    const ic3=signed.isIc3Course(course);
+    const port=!ic3&&signed.logistics(course);
     if(notes&&state.course){
       const saved=chatDrafts.get(chatKey());
-      openModal(<><Ic3Art name="paw"/>Ghi chú của em<small>{state.course.name}</small></>,
-        <SparkChat api={api} course={state.course} initial={saved?.note} port={port}>
+      openModal(<><signed.Ic3Art name="paw"/>Ghi chú của em<small>{state.course.name}</small></>,
+        <signed.SparkChat api={api} course={state.course} initial={saved?.note} port={port}>
           {clip=>chatPanel(undefined,saved?.body,clip)}
-        </SparkChat>,{type:'chat',compactChat:true,sparkChat:true});
+        </signed.SparkChat>,{type:'chat',compactChat:true,sparkChat:true});
     }else{
       openModal(<>{icon('chat')} Tin nhắn</>,
-        <Community api={api} messenger={{peer,unread:supportUnread,friendUnread,drafts:friendDrafts,teacher:<TeacherThread/>,remember:id=>{lastPeer=id}}}/>,
+        <signed.Community api={api} messenger={{peer,unread:supportUnread,friendUnread,drafts:friendDrafts,teacher:<TeacherThread/>,remember:id=>{lastPeer=id}}}/>,
         {type:'chat',compactChat:true,sparkChat:true});
       if(dialog.dataset.festival!=='christmas')setChatFestival(undefined);
       return Promise.resolve();
@@ -1466,7 +1464,7 @@ function chatPanel(owner?: {id:number;name:string}, draft = '', clip?:ReactNode)
           </button>
         </div>
         <div id="chat-emoji-list" hidden>
-          {clip&&<button type="button" className="spark-cat" data-action="insert-emoji" data-emoji={catSticker} aria-label="Linh vật khen giỏi"><Companion/></button>}
+          {clip&&<button type="button" className="spark-cat" data-action="insert-emoji" data-emoji={signed.catSticker} aria-label="Linh vật khen giỏi"><signed.Companion/></button>}
           {renderList(
             chatEmoji.map(([emoji, label]) => (
               <button
@@ -1555,17 +1553,17 @@ async function refreshChat(reset = false, threadOnly = false) {
       return <div className="support-entry" key={m.id}>
         {divider && <div className="support-date"><span>{day.split('-').reverse().join('/')}</span></div>}
         <div className={'support-line'+(mine?' outgoing':'')}>
-          {mine ? <MemberAvatar className="support-initial" owner={state.user?.id}/>
-            : <MemberAvatar owner={m.sender}><img src={thumbnail('/assets/admin-profile-avatar.png')} alt="Quản trị viên"/></MemberAvatar>}
-          <div>{dialog.classList.contains('spark-chat')?<SparkMessage body={m.body} courseName={state.course?.name}/>:<p>{m.body}</p>}
+          {mine ? <signed.MemberAvatar className="support-initial" owner={state.user?.id}/>
+            : <signed.MemberAvatar owner={m.sender}><img src={signed.thumbnail('/assets/admin-profile-avatar.png')} alt="Quản trị viên"/></signed.MemberAvatar>}
+          <div>{dialog.classList.contains('spark-chat')?<signed.SparkMessage body={m.body} courseName={state.course?.name}/>:<p>{m.body}</p>}
             <time dateTime={date.toISOString()}>{date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}{mine && <span title="Đã gửi"> ✓</span>}</time></div>
         </div>
       </div>;
     }
     return <div key={m.id} className={'chat-bubble'+(mine?' mine':'')}>
       <small>{mine ? 'Bạn' : (log.dataset.ownerName ?? '')} · {fmtDate(m.sent)}</small>
-      <p>{m.body.replace(catSticker,'')}</p>
-      {m.body.includes(catSticker)&&<span className="spark-cat" role="img" aria-label="Linh vật khen giỏi"><Companion/></span>}
+      <p>{m.body.replace(signed.catSticker,'')}</p>
+      {m.body.includes(signed.catSticker)&&<span className="spark-cat" role="img" aria-label="Linh vật khen giỏi"><signed.Companion/></span>}
     </div>;
   });
   if (previousDay) log.dataset.day = previousDay;
@@ -1607,19 +1605,19 @@ async function displayResult(a: FinishedAttempt) {
   }
   const course=state.courses.find(c=>c.id===a.course);
   const ui=state.home?.course.id===a.course?state.home.ui:undefined;
-  if(course && isIc3Course(course) && (a.mode==='training'||a.mode==='testing')){
-    openModal(null,<StudyResult attempt={a} course={course.name} theme={ui?.theme}
+  if(course && signed.isIc3Course(course) && (a.mode==='training'||a.mode==='testing')){
+    openModal(null,<signed.StudyResult attempt={a} course={course.name} theme={ui?.theme}
       review={ui?.flags.review!==false}/>,{type:'study-result'});
     return;
   }
-  const spell=state.home?.course.id===a.course && state.home?.ui?.theme?.scene===HALLOWEEN &&
-    isIc3Course(state.courses.find(c=>c.id===a.course)) ? <Spell percent={a.percent}/> : null;
+  const spell=state.home?.course.id===a.course && state.home?.ui?.theme?.scene===signed.HALLOWEEN &&
+    signed.isIc3Course(state.courses.find(c=>c.id===a.course)) ? <signed.Spell percent={a.percent}/> : null;
   if (a.mode === 'training') {
     openModal(
       'Training · Bài ' + a.lesson,
       <div className="result">{spell}
         <h3>Đã hoàn thành lượt Training</h3>
-        {!a.receipt&&a.xp!=null&&<b>+{a.xp} EXP</b>}<RewardSummary attempt={a}/>
+        {!a.receipt&&a.xp!=null&&<b>+{a.xp} EXP</b>}<signed.RewardSummary attempt={a}/>
         <strong className="score">{fmtPercent(a.percent)}</strong>
         <p>{a.correct} / {a.size} câu đúng · {a.wrong} câu sai · {fmtTime(a.duration)}</p>
         <div className="result-actions"><button className="quiet" data-action="community" data-id={a.id}>Chia sẻ với lớp</button>{button('Đóng', 'close-modal', { kind: 'primary' })}</div>
@@ -1640,7 +1638,7 @@ async function displayResult(a: FinishedAttempt) {
       {!a.receipt&&!a.rewardPending&&<p><strong>+{a.points.toLocaleString('vi-VN')} điểm</strong>
         {a.correct === a.size && ' · Đúng toàn bộ, nhân đôi điểm và EXP'}
         {a.rate!=null&&a.rate<100&&' · Làm lại '+a.rate+'%'}{a.xp!=null&&' · +'+a.xp+' EXP'}
-      </p>}<RewardSummary attempt={a}/>
+      </p>}<signed.RewardSummary attempt={a}/>
       <div className="result-metrics">
         {resultMetric('Số câu đúng', a.correct + ' / ' + a.size)}
         {resultMetric('Số câu sai', a.wrong + ' / ' + a.size, 'wrong')}
@@ -1717,7 +1715,7 @@ function canAdvanceReview(target:number) {
   const q=review.items[i];
   if(!q) break;
   const choice=review.results[i]?.choice;
-  const issue=draftIssue(review,q) || (choice==null?'Em hãy hoàn tất câu này trước khi tiếp tục.':'');
+  const issue=signed.draftIssue(review,q) || (choice==null?'Em hãy hoàn tất câu này trước khi tiếp tục.':'');
   if(issue){flash('Câu '+(i+1)+'. '+issue,true);return false;}
  }
  return true;
@@ -1846,7 +1844,7 @@ async function start(mode: string | undefined, lesson: number | null) {
   if (!state.course) return;
   const sizeInput = mode === 'mock' && document.querySelector<HTMLInputElement>('#mock-size');
   if (sizeInput && !sizeInput.reportValidity()) return;
-  const focus=isIc3Course(state.courses.find(c=>c.id===state.course?.id));
+  const focus=signed.isIc3Course(state.courses.find(c=>c.id===state.course?.id));
   const entering=focus&&document.fullscreenEnabled&&!document.fullscreenElement
     ? document.documentElement.requestFullscreen().then(()=>true,()=>false) : false;
   try {
@@ -1873,7 +1871,7 @@ function tick() {
   const timer = document.querySelector<HTMLElement>('#countdown');
   if (timer) {
     timer.textContent = fmtTime(remaining);
-    updateCountdownWarning(timer,remaining);
+    signed.updateCountdownWarning(timer,remaining);
   }
   if (!remaining) perform(submit);
 }
@@ -1947,7 +1945,7 @@ function openBulkQuestions() {
             {courses}
           </select>
         </label>
-        <BulkInput/>
+        <editors.BulkInput/>
         <p className="form-error" aria-live="polite"></p>
       </div>
       {editFooter()}
@@ -1967,7 +1965,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
   const draft=readDraft(draftKey);
   let fields: ReactNode = '';
   if (tab === 'majors')
-    fields = <MajorEditor major={state.adminData.majors.find(x=>x.id===id)} api={api} draft={draft}/>;
+    fields = <editors.MajorEditor major={state.adminData.majors.find(x=>x.id===id)} api={api} draft={draft}/>;
   else if (tab === 'courses') {
     const item = copy?{...copy,name:copy.name+' (bản sao)',logo:copy.logo||suggestedLogo(copy.name)}:state.adminData.courses.find((x) => x.id === id);
     const sizeField = input('Số câu mỗi bài (20–50)', 'size', item?.size || 20, 'number', {
@@ -2002,7 +2000,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
     fields = (
       <>
         {majorField}
-        <LogoPicker course={item} draft={draft} api={api}/>
+        <signed.LogoPicker course={item} draft={draft} api={api}/>
         {copy&&<small>Chỉ sao chép cấu hình và biểu tượng. Môn mới chưa có câu hỏi hay học viên.</small>}
         <div className="course-fields">
           {sizeField}
@@ -2036,10 +2034,10 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
         {questionCopy&&<input type="hidden" name="copyFrom" value={questionCopy.id}/>}
         {state.user?.examRooms&&<label>Nhóm kỹ năng IC3
           <select name="skill" defaultValue={item?.skill??0}>
-            {skillNames.map((name,i)=><option key={i} value={i}>{name}</option>)}
+            {editors.skillNames.map((name,i)=><option key={i} value={i}>{name}</option>)}
           </select>
         </label>}
-        <QuestionEditor item={item} draft={draft}/>
+        <editors.QuestionEditor item={item} draft={draft}/>
         <label>
           Diễn giải đáp án
           <textarea
@@ -2059,11 +2057,11 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
     fields = (
       <>
         {item && <div className="ue-profile">
-          <MemberAvatar owner={item.id} src={item.avatar || (item.role==='admin'?'/assets/admin-profile-avatar.png':'/assets/hv-avatar.png')}/>
+          <signed.MemberAvatar owner={item.id} src={item.avatar || (item.role==='admin'?'/assets/admin-profile-avatar.png':'/assets/hv-avatar.png')}/>
           <div><strong>{fullName(item)||item.username}</strong>
             <div className="ue-status"><b>{item.role==='admin'?'Quản trị viên':'Học sinh'}</b>{activityLabel(item)}</div>
           </div>
-          <div className="ue-date">{softIcon('calendar')}<span>Ngày tạo<b>{fmtDate(item.created)}</b></span></div>
+          <div className="ue-date">{signed.softIcon('calendar')}<span>Ngày tạo<b>{fmtDate(item.created)}</b></span></div>
         </div>}
         <div className={item?'ue-fields':'ue-create'}>
           {field('user',fullNameInput(item))}
@@ -2120,7 +2118,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
   }
   const editingUser=tab==='users' && !!item;
   openModal(
-    editingUser ? <>{softIcon('edit')}Chỉnh sửa người dùng</> : questionCopy?'Sao chép câu hỏi':copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
+    editingUser ? <>{signed.softIcon('edit')}Chỉnh sửa người dùng</> : questionCopy?'Sao chép câu hỏi':copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
     <form className={editingUser?'ue-form':undefined} data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
@@ -2244,7 +2242,7 @@ function UserGrants({user,courses}:{user:AdminUser;courses:AdminData['courses']}
   const visible=new Set(results.slice(page*4,page*4+4).map(c=>c.id));
   const pages=Math.ceil(results.length/4);
   return <section className="ue-access" aria-label="Quyền truy cập môn học">
-    <h3>{softIcon('shield')}Quyền truy cập môn học</h3>
+    <h3>{signed.softIcon('shield')}Quyền truy cập môn học</h3>
     <label className="check grant-all" title="Áp dụng cho tất cả môn, kể cả các trang khác">
       <input type="checkbox" id="grant-all"/> Chọn tất cả
       <small aria-live="polite" id="grant-total"/>
@@ -2259,7 +2257,7 @@ function UserGrants({user,courses}:{user:AdminUser;courses:AdminData['courses']}
     </div>}
     {/* Keep every checkbox mounted so FormData and syncGrants include other pages. */}
     {courses.map(c=><label key={c.id} className="ue-course" hidden={!visible.has(c.id)}>
-      {visible.has(c.id)&&<CourseLogo course={c}/>}
+      {visible.has(c.id)&&<signed.CourseLogo course={c}/>}
       <span><small>{c.majorName}</small>{c.name}</span>
       <input type="checkbox" name="grants" value={c.id} defaultChecked={user.grants.includes(c.id)}/>
     </label>)}
@@ -2384,7 +2382,7 @@ function reportAttempt(attempt:number|null,changed=false){
    await api('/session/activity','POST',{tab,attempt,changed,idleMs:Math.max(0,Date.now()-lastInteraction)});}).catch(()=>{});
 }
 function StudentCatalog() {
-  return <Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
+  return <signed.Catalog key={state.course?.id} details={catalogDetails} levels={showSparkLevels}/>;
 }
 function Learning() {
  const [activityStatus,setActivityStatus]=useState('');
@@ -2441,7 +2439,7 @@ function Learning() {
   if (state.admin)
     return (
       <Layout activityStatus={activityStatus}>
-        {state.adminTab==='rooms'?<ExamAdmin api={api}/>:state.adminTab==='play'?<adminPanels.PlayAdmin api={api}/>:state.adminTab==='progression'?<adminPanels.Progression api={api}/>:state.adminTab==='community'?<Community api={api} admin/>:state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <adminPanels.ShopManager users={state.adminData?.users} key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <adminPanels.OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <adminPanels.SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
+        {state.adminTab==='rooms'?<signed.ExamAdmin api={api}/>:state.adminTab==='play'?<adminPanels.PlayAdmin api={api}/>:state.adminTab==='progression'?<adminPanels.Progression api={api}/>:state.adminTab==='community'?<signed.Community api={api} admin/>:state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <adminPanels.ShopManager users={state.adminData?.users} key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <adminPanels.OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab === 'submissions' && state.adminData ? <adminPanels.SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
           <adminPanels.GiftCodes
             gifts={state.adminData.giftcodes}
             users={state.adminData.users}
@@ -2457,27 +2455,27 @@ function Learning() {
   const views = {
     community: StudentCommunity, profile: StudentProfile,
     shop: ShopPage,
-    home: Home,
+    home: signed.Home,
     catalog: StudentCatalog,
-    lessons: ExerciseList,
-    history: History,
-    readback: Readback,
-    reviewOverview: ReviewOverview,
-    review: Review,
-    attempt: Attempt,
+    lessons: signed.ExerciseList,
+    history: signed.History,
+    readback: signed.Readback,
+    reviewOverview: signed.ReviewOverview,
+    review: signed.Review,
+    attempt: signed.Attempt,
   };
   const Page = views[state.page];
   return (
-    <><ExamStudent key={state.user.id} api={api} user={state.user}/><RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
-      <Page coursePicker={state.page==='lessons'&&state.home&&!skin(state.home.ui?.theme?.scene)&&isIc3Course(state.courses.find(c=>c.id===state.course?.id))?
-        <CourseShelf key={state.user.id} user={state.user.id} courses={state.courses} selected={state.home.course.id}
+    <><signed.ExamStudent key={state.user.id} api={api} user={state.user}/><signed.RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
+      <Page coursePicker={state.page==='lessons'&&state.home&&!signed.skin(state.home.ui?.theme?.scene)&&signed.isIc3Course(state.courses.find(c=>c.id===state.course?.id))?
+        <signed.CourseShelf key={state.user.id} user={state.user.id} courses={state.courses} selected={state.home.course.id}
           group={(courses,card)=><LearningGroup key={courses[0].major} courses={courses} visible card={card}/>}/>:<Ic3LessonMenu/>} api={api} onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
-    </Layout></RewardProvider></>
+    </Layout></signed.RewardProvider></>
   );
 }
 function render() {
   setBackground();
-  flushSync(() => {syncCompanion();appRoot.render(<Learning />)});
+  flushSync(() => {if(state.user)signed.syncCompanion();appRoot.render(<Learning />)});
 }
 function rememberStudyLocation() {
   if(state.page!=='profile')profileGift=undefined;
@@ -2489,7 +2487,7 @@ function rememberStudyLocation() {
 }
 function shopAvailable(){
  const course=state.courses.find(c=>c.id===state.course?.id);
- return !logistics(course)||isIc3Course(course)||!state.home?.ui?.enabled||state.home.ui.flags.games!==false;
+ return !signed.logistics(course)||signed.isIc3Course(course)||!state.home?.ui?.enabled||state.home.ui.flags.games!==false;
 }
 let openGames=false;
 function ShopPage(){
@@ -2498,8 +2496,8 @@ function ShopPage(){
   flash('Giờ giải lao kết thúc. Cùng học tiếp nhé!');
   if(course)void perform(()=>loadHome(course.id,'home',true));
  }}/>;
- if(course&&logistics(course)&&!isIc3Course(course))return <div className="port-store"><button className="button" data-action="student-home">← Trang chủ</button><gameShop.Shop play={play}/></div>;
- return openGames&&course&&isIc3Course(course)&&levelOf(course)==='3' ? <gameShop.GameCenter play={play}/> : <gameShop.Shop play={play} key={String(openGames)} games={openGames} spark={!!course && isIc3Course(course) && levelOf(course)==='3'}/>;
+ if(course&&signed.logistics(course)&&!signed.isIc3Course(course))return <div className="port-store"><button className="button" data-action="student-home">← Trang chủ</button><gameShop.Shop play={play}/></div>;
+ return openGames&&course&&signed.isIc3Course(course)&&signed.levelOf(course)==='3' ? <gameShop.GameCenter play={play}/> : <gameShop.Shop play={play} key={String(openGames)} games={openGames} spark={!!course && signed.isIc3Course(course) && signed.levelOf(course)==='3'}/>;
 }
 let catalogDetails: HomeData[] = [];
 let showSparkLevels = false;
@@ -2543,8 +2541,17 @@ function syncQuestionCourse(id:number) {
   if(course)state.questionMajor=course.major;
   if(!course||(state.questionLesson&&!scopedQuestions().some(q=>q.lesson===state.questionLesson)))state.questionLesson=0;
 }
+async function ensureQuestions(){
+  const catalog=state.adminData;
+  if(!catalog||catalog.questionCount===undefined)return;
+  const questions=await api<AdminQuestion[]>('/admin/data?section=questions');
+  if(catalog!==state.adminData)throw Error('Dữ liệu đã thay đổi. Hãy mở lại ngân hàng câu hỏi.');
+  catalog.questions=questions;
+  delete catalog.questionCount;
+}
 async function loadAdmin(saved?:ReloadPosition) {
-  [state.adminData,adminPanels] = await Promise.all([api<AdminData>('/admin/data'),import('./admin-panels')]);
+  const endpoint=(saved?.adminTab??state.adminTab)==='questions'?'/admin/data':'/admin/data?section=summary';
+  [state.adminData,adminPanels,editors] = await Promise.all([api<AdminData>(endpoint),import('./admin-panels'),import('./admin-editors')]);
   state.tablePage = saved?.tablePage??(state.adminTab==='questions'?state.tablePage:0);
   if(saved && (isTable(saved.adminTab)||['home','profile','community','online','rooms','submissions','achievements','shop-manager','packs','giftcodes','progression','play'].includes(saved.adminTab))){
     state.adminTab=saved.adminTab;
@@ -2556,7 +2563,7 @@ async function loadAdmin(saved?:ReloadPosition) {
     if(saved.adminTab==='questions'&&saved.slotAscending===undefined)state.tablePage=0;
     state.questionCourse=saved.questionCourse;
     state.questionLesson=saved.questionLesson??0;
-    state.questionType=Object.hasOwn(questionTypes,saved.questionType)?saved.questionType:'';
+    state.questionType=Object.hasOwn(editors.questionTypes,saved.questionType)?saved.questionType:'';
   }
   if(!state.adminData.majors.some(m=>m.id===state.questionMajor))state.questionMajor=0;
   syncQuestionCourse(state.questionCourse);
@@ -2644,9 +2651,13 @@ async function boot() {
     }
   }
   const data = await api<Session>('/session' + (study ? '?' + params : ''));
+  if(data.user && location.pathname!=='/' && location.pathname!=='/index.html'){
+    [signed]=await Promise.all([import('./signed-in'),loadStyle('full')]);
+  }
   state.notes = data.notes || {};
   state.user = data.user;
   if (!data.user) {
+    await entryStyle;
     state.admin = false;
     return render();
   }
@@ -2735,7 +2746,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'logout':
       chatDrafts.clear();friendDrafts.clear();lastPeer=0;supportUnread=0;friendUnread={};
       await api('/logout', 'POST', {});
-      syncChatBadge(0);
+      signed.syncChatBadge(0);
       location.replace('/');
       break;
     case 'community':
@@ -2840,7 +2851,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'lesson-tab':
     case 'course':
       if(element.closest('.lumi-messages'))dialog.close();
-      if(action==='course'&&element.closest('.port-mobile,.ph-nav')&&state.user&&logistics(state.courses.find(c=>c.id===id)))
+      if(action==='course'&&element.closest('.port-mobile,.ph-nav')&&state.user&&signed.logistics(state.courses.find(c=>c.id===id)))
         state.roadmapSelection=element.dataset.portLesson?{user:state.user.id,course:id,lesson:Number(element.dataset.portLesson)}:undefined;
       state.lessonMode=element.dataset.mode==='history'?'history':element.dataset.mode==='testing'?'testing':
         element.dataset.mode==='training'?'training':'overview';
@@ -2855,7 +2866,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const tab = element.dataset.tab;
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'community' && tab !== 'online' && tab !== 'rooms' && tab !== 'submissions' && tab !== 'play' && tab !== 'progression' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
       state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
-      if(tab==='questions')state.questionAscending=true;
+      if(tab==='questions'){await ensureQuestions();state.questionAscending=true;}
       if(['majors','courses','questions'].includes(tab))state.menuOpen=true;
       state.adminTab = tab;
       state.search = '';
@@ -2883,10 +2894,10 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       if(!q)return;
       if(action==='copy-question')editItem(0,undefined,undefined,q);
       else {
-        const questions=filterBank(scopedQuestions());
+        const questions=editors.filterBank(scopedQuestions());
         const initial=questions.findIndex(item=>item.id===id);
         if(initial<0)return;
-        openModal(null,<QuestionPreview questions={questions} initial={initial} ascending={state.questionAscending}/>,
+        openModal(null,<editors.QuestionPreview questions={questions} initial={initial} ascending={state.questionAscending}/>,
           {wide:true,type:'question-preview'});
       }
       break;
@@ -2926,6 +2937,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'studio-add-course':
       state.adminTab='courses'; render(); editItem(0); break;
     case 'course-questions':
+      await ensureQuestions();
       resetQuestionList();
       syncQuestionCourse(id);
       state.adminTab='questions';
@@ -2996,9 +3008,9 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'lesson-notes':
       if(state.course)openModal(<>
         <small>{state.course.name} · Bài {lesson}</small>Ghi chú Training đã gửi
-        {!!state.home?.ui?.theme?.mascot&&<Companion/>}
+        {!!state.home?.ui?.theme?.mascot&&<signed.Companion/>}
       </>,
-        <TrainingHistory api={api} course={state.course.id} lesson={lesson}/>,{type:'training-notes'});
+        <signed.TrainingHistory api={api} course={state.course.id} lesson={lesson}/>,{type:'training-notes'});
       return;
     case 'start':
       return start(element.dataset.mode, Number.isFinite(lesson) ? lesson : null);
@@ -3117,8 +3129,8 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     }
     case 'compose-notice':
     case 'compose-group-notice': {
-      const catalog = state.adminData ?? await api<AdminData>('/admin/data');
-      return openModal(<><span className="notice-heading-icon"><BellIcon /></span>{id ? 'Gửi thông báo cho ' + element.dataset.name : 'Gửi thông báo'}</>,
+      const catalog = state.adminData ?? await api<AdminData>('/admin/data?section=summary');
+      return openModal(<><span className="notice-heading-icon"><signed.BellIcon /></span>{id ? 'Gửi thông báo cho ' + element.dataset.name : 'Gửi thông báo'}</>,
         <NoticeComposer catalog={catalog} userId={id || undefined} />, {type:'notice'});
     }
     case 'chat-thread':
@@ -3514,7 +3526,7 @@ function handleSubmit(event: FormEvent) {
         return;
       }
       if (form.dataset.form === 'bulk-questions') {
-        const questions = parseBulkQuestions(data.questions);
+        const questions = editors.parseBulkQuestions(data.questions);
         const batch = { course: Number(data.course), questions };
         if (new TextEncoder().encode(JSON.stringify(batch)).length > 100000)
           throw Error('Danh sách vượt 100 KB. Hãy chia thành các nhóm nhỏ hơn.');
@@ -3546,7 +3558,7 @@ function handleSubmit(event: FormEvent) {
         });
       if (tab === 'questions') {
         if(data.skill!==undefined)Object.assign(data,{skill:Number(data.skill)});
-        Object.assign(data,{course:Number(data.course),answerSpec:questionPayload(data.answerDraft)});
+        Object.assign(data,{course:Number(data.course),answerSpec:editors.questionPayload(data.answerDraft)});
         delete data.answerDraft;
       }
       if (tab === 'users') {
@@ -3596,7 +3608,8 @@ setInterval(tick, 1000);
 let refreshingSession=false, lastPresence=Date.now();
 setInterval(async () => {
   if (!state.user || document.hidden || checkingSession) return;
-  if (refreshingSession || Date.now()-lastPresence<29500) return checkActiveSession();
+  if (refreshingSession) return;
+  if (Date.now()-lastPresence<29500) return checkActiveSession();
   lastPresence=Date.now();
   refreshingSession=true;
   try {
@@ -3612,7 +3625,7 @@ setInterval(async () => {
     /* The next heartbeat retries. */
   } finally {refreshingSession=false}
 }, 15000);
-boot().then(()=>startUpdates(
+Promise.all([boot(),entryStyle]).then(()=>startUpdates(
   ()=>!state.busy && !state.attempt && !positionSave && !pendingChoices.size && !pendingMarks.size &&
     !chatDrafts.size && !friendDrafts.size && !state.review?.saving.size && (state.admin ? state.adminTab==='home' :
       ['home','lessons','catalog','history','readback'].includes(state.page)),

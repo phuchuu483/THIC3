@@ -91,9 +91,13 @@ function userOf(req) {
 }
 const cleanUser = user => ({ ...(rooms?{examRooms:true}:{}),id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
 const publicCookie = (value, seconds) => 'study_session=' + value + '; Path=/; HttpOnly; SameSite=Lax' + (seconds === null ? '' : '; Max-Age=' + seconds) + (secureCookie ? '; Secure' : '');
-function access(user, id) {
- const course = get('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds FROM courses c LEFT JOIN course_timing t ON t.course=c.id WHERE c.id=? AND c.active=1',id);
- if (!course || (user.role !== 'admin' && !get('SELECT 1 FROM grants WHERE user=? AND course=?',user.id,id))) fail(404,'Không tìm thấy môn học được cấp quyền.');
+const courseFields='c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds';
+const courseFrom=' FROM courses c LEFT JOIN course_timing t ON t.course=c.id';
+function access(user,id){
+ const admin=user.role==='admin';
+ const course=get('SELECT '+courseFields+courseFrom+' WHERE c.id=? AND c.active=1'+
+   (admin?'':' AND EXISTS (SELECT 1 FROM grants g WHERE g.course=c.id AND g.user=?)'),id,...(admin?[]:[user.id]));
+ if(!course)fail(404,'Không tìm thấy môn học được cấp quyền.');
  return course;
 }
 function presence() {
@@ -387,8 +391,11 @@ function reviewItems(user,course,url) {
  const lesson = Number(url.searchParams.get('lesson'));
  return mistakeList(user,course,lesson);
 }
-function adminData() {
+function adminQuestions() {
  const skills=rooms?.skills();
+ return query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),skill:skills?.get(q.id),lesson:Math.ceil(q.slot/q.size)}));
+}
+function adminData(summary=false) {
  const grants=new Map();
  for(const row of query('SELECT user,course FROM grants ORDER BY user,course')){
   if(!grants.has(row.user))grants.set(row.user,[]);
@@ -398,7 +405,7 @@ function adminData() {
   giftcodes:gifts.list(),
   majors:query('SELECT m.id,m.name,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
   courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
-  questions:query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),skill:skills?.get(q.id),lesson:Math.ceil(q.slot/q.size)})),
+  ...(summary?{questions:[],questionCount:get('SELECT COUNT(*) AS n FROM questions')?.n??0}:{questions:adminQuestions()}),
   users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:grants.get(u.id)??[]}))
  };
 }
@@ -995,12 +1002,18 @@ async function api(req,res,url,user,data) {
  }
  if (path==='/api/session'&&method==='GET') {
   const month=url.searchParams.get('notesMonth');
-  const result={user:cleanUser(user),presence:presence(),...(month?{notes:monthNotes(month)}:{})};
-  if (url.searchParams.get('study')==='1') {
-   result.courses=listCourses(user);
-   const preferred=Number(url.searchParams.get('owner'))===user.id && result.courses.find(c=>c.id===Number(url.searchParams.get('course')));
-   const course=preferred||result.courses[0];
-   result.home=course?skillHome(user,access(user,course.id)):null;
+  // Start all independent reads before presence() consumes the first D1 batch.
+  const study=url.searchParams.get('study')==='1';
+  const available=study?listCourses(user,true):[];
+  const notes=month?monthNotes(month):undefined;
+  const result={user:cleanUser(user),presence:presence(),...(month?{notes}:{})};
+  if(study){
+   result.courses=available.map(({id,name,major,logo,majorName})=>({id,name,major,logo,majorName}));
+   const preferred=Number(url.searchParams.get('owner'))===user.id && available.find(c=>c.id===Number(url.searchParams.get('course')));
+   const selected=preferred||available[0];
+   const course=selected&&{...selected};
+   if(course)delete course.majorName;
+   result.home=course?skillHome(user,course):null;
   }
   return result;
  }
@@ -1279,7 +1292,11 @@ async function api(req,res,url,user,data) {
   if(productRoute)return wallet.manageProducts(method,productRoute[1],data);
   const unlock=/^\/api\/admin\/users\/(\d+)\/unlock-balances$/.exec(path);
   if(unlock && method==='POST')return unlockBalances(user,Number(unlock[1]),data);
-  if (path==='/api/admin/data'&&method==='GET') return adminData();
+  if (path==='/api/admin/data'&&method==='GET') {
+   const section=url.searchParams.get('section');
+   if(section==='questions')return adminQuestions();
+   return adminData(section==='summary');
+  }
   const sendGift=/^\/api\/admin\/giftcodes\/(\d+)\/send$/.exec(path);
   if(sendGift&&method==='GET'){
    return query(`SELECT DISTINCT n.recipient FROM gift_tickets t
@@ -1541,9 +1558,13 @@ async function api(req,res,url,user,data) {
    }
   }
  }
- function listCourses(user) { return user.role==='admin'
-  ? query('SELECT c.id,c.name,c.major,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.active=1 ORDER BY m.name,c.id')
-  : query('SELECT c.id,c.name,c.major,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major JOIN grants g ON g.course=c.id WHERE c.active=1 AND g.user=? ORDER BY m.name,c.id',user.id); }
+ function listCourses(user,details=false){
+  const admin=user.role==='admin';
+  const fields=details?courseFields:'c.id,c.name,c.major,(SELECT logo FROM course_logos WHERE course=c.id) AS logo';
+  return query('SELECT '+fields+',m.name AS majorName'+(details?courseFrom:' FROM courses c')+
+   ' JOIN majors m ON m.id=c.major'+(admin?'':' JOIN grants g ON g.course=c.id')+
+   ' WHERE c.active=1'+(admin?'':' AND g.user=?')+' ORDER BY m.name,c.id',...(admin?[]:[user.id]));
+ }
  if(path==='/api/student-catalog' && method==='GET'){
   const courses=listCourses(user);
   const selected=courses.find(c=>c.id===Number(url.searchParams.get('course')))??courses[0];

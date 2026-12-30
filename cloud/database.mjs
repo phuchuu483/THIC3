@@ -1,5 +1,6 @@
-import {petSeed} from '../pixel-pets.mjs';
-import {profileTables,profileSchema,rewardPeriodIndex} from '../profiles.mjs';
+import {profileTables} from '../profiles.mjs';
+import {ensureProfiles} from './profile-migration.mjs';
+export {ensureProfiles};
 import initSQLite from 'sql.js/dist/sql-wasm-browser.js';
 import wasm from 'sql.js/dist/sql-wasm-browser.wasm';
 
@@ -9,18 +10,6 @@ const revisionSQL = 'SELECT revision FROM app_revision WHERE id=1';
 let sqlite;
 let idle;
 
-let schemaReady=false;
-export async function ensureProfiles(remote) {
- if(!schemaReady){
-  const setup=[...profileSchema,rewardPeriodIndex,petSeed];
-  for(const table of Object.keys(profileTables))for(const op of ['INSERT','UPDATE','DELETE']){
-   setup.push('CREATE TRIGGER IF NOT EXISTS revision_'+table+'_'+op+' AFTER '+op+' ON '+table+
-    ' BEGIN UPDATE app_revision SET revision=revision+1 WHERE id=1; END');
-  }
-  await remote.batch(setup.map(sql=>remote.prepare(sql)));
-  schemaReady=true;
- }
-}
 async function loadDatabase(remote) {
  await ensureProfiles(remote);
  // Emscripten reads self.location.href to resolve assets in a browser worker.

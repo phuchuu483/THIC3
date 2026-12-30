@@ -46,3 +46,9 @@ const thumbnails:Record<string,string>={
   '/assets/harbor.webp':'/assets/opt-harbor-original-da953ac1d355.webp',
 };
 export const thumbnail=(url:string)=>thumbnails[url]??url;
+
+declare const __PORTRAIT_THUMBS__:Record<string,string>;
+const portraits=typeof __PORTRAIT_THUMBS__==='undefined'?{}:__PORTRAIT_THUMBS__;
+export function listThumbnail(url:string){
+ return portraits[url.split('?')[0]]??thumbnail(url);
+}

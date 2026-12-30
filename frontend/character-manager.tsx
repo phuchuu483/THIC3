@@ -1,3 +1,4 @@
+import {listThumbnail} from './thumbnails'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {fighters,skins,missingSkinRequirement,petCardName} from '../pixel-pets.mjs'
 import {RewardEditor} from './reward-editor'
@@ -47,7 +48,7 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
    <h2>{softIcon('paw')} Nhân vật <small>{list.length}</small></h2>
    <label>{icon('search')}<input type="search" aria-label="Tìm nhân vật" placeholder="Tìm nhân vật..." value={query} onChange={e=>search(e.target.value)}/></label>
    <div className="cm-roster">{list.map(f=><button key={f.id} aria-pressed={f===current} onClick={()=>{select(f.id);filter('')}}>
-    <img alt="" src={byId.get(f.id)!.image}/><b>{f.name}</b><small>{forms(f.id).length} skin</small><span aria-hidden>›</span>
+    <img loading="lazy" decoding="async" alt="" src={listThumbnail(byId.get(f.id)!.image)}/><b>{f.name}</b><small>{forms(f.id).length} skin</small><span aria-hidden>›</span>
    </button>)}</div>
    {!list.length&&<p>Không tìm thấy nhân vật.</p>}
   </aside>

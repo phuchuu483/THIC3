@@ -1,0 +1,17 @@
+name = "lumi-d1-v1-backup"
+main = "storage/d1/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[triggers]
+crons = ["0 4,10,16,22 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "im-db"
+database_id = "e5c136a9-48db-4073-8aca-6882ecbf8031"
+
+[[kv_namespaces]]
+binding = "STAGE"
+id = "eef7454e9537442f9b23e01797bb5e56"

@@ -32,7 +32,8 @@
     "predev": "node repair-entry.mjs",
     "dev": "node --watch local-server.mjs",
     "check": "node --test public-entry.test.mjs && node --check server.mjs && node --check local-server.mjs && node --check public/app.js && tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "verify:release": "node verify-release.mjs && npm run check && node --test --test-concurrency=3 *.test.mjs storage/d1/*.test.mjs"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "2.0.0",
@@ -47,6 +48,7 @@
     "@types/react-dom": "^19.3.0",
     "pg": "8.23.1",
     "postcss": "^8.5.34",
+    "sharp": "^0.34.5",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   }

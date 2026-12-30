@@ -104,8 +104,8 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   },[api,filters,page,limit,refresh]);
   useEffect(()=>{
     if(!auto)return;
-    const sync=()=>{if(!document.hidden&&!loading&&!deleting)setRefresh(n=>n+1);};
-    const timer=window.setInterval(sync,5000);
+    const sync=()=>{if(!document.hidden&&navigator.onLine!==false&&!loading&&!deleting)setRefresh(n=>n+1);};
+    const timer=window.setInterval(sync,10000);
     window.addEventListener('submissions-refresh',sync);
     document.addEventListener('visibilitychange',sync);
     return ()=>{clearInterval(timer);window.removeEventListener('submissions-refresh',sync);document.removeEventListener('visibilitychange',sync);};

@@ -2,7 +2,7 @@ export {Play} from './play';
 import {ShopHistory} from './shop-history';
 import type {ReactNode} from 'react';
 import {CharacterShop, characterOwner} from './character-shop';
-import {thumbnail} from './thumbnails';
+import {thumbnail,listThumbnail} from './thumbnails';
 import {usePageState} from './reload-position';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {icon,state} from './shared';
@@ -334,7 +334,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
     const entries=gallery.filter(p=>characterOwner(p.id)===id)
     const base=entries.find(p=>p.id===id)
     return <article className="product" key={id}>
-     <div className="reward-thumb"><img loading="lazy" alt="" src={thumbnail((base??entries[0]).image)}/></div>
+     <div className="reward-thumb"><img loading="lazy" alt="" src={listThumbnail((base??entries[0]).image)}/></div>
      <h3>{pet.name}</h3>
      <small>{base?.owned?'Đã sở hữu':base?base.access&&base.access.channel!=='buy'?channels[base.access.channel]:!base.stock?'Hết hàng':format(payable(base).price)+' xu':'Skin'} · {entries.length} dạng</small>
      <button className="button primary" onClick={()=>{focus(id);filterOwned(false);setTab('characters');document.querySelector('.reward-store .shop-tabs')?.scrollIntoView({block:'nearest'})}}>Xem nhân vật</button>

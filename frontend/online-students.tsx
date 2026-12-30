@@ -79,7 +79,7 @@ export function OnlineStudents({api,courses,onSync}:{onSync:(text:string)=>void;
  useEffect(()=>{
   let live=true,busy=false,again=false;
   async function sync(){
-   if(!live||document.hidden)return;
+   if(!live||document.hidden||navigator.onLine===false)return;
    if(busy){again=true;return;}
    busy=true;
    try{const result=await api<Student[]>('/admin/online-students');if(live){const stamp=Date.now();setRows(result);setNow(stamp);setError('');onSync('Cập nhật lúc '+clock.format(stamp));}}
@@ -92,7 +92,7 @@ export function OnlineStudents({api,courses,onSync}:{onSync:(text:string)=>void;
    if(queued!==undefined||document.hidden)return;
    queued=window.setTimeout(()=>{queued=undefined;void sync()},300);
   }
-  void sync();const timer=setInterval(sync,5000);
+  void sync();const timer=setInterval(sync,10000);
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('presence-refresh',schedule);
   return ()=>{live=false;clearInterval(timer);clearTimeout(queued);window.removeEventListener('presence-refresh',schedule);document.removeEventListener('visibilitychange',sync);};

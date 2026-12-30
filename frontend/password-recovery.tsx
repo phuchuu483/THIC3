@@ -31,19 +31,30 @@ function useRefresh(enabled:boolean,kind:string,load:()=>Promise<void>,target=''
  latest.current=load;
  useEffect(()=>{
   if(!enabled)return;
-  let running=false;
+  let running=false,disposed=false;
+  let timer:number|undefined;
+  let interval=kind==='recovery-request'?10000:4000;
+  const poll=()=>{if(!disposed)timer=window.setTimeout(refresh,interval)};
+  // Push wakes the dialog immediately. Keep a fallback for denied/revoked subscriptions.
+  if(navigator.serviceWorker && typeof Notification!=='undefined' && Notification.permission==='granted'){
+   void navigator.serviceWorker.getRegistration?.().then(reg=>reg?.pushManager?.getSubscription())
+    .then(sub=>{if(sub)interval=kind==='recovery-request'?30000:12000}).catch(()=>{});
+  }
   async function refresh(){
-   if(running||document.hidden)return;
+   if(running||disposed)return;
+   window.clearTimeout(timer);
+   if(document.hidden||navigator.onLine===false)return;
    running=true;
-   try{await latest.current()}finally{running=false}
+   try{await latest.current()}finally{running=false;poll()}
   }
   function push(e:MessageEvent){if(e.data?.kind===kind)void refresh()}
   void refresh();
-  const timer=window.setInterval(refresh,kind==='recovery-request'?10000:4000);
+  window.addEventListener('online',refresh);
   document.addEventListener('visibilitychange',refresh);
   navigator.serviceWorker?.addEventListener('message',push);
   return ()=>{
-   window.clearInterval(timer);
+   disposed=true;window.clearTimeout(timer);
+   window.removeEventListener('online',refresh);
    document.removeEventListener('visibilitychange',refresh);
    navigator.serviceWorker?.removeEventListener('message',push);
   };

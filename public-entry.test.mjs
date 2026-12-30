@@ -12,7 +12,11 @@ test('Lumi loads one consistent build without merge markers',()=>{
  const {version}=JSON.parse(read('version.json'));
  const html=read('index.html');
  assert.deepEqual([...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(m=>m[1]),['/app.js?v='+version]);
- assert.ok(html.includes('href="/style.css?v='+version+'"'));
+ assert.ok(html.includes('data-href="/style.css?v='+version+'"'));
+ for(const part of ['login','interface']){
+  const asset=read('app.js').match(new RegExp('chunks/'+part+'-[a-f0-9]{12}\\.css'))?.[0];
+  assert.ok(asset && existsSync(file(asset)),part);
+ }
  const chunks=[...html.matchAll(/rel="modulepreload" href="\/(chunks\/common-[^"]+\.js)"/g)];
  assert.equal(chunks.length,1);
  assert.ok(existsSync(file(chunks[0][1]))&&read('app.js').includes(chunks[0][1]));

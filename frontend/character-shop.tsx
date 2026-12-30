@@ -3,7 +3,7 @@ import {fighters,skins} from '../pixel-pets.mjs'
 import {baseNames,group,series} from './character-catalog'
 import {type Product,format} from './rewards'
 import type {useRoster} from './pet-roster'
-import {thumbnail} from './thumbnails'
+import {thumbnail,listThumbnail} from './thumbnails'
 import {icon} from './shared'
 import {channels} from './reward-conditions'
 
@@ -41,7 +41,7 @@ export function CharacterShop({products,initial,ownedOnly,roster,controls}:Props
    <div className="pm-list">
    {list.slice(page*pageSize,(page+1)*pageSize).map(({pet:f,forms,owned})=>
     <button key={f.id} aria-pressed={pet.id===f.id} onClick={()=>choose(f.id)}>
-     <img alt="" src={thumbnail(forms[0].image)}/><b>{f.name}</b><small>{owned}/{forms.length} skin</small>
+     <img loading="lazy" decoding="async" alt="" src={listThumbnail(forms[0].image)}/><b>{f.name}</b><small>{owned}/{forms.length} skin</small>
     </button>)}
    </div>
    {pages>1&&<div className="pm-pages">
@@ -65,7 +65,7 @@ export function CharacterShop({products,initial,ownedOnly,roster,controls}:Props
      const using=p.owned&&equipped===p.id
      return <button key={p.id} aria-pressed={selected.id===p.id} data-mode={locked?'locked':using?'using':p.owned?'owned':'buy'}
        onClick={()=>show(p.id)}>
-      <img alt="" src={thumbnail(p.image)}/><b>{label(p)}</b>
+      <img loading="lazy" decoding="async" alt="" src={listThumbnail(p.image)}/><b>{label(p)}</b>
       <small>{locked?<>{icon('locked')} Chưa mở</>:using?'Đang dùng':p.owned?'✓ Đã sở hữu':p.access&&p.access.channel!=='buy'?channels[p.access.channel]:!p.stock?'Hết hàng':format(p.price)+' xu'}</small>
      </button>
     })}

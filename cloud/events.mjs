@@ -30,17 +30,19 @@ export function changes(previous,row){
 }
 
 export function chatEvents(remote,key,request){
- let previous,checks=0,closed=false;
+ let previous,checks=0,closed=false,quiet=0;
+ const active=new URL(request.url).searchParams.get('live')==='1';
  const encoder=new TextEncoder();
  return new Response(new ReadableStream({
   async pull(controller){
-   if(checks++)await new Promise(resolve=>setTimeout(resolve,3000));
+   if(checks++)await new Promise(resolve=>setTimeout(resolve,active||quiet<3?3000:9000));
    if(closed)return;
    if(request.signal.aborted||checks>18){controller.close();return}
    const row=await remote.prepare(eventSQL).bind(key,Date.now()).first();
    if(closed)return;
    if(!row){controller.close();return}
    const updates=changes(previous,row);
+   quiet=updates.length?0:quiet+1;
    previous=row;
    controller.enqueue(encoder.encode(updates.map(name=>'data: '+name+'\n\n').join('')||': connected\n\n'));
   },

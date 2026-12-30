@@ -82,6 +82,7 @@ export interface Gift {
   active: number;
 }
 export interface AdminData {
+  questionCount?: number; // Present when the question bank has not been fetched.
   majors: Major[];
   courses: AdminCourse[];
   questions: AdminQuestion[];

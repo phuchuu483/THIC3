@@ -136,7 +136,7 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
   const chats=inbox.value?.filter(t=>t.sent!=null).slice(0,3);
   const overview=activity.value;
   const stats=[
-    ['courses','book','Môn học',data.courses.length],['questions','question','Câu hỏi',data.questions.length],
+    ['courses','book','Môn học',data.courses.length],['questions','question','Câu hỏi',data.questionCount??data.questions.length],
     ['users','group','Tài khoản',data.users.length],['online','signal','Đang online',state.presence.online]
   ] as const;
   const teacher=['127.0.0.1','localhost'].includes(location.hostname);

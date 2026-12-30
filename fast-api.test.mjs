@@ -69,6 +69,7 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  await assert.rejects(call('login',{...setup,username:'admin',password:'1'}),{status:400});
  await login('user','UserLocal2026!');
  await assert.rejects(call('admin/data'),{status:403});
+ await assert.rejects(call('admin/data?section=questions'),{status:403});
  await assert.rejects(call('admin/shop-policy'),{status:403});
  db.prepare('INSERT INTO store_policy VALUES(1,1,?)').run(JSON.stringify({enabled:true}));
  db.exec("INSERT INTO store_goal SELECT id,'memory' FROM users WHERE role='user'");
@@ -103,6 +104,11 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  assert.deepEqual(await call('admin/password-recovery'),[]);
  assert.deepEqual(await call('password-recovery',{action:'status',ticket:'missing'}),{state:'expired'});
  assert.equal((await call('admin/shop-policy?days=30')).stats.days,30);
- assert.equal((await call('admin/data')).users.length,2);
+ const full=await call('admin/data');
+ assert.equal(full.users.length,2);
+ const summary=await call('admin/data?section=summary');
+ assert.deepEqual(summary,{...full,questions:[],questionCount:full.questions.length});
+ assert.deepEqual(await call('admin/data?section=questions'),full.questions);
+ assert.ok(JSON.stringify(summary).length<JSON.stringify(full).length);
  for(const path of ['admin/alerts','admin/dashboard','admin/activity'])await call(path);
 });

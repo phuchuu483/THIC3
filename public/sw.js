@@ -1,10 +1,42 @@
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-// Keep sessions, study progress and chat on the server. Only handle page navigation.
+// Only immutable public UI assets. Do not intercept session, media or exam data.
+const staticCache='lumi-ui-v1';
+function immutableAsset(path){
+ return /^\/chunks\/[\w-]+-[\w-]{8}\.js$/.test(path) ||
+   /^\/chunks\/(?:login|interface)-[a-f0-9]{12}\.css$/.test(path) ||
+   /^\/assets\/opt-[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(path);
+}
+async function loadAsset(request){
+ const cache=await caches.open(staticCache).catch(()=>null);
+ const hit=await cache?.match(request).catch(()=>undefined);
+ if(hit)return hit;
+ const response=await fetch(request);
+ if(cache && response.status===200 && !response.redirected &&
+    /^(?:application\/javascript|text\/(?:css|javascript)|image\/webp)\b/i.test(response.headers.get('content-type')||'') &&
+    !/private|no-store/i.test(response.headers.get('cache-control')||'')){
+  const copy=response.clone();
+  // Cache writes must not delay JS delivery on a cold start.
+  return {response,write:cache.put(request,copy).then(async()=>{
+   const keys=await cache.keys();
+   await Promise.all(keys.slice(0,Math.max(0,keys.length-96)).map(k=>cache.delete(k)));
+  }).catch(()=>{})};
+ }
+ return response;
+}
 self.addEventListener('fetch', event => {
- if (event.request.mode !== 'navigate' || event.request.method !== 'GET') return;
+ if (event.request.method !== 'GET') return;
  const url = new URL(event.request.url);
  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+ if(event.request.mode!=='navigate'){
+  if(!url.search && immutableAsset(url.pathname) && !event.request.headers.has('Range') &&
+     !event.request.headers.has('Authorization') && event.request.cache==='default' && typeof caches!=='undefined'){
+   const asset=loadAsset(event.request);
+   event.waitUntil(asset.then(result=>result.write).catch(()=>{}));
+   event.respondWith(asset.then(result=>result.response||result));
+  }
+  return;
+ }
  event.respondWith(fetch(event.request).catch(() => new Response(
   '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumi · Mất kết nối</title><main><h1>Chưa kết nối được với Lumi</h1><p>Kiểm tra kết nối Internet để tiếp tục học.</p><a href="">Thử lại</a></main></html>',
   { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }

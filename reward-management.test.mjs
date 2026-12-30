@@ -1,3 +1,4 @@
+import {fighters} from './pixel-pets.mjs';
 import {createHash,randomBytes,scryptSync} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -193,7 +194,7 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
         assert.equal(image,'/assets/'+id+'.webp?v='+hash.slice(0,12));
       }
       const pets=initial.products.filter(p=>p.id.startsWith('pet-'));
-      assert.equal(pets.length,14);
+      assert.deepEqual(pets.map(p=>p.id).sort(),fighters.map(p=>p.id).sort());
       const susanoo=pets.find(p=>p.id==='pet-susanoo');
       assert.equal(susanoo.price,500);
       assert.equal(susanoo.image,'/assets/susanoo-chibi.webp');

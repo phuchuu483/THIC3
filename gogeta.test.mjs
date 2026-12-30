@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 import {canDuel,fighters,skins,missingSkinRequirement,petSeed} from './pixel-pets.mjs';
 import {gogetaSkill,gogetaCast} from './frontend/gogeta.ts';
 
-test('Gogeta unlocks in order and fights either fusion rival',()=>{
+test('Gogeta unlocks in order and fights all three fusion rivals',()=>{
  const base=fighters.find(p=>p.sheet==='Gogeta');
- assert.deepEqual(fighters.filter(p=>canDuel(base,p)).map(p=>p.sheet),['Vegeto','Rose']);
+ assert.deepEqual(fighters.filter(p=>canDuel(base,p)).map(p=>p.sheet),['Vegeto','Rose','Broly']);
  assert.ok(petSeed.includes('Gogeta · SSJ2'));
  const forms=skins.filter(s=>s.owner===base.id);
  assert.deepEqual(forms.map(s=>s.name),['SSJ4','SSJ God','SSJ Blue']);
