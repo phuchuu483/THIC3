@@ -17,11 +17,15 @@ export const fighters=[
  {id:'pet-majin-buu',name:'Majin Buu',sheet:'Buu',team:'fusion',skill:'Tia chocolate',color:'#fb49a5'},
  {id:'pet-broly',name:'Broly',sheet:'Broly',team:'fusion',skill:'Blaster Shell',color:'#55d912'},
  {id:'pet-nobita',name:'Nobita',sheet:'Nobita',team:'friends',skill:'Máy bay giấy',color:'#ffc735'},
+ {id:'pet-hashirama',name:'Hashirama',sheet:'Hashirama',team:'founders',skill:'Mộc Long',color:'#12c579'},
+ {id:'pet-madara',name:'Madara',sheet:'Madara',team:'founders',skill:'Hào Hỏa Diệt Khước',color:'#ff5318'},
  {id:'pet-doraemon',name:'Doraemon',sheet:'Doraemon',team:'friends',skill:'Đèn pin thu nhỏ',color:'#149ffe'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const forms={
+ Hashirama:[['Tiên Nhân',1]],
+ Madara:[['Lục Đạo',1]],
  Buu:[['Evil Buu',1],['Super Buu',2],['Buutenks',3],['Buuhan',4],['Kid Buu',5]],
  Broly:[['Ikari',1],['Super Saiyan',2],['Full Power',3]],
  Kurama:[['Asura Kurama Mode',1]],

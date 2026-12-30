@@ -3,6 +3,14 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Hashirama:{
+  0:['#12b869',['Mộc Long','dragon'],['Mộc Thương','volley'],['Mộc Nhân','blast']],
+  1:['#19e193',['Mộc Long Tiên Thuật','dragon'],['Thiên Thủ liên kích','volley','#ffc742'],['Chân Pháp Thiên Thủ','blast','#ffbc31']]
+ },
+ Madara:{
+  0:['#ff5219',['Hào Hỏa Diệt Khước','blast'],['Hỏa Cầu','volley'],['Thiên Ngại Chấn Tinh','nova']],
+  1:['#ac58ff',['Cầu Đạo Ngọc','blast'],['Lam Độn Quang Nha','beam'],['Địa Bộc Thiên Tinh','nova']]
+ },
  Doraemon:{
   0:['#1aaafa',['Đèn pin thu nhỏ','beam','#ff70ba'],['Pháo không khí','pulse'],['Cánh cửa thần kỳ','rift','#ed569d']]
  },

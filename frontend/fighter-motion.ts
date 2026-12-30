@@ -2,7 +2,7 @@ export type Point={x:number;y:number}
 type Sample=Point&{t:number}
 export const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v))
 export const shotCount=10,interval=120
-export const volleySize=(sheet:string,row:number)=>row===1&&(sheet==='Kurama'||sheet==='Susanoo')?20:shotCount
+export const volleySize=(sheet:string,row:number)=>sheet==='Hashirama'||sheet==='Madara'||row===1&&(sheet==='Kurama'||sheet==='Susanoo')?20:shotCount
 export const volleyDuration=(count:number)=>count===20?3000:count*interval+660
 export const furyTime=volleyDuration(shotCount)
 export const finishHit=440,finishEnd=2080

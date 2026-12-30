@@ -15,9 +15,9 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Doraemon'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Doraemon'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
- assert.equal(skins.length,48);
+ assert.equal(skins.length,50);
  for(const f of fighters){
   let previous=petCardName(f.id);
   assert.equal(petCardRequirement(f.id,()=>false),undefined);
@@ -134,3 +134,22 @@ test('Rasenshuriken kết ấn, gọi đúng hai phân thân và thu phân thân
   }
  }finally{hook.deregister()}
 });
+
+test('Hashirama và Madara có cặp riêng, mỗi dạng dùng đúng chiêu giữ và ảnh',async()=>{
+ const {existsSync}=await import('node:fs')
+ const {volleySize,volleyDuration}=await import('./frontend/fighter-motion.ts')
+ const pair=fighters.filter(p=>p.team==='founders')
+ assert.deepEqual(pair.map(p=>p.sheet),['Hashirama','Madara'])
+ for(const [i,p] of pair.entries()){
+  assert.deepEqual(fighters.filter(q=>canDuel(p,q)),[pair[1-i]])
+  const skin=skins.find(s=>s.owner===p.id)
+  assert.deepEqual(skin.requires,[p.id])
+  for(const [row,id] of [p.id,skin.id].entries()){
+   assert.ok(petSeed.includes("/assets/"+id+".webp','item','"+(row?'Skin nhân vật':'Nhân vật')+"',9999,500"))
+   assert.ok(existsSync('public/assets/'+id+'.webp'))
+   assert.ok(existsSync('public/assets/duo-'+p.sheet.toLowerCase()+'-'+row+'.webp'))
+   assert.equal(volleyDuration(volleySize(p.sheet,row)),3000)
+   assert.equal(cardSkills(p,row).split(' · ')[2],['Mộc Nhân','Chân Pháp Thiên Thủ','Thiên Ngại Chấn Tinh','Địa Bộc Thiên Tinh'][i*2+row])
+  }
+ }
+})
