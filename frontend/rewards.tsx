@@ -23,7 +23,7 @@ export type Wallet={
  ongoing?:{lesson:number;mode:'training'|'testing';total:number;answered:number}[];points:number;streak:{current:number;best:number};rankings:(Member & {points:number})[];missions:{endsAt:number;minutes?:number;items:Mission[];extra:Mission[]};badges:BadgeProgress|null;balance:number;products:Product[];board:Member[];log:{title:string;amount:number;created:number}[]};
 export type Offer={code:string;id:number;version:number;kind:'discount'|'coins'|'product';coins:number;percent:number;title:string|null;product:string|null;request:string};
 export type Store={receive:(item:Product)=>Promise<void>;claim:(offer:Offer,item?:Product)=>Promise<void>;exchange:(points:number,requestId:string)=>Promise<void>;data:Wallet|null;error:string;refresh:()=>void;redeem:(id:string,wear:boolean,price:number)=>Promise<void>};
-export const Context=createContext<(Store&{pin:(id:string|null)=>Promise<void>})|null>(null);
+export const Context=createContext<Store|null>(null);
 export const useWallet=()=>useContext(Context);
 export const art=(name:string)=>'/assets/hv-'+name;
 export const format=(n:number)=>n.toLocaleString('vi-VN');
@@ -79,15 +79,7 @@ export function RewardProvider({children,course,page}:{children:ReactNode;course
   const redeem=(id:string,wear:boolean,price:number)=>updateWallet({id,wear,price});
   const exchange=(points:number,requestId:string)=>updateWallet({action:"exchange",points,requestId});
   const receive=(item:Product)=>updateWallet({id:item.id,version:item.version,action:item.access?.channel==='review'?'request-item':'claim-item'});
-  return <Context.Provider value={{receive,data,error,refresh:refreshWallet,redeem,exchange,claim,pin:id=>updateWallet({action:'goal',id})}}>{children}</Context.Provider>;
-}
-export function GoalButton({product:p}:{product:Product}){
- const w=useWallet(),[busy,wait]=useState(false),[error,note]=useState('');
- if(!w||p.owned||(!p.stock&&!p.goal))return null;
- return <><button type="button" className="goal-pin" disabled={busy} aria-pressed={!!p.goal} onClick={async()=>{
-  wait(true);note('');
-  try{await w.pin(p.goal?null:p.id)}catch(e){note((e as Error).message)}finally{wait(false)}
- }}>{p.goal?'★ Bỏ mục tiêu':'☆ Đặt mục tiêu'}</button>{error&&<small role="alert">{error}</small>}</>;
+  return <Context.Provider value={{receive,data,error,refresh:refreshWallet,redeem,exchange,claim}}>{children}</Context.Provider>;
 }
 function WeeklyTrail({trail,choose,endsAt}:{trail:Mission[];choose:ReactNode;endsAt:number}){
  const last=trail[trail.length-1]
@@ -141,7 +133,7 @@ function WeeklyTrail({trail,choose,endsAt}:{trail:Mission[];choose:ReactNode;end
 export function SavingsGoal({home=false}:{home?:boolean}){
  const d=useWallet()?.data;
  if(!d)return null;
- const goal=d.products.find(p=>p.goal&&!p.owned);
+ const goal=home?d.products.find(p=>p.goal&&!p.owned):undefined;
  const trail=d.missions.extra.filter(t=>t.id.startsWith('trail')).sort((a,b)=>a.target-b.target);
  if(!goal&&(home||!trail.length))return null;
  const gap=goal?Math.max(0,goal.price-d.balance):0;

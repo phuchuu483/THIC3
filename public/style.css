@@ -7675,8 +7675,6 @@ body.admin-theme #main-content .policy-results table.lp-example thead th{backgro
 .goal-steps span{font-size:.85em;font-weight:700;color:#974302}
 .goal-steps [data-earned=true]{background:#def8eb;color:#11643c;border-color:#98daba}
 .goal-steps [data-earned=true] span{color:inherit}
-.reward-store .goal-pin,.lumi-game-center .goal-pin{width:100%;padding:8px 4px;min-height:40px;margin-top:5px;border:1px solid #bbd5f8;border-radius:12px;background:#f4f9ff;color:#134eaa;font-weight:700;white-space:normal;cursor:pointer}
-.goal-pin[aria-pressed=true]{background:#fff0c2;color:#7a4200;border-color:#ffd174}
 @media(max-width:600px){.goal-steps>div{padding:8px 3px}.goal-steps span{display:block;font-size:12px}.savings-goal{font-size:14px}.savings-goal .goal-head .button{min-height:42px}}
 .port-store .reward-store :is(.button.primary,.shop-tab[aria-pressed=true]){background:linear-gradient(#158849,#095231);color:white}
 @media(max-width:760px){

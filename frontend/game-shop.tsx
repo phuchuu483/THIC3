@@ -11,7 +11,7 @@ import {cardDescription} from './pet-skills';
 import {fighters,skins,petCardName} from '../pixel-pets.mjs';
 import {Conditions,channels} from './reward-conditions';
 import {ProductPrice} from './product-price';
-import {Context,Load,art,format,GoalButton,SavingsGoal,type Product,type Wallet,type Store,type Offer} from './rewards';
+import {Context,Load,art,format,SavingsGoal,type Product,type Wallet,type Store,type Offer} from './rewards';
 import {discountLabel,matchesTarget} from '../gift-target.mjs';
 import {arcadeCover,arcadeId,gameCatalog,browseGames,type GameOrder,gameGenres,gameAction,gameLauncher,type GameFilter} from './game-catalog';
 const faces=['📚','🧮','💻','🎧','🎓','📦'];
@@ -141,7 +141,6 @@ export function GameCenter({play:breaks}:{play:ReactNode}){
        if(action.action==='play'){if(p.id==='memory')setPlay(true);else setArcade(p.id)}
        if(action.action==='purchase'){setMessage('');setPending(p)}
       }}>{icon(action.action==='play'?'game':action.action==='purchase'?'locked':'clock')}{action.label}</button>:null}
-      {p&&<GoalButton product={p}/>}
      </div>
     </article>})}
     {rows.length===0&&<div className="lumi-game-empty"><p>{mine&&!owned?'Bạn chưa sở hữu trò chơi nào.':'Không tìm thấy trò chơi phù hợp.'}</p><button type="button" onClick={clearFilters}>Xem tất cả trò chơi</button></div>}
@@ -290,7 +289,6 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
           onClick={()=>{setMessage('');setPending(p.id);}}>
           {!p.stock?'Hết hàng':d.balance<p.price?'Chưa đủ xu':'Đổi xu'}
         </button>}
-        {!grouped&&!discount&&(!p.access||p.access.channel==='buy')&&<GoalButton product={p}/>}
     </>
  }
  const balance=d&&<div className="shop-balance"><img className="shop-balance-ic" alt="" src={thumbnail(art('coins.png'))}/><div><span>Số dư của bạn</span><strong aria-live="polite">{format(d.balance)} xu</strong></div></div>;
