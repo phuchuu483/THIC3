@@ -13,7 +13,7 @@ import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,techniq
 
 import {ninja,loadNinja,clash} from './shinobi'
 import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
-type Member={fighter:Fighter;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
+type Member={fighter:Fighter;reverting?:boolean;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
 type Props={cast:Member[];reduced:boolean;quality:number}
 type Point={x:number;y:number}
 type Shot={special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;clash?:boolean}
@@ -577,7 +577,7 @@ export function FighterStage(props:Props){
    if(!standard)p.art=await (shinobi?loadNinja:loadArt)(p.sheet)
    else{
     await loadForm(p.fighter,p.row,p.art)
-    if(!reduced&&p.sheet==='Kurama'&&p.row===1)p.change=0
+    if(!reduced&&p.sheet==='Kurama'&&(p.row===1||cast[i].reverting))p.change=0
     if(pair)for(const row of cast[i].forms)if(row!==p.row)void loadForm(p.fighter,row,p.art).catch(()=>{})
    }
   })).then(()=>{

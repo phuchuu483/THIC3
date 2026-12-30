@@ -42,3 +42,32 @@ export function spiritSprite(c:CanvasRenderingContext2D,atlas:HTMLImageElement,i
  }
  c.restore()
 }
+
+// The base atlas already contains a raised sword (7), slash (8) and drawn bow (9).
+// Pose 6 is stunned. Indra uses logical frame IDs from the three-column atlas.
+export function susanooPose(indra:boolean,slot:number,elapsed:number){
+ if(elapsed>=380)return 0
+ if(slot===0){
+  if(elapsed<0)return indra?2:7
+  return elapsed<230?(indra?13:8):0
+ }
+ if(slot===1)return indra?2:elapsed<0?5:4
+ if(elapsed<0)return indra?16:9
+ return indra&&elapsed<130?18:0
+}
+
+export function magatama(c:CanvasRenderingContext2D,x:number,y:number,time:number,color:string,power:number){
+ c.save()
+ c.translate(x,y)
+ c.rotate(time*.008)
+ c.scale(power,power)
+ c.shadowColor=color;c.shadowBlur=5
+ for(let i=0;i<3;i++){
+  c.rotate(Math.PI*2/3)
+  c.beginPath();c.arc(0,-15,6,0,Math.PI*2)
+  c.moveTo(0,-21);c.quadraticCurveTo(13,-21,15,-9);c.quadraticCurveTo(10,-15,4,-13)
+  c.fillStyle=color;c.fill()
+  c.beginPath();c.arc(0,-15,2.6,0,Math.PI*2);c.fillStyle='#faf3ff';c.fill()
+ }
+ c.restore()
+}

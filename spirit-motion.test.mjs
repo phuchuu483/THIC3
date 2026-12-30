@@ -19,3 +19,14 @@ test('Asura chạy theo quãng đường, Indra cất cánh và hạ xuống đ�
  assert.equal(new Set(frames.map(f=>f.index)).size,12)
  assert.equal(travelFrame(false,4,0).lift,0)
 })
+
+test('Susanoo dùng đúng tư thế, tránh khung choáng và thu vũ khí khi chiêu đã bay',async()=>{
+ const {susanooPose}=await import('./frontend/spirit-motion.ts')
+ for(const indra of [false,true]){
+  const poses=age=>[0,1,2].map(slot=>susanooPose(indra,slot,age))
+  assert.deepEqual(poses(-100),indra?[2,2,16]:[7,5,9])
+  assert.deepEqual(poses(40),indra?[13,2,18]:[8,4,0])
+  assert.deepEqual(poses(400),[0,0,0])
+  for(let ms=-610;ms<1380;ms+=16)assert.ok(!poses(ms).includes(6))
+ }
+})

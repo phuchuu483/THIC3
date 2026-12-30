@@ -4,3 +4,4 @@ public/index.html text eol=lf
 public/version.json text eol=lf
 public/style.css text eol=lf
 public/chunks/*.js text eol=lf
+public/chunks/*.css text eol=lf
