@@ -1,4 +1,5 @@
 import {useEffect,useState,useRef} from 'react';
+import {createPortal} from 'react-dom';
 import type {Api} from './studio-model';
 import {icon} from './shared';
 
@@ -77,30 +78,59 @@ export function syncChatBadge(count:number){
 }
 function DeviceButton({api,publicKey}:{api:Api;publicKey?:string|null}){
  const [enabled,setEnabled]=useState(false);
+ const [dismissed,dismiss]=useState(false);
+ const [checked,check]=useState(false);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('');
  const supported=window.isSecureContext&&'serviceWorker' in navigator&&'Notification' in window&&'PushManager' in window;
+ const standalone=matchMedia('(display-mode: standalone)').matches||(navigator as Navigator&{standalone?:boolean}).standalone;
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const install=apple&&!standalone;
+ const denied=supported&&Notification.permission==='denied';
+ const hint=install?'Trong Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Mở Lumi từ biểu tượng vừa thêm và đăng nhập admin.':
+  !supported?'Cần HTTPS và trình duyệt hỗ trợ Web Push.':
+  denied?'Hãy cho phép thông báo trong cài đặt thiết bị rồi mở lại Lumi.':
+  publicKey===null?'Máy chủ chưa có khóa Web Push.':message;
  useEffect(()=>{
-  if(!supported||!publicKey||Notification.permission!=='granted')return;
+  if(!supported||!publicKey||Notification.permission!=='granted'){check(true);return}
   let live=true;
-  navigator.serviceWorker.ready.then(async reg=>{
-   const sub=await reg.pushManager.getSubscription();
-   if(live&&sub){await api('/admin/devices','POST',sub.toJSON());if(live)setEnabled(true);}
-  }).catch(()=>{if(live)setMessage('Không thể đồng bộ thiết bị. Hãy bật lại thông báo.');});
-  return()=>{live=false;};
+  async function sync(){
+   if(document.hidden)return;
+   try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();
+    if(!live)return;
+    if(sub)await api('/admin/devices','POST',sub.toJSON());
+    if(live)setEnabled(!!sub);
+   }catch{if(live){setEnabled(false);setMessage('Không thể đồng bộ thiết bị. Hãy bật lại thông báo.')}}
+   finally{if(live)check(true)}
+  }
+  void sync();
+  document.addEventListener('visibilitychange',sync);
+  return()=>{live=false;document.removeEventListener('visibilitychange',sync)};
  },[api,publicKey,supported]);
+ async function test(){
+  setBusy(true);setMessage('Đang gửi thông báo thử…');
+  try{
+   const reg=await navigator.serviceWorker.ready;
+   const sub=await reg.pushManager.getSubscription();
+   if(!sub){setEnabled(false);throw Error('Hãy bật lại thông báo trên thiết bị này.')}
+   await api('/admin/devices/test','POST',{endpoint:sub.endpoint});
+   setMessage('Dịch vụ đã nhận thông báo thử. Nếu chưa thấy, hãy kiểm tra biểu ngữ và chế độ Tập trung trên điện thoại.');
+  }catch(e){setMessage((e as Error).message)}finally{setBusy(false)}
+ }
  async function toggle(){
   if(!publicKey||busy)return;
   setBusy(true);
   try{
-   if(!enabled&&await Notification.requestPermission()!=='granted'){
+   if(!enabled&&Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'){
     setMessage('Hãy cho phép thông báo trong cài đặt của thiết bị.');return;
    }
    const reg=await navigator.serviceWorker.ready;
    const old=await reg.pushManager.getSubscription();
    if(enabled){
     if(old){await api('/admin/devices','DELETE',{endpoint:old.endpoint});await old.unsubscribe();}
-    setEnabled(false);setMessage('Đã tắt trên thiết bị này.');
+    setEnabled(false);dismiss(true);setMessage('Đã tắt trên thiết bị này.');
    }else{
     const sub=old??await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
     await api('/admin/devices','POST',sub.toJSON());
@@ -110,8 +140,17 @@ function DeviceButton({api,publicKey}:{api:Api;publicKey?:string|null}){
   }catch(err){setMessage(err instanceof Error?err.message:'Không thể bật thông báo.');}
   finally{setBusy(false);}
  }
+ const canEnable=supported&&!install&&!denied&&!!publicKey;
  return <div className="device-alert">
-  <button type="button" disabled={!supported||!publicKey||busy} onClick={toggle}>{icon('chat')} {enabled?'Tắt':'Bật'} thông báo bài nộp, tin nhắn và cấp lại mật khẩu</button>
-  <span role="status">{!supported?'Cần HTTPS và thiết bị hỗ trợ. Trên iPhone, mở từ màn hình chính.':publicKey===null?'Máy chủ chưa có khóa Web Push.':message}</span>
+  {checked&&!dismissed&&!enabled&&publicKey&&(standalone||apple||/Android/.test(navigator.userAgent))&&createPortal(
+   <aside className="admin-push-prompt" aria-label="Thông báo trên điện thoại">
+    <strong>Nhận yêu cầu cấp lại mật khẩu</strong>
+    <p role="status">{hint||'Bật thông báo để duyệt yêu cầu ngay cả khi Lumi đang đóng.'}</p>
+    {canEnable&&<button type="button" disabled={busy} onClick={toggle}>Bật thông báo</button>}
+    <button type="button" onClick={()=>dismiss(true)}>Để sau</button>
+   </aside>,document.body)}
+  <button type="button" disabled={!canEnable||busy} onClick={toggle}>{icon('chat')} {enabled?'Tắt':'Bật'} thông báo bài nộp, tin nhắn và cấp lại mật khẩu</button>
+  {enabled&&<button type="button" disabled={busy} onClick={test}>Gửi thông báo thử</button>}
+  <span role="status">{hint}</span>
  </div>;
 }

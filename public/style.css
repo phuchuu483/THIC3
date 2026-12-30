@@ -2168,6 +2168,10 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .admin-header-tools .admin-bell:has(.bell-count){background:#fff0cc;color:#874611}
 #admin-notifications {width:min(23rem,91vw)}
 .exam-alerts,.exam-alert-list,.device-alert,.exam-alerts article {display:grid;gap:.35rem;min-width:0}
+.admin-push-prompt{position:fixed;z-index:250;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(390px,calc(100vw - 28px));box-sizing:border-box;background:white;color:#14284f;border:1px solid #c3d9fb;box-shadow:0 10px 32px #15295340;padding:16px;border-radius:18px;font-size:16px;line-height:1.4}
+.admin-push-prompt p{margin:6px 0 12px}
+.admin-push-prompt button{background:#155edf;border:0;color:white;font:inherit;font-weight:700;border-radius:11px;padding:10px 14px;min-height:44px}
+.admin-push-prompt button:last-child{color:#174eaa;background:transparent}
 .exam-alerts {padding:.5rem;border-block:1px solid var(--line)}
 .device-alert button,.exam-alerts article button {display:flex;gap:.4rem;align-items:center;justify-content:center;font-weight:650;color:var(--green);background:var(--wash);border:1px solid var(--line);border-radius:.6rem;padding:.55rem;cursor:pointer}
 .exam-alerts article button {font-size:.84rem;padding:.35rem;background:#fff}

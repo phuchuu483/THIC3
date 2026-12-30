@@ -1,4 +1,9 @@
 import {buildPushPayload} from '@block65/webcrypto-web-push';
+import {createHmac} from 'node:crypto';
+
+export function recoveryProof(sessionKey,id){
+ return createHmac('sha256',sessionKey).update('recovery-request:'+id).digest('hex');
+}
 // Workers rejects redirect: error. Use manual and reject all non-2xx responses.
 
 export function mailReady(env){
@@ -16,27 +21,34 @@ export function validDevice(sub){
  }catch{return false;}
 }
 
+export async function sendDevicePush(env,sub,data,send=fetch){
+ const vapid={subject:'mailto:'+env.ADMIN_EMAIL,publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY};
+ const payload=await buildPushPayload({data,options:{ttl:600,urgency:data.kind==='chat'?'normal':'high'}},sub,vapid);
+ return send(sub.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(9000)});
+}
+
 // Run after commit. Never include chat text or student names on the lock screen.
 export async function pushChat(db,env,message,send=fetch){
  if(!pushReady(env))return;
  const kind=message?.kind;
- const rows=kind==='recovery-request'?await db.rows(`SELECT d.subscription,d.session_key
+ const rows=kind==='recovery-request'?await db.rows(`SELECT d.subscription,d.session_key,r.created
    FROM admin_devices d JOIN sessions s ON s.key=d.session_key JOIN users u ON s.user=u.id
-   WHERE s.expires>? AND u.active=1 AND u.role='admin' AND EXISTS
-    (SELECT 1 FROM password_requests WHERE request_id=? AND state='pending' AND expires>?)`,Date.now(),message.id,Date.now())
+   JOIN password_requests r ON r.request_id=? AND r.state='pending' AND r.expires>?
+   WHERE s.expires>? AND u.active=1 AND u.role='admin'`,message.id,Date.now(),Date.now())
   :kind==='recovery-result'?await db.rows(`SELECT subscription FROM password_requests
    WHERE request_id=? AND state IN ('approved','denied') AND expires>? AND subscription IS NOT NULL`,message.id,Date.now())
   :await db.rows(`SELECT d.subscription,d.session_key,(SELECT COUNT(*) FROM chat_unread WHERE viewer=u.id) AS unread
    FROM admin_devices d JOIN sessions s ON s.key=d.session_key JOIN users u ON s.user=u.id
    JOIN chat_unread r ON r.viewer=u.id AND r.message=?
    WHERE s.expires>? AND u.active=1 AND u.role='admin'`,message,Date.now());
- const vapid={subject:'mailto:'+env.ADMIN_EMAIL,publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY};
  await Promise.all(rows.map(async row=>{
   try{
    const sub=JSON.parse(row.subscription);
    if(!validDevice(sub))return;
-   const payload=await buildPushPayload({data:kind?{kind}:{kind:'chat',unread:row.unread},options:{ttl:600}},sub,vapid);
-   const res=await send(sub.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(9000)});
+   const data=kind==='recovery-request'
+    ?{kind,id:message.id,created:row.created,proof:recoveryProof(row.session_key,message.id)}
+    :kind?{kind}:{kind:'chat',unread:row.unread};
+   const res=await sendDevicePush(env,sub,data,send);
    if(kind==='recovery-result')await db.write('UPDATE password_requests SET subscription=NULL WHERE request_id=?',message.id);
    else if([404,410].includes(res.status))await db.write('DELETE FROM admin_devices WHERE endpoint=? AND session_key=?',sub.endpoint,row.session_key);
    else if(!res.ok)console.warn('Web Push HTTP',res.status);

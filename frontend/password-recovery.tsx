@@ -26,7 +26,7 @@ function Popup({title,children,close}:{title:string;children:ReactNode;close:()=
  </dialog>;
 }
 
-function useRefresh(enabled:boolean,kind:string,load:()=>Promise<void>){
+function useRefresh(enabled:boolean,kind:string,load:()=>Promise<void>,target=''){
  const latest=useRef(load);
  latest.current=load;
  useEffect(()=>{
@@ -47,41 +47,74 @@ function useRefresh(enabled:boolean,kind:string,load:()=>Promise<void>){
    document.removeEventListener('visibilitychange',refresh);
    navigator.serviceWorker?.removeEventListener('message',push);
   };
- },[enabled,kind]);
+ },[enabled,kind,target]);
 }
 
 export function RecoveryAdmin({api}:{api:Api}){
  const [items,setItems]=useState<RequestRow[]>([]);
+ const [target,select]=useState(()=>{
+  const id=new URL(location.href).searchParams.get('recovery')||'';
+  return /^[a-f0-9]{32}$/.test(id)?id:'';
+ });
+ const [missing,markMissing]=useState(false);
  const [later,defer]=useState(''),[busy,lock]=useState(false),[error,warn]=useState('');
- const item=items[0];
+ const item=target?items.find(row=>row.id===target):items[0];
  const generation=useRef(0);
  useRefresh(!busy,'recovery-request',async()=>{
   const version=generation.current;
   try{
-   const rows=await api<RequestRow[]>(adminPath);
-   if(version===generation.current){setItems(rows);if(item?.id!==rows[0]?.id)warn('')}
-  }catch{if(item)warn('Chưa cập nhật được danh sách. Hệ thống sẽ tự thử lại.')}
- });
+   const rows=await api<RequestRow[]>(adminPath+(target?'?request='+target:''));
+   if(version===generation.current){
+    setItems(rows);markMissing(!!target&&!rows.length);
+    if(item?.id!==rows[0]?.id)warn('');
+   }
+  }catch{if(item||target)warn('Chưa cập nhật được danh sách. Hệ thống sẽ tự thử lại.')}
+ },target);
  useEffect(()=>{
-  const show=(e:MessageEvent)=>{if(e.data?.kind==='recovery-request')defer('')};
+  const url=new URL(location.href);
+  if(url.searchParams.has('recovery')){
+   url.searchParams.delete('recovery');history.replaceState(history.state,'',url);
+  }
+  const show=(e:MessageEvent)=>{
+   const {kind,id}=e.data||{};
+   if(kind==='recovery-request'){
+    defer('');
+    if(/^[a-f0-9]{32}$/.test(id)&&id!==target){
+     generation.current++;warn('');markMissing(false);select(id);
+    }
+   }else if(kind==='recovery-done'){
+    generation.current++;setItems(rows=>rows.filter(r=>r.id!==id));
+    if(target===id)select('');
+   }
+  };
   navigator.serviceWorker?.addEventListener('message',show);
   return ()=>navigator.serviceWorker?.removeEventListener('message',show);
- },[]);
+ },[target]);
+ if(target&&!item&&(missing||error)){
+  const close=()=>{generation.current++;select('');markMissing(false);warn('')};
+  return <Popup title="Yêu cầu cấp lại mật khẩu" close={close}>
+   <p>{error||'Yêu cầu đã hết hạn hoặc đã được xử lý.'}</p>
+   <button onClick={close}>Đóng</button>
+  </Popup>;
+ }
  if(!item)return null;
+ const id=item.id;
  async function review(approve:boolean){
   if(busy)return;
   generation.current++;lock(true);warn('');
   try{
-   await api(adminPath,'POST',{id:item.id,approve});
-   setItems(rows=>rows.filter(r=>r.id!==item.id));
+   await api(adminPath,'POST',{id,approve});
+   setItems(rows=>rows.filter(r=>r.id!==id));select(current=>current===id?'':current);
+   void navigator.serviceWorker?.getRegistration().then(async reg=>{
+    for(const n of await reg?.getNotifications?.({tag:'recovery-'+id})??[])n.close();
+   }).catch(()=>{});
   }catch(e){warn(message(e))}finally{lock(false)}
  }
  if(later===item.id)return <button className="recovery-reminder" onClick={()=>defer('')}>Cấp lại mật khẩu ({items.length})</button>;
- const postpone=()=>{if(!busy)defer(item.id)};
+ const postpone=()=>{if(!busy){generation.current++;defer(item.id);select('')}};
  return <Popup key={item.id} title="Yêu cầu cấp lại mật khẩu" close={postpone}>
   <p><strong>{item.last} {item.first}</strong> · {item.username}</p>
-  <p className="recovery-code">Mã đối chiếu <strong>{item.id.slice(0,6).toUpperCase()}</strong></p>
-  <p>Hãy xác minh danh tính học sinh và đối chiếu mã trực tiếp trước khi đồng ý. PIN cũ và các phiên đăng nhập sẽ bị thu hồi.</p>
+  <p>Chỉ đồng ý nếu bạn biết học sinh này đã yêu cầu cấp lại mật khẩu. Thao tác này sẽ thu hồi PIN cũ và các phiên đăng nhập.</p>
   {error&&<p role="alert">{error}</p>}
   <button disabled={busy} onClick={postpone}>Để sau</button>
   <div className="recovery-actions">
@@ -157,13 +190,12 @@ export function RecoveryStudent({api,username,close}:{api:Api;username:string;cl
    {!ticket&&<>
     <p>Nhập tài khoản học sinh để gửi yêu cầu đến quản trị viên.</p>
     <label>Tên tài khoản<input name="username" defaultValue={username} required maxLength={48} autoCapitalize="none" autoComplete="username"/></label>
-    {key&&supported?<label className="recovery-opt"><input type="checkbox" name="push"/> Nhận thông báo trên thiết bị cá nhân này</label>
+    {key&&supported?<label className="recovery-opt"><input type="checkbox" name="push"/> Báo cho em khi quản trị viên phản hồi</label>
      :<small>{!supported?'Để nhận thông báo, dùng HTTPS. Trên iPhone, mở Lumi từ màn hình chính.':'Em sẽ nhận phản hồi ngay tại trang này.'}</small>}
     <button className="recovery-primary" disabled={busy}>Gửi yêu cầu</button>
    </>}
    {pending&&<>
-    {result?.state==='pending'&&<p className="recovery-code">Mã đối chiếu <strong>{result.code}</strong></p>}
-    <p>Đọc mã này cho thầy cô để xác minh. Yêu cầu có hiệu lực 15 phút. Em hãy giữ trang này trên cùng thiết bị.</p>
+    <p>Đã gửi yêu cầu đến quản trị viên. Em hãy giữ trang này trên cùng thiết bị để nhận kết quả. Yêu cầu có hiệu lực 15 phút.</p>
     {note&&<small>{note}</small>}
    </>}
    {result?.state==='approved'&&<>

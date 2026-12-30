@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {generateKeyPairSync,randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {deliverMail,pushChat,pushExams,validDevice} from './admin-delivery.mjs';
+import {deliverMail,pushChat,pushExams,validDevice,recoveryProof} from './admin-delivery.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -117,20 +117,29 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  await req(admin,'/admin/chats/'+student.id+'?read=1',{through:msg.id});
  assert.equal((await req(admin,'/admin/chat-unread')).unread,0);
  const reset='/password-recovery',review='/admin'+reset;
+ const apple={...sub,endpoint:'https://web.push.apple.com/test'};
+ await req(admin,'/admin/devices',apple);
+ await req(user,'/admin/devices/test',{endpoint:apple.endpoint},403);
+ await req(admin,'/admin/devices/test',{endpoint:'https://web.push.apple.com/unknown'},409);
  const start={action:'request',username:'user',subscription:sub};
  await req('',reset,{...start,username:'admin'},400);
  await req(user,review,undefined,403);
  const first=await req('',reset,start);
  const [pending]=await req(admin,review);
+ const sessionKey=db.prepare('SELECT session_key FROM admin_devices WHERE endpoint=?').get(sub.endpoint).session_key;
+ assert.deepEqual(await req(admin,review+'?request='+pending.id),[pending]);
+ assert.deepEqual(await req(admin,review+'?request=missing'),[]);
+ await req(admin,review,{id:pending.id,approve:true,proof:recoveryProof('other',pending.id)},403);
  assert.equal(pending.username,'user');
  await req('',reset,start,429);
  await req(user,review,{id:pending.id,approve:true},403);
  const check=ticket=>req('',reset,{action:'status',ticket});
  assert.equal((await check('unknown')).state,'expired');
  assert.equal((await check(first.ticket)).state,'pending');
+ assert.equal((await check(first.ticket)).code,undefined);
  const deliveries=[];
- async function send(kind){
-  await pushChat(delivery,env,{kind,id:pending.id},async(url,options)=>{
+ async function send(kind,id=pending.id){
+  await pushChat(delivery,env,{kind,id},async(url,options)=>{
    assert.equal(options.headers['content-encoding'],'aes128gcm');
    assert.equal(options.redirect,'manual');
    deliveries.push(url);
@@ -138,19 +147,25 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
   });
  }
  await send('recovery-request');
- await req(admin,review,{id:pending.id,approve:false});
+ assert.deepEqual(deliveries.sort(),[sub.endpoint,apple.endpoint].sort());
+ deliveries.length=0;
+ await req(admin,review,{id:pending.id,approve:false,proof:recoveryProof(sessionKey,pending.id)});
  await send('recovery-result');
- assert.deepEqual(deliveries,[sub.endpoint,sub.endpoint]);
+ assert.deepEqual(deliveries,[sub.endpoint]);
  const denied=await check(first.ticket);
  assert.equal(denied.state,'denied');
  assert.equal(denied.temporary,undefined);
  assert.equal((await req(user,'/session')).user.username,'user');
  await req(admin,review,{id:pending.id,approve:true},409);
  db.exec('UPDATE password_requests SET created=created-61000');
- const {ticket}=await req('',reset,start);
+ const {ticket}=await req('',reset,{action:'request',username:'user'});
  const [next]=await req(admin,review);
+ deliveries.length=0;
+ await send('recovery-request',next.id);
+ assert.deepEqual(deliveries.sort(),[sub.endpoint,apple.endpoint].sort());
  await req('','/login',{action:'set-pin',username:'user',password:'UserLocal2026!',pin:'0123',confirm:'0123'});
- await req(admin,review,{id:next.id,approve:true});
+ await req(admin,review,{id:next.id,approve:true,proof:recoveryProof(sessionKey,pending.id)},403);
+ await req(admin,review,{id:next.id,approve:true,proof:recoveryProof(sessionKey,next.id)});
  assert.equal((await req(user,'/session')).user,null);
  assert.equal(db.prepare('SELECT count(*) n FROM student_pins').get().n,0);
  const approved=await check(ticket);
@@ -165,6 +180,55 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  await req('','/login',{username:'user',password:finish.password});
  await req(admin,'/logout',{});
  assert.equal(db.prepare('SELECT count(*) AS n FROM admin_devices').get().n,0);
+});
+
+test('Recovery actions target a single request and fall back to the matching popup',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const {readFileSync}=await import('node:fs');
+ const handlers={},posts=[],notices=[],opened=[];
+ const self={
+  Notification:{maxActions:2},
+  addEventListener:(name,handler)=>handlers[name]=handler,
+  registration:{showNotification:(title,options)=>notices.push(options)},
+  clients:{matchAll:async()=>[],openWindow:url=>opened.push(url)}
+ };
+ let status=200;
+ const fetch=async(path,options)=>{
+  posts.push({path,credentials:options.credentials,...JSON.parse(options.body)});
+  return {status,ok:status===200,json:async()=>({ok:true})};
+ };
+ runInNewContext(readFileSync(new URL('./public/sw.js',import.meta.url),'utf8'),{self,URL,fetch,AbortSignal});
+ let done;
+ const waitUntil=p=>{done=p};
+ async function push(id){
+  handlers.push({data:{json:()=>({kind:'recovery-request',id,proof:'a'.repeat(64),created:Date.now()})},waitUntil});
+  await done;
+  return notices.at(-1);
+ }
+ async function click(notification,action){
+  handlers.notificationclick({notification:{...notification,close(){}},action,waitUntil});
+  await done;
+ }
+ const a=await push('1'.repeat(32)),b=await push('2'.repeat(32));
+ assert.notEqual(a.tag,b.tag);
+ assert.equal(a.actions.map(x=>x.title).join(','),'Đồng ý,Từ chối');
+ await click(b,'deny');
+ await click(a,'approve');
+ assert.equal(opened.length,0);
+ assert.deepEqual(posts.map(p=>[p.id,p.approve]),[[b.data.id,false],[a.data.id,true]]);
+ assert.ok(posts.every(p=>p.path==='/api/admin/password-recovery'&&p.credentials==='same-origin'&&p.proof===a.data.proof));
+ status=403;
+ await click(a,'approve');
+ assert.match(notices.at(-1).body,/đăng nhập/);
+ status=409;
+ await click(a,'deny');
+ assert.match(notices.at(-1).body,/hết hạn/);
+ delete self.Notification;
+ const ios=await push(a.data.id);
+ assert.equal(ios.actions,undefined);
+ await click(ios,'');
+ assert.deepEqual(opened,['/admin?recovery='+a.data.id]);
+ assert.equal(posts.length,4);
 });
 
 test('Exam notification hides results and opens the admin bell',async()=>{
@@ -193,6 +257,9 @@ test('Exam notification hides results and opens the admin bell',async()=>{
  await done;
  assert.equal(focused,'open-exams');
  self.clients.matchAll=async()=>[];
+ handlers.push({data:{json:()=>({kind:'push-test'})},waitUntil});
+ await done;
+ assert.equal(notice.data.kind,'push-test');
  for(const kind of ['recovery-request','recovery-result']){
   handlers.push({data:{json:()=>({kind,password:'PRIVATE',username:'PRIVATE'})},waitUntil});
   await done;

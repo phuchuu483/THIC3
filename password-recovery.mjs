@@ -1,11 +1,11 @@
 import {randomBytes} from 'node:crypto';
-import {pushReady,validDevice} from './admin-delivery.mjs';
+import {pushReady,validDevice,recoveryProof} from './admin-delivery.mjs';
 
 export const defaultPassword='lumi2026';
 const lifetime=15*60_000;
 const limits=new Map();
 
-export async function passwordRecovery(deps,{admin,method,user,data,lan,address}){
+export async function passwordRecovery(deps,{admin,method,user,data,lan,address,requestId}){
  const {get,query,run,transact,now,digest,hash,password,fail,required,queuePush,env}=deps;
  const binding=u=>digest(JSON.stringify([u.owner??u.id,u.username,u.password]));
  const joined=`SELECT r.*,u.username,u.first,u.last,u.password FROM password_requests r
@@ -17,11 +17,14 @@ export async function passwordRecovery(deps,{admin,method,user,data,lan,address}
   if(!user)fail(401,'Bạn cần đăng nhập.');
   if(user.role!=='admin'||lan)fail(403,'Chỉ quản trị viên được duyệt yêu cầu.');
   if(method==='GET'){
-   const rows=query(joined+" AND r.state='pending' ORDER BY r.created",now());
+   const rows=requestId?query(joined+" AND r.state='pending' AND r.request_id=?",now(),requestId)
+    :query(joined+" AND r.state='pending' ORDER BY r.created",now());
    return rows.filter(current).slice(0,20).map(({request_id,username,first,last,expires})=>({id:request_id,username,first,last,expires}));
   }
   if(method!=='POST'||typeof data.approve!=='boolean')fail(400,'Chọn đồng ý hoặc từ chối.');
   const id=required(data.id,'Yêu cầu',32);
+  if(data.proof!==undefined&&data.proof!==recoveryProof(user.sessionKey,id))
+   fail(403,'Phiên nhận thông báo đã thay đổi. Hãy mở Lumi để duyệt.');
   const pending=()=>get(joined+" AND r.request_id=? AND r.state='pending'",now(),id);
   if(!current(pending()))expired();
   // This hash is only valid in the ticket-bound exchange, never in normal login.
@@ -76,7 +79,7 @@ export async function passwordRecovery(deps,{admin,method,user,data,lan,address}
  const row=lookup();
  if(!current(row))return {state:'expired'};
  if(data.action==='status')return {state:row.state,username:row.username,expires:row.expires,
-  code:row.request_id.slice(0,6).toUpperCase(),...(row.state==='approved'?{temporary:defaultPassword}:{})};
+  ...(row.state==='approved'?{temporary:defaultPassword}:{})};
  if(data.action!=='finish'||row.state!=='approved'||!row.password.startsWith('temporary:'))expired();
  if(typeof data.temporary!=='string'||data.temporary.length>128||!await deps.matches(data.temporary,row.password.slice(10)))
   fail(400,'Mật khẩu tạm không đúng.');

@@ -9,7 +9,7 @@ import {classroomViews} from './classroom-views.mjs';
 import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
-import {pushReady,mailReady,validDevice} from './admin-delivery.mjs';
+import {pushReady,mailReady,validDevice,sendDevicePush} from './admin-delivery.mjs';
 import {choiceCount,decodeChoice,encodeChoice,fixedColumns,reviewKey} from './answer-code.mjs';
 import {rewards} from './student-rewards.mjs';
 import {interactionReport,liveReport,onlineStudentsQuery} from './cloud/live-presence.mjs';
@@ -718,7 +718,7 @@ async function api(req,res,url,user,data) {
  const method=req.method;
  if(path==='/api/password-recovery'||path==='/api/admin/password-recovery'){
   return passwordRecovery({get,query,run,transact,now,digest,hash,matches,password,fail,required,queuePush,env},
-   {admin:path.startsWith('/api/admin/'),method,user,data,lan:req.lumiStudentLan,address:req.socket.remoteAddress});
+   {admin:path.startsWith('/api/admin/'),method,user,data,lan:req.lumiStudentLan,address:req.socket.remoteAddress,requestId:url.searchParams.get('request')});
  }
  if(views&&path==='/api/play'&&method==='GET'&&url.searchParams.has('presentation'))
   return views.receive(req.headers['x-lumi-station'],req.headers['x-lumi-pilot'],url.searchParams.get('last'),url.searchParams.get('presentation')==='vp8'?res:null);
@@ -1188,6 +1188,18 @@ async function api(req,res,url,user,data) {
   if(path==='/api/admin/alerts/read'&&method==='POST'){
    run('UPDATE admin_exam_alerts SET seen=1 WHERE viewer=? AND attempt=?',user.id,count(data.id,1,Number.MAX_SAFE_INTEGER,'Bài làm'));
    return {};
+  }
+  if(path==='/api/admin/devices/test'&&method==='POST'){
+   if(!pushReady(env))fail(503,'Máy chủ chưa cấu hình Web Push.');
+   const row=get('SELECT subscription FROM admin_devices WHERE session_key=? AND endpoint=?',user.sessionKey,required(data.endpoint,'Thiết bị',4096));
+   if(!row)fail(409,'Hãy bật lại thông báo trên thiết bị này.');
+   const sub=parse(row.subscription);
+   if(!validDevice(sub))fail(400,'Thiết bị không hợp lệ.');
+   let response;
+   try{response=await sendDevicePush(env,sub,{kind:'push-test'})}
+   catch{fail(502,'Không gửi được thông báo thử. Hãy kiểm tra cấu hình Web Push.')}
+   if(!response.ok)fail(502,'Dịch vụ thông báo trả về lỗi '+response.status+'. Hãy tắt rồi bật lại thông báo.');
+   return {ok:true};
   }
   if(path==='/api/admin/devices'&&method==='POST'){
    if(!pushReady(env))fail(503,'Máy chủ chưa cấu hình Web Push.');
