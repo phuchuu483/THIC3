@@ -10778,3 +10778,69 @@ dialog.er-student[open][data-status-screen]{
  .exam-status-info{gap:8px;padding:.3em 0}
  .exam-status footer{padding:.5em}
 }
+
+/* Store catalog and character variants */
+.reward-store .market-head,.pm-title,.pm-pages,.pm-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.reward-store .market-head h1{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-size:clamp(1.45rem,2.4vw,2.3rem);color:var(--c-text)}
+.market-head h1 svg{width:1em;height:1em;color:var(--c-primary)}
+.reward-store .market-head .shop-balance{display:flex;align-items:center;gap:6px;width:auto;padding:5px 12px;background:var(--c-card);border-radius:16px}
+.reward-store .market-head .shop-balance img{width:30px;height:30px}
+.reward-store .market-head .shop-balance span{display:none}
+.reward-store .market-head .shop-balance strong{font-size:1rem}
+.reward-store .shop-tabs{border-radius:16px;flex-wrap:wrap;scroll-margin-top:80px}
+.reward-store .shop-tab:last-child{margin-left:auto}
+.reward-store>section[aria-label="Vật phẩm"]{container-type:inline-size}
+.pet-market{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:14px;color:var(--c-text)}
+.pet-market>section{padding:clamp(10px,1.25cqw,22px);background:var(--store-panel,var(--c-card));border:1px solid var(--c-border);border-radius:20px;box-shadow:var(--shadow);min-width:0}
+.pm-filter,.pm-list,.pm-forms{display:grid;gap:clamp(6px,.8cqw,14px)}
+.pm-filter{grid-template-columns:1.5fr 1fr;margin-bottom:14px}
+.pet-market .pm-filter :is(input,select){min-width:0;width:100%;padding:10px;border-radius:12px;border:1px solid var(--c-border);background:var(--c-card);color:inherit;font:inherit}
+.pm-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pm-forms{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pet-market :is(.pm-list,.pm-forms,.pm-pages,.pm-banner) button{border-radius:14px;border:1px solid var(--c-border);color:inherit;background:var(--c-card);padding:6px;cursor:pointer;font:inherit;font-weight:700}
+.pet-market :is(.pm-list,.pm-forms) button{display:flex;align-items:center;flex-direction:column;gap:4px;overflow-wrap:anywhere;position:relative;padding-bottom:9px;font-size:clamp(.88rem,1.22cqw,1.2rem)}
+.pet-market :is(.pm-list,.pm-forms) button:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 2px #0973fa;border-color:#0876f9;background:var(--c-primary-soft)}
+.pet-market :is(.pm-list,.pm-forms) button[aria-pressed=true]:after{content:"✓";position:absolute;right:7px;top:7px;background:#0664df;color:white;border-radius:50%;width:22px;line-height:22px;font-size:14px}
+.pet-market :is(.pm-list,.pm-forms) img{width:100%;height:clamp(88px,min(12cqw,17vh),190px);object-fit:contain;border-radius:10px;background:radial-gradient(ellipse at bottom,#fff,#d4ebff)}
+.pet-market :is(.pm-list,.pm-forms) button:nth-child(3n+2) img{background:linear-gradient(#e2dbff,#f8f6ff)}
+.pet-market :is(.pm-list,.pm-forms) button:nth-child(3n) img{background:linear-gradient(#ffe8be,#fff9ef)}
+.pm-pages{justify-content:center;margin-top:14px}
+.pm-pages button{min-width:42px}
+.pet-market button:disabled{opacity:.55;cursor:default}
+.pm-banner{background:linear-gradient(95deg,#062960ed,transparent 85%),url(/assets/collection-sky.webp) center/cover,#1264b2;display:flex;align-items:center;justify-content:space-between;padding:10px 4%;border-radius:16px;color:#fff;gap:6px}
+.pm-banner>div{display:grid;justify-items:start;gap:6px;overflow-wrap:anywhere;min-width:0}
+.pet-market .pm-banner h2{font-size:clamp(1.45rem,2.5cqw,2.6rem);color:white;margin:0;line-height:1.12}
+.pm-banner strong{background:#087647;padding:3px 10px;border-radius:14px;font-size:.86em}
+.pet-market .pm-banner button{background:white;color:#103260;padding:7px 12px;font-size:.94em}
+.pm-banner img{width:43%;height:clamp(130px,20vh,230px);object-fit:contain;filter:drop-shadow(0 6px 4px #00255150)}
+.pm-title{justify-content:space-between;margin:12px 0;font-weight:700}
+.pet-market .pm-title h3{margin:0;font-size:clamp(1.1rem,1.6cqw,1.6rem)}
+.pet-market .pm-forms button{font-size:clamp(.8rem,1.1cqw,1rem)}
+.pet-market .pm-forms img{height:clamp(68px,min(8cqw,11vh),130px)}
+.pet-market .pm-forms small{display:flex;align-items:center;justify-content:center;gap:4px;background:#ffedbd;color:#864500;border-radius:12px;padding:3px 7px;font-size:.86em;margin-top:auto}
+.pet-market [data-mode=locked] img{opacity:.48;filter:grayscale(.45)}
+.pet-market [data-mode=locked] small{background:#edf1f7;color:#485772}
+.pet-market [data-mode=using] small{background:#0869df;color:white}
+.pet-market [data-mode=owned] small{background:#dcf9e9;color:#06603e}
+.pm-actions{justify-content:center;font-size:.92rem;margin-top:10px}
+.pm-actions p{margin:0}
+.pm-actions summary{cursor:pointer;font-weight:700}
+.pm-actions svg,.pm-forms small svg{width:1em;height:1em;vertical-align:middle}
+@container(max-width:850px){
+ .pet-market{grid-template-columns:minmax(0,1fr)}
+ .pet-market .pm-list img{height:80px}
+ .pm-pages{margin-top:8px}
+}
+@container(max-width:490px){
+ .pet-market .pm-forms{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pet-market .pm-list button{font-size:.8rem;padding:4px}
+ .pet-market .pm-list img{height:60px}
+ .pm-banner{font-size:.84rem}
+ .pm-banner img{width:36%}
+ .pm-filter{grid-template-columns:1fr 1fr;font-size:.85rem}
+}
+.reward-store[data-gallery] .market-break{order:1}
+.reward-store .market-break:empty{display:none}
+.reward-store[data-gallery]>section.hv-board{order:2}
+.reward-store .market-head{padding:6px 0}
+.reward-store .market-head h1{color:var(--c-text)}
