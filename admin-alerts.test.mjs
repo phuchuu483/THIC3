@@ -146,6 +146,9 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
    return {ok:true,status:201};
   });
  }
+ await send('support','a'.repeat(32));
+ assert.deepEqual(deliveries.sort(),[sub.endpoint,apple.endpoint].sort());
+ deliveries.length=0;
  await send('recovery-request');
  assert.deepEqual(deliveries.sort(),[sub.endpoint,apple.endpoint].sort());
  deliveries.length=0;
@@ -260,6 +263,20 @@ test('Exam notification hides results and opens the admin bell',async()=>{
  handlers.push({data:{json:()=>({kind:'push-test'})},waitUntil});
  await done;
  assert.equal(notice.data.kind,'push-test');
+ const supportId='b'.repeat(32);
+ handlers.push({data:{json:()=>({kind:'support',id:supportId,text:'PRIVATE',name:'PRIVATE'})},waitUntil});
+ await done;
+ assert.match(notice.title,/Khẩn cấp/);
+ assert.ok(!JSON.stringify(notice).includes('PRIVATE'));
+ handlers.notificationclick({notification:{...notice,close(){}},waitUntil});
+ await done;
+ assert.equal(opened,'/admin?support='+supportId);
+ self.clients.matchAll=async()=>[{url:'https://example.org/admin',focus:async()=>{},postMessage:m=>{focused=m}}];
+ handlers.notificationclick({notification:{...notice,close(){}},waitUntil});
+ await done;
+ assert.equal(focused.kind,'open-support');
+ assert.equal(focused.id,supportId);
+ self.clients.matchAll=async()=>[];
  for(const kind of ['recovery-request','recovery-result']){
   handlers.push({data:{json:()=>({kind,password:'PRIVATE',username:'PRIVATE'})},waitUntil});
   await done;

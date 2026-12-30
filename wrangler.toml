@@ -30,3 +30,13 @@ LUMI27_ENABLED = "0"
 LUMI27_ADMIN = "0"
 LUMI27_LMS_ORIGIN = "https://learning-6os.pages.dev"
 EXAM_MAIL_FROM_MS = "1797595464000"
+[[env.production.durable_objects.bindings]]
+name = "SUPPORT"
+class_name = "SupportInbox"
+script_name = "lumi-support"
+
+[[env.preview.durable_objects.bindings]]
+name = "SUPPORT"
+class_name = "SupportInbox"
+script_name = "lumi-support-preview"
+

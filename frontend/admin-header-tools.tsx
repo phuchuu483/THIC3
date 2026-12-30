@@ -1,3 +1,4 @@
+import {useSupport,refreshSupport} from './support-chat';
 import {thumbnail} from './thumbnails';
 import {softIcon} from './admin-icons';
 import {useExamAlerts,ExamAlerts} from './admin-alerts';
@@ -57,7 +58,9 @@ export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
     }
     return ()=>navigator.serviceWorker?.removeEventListener('message',show);
   },[]);
-  const unread=alerts.feed?.unread??0;
+  const support=useSupport();
+  useEffect(()=>{if(panel==='notifications')void refreshSupport()},[panel]);
+  const unread=(alerts.feed?.unread??0)+support.count;
   const [history, setHistory] = useState<SentNotice[] | null>(null);
   const [failed, setFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -132,6 +135,9 @@ export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
       <button data-action="logout" onClick={()=>setPanel(null)}>{icon('logout')}Đăng xuất</button>
     </section>}
     {<section hidden={panel!=='notifications'} inert={panel!=='notifications'} className="admin-flyout" id="admin-notifications" aria-label="Thông báo">
+      {support.rooms.filter(r=>r.unread).map(r=><button className="guest-urgent" key={r.id} onClick={()=>{
+        setPanel(null);window.dispatchEvent(new CustomEvent('open-support',{detail:r.id}));
+      }}>Khẩn cấp · {r.name} · {r.className} · {r.unread} tin nhắn</button>)}
       <button className="notice-compose" data-action="compose-group-notice" onClick={()=>setPanel(null)}>{icon('send')}Gửi thông báo</button>
       <ExamAlerts api={api} alerts={alerts}/>
       <strong>Thông báo đã gửi</strong>

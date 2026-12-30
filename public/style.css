@@ -11051,3 +11051,24 @@ dialog.er-student[open][data-status-screen]{
   .study-theme .layout[data-phone] .port-quiz-banner .course-companion{display:none}
   .reward-store .store-tools{position:static}
 }
+
+/* Temporary guest support */
+.guest-chat,.guest-list,.guest-chat form,.guest-title,.guest-chat label{display:flex;flex-direction:column;gap:10px;min-width:0}
+.guest-chat,.guest-list{min-height:0;padding:16px;overflow:auto;overflow-wrap:anywhere;color:var(--ink)}
+.guest-chat{max-height:78dvh}
+.guest-chat form,.guest-title{flex:none}
+.guest-chat p{margin:0}
+.guest-chat small,.guest-list small{font-size:.88em;line-height:1.4;color:#475879}
+.guest-chat label,.guest-title{font-weight:700;gap:4px}
+.guest-chat input,.guest-chat select,.guest-list input{background:white;color:#162451;min-width:0;width:100%;padding:10px;border-radius:12px;border:1px solid #b7caef;font:inherit}
+.guest-log{display:flex;flex-direction:column;gap:9px;background:#edf4ff;border-radius:16px;padding:12px;overflow:auto;min-height:125px;flex:1 1 38dvh}
+.guest-log>div{align-self:flex-start;max-width:86%;background:white;color:#162451;padding:10px 13px;border-radius:15px 15px 15px 3px;white-space:pre-wrap}
+.guest-log>.mine{align-self:flex-end;border-radius:15px 15px 3px;background:#374dc4;color:white}
+.guest-log small{display:block;font-size:.76em;margin-top:4px;color:inherit}
+.guest-send{display:flex;gap:8px}
+.guest-chat .guest-back{background:none;color:#344aac;border:0;font:inherit;cursor:pointer;align-self:flex-start}
+.guest-list button{background:white;color:#142456;text-align:left;border:1px solid #cad8f5;border-radius:14px;padding:13px;display:flex;gap:6px;flex-wrap:wrap;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.guest-list button span{width:100%;color:#455074}
+.guest-list button b{margin-left:auto;color:#af1f18}
+#admin-notifications .guest-urgent{background:#fff0ed;color:#a31b19;font-weight:800;border-left:4px solid #cb2b20;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:540px){.mail-tabs{flex-wrap:wrap}.guest-chat,.guest-list{padding:10px}.guest-chat{gap:7px}}

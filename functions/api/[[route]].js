@@ -1,4 +1,5 @@
 import {chatEvents} from '../../cloud/events.mjs';
+import {supportPath,supportRequest} from '../../support-chat.mjs';
 import {onRequestPost as issueChat,flush25} from '../../lms25.mjs';
 import {onRequestPost as adminChat} from '../../admin27.mjs';
 import {authorize,exchange,reconcileCloud} from '../../storage/exchange.mjs';
@@ -103,6 +104,21 @@ export async function onRequest(context) {
   if (write && ((origin && origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site')) fail(403,'Yêu cầu ngoài website bị từ chối.');
   const cookie=request.headers.get('Cookie')||'';
   const token=/(?:^|;\s*)study_session=([0-9a-f]{64})(?:;|$)/.exec(cookie)?.[1];
+  if(supportPath(url.pathname)){
+   const admin=url.pathname==='/api/admin/support'&&token&&await env.DB.prepare("SELECT 1 FROM sessions s JOIN users u ON u.id=s.user WHERE s.key=? AND s.expires>? AND u.active=1 AND u.role='admin'").bind(createHash('sha256').update(token).digest('hex'),Date.now()).first();
+   const result=await supportRequest({path:url.pathname,method,cookie,admin,secure:true,ip:request.headers.get('CF-Connecting-IP')||'unknown',
+    body:write?await bodyOf(request,8192):{},fail,
+    dispatch:async input=>{
+     if(!env.SUPPORT)fail(503,'Kênh hỗ trợ chưa được cấu hình.');
+     const stub=env.SUPPORT.get(env.SUPPORT.idFromName('inbox'));
+     const response=await stub.fetch('https://internal/',{method:'POST',body:JSON.stringify(input)});
+     if(!response.ok)fail(503,'Kênh hỗ trợ tạm gián đoạn.');
+     return response.json();
+    },
+    notify:message=>context.waitUntil(pushChat(cloudDelivery(env.DB),env,message))});
+   if(result.cookie)headers.set('Set-Cookie',result.cookie);
+   return Response.json(result.data,{headers});
+  }
   if(method==='GET'&&(url.pathname==='/api/station/policy'||url.pathname==='/api/admin/stations')){
    const admin=url.pathname==='/api/admin/stations';
    const time=Date.now();

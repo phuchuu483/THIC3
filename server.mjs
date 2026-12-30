@@ -5,6 +5,7 @@ import {existsSync,statSync} from 'node:fs';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
+import {supportPath,supportRequest,supportStore} from './support-chat.mjs';
 import { randomBytes, scryptSync } from 'node:crypto';
 import {sendFile} from './storage/local.mjs';
 import {configuredMedia} from './storage/media.mjs';
@@ -35,7 +36,11 @@ const file = process.env.STUDY_DB || defaultFile;
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
 export function localStorageContext(){return {db,file}}
-export function closeDatabase(){db.close();}
+const guestDb=new DatabaseSync(':memory:');
+const guestStore=supportStore((sql,...args)=>guestDb.prepare(sql).all(...args));
+const guestTimer=setInterval(()=>guestStore.clean(Date.now()),60000);
+guestTimer.unref();
+export function closeDatabase(){clearInterval(guestTimer);guestDb.close();db.close();}
 const searchText=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replaceAll('đ','d');
 db.function('search_text',{deterministic:true},searchText);
 db.exec([
@@ -213,6 +218,16 @@ export async function handleRequest(req,res,backend) {
    const video=presentation&&req.headers['content-type']==='video/vp8';
    if (write && !video && !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) fail(415,'Yêu cầu cần dữ liệu JSON.');
    const body=write?await requestBody(req,video,presentation):{};
+   if(supportPath(url.pathname)){
+    const actor=backend&&url.pathname==='/api/admin/support'?await backend.user(req):user;
+    const result=await supportRequest({path:url.pathname,method:req.method,cookie:req.headers.cookie||'',
+     admin:actor?.role==='admin'&&!req.lumiStudentLan,secure:!!req.socket.encrypted,ip:req.socket.remoteAddress||'local',
+     body,fail,dispatch:input=>guestStore.handle(input),
+     notify:message=>{if(!backend)void pushChat(delivery,process.env,message).catch(()=>console.warn('Support push unavailable'))}});
+    if(result.cookie)res.setHeader('Set-Cookie',result.cookie);
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
+    return res.end(json(result.data));
+   }
    const result=backend?await backend.request(req,res,url,body):await api(req,res,url,user,body);
    if(res.headersSent)return;
    if(url.pathname.startsWith('/api/ui-image/')) {res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, max-age=3600'});return res.end(Buffer.from(result.png,'base64'));}

@@ -1,3 +1,4 @@
+import {SupportChat} from './support-chat';
 import type {LoginResponse} from './types';
 import type {Api} from './studio-model';
 import {PinDialog} from './pin-dialog';
@@ -142,13 +143,13 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
     cancelLookup();show(undefined);warn('');tell('');setRecovery(true);
     if(recovery)window.dispatchEvent(new Event('show-recovery'));
   }
-  const help=(topic:'help'|'teacher')=>{
+  const help=()=>{
     const name=document.querySelector<HTMLInputElement>('[data-form="login"] input[name=username]')?.value.trim();
     const message='Thầy cô ơi, em cần hỗ trợ đăng nhập Lumi'+(name?' với tài khoản '+name:'')+'.';
-    openModal(topic==='help'?'Trợ giúp đăng nhập':'Liên hệ giáo viên',
+    openModal('Trợ giúp đăng nhập',
       <div className="sky-guide">
-        {topic==='help'&&<><p>Lần đầu, nhập tên tài khoản và mật khẩu thầy cô đã cấp, rồi tạo mã PIN gồm 4 chữ số.</p>
-          <p>Lần sau, nhập tên tài khoản rồi dùng PIN. Nếu quên PIN hoặc nhập sai 5 lần, em cần dùng mật khẩu. Trên máy ở trường, hãy bỏ chọn “Ghi nhớ đăng nhập”.</p></>}
+        <p>Lần đầu, nhập tên tài khoản và mật khẩu thầy cô đã cấp, rồi tạo mã PIN gồm 4 chữ số.</p>
+          <p>Lần sau, nhập tên tài khoản rồi dùng PIN. Nếu quên PIN hoặc nhập sai 5 lần, em cần dùng mật khẩu. Trên máy ở trường, hãy bỏ chọn “Ghi nhớ đăng nhập”.</p>
         <p>Em có thể gửi lời nhắn này cho thầy cô qua nhóm lớp. Đừng gửi mật khẩu hoặc mã PIN nhé!</p>
         <blockquote>{message}</blockquote>
         <button type="button" onClick={async e=>{
@@ -166,7 +167,7 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
     <header>
       <StudentBrand/>
       {actionIcon(state.sound?'Tắt nhạc':'Bật nhạc','audio','sound',{'aria-pressed':state.sound})}
-      <button type="button" onClick={()=>help('help')}><span aria-hidden="true">?</span>Trợ giúp</button>
+      <button type="button" onClick={help}><span aria-hidden="true">?</span>Trợ giúp</button>
     </header>
     <div className="sky-intro">
       <h1>Bật sáng tiềm năng</h1>
@@ -206,7 +207,7 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
       <button className="sky-submit" type="submit" disabled={busy}>{resetPin?'Đặt lại mã PIN':'Đăng nhập'} {icon('right')}</button>
       <div className="sky-contact">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v5q0 5-9 5"/><rect x="2" y="12" width="5" height="7" rx="2"/><rect x="17" y="12" width="5" height="7" rx="2"/></svg>
-        Cần hỗ trợ? <button type="button" onClick={()=>help('teacher')}>Liên hệ giáo viên</button>
+        Cần hỗ trợ? <button type="button" onClick={()=>openModal('Liên hệ giáo viên',<SupportChat/>)}>Liên hệ giáo viên</button>
       </div>
     </form>
     {popup&&<PinDialog setup={popup==='setup'} username={field('username').value.trim()} problem={problem}

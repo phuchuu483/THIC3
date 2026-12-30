@@ -31,7 +31,10 @@ export async function sendDevicePush(env,sub,data,send=fetch){
 export async function pushChat(db,env,message,send=fetch){
  if(!pushReady(env))return;
  const kind=message?.kind;
- const rows=kind==='recovery-request'?await db.rows(`SELECT d.subscription,d.session_key,r.created
+ const rows=kind==='support'?await db.rows(`SELECT d.subscription,d.session_key FROM admin_devices d
+   JOIN sessions s ON s.key=d.session_key JOIN users u ON s.user=u.id
+   WHERE s.expires>? AND u.active=1 AND u.role='admin'`,Date.now())
+  :kind==='recovery-request'?await db.rows(`SELECT d.subscription,d.session_key,r.created
    FROM admin_devices d JOIN sessions s ON s.key=d.session_key JOIN users u ON s.user=u.id
    JOIN password_requests r ON r.request_id=? AND r.state='pending' AND r.expires>?
    WHERE s.expires>? AND u.active=1 AND u.role='admin'`,message.id,Date.now(),Date.now())
@@ -47,7 +50,7 @@ export async function pushChat(db,env,message,send=fetch){
    if(!validDevice(sub))return;
    const data=kind==='recovery-request'
     ?{kind,id:message.id,created:row.created,proof:recoveryProof(row.session_key,message.id)}
-    :kind?{kind}:{kind:'chat',unread:row.unread};
+    :kind==='support'?{kind,id:message.id}:kind?{kind}:{kind:'chat',unread:row.unread};
    const res=await sendDevicePush(env,sub,data,send);
    if(kind==='recovery-result')await db.write('UPDATE password_requests SET subscription=NULL WHERE request_id=?',message.id);
    else if([404,410].includes(res.status))await db.write('DELETE FROM admin_devices WHERE endpoint=? AND session_key=?',sub.endpoint,row.session_key);

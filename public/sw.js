@@ -52,6 +52,14 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   const payload=event.data?.json();
+  if(payload?.kind==='support'&&/^[a-f0-9]{32}$/.test(payload.id)){
+   await self.registration.showNotification('Lumi · Khẩn cấp',{
+    body:'Có tin nhắn hỗ trợ từ trang đăng nhập. Chạm để trả lời.',
+    icon:'/assets/lumi-192.png',badge:'/assets/lumi-192.png',tag:'support-'+payload.id,renotify:true,
+    data:{kind:'support',id:payload.id}
+   });
+   return;
+  }
   if(payload?.kind==='push-test'){
    await self.registration.showNotification('Lumi · Thông báo thử',{
     body:'Thiết bị này đã nhận được thông báo từ Lumi.',
@@ -128,6 +136,18 @@ async function decideRecovery({id,proof},approve){
 }
 self.addEventListener('notificationclick',event=>{
  const kind=event.notification.data?.kind;
+ if(kind==='support'){
+  event.notification.close();
+  const id=event.notification.data.id;
+  if(!/^[a-f0-9]{32}$/.test(id))return;
+  event.waitUntil((async()=>{
+   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+   const admin=windows.find(w=>new URL(w.url).pathname==='/admin');
+   if(admin){await admin.focus();admin.postMessage({kind:'open-support',id});}
+   else await self.clients.openWindow('/admin?support='+id);
+  })());
+  return;
+ }
  if(kind==='recovery-done'){event.notification.close();return;}
  if(kind==='push-test'){
   event.notification.close();

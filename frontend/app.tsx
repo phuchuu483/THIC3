@@ -64,6 +64,7 @@ import { createRef, useContext, useEffect, useRef, useState } from 'react';
 import {PhoneStudy,usePhone} from './phone';
 
 import {listenForTeacher} from './teacher-screen';
+import {targetSupport,useSupport} from './support-chat';
 import { useChatPosition } from './chat-position';
 import { flushSync } from 'react-dom';
 import { Clock, LiveContent } from './controls';
@@ -820,13 +821,29 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
   useEffect(()=>{
     if(!admin)return;
     function inbox(){if(!dialog.open)void openChat().catch(e=>flash(errorMessage(e),true));}
-    function onPush(e:MessageEvent){if(e.data?.kind==='open-inbox')inbox();}
+    const support=(id:string)=>{
+      if(!/^[a-f0-9]{32}$/.test(id))return;
+      if(dialog.open&&!dialog.querySelector('[data-mail-root]')){
+        flash('Có tin nhắn khẩn cấp. Mở Thông báo sau khi đóng cửa sổ hiện tại.');return;
+      }
+      targetSupport(id);inbox();
+    };
+    const urgent=(e:Event)=>support((e as CustomEvent).detail);
+    window.addEventListener('open-support',urgent);
+    function onPush(e:MessageEvent){
+      if(e.data?.kind==='open-support')support(e.data.id);
+      if(e.data?.kind==='open-inbox')inbox();
+    }
     const url=new URL(location.href);
+    if(url.searchParams.has('support')){
+      const id=url.searchParams.get('support')!;
+      url.searchParams.delete('support');history.replaceState(history.state,'',url);support(id);
+    }
     if(url.searchParams.get('inbox')==='1'){
       url.searchParams.delete('inbox');history.replaceState(history.state,'',url);inbox();
     }
     navigator.serviceWorker?.addEventListener('message',onPush);
-    return ()=>navigator.serviceWorker?.removeEventListener('message',onPush);
+    return ()=>{window.removeEventListener('open-support',urgent);navigator.serviceWorker?.removeEventListener('message',onPush)};
   },[admin]);
   const pending=signed.usePendingNotes(api,admin);
   const previousPending=useRef<number|undefined>(undefined);
@@ -918,8 +935,9 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
     };
   }, [admin]);
   const title = admin ? 'Hộp thư người dùng' : 'Tin nhắn';
-  const total=unread+(pending??0);
-  const description=title+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
+  const guests=useSupport(admin);
+  const total=unread+(pending??0)+guests.count;
+  const description=title+(guests.count?' · '+guests.count+' tin khách khẩn cấp':'')+(unread?' · '+unread+' tin nhắn chưa đọc':'')+
     (pending?' · '+pending+' ghi chú Training chờ trả lời':'');
   return <>
   {tab&&<button ref={navButton} className="port-inbox" data-action="chat" aria-haspopup="dialog" aria-label={description}>
@@ -3197,6 +3215,7 @@ function pauseAdminEditor(){
   return true;
 }
 dialog.addEventListener('close',()=>{
+  if(!dialog.open&&dialog.querySelector('.guest-chat,[data-mail-root]')){targetSupport('');modalRoot.render(null);}
   if(!dialog.open && dialog.matches('.compact-chat,.spark-chat') && state.user){
     const body=dialog.querySelector<HTMLTextAreaElement>('#chat-message')?.value;
     const note=Number(dialog.querySelector<HTMLElement>('.spark-desk')?.dataset.note)||undefined;

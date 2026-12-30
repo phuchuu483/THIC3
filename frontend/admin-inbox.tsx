@@ -1,3 +1,4 @@
+import {GuestInbox,useSupport,supportTarget} from './support-chat';
 import {thumbnail} from './thumbnails';
 import {MemberAvatar} from './frames';
 import {softIcon} from './admin-icons';
@@ -30,6 +31,13 @@ export function AdminInbox({threads, panel, refresh, api}:{
   const [notes,setNotes] = useState<Notes>(() => {
     try {return JSON.parse(sessionStorage.getItem(key)||'{}') || {}} catch {return {}}
   });
+  const [guest,showGuest]=useState(!!supportTarget());
+  const support=useSupport();
+  useEffect(()=>{
+   const open=()=>{if(supportTarget()){showGuest(true);showTraining(false)}};
+   window.addEventListener('support-target',open);
+   return ()=>window.removeEventListener('support-target',open);
+  },[]);
   const [training,showTraining]=useState(false);
   const [visited,setVisited]=useState(false);
   const pending=usePendingNotes(api);
@@ -39,7 +47,7 @@ export function AdminInbox({threads, panel, refresh, api}:{
   const [page,setPage] = useState(0);
   const [selected,select] = useState<number>();
   const active = threads?.find(u=>u.id===selected);
-  useEffect(()=>{if(active&&!training) refresh()},[active?.id,training]);
+  useEffect(()=>{if(active&&!training&&!guest) refresh()},[active?.id,training,guest]);
   useEffect(()=>{try {sessionStorage.setItem(key,JSON.stringify(notes))} catch {}},[key,notes]);
   function update(id:number, change:Notes[number]) {
     setNotes(prev=>({...prev,[id]:{...prev[id],...change}}));
@@ -75,15 +83,17 @@ export function AdminInbox({threads, panel, refresh, api}:{
   const unread=all.reduce((sum,t)=>sum+t.unread,0);
   return <div className="mail-workspace" data-inbox="">
    <div className="mail-tabs" role="group" aria-label="Loại thư">
-    <button type="button" aria-pressed={!training} onClick={()=>showTraining(false)}>
+    <button type="button" aria-pressed={!training&&!guest} onClick={()=>{showGuest(false);showTraining(false)}}>
       {softIcon('mail')} Tin nhắn {unread>0&&<b>{unread}</b>}
     </button>
-    <button type="button" aria-pressed={training} onClick={()=>{setVisited(true);showTraining(true)}}>
+    <button type="button" aria-pressed={training} onClick={()=>{showGuest(false);setVisited(true);showTraining(true)}}>
       {softIcon('edit')} Ghi chú Training {pending? <b aria-label={pending+' ghi chú chờ trả lời'}>{pending}</b>:null}
     </button>
+    <button type="button" aria-pressed={guest} onClick={()=>{showGuest(true);showTraining(false)}}>Khách {support.count>0&&<b>{support.count}</b>}</button>
    </div>
+   {guest&&<GuestInbox/>}
    {visited&&<div className="mail-notes" hidden={!training}><TrainingInbox api={api}/></div>}
-   {!training&&<div className={'mail-grid'+(active?' reading':'')}>
+   {!training&&!guest&&<div className={'mail-grid'+(active?' reading':'')}>
     <nav aria-label="Thư mục">
       {folders.map(([symbol,title],i)=>filter(title,i,symbol))}
       <strong>Thẻ (Nhãn)</strong>
