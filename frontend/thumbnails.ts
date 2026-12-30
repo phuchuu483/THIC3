@@ -1,3 +1,4 @@
+import {portraitUrl} from './sage-assets'
 // Keep product URLs and badge identifiers unchanged in storage.
 const thumbnails:Record<string,string>={
   '/assets/hv-avatar.png':'/assets/opt-hv-avatar-original-f6db7f5876d2.webp',
@@ -45,7 +46,7 @@ const thumbnails:Record<string,string>={
   '/assets/hv-tech.png':'/assets/opt-hv-tech-web-d1a42054e6b1.webp',
   '/assets/harbor.webp':'/assets/opt-harbor-original-da953ac1d355.webp',
 };
-export const thumbnail=(url:string)=>thumbnails[url]??url;
+export const thumbnail=(url:string)=>thumbnails[url]??portraitUrl(url);
 
 declare const __PORTRAIT_THUMBS__:Record<string,string>;
 const portraits=typeof __PORTRAIT_THUMBS__==='undefined'?{}:__PORTRAIT_THUMBS__;

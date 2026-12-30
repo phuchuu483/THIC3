@@ -120,7 +120,7 @@ test('Chỉ Rasenshuriken dạng thường tăng kích thước 2,5 lần khi t�
 
 test('Rasenshuriken kết ấn, gọi đúng hai phân thân và thu phân thân sau khi ném',async()=>{
  const hook=registerHooks({resolve(name,ctx,next){
-  return next(name==='./ninjaSkills'?name+'.ts':name,ctx);
+  return next(['./ninjaSkills','./sage-assets'].includes(name)?name+'.ts':name,ctx);
  }});
  try{
   const {ninja}=await import('./frontend/shinobi.ts');

@@ -1,3 +1,4 @@
+import {sageMotion} from './sage-assets'
 import {orbRadius,contact,end,ninjaForm,ninjaMoves,release} from './ninjaSkills'
 type C=CanvasRenderingContext2D
 type Point={x:number;y:number}
@@ -10,7 +11,8 @@ const colors=['#fa9521','#ffc815','#fc381b','#1eafff','#932aff','#b73aff']
 export function loadNinja(sheet:string){
  return Promise.all([0,1,2,6,7].map(async row=>{
   const im=new Image()
-  im.src='/assets/shinobi-'+(row>=6?row:ninjaForm(sheet,row))+'.webp'
+  const index=row>=6?row:ninjaForm(sheet,row)
+  im.src=index===0?sageMotion:'/assets/shinobi-'+index+'.webp'
   await im.decode()
   return im
  }))

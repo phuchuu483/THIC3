@@ -1,3 +1,4 @@
+import {restSheet} from './sage-assets'
 import {travelFrame} from './spirit-motion'
 import {skillCount} from './fighter-kits'
 import {approachTime,comboEnd,evades,exchange,meleePose} from './duel-motion'
@@ -37,7 +38,7 @@ export function FighterStage(props:Props){
   let stroke:ReturnType<typeof exchange>|undefined
   let fencing=-1,swordClash=-1
   const rest=new Image()
-  if(cast.some(p=>['Naruto','Sasuke','Ichigo','Inuyasha'].includes(p.fighter.sheet)))rest.src='/assets/action-rest.webp'
+  if(cast.some(p=>['Naruto','Sasuke','Ichigo','Inuyasha'].includes(p.fighter.sheet)))rest.src=restSheet
   const swords=new Image()
   if(pair&&!shinobi&&!standard)swords.src='/assets/duo-yokai-swords.webp'
   const pets=cast.map(({fighter,lane,row},i)=>({

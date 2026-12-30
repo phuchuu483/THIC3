@@ -1,7 +1,9 @@
+import {sagePortrait} from './sage-assets'
 import type {Fighter} from '../pixel-pets.mjs'
 const newPortraits=new Set(['Vegeta','Vegeto','Rose'])
 export function portrait(p:Fighter,skin?:string){
   const image=skin??(p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id)
+  if(image==='pet-naruto')return sagePortrait
   return '/assets/'+image+'.webp'+(p.team==='ninja'?'?v=shinobi36':p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
 }
 

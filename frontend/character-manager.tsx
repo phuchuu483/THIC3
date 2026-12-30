@@ -1,3 +1,4 @@
+import {portraitUrl} from './sage-assets'
 import {listThumbnail} from './thumbnails'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {fighters,skins,missingSkinRequirement,petCardName} from '../pixel-pets.mjs'
@@ -54,7 +55,7 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
   </aside>
   {base&&<div className="cm-main">
    <div className="tile cm-base">
-    <img src={base.image} alt=""/><div><h2>{base.title}</h2><small>Nhân vật gốc</small></div>
+    <img src={portraitUrl(base.image)} alt=""/><div><h2>{base.title}</h2><small>Nhân vật gốc</small></div>
     <ProductPrice {...base}/>{state(base)}{tools(base)}{conditions(base)}
    </div>
    {notice&&<p role="status">{notice}</p>}
