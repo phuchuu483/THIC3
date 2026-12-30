@@ -19,7 +19,7 @@ function group(p:Fighter){
   if(['Naruto','Sasuke','Kurama','Susanoo'].includes(p.sheet))return 'Naruto'
   return 'Dragon Ball'
 }
-const baseNames:Record<string,string>={Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}
+const baseNames:Record<string,string>={Buu:'Buu mập',Broly:'Thường',Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}
 const size=6
 
 function saleStatus(p:Product|undefined,balance:number){

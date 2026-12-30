@@ -3,6 +3,20 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move]
 const kits:Record<string,Record<number,Form>>={
+ Buu:{
+  0:['#f445a0',['Tia chocolate','beam'],['Cú húc kẹo ngọt','rush'],['Angry Explosion','pulse']],
+  1:['#a156c9',['Evil Ray','beam'],['Tà khí liên hoàn','volley'],['Evil Buster','blast']],
+  2:['#ff3481',['Mystic Ball','rush'],['Human Extinction Attack','volley'],['Ill Flash','beam']],
+  3:['#f541cb',['Galactic Donut','rings','#ffbc15'],['Super Ghost Barrage','volley'],['Victory Cannon','beam']],
+  4:['#df38fe',['Mystic Strike','meteor'],['Super Kamehameha','beam','#1cbcff'],['Super Ghost Bomb','nova']],
+  5:['#ff1584',['Vanishing Ball','blast'],['Đột kích điên cuồng','rush'],['Planet Burst','nova']]
+ },
+ Broly:{
+  0:['#6bde20',['Blaster Shell','blast'],['Wild Rush','rush'],['Eraser Cannon','beam']],
+  1:['#a9f424',['Rage Blast','beam'],['Gigantic Claw','meteor'],['Wrathful Roar','roar']],
+  2:['#9ae503',['Blaster Meteor','volley'],['Gigantic Charge','rush'],['Gigantic Roar','beam']],
+  3:['#3eee39',['Omega Blaster','blast'],['Gigantic Impact','meteor'],['Gigantic Catastrophe','nova']]
+ },
  Goku:{
   [-1]:['#16b9ff',['Kamehameha','beam'],['Kaioken','rush','#fa2b45'],['Genkidama','nova']],
   0:['#ffbf24',['Super Kamehameha','beam','#33baff'],['Meteor Smash','meteor'],['Instant Kamehameha','flash']],
