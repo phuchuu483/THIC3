@@ -101,9 +101,9 @@ test('Hai ninja dùng đúng bộ chiêu trên thẻ và trong ba lượt giao �
  assert.equal(old.owned,true);
 });
 
-test('Doraemon và Nobita dùng đúng bảo bối và đấu được theo cả hai thứ tự',()=>{
+test('Doraemon và Nobita dùng đúng bảo bối và không giao đấu',()=>{
  const d=fighters.find(f=>f.id==='pet-doraemon'),n=fighters.find(f=>f.id==='pet-nobita');
- assert.ok(canDuel(d,n)&&canDuel(n,d));
+ assert.ok(!canDuel(d,n)&&!canDuel(n,d));
  assert.equal(cardSkills(d,0),'Đèn pin thu nhỏ · Pháo không khí · Cánh cửa thần kỳ');
  assert.equal(cardSkills(n,0),'Máy bay giấy · Gậy ngôi sao · Mưa sao băng');
 });

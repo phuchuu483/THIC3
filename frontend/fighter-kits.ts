@@ -12,10 +12,18 @@ const kits:Record<string,Record<number,Form>>={
   1:['#ac58ff',['Cầu Đạo Ngọc','blast'],['Lam Độn Quang Nha','beam'],['Địa Bộc Thiên Tinh','nova']]
  },
  Doraemon:{
-  0:['#1aaafa',['Đèn pin thu nhỏ','beam','#ff70ba'],['Pháo không khí','pulse'],['Cánh cửa thần kỳ','rift','#ed569d']]
+  0:['#1aaafa',['Đèn pin thu nhỏ','beam','#ff70ba'],['Pháo không khí','pulse'],['Cánh cửa thần kỳ','rift','#ed569d']],
+  1:['#9557fa',['Bong bóng phép','rings'],['Bướm tím','volley'],['Cầu vồng','beam']],
+  2:['#25baff',['Súng nước','blast'],['Dây thừng','lasso','#c48a35'],['Lốc cát','pulse','#efa841']],
+  3:['#ef314c',['Phi tiêu sấm sét','flash'],['Khiên năng lượng','rings'],['Siêu tốc','rush']],
+  4:['#248bf4',['Vệ tinh','rings'],['Tên lửa','blast'],['Dải ngân hà','nova']]
  },
  Nobita:{
-  0:['#f6a31d',['Máy bay giấy','blast','#2da0ed'],['Gậy ngôi sao','volley'],['Mưa sao băng','nova','#995af2']]
+  0:['#f6a31d',['Máy bay giấy','blast','#2da0ed'],['Gậy ngôi sao','volley'],['Mưa sao băng','nova','#995af2']],
+  1:['#814adb',['Đom đóm','volley'],['Hoa phép thuật','rings'],['Trăng khuyết','sword']],
+  2:['#ee9325',['Bắn bia','blast'],['Móng ngựa','volley'],['Sao cảnh sát','flash']],
+  3:['#209fff',['Tia chớp','flash'],['Đĩa bay','rings'],['Sóng âm','pulse']],
+  4:['#7845dc',['Sao Thổ','rings'],['Sao chổi','blast'],['Hố đen','nova']]
  },
  Buu:{
   0:['#f445a0',['Tia chocolate','beam'],['Cú húc kẹo ngọt','rush'],['Angry Explosion','pulse']],

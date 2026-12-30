@@ -1,6 +1,6 @@
+import {paintFriend,dress,swapTime} from './friend-art'
 import {susanooPose,magatama,awakening,spiritSprite,travelFrame} from './spirit-motion'
 import {paintFounder} from './founder-art'
-import {paintFriend} from './friend-art'
 import {formSkill,skillCount} from './fighter-kits'
 import {combat,combatMove} from './majin-combat'
 import {bladeTrail,awaken} from './ichigo'
@@ -41,6 +41,11 @@ function image(name:string){
  return load
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
+ if(f.team==='friends'){
+  const sheets=await Promise.all(['friends-closet','friends-actions','duo-nobita-0'].map(image))
+  art.splice(0,art.length,...sheets)
+  return
+ }
  const [body,fx,extra,spirit]=await Promise.all([image(atlas(f.sheet,row)),image(f.team==='founders'?'founder-effects':'action-fx'),
   base(f)===-1?image('action-'+formName(row)):
   f.sheet==='Buu'||f.sheet==='Broly'?image('combat-'+f.sheet.toLowerCase()+'-'+row):undefined,
@@ -405,6 +410,12 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
  await loadForm(fighter,row,art)
  if(mode==='Biến hình'&&row!==base(fighter))await loadForm(fighter,base(fighter),art)
  return (time:number)=>{
+  if(fighter.team==='friends'&&mode==='Đổi đồ'){
+   const cat=fighter.sheet==='Doraemon',age=time%(swapTime+900)
+   c.clearRect(0,0,640,360);c.save();c.translate(cat?320:224,320);c.scale(1.86,1.86)
+   dress(c,art,cat,(row+4)%5,row,age)
+   c.restore();return
+  }
   const age=time%2600,slot=Math.floor(time/2600)%skillCount(fighter.sheet,row)
   const running=mode==='Di chuyển',cast=mode==='Kỹ năng'
   const reverse=fighter.sheet==='Kurama'&&row===1&&mode==='Biến hình'&&Math.floor(time/2600)%2===1

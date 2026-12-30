@@ -40,6 +40,6 @@ export function CharacterPreview({fighter,skin,image}:{fighter:Fighter;skin?:Ski
  },[mode,fighter,skin,failed])
  return <div className="cm-preview">
   {!mode||failed?<img loading="lazy" decoding="async" src={portraitUrl(image)} alt=""/>:<canvas width="640" height="360" ref={canvas}/>}
-  {failed?<small>Không tải được hoạt ảnh.</small>:<div>{['Di chuyển',...(skin?['Biến hình']:[]),'Kỹ năng'].map(label=><button className="button" key={label} aria-pressed={mode===label} onClick={()=>choose(mode===label?'':label)}>{label}</button>)}</div>}
+  {failed?<small>Không tải được hoạt ảnh.</small>:<div>{['Di chuyển',...(fighter.team==='friends'?['Đổi đồ']:skin?['Biến hình']:[]),'Kỹ năng'].map(label=><button className="button" key={label} aria-pressed={mode===label} onClick={()=>choose(mode===label?'':label)}>{label}</button>)}</div>}
  </div>
 }

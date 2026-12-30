@@ -69,3 +69,20 @@ test('Kid Buu thêm Kamehameha và giữ thứ tự ba chiêu cũ',()=>{
   ['Vanishing Ball','Đột kích điên cuồng','Planet Burst','Kamehameha']);
  assert.equal(skillCount('Buu',4),3);
 });
+
+test('Hai bạn có đủ mười bộ đồ, ba kỹ năng mỗi dạng và không có đối thủ',()=>{
+ const seen=new Set();
+ for(const f of fighters.filter(p=>p.team==='friends')){
+  assert.ok(fighters.every(q=>!canDuel(f,q)&&!canDuel(q,f)));
+  const key=f.sheet.toLowerCase();
+  for(let row=0;row<=4;row++){
+   const image=row?'outfit-'+key+'-'+row:'friend-'+key;
+   assert.ok(existsSync(new URL('./public/assets/'+image+'.webp',import.meta.url)));
+   assert.equal(skillCount(f.sheet,row),3);
+   for(let slot=0;slot<3;slot++)seen.add(formSkill(f.sheet,row,slot).name);
+  }
+ }
+ assert.equal(seen.size,30);
+ for(const sheet of ['friends-closet','friends-actions'])
+  assert.ok(existsSync(new URL('./public/assets/'+sheet+'.webp',import.meta.url)));
+});
