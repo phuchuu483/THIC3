@@ -6,7 +6,7 @@ export const friendOutfits=fighters.filter(p=>p.team==='friends').flatMap(p=>
  ['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>({
    id:'outfit-'+p.sheet.toLowerCase()+'-'+(i+1),name,row:i+1,title:p.name+' · '+name,owner:p.id,requires:[p.id]
  })))
-export const bundledForms=[...friendOutfits,{id:'outfit-minato-1',owner:'pet-minato',name:'Kurama Chakra Mode',title:'Minato · Kurama Chakra Mode',row:1,requires:['pet-minato']}]
+export const bundledForms=friendOutfits
 const skins=[...shopSkins,...bundledForms]
 const change='lumi-duo-change'
 

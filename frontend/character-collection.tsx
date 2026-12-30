@@ -72,7 +72,7 @@ export function CharacterCollection({roster,close,control}:Props){
   const id=options.find(o=>o.id===preview)?.id||worn||fighter?.id
   const skin=forms.find(s=>s.id===id)
   const products=new Map(data.products.map(p=>[p.id,p]))
-  if(fighter?.team==='friends'||fighter?.sheet==='Minato'){
+  if(fighter?.team==='friends'){
     const base=products.get(fighter.id)
     if(base)for(const f of forms)products.set(f.id,base)
   }
@@ -156,7 +156,7 @@ export function CharacterCollection({roster,close,control}:Props){
             <button disabled={busy} onClick={()=>void buy(item)}>{busy?'Đang xử lý…':'Xác nhận đổi '+format(item.price)+' xu'}</button>
            </>:<button disabled={busy} onClick={()=>{notify('');confirm(item)}}>Mua · {format(item.price)} xu</button>}
         </div>}
-        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.sheet==='Minato'?'Bấm hoặc bấm đúp để ra chiêu · Giữ để ngắm · Chuột phải để đổi dạng':fighter.sheet==='Tobirama'?'Bấm đúp hoặc chuột phải để chém · Giữ để gọi Thủy Long Đạn':fighter.team==='friends'?'Chuột phải để đổi bảo bối · Bấm, bấm đúp hoặc giữ để dùng chiêu':'')||''}</div>
+        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.sheet==='Minato'?'Bấm hoặc bấm đúp để ra chiêu · Giữ để ngắm '+(products.get('skin-minato-1')?.owned?'· Chuột phải để đổi dạng':'· Mua Kurama Chakra Mode trong cửa hàng để đổi dạng'):fighter.sheet==='Tobirama'?'Bấm đúp hoặc chuột phải để chém · Giữ để gọi Thủy Long Đạn':fighter.team==='friends'?'Chuột phải để đổi bảo bối · Bấm, bấm đúp hoặc giữ để dùng chiêu':'')||''}</div>
       </div>}
     </div>
   </section>
