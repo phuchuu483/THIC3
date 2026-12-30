@@ -10797,6 +10797,9 @@ dialog.er-student[open][data-status-screen]{
 .pet-market .pm-filter :is(input,select){min-width:0;width:100%;padding:10px;border-radius:12px;border:1px solid var(--c-border);background:var(--c-card);color:inherit;font:inherit}
 .pm-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pm-forms{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pm-forms.pm-outfits{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pm-outfits+.pm-actions>p:first-child{flex-basis:100%;text-align:center;color:var(--c-primary);font-weight:700}
+@container(max-width:540px){.pet-market .pm-forms.pm-outfits{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pet-market :is(.pm-list,.pm-forms,.pm-pages,.pm-banner) button{border-radius:14px;border:1px solid var(--c-border);color:inherit;background:var(--c-card);padding:6px;cursor:pointer;font:inherit;font-weight:700}
 .pet-market :is(.pm-list,.pm-forms) button{display:flex;align-items:center;flex-direction:column;gap:4px;overflow-wrap:anywhere;position:relative;padding-bottom:9px;font-size:clamp(.88rem,1.22cqw,1.2rem)}
 .pet-market :is(.pm-list,.pm-forms) button:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 2px #0973fa;border-color:#0876f9;background:var(--c-primary-soft)}
