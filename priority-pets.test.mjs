@@ -46,3 +46,21 @@ test('Kurama dùng đúng lưới 6 × 6 cho các lớp hiệu ứng',()=>{
  const ids=[0,1,2].map(slot=>draw('Kurama',0,slot===2?525:910,slot).calls.filter(c=>c[0]==='drawImage').map(c=>c[1].id))
  assert.ok(ids[0].includes(13)&&!ids[1].includes(13)&&ids[2].includes(14))
 })
+
+test('Goku thường ăn theo thời gian nghỉ rồi đứng lại, không đấm hoặc mất hình',()=>{
+ const art=[]
+ art[-1]={width:640}
+ art[19]={width:960}
+ const fighter=fighters.find(f=>f.sheet==='Goku')
+ for(const dir of [-1,1])for(const restAge of [0,179,180,1100,1579,1580,2200,8700]){
+  const draws=[]
+  const c={save(){},restore(){},translate(){},scale(){},drawImage(...args){draws.push(args)}}
+  const params={fighter,art,row:-1,pos:{x:90,y:200},dir,size:100,time:2350,quality:0,frame:0,rest:true,restAge}
+  const meal=restAge>=180&&restAge<1580
+  assert.equal(paintFighter(c,params).frame,meal?33:0)
+  assert.equal(draws.length,1)
+  assert.deepEqual(draws[0].slice(0,5),[meal?art[19]:art[-1],meal?160:0,0,160,160])
+  assert.equal(paintFighter(c,{...params,rest:false}).frame,0)
+  assert.equal(paintFighter(c,{...params,frame:30}).frame,30)
+ }
+})

@@ -46,7 +46,7 @@ export function FighterStage(props:Props){
    fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
    x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,candyUntil:0,healUntil:0,
-   press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,duelSlots:new Map<number,number>(),slot:0,step:0,distance:0,remaining:0
+   press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,restStart:-1,duelSlots:new Map<number,number>(),slot:0,step:0,distance:0,remaining:0
   }))
   type Pet=typeof pets[number]
   function strike(attacker:Pet,victim:Pet,damage:number){
@@ -467,6 +467,12 @@ export function FighterStage(props:Props){
    if(p.flight&&!reduced){
     c.save();c.translate(x,y-s*.5);c.rotate(p.flight.time*.012*Math.sign(p.flight.v.x));c.translate(-x,-y+s*.5)
    }
+   // Start the meal on a real pause, never midway through a global timer.
+   const resting=!reduced&&forced===undefined&&beat<0&&!p.running
+   const baseGoku=p.sheet==='Goku'&&p.row===-1
+   const canEat=resting&&!a&&!shot&&!changing&&!finish&&clock>=p.candyUntil&&clock-p.hit>=410&&combo<0
+   if(!baseGoku||!canEat)p.restStart=-1
+   else if(p.restStart<0)p.restStart=clock
    const restRow=['Naruto','Sasuke','Ichigo','Inuyasha'].indexOf(p.sheet)
    if(clock<p.candyUntil&&!finish&&!shot&&!a&&!changing){
     c.save()
@@ -529,7 +535,8 @@ export function FighterStage(props:Props){
     const cast=hold&&a&&aim?{age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
-      frame,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,rest:!reduced&&forced===undefined&&beat<0&&!p.running}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
+      frame,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
+      rest:baseGoku?canEat:resting,restAge:p.restStart<0?undefined:clock-p.restStart}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
     x=drawn.x;y=drawn.y;frame=drawn.frame
     if(hold&&aim){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
