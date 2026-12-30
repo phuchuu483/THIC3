@@ -57,3 +57,26 @@ test('Cửa hàng và bản giao diện đang phục vụ cùng có Minato và T
   }
  }finally{db.close()}
 })
+
+test('Thủy Long Đạn có ảnh riêng và đầu rồng chạm đúng điểm ngắm',async t=>{
+ const {registerHooks}=await import('node:module')
+ const hook=registerHooks({resolve(id,ctx,next){return next(id==='./ninjaSkills'?id+'.ts':id,ctx)}})
+ t.after(()=>hook.deregister())
+ const {waterDragon}=await import('./frontend/water-dragon.ts')
+ const {contact,release,end}=await import('./frontend/ninjaSkills.ts')
+ assert.ok(existsSync(new URL('./public/assets/shinobi-water-dragon.webp',import.meta.url)))
+ for(const [x,y] of [[50,-62],[590,-180],[130,-420]]){
+  let anchor,depth=0,draws=0
+  const ctx=new Proxy({globalAlpha:1,save(){depth++},restore(){depth--},
+   translate(a,b){anchor=[a,b]},drawImage(){draws++}},{
+   get(obj,key){return obj[key]??(()=>{})}
+  })
+  for(const age of [0,release-1,release,contact,end]){
+   draws=0
+   waterDragon(ctx,{},age,age,x,y)
+   assert.equal(depth,0)
+   assert.equal(draws,age===0||age===end?0:1)
+   if(age===contact)assert.deepEqual(anchor,[x,y])
+  }
+ }
+})

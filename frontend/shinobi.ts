@@ -1,3 +1,4 @@
+import {waterDragon} from './water-dragon'
 import {sageMotion} from './sage-assets'
 import {orbRadius,contact,end,ninjaForm,ninjaMoves,release} from './ninjaSkills'
 type C=CanvasRenderingContext2D
@@ -9,11 +10,11 @@ const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 const smooth=(t:number)=>t*t*(3-2*t)
 const colors=['#fa9521','#ffc815','#fc381b','#1eafff','#932aff','#b73aff','#ffbb10','#ff850b','#28baff']
 export function loadNinja(sheet:string){
- const files=sheet==='Minato'?['minato','minato-kcm']:sheet==='Tobirama'?['tobirama']:null
+ const files=sheet==='Minato'?['minato','minato-kcm']:sheet==='Tobirama'?['tobirama','water-dragon']:null
  if(files)return Promise.all(files.map(async name=>{
   const im=new Image()
   im.src='/assets/shinobi-'+name+'.webp'
-  await im.decode()
+  try{await im.decode()}catch(error){if(name!=='water-dragon')throw error}
   return im
  }))
  return Promise.all([0,1,2,6,7].map(async row=>{
@@ -123,7 +124,7 @@ function chakraFan(c:C,power:number,t:number){
  }
  c.restore()
 }
-function waterDragon(c:C,x:number,y:number,angle:number,t:number,power:number){
+function fallbackDragon(c:C,x:number,y:number,angle:number,t:number,power:number){
  c.save();c.translate(x,y);c.rotate(angle);c.scale(power,power)
  for(let i=28;i>=0;i--){
   const a=i/28,h=sin(t*.009-i*.34)*a*32
@@ -219,6 +220,11 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  }
  if(morph>=0)pose=morph<.4?30:morph<.76?31:32
  c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100);c.lineCap='round';c.lineJoin='round'
+ if(code===26&&art[1]?.naturalWidth){
+  const matrix=c.getTransform()
+  const room=(dir>0?c.canvas.width-matrix.e:matrix.e)/Math.abs(matrix.a)
+  waterDragon(c,art[1],age,time,dx,dy,room)
+ }
  c.save();c.translate(x,y)
  if(code===2){
   windClones(c,art[row],age,time,orbY)
@@ -319,9 +325,10 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
     break
    }
    case 26:{
+    if(art[1]?.naturalWidth)break
     const scale=smooth(sat((age-125)/485))
     if(!scale)break
-    waterDragon(c,mix(69,dx,u),mix(-115,dy,u),Math.atan2(dy+115,Math.max(60,dx-69))*u,time,scale)
+    fallbackDragon(c,mix(69,dx,u),mix(-115,dy,u),Math.atan2(dy+115,Math.max(60,dx-69))*u,time,scale)
     break
    }
    case 0:case 8:case 9:case 18:case 21:{
@@ -398,7 +405,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
    }
   }
   c.restore()
-  if(!shot.clash)burst(c,dx,dy,shot.slot===2?89:56,(age-contact)/530,ink)
+  if(!shot.clash&&(code!==26||!art[1]?.naturalWidth))burst(c,dx,dy,shot.slot===2?89:56,(age-contact)/530,ink)
   if(code===8&&after>0&&after<.8){
    c.save();c.globalAlpha=1-after/.8;guardian(c,art[4],3,dx,dy+62,142);c.restore()
   }
