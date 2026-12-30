@@ -35,14 +35,14 @@ const loaded=new Map<string,Promise<HTMLImageElement>>()
 function image(name:string){
  const cached=loaded.get(name)
  if(cached)return cached
- const im=new Image();im.src='/assets/'+name+'.webp'+(name==='combat-buu-4'?'?v=pink1':'')
+ const im=new Image();im.src='/assets/'+name+'.webp'+(name==='friends-closet'?'?v=closet2':name==='combat-buu-4'?'?v=pink1':'')
  const load=im.decode().then(()=>im).catch(e=>{loaded.delete(name);throw e})
  loaded.set(name,load)
  return load
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
  if(f.team==='friends'){
-  const sheets=await Promise.all(['friends-closet','friends-actions','duo-nobita-0'].map(image))
+  const sheets=await Promise.all(['friends-closet','friends-actions','friends-motion'].map(image))
   art.splice(0,art.length,...sheets)
   return
  }

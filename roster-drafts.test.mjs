@@ -83,6 +83,6 @@ test('Hai bạn có đủ mười bộ đồ, ba kỹ năng mỗi dạng và kh�
   }
  }
  assert.equal(seen.size,30);
- for(const sheet of ['friends-closet','friends-actions'])
+ for(const sheet of ['friends-closet','friends-actions','friends-motion'])
   assert.ok(existsSync(new URL('./public/assets/'+sheet+'.webp',import.meta.url)));
 });

@@ -4,7 +4,7 @@ const newPortraits=new Set(['Vegeta','Vegeto','Rose'])
 export function portrait(p:Fighter,skin?:string){
   const image=skin??(p.team==='friends'?'friend-'+p.sheet.toLowerCase():p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id)
   if(image==='pet-naruto')return sagePortrait
-  return '/assets/'+image+'.webp'+(p.team==='ninja'?'?v=shinobi36':p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
+  return '/assets/'+image+'.webp'+(p.team==='friends'?'?v=closet2':p.team==='ninja'?'?v=shinobi36':p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
 }
 
 export const series=['Tất cả','Dragon Ball','Naruto','Bleach','Inuyasha','Doraemon']
