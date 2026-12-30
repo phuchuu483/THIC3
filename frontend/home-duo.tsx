@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {baseRow,useRoster} from './pet-roster'
 import {FighterStage} from './yokai-stage'
 import {CharacterCollection} from './character-collection'
@@ -53,11 +53,16 @@ export function HomeDuo({user}:{user:number}){
   }
   const pairKey=active.map(p=>p.id).join('/')
   const rows=active.map(row)
+  // Leaving the special duel remounts the two solo stages. Preserve the exit animation.
+  const previous=useRef<{user:number;asura:boolean}>({user,asura:false})
+  const asura=active.some((p,i)=>p.sheet==='Kurama'&&rows[i]===1)
+  const reverting=previous.current.user===user&&previous.current.asura&&!asura
+  useEffect(()=>{previous.current={user,asura}},[user,asura])
   const forms=active.map(p=>[baseRow(p),...available.filter(s=>s.owner===p.id).map(s=>s.row)])
   const [quality]=useQuality(user)
   const {reduced}=usePetMotion(user)
   useEffect(()=>{window.dispatchEvent(new Event('lumi-pet-layout'))},[pairKey,reduced])
-  const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],forms:forms[i],unlocked:forms[i].length>1,cycle:(shown?:number)=>cycle(i,shown)}))
+  const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],reverting:reverting&&p.sheet==='Kurama',forms:forms[i],unlocked:forms[i].length>1,cycle:(shown?:number)=>cycle(i,shown)}))
   if(team&&!reduced)return <FighterStage key={pairKey} cast={cast} reduced={false} quality={quality}/>
   return <>{cast.map(member=><FighterStage key={member.fighter.id} cast={[member]} reduced={reduced} quality={quality}/>)}</>
 }

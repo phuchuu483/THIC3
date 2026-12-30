@@ -1,4 +1,4 @@
-import {awakening,spiritSprite,travelFrame} from './spirit-motion'
+import {susanooPose,magatama,awakening,spiritSprite,travelFrame} from './spirit-motion'
 import {paintFriend} from './friend-art'
 import {formSkill,skillCount} from './fighter-kits'
 import {combat,combatMove} from './majin-combat'
@@ -121,11 +121,11 @@ export function paintFighter(c:C,o:Params){
  if(high)y-=Math.min(Math.max(0,pos.y*100/size-206),pos.y*47/size)*power
  if(rush)y+=(dy+49)*advance-(kind==='meteor'?94:15)*sin(Math.PI*u)
  let frame=o.frame,ax=32,ay=-48,r=slot===2?holdRadius:13
- if(shot&&after<.65){
+ if(armor&&shot)frame=susanooPose(evolved,slot,age-release)
+ else if(shot&&after<.65){
   frame=fire?18:age<270?16:17
   if(evolved)frame=slot===2?fire?18:16:fire?(kind==='sword'||kind==='claw'?13:18):2
   else if(fox)frame=fire?10:9
-  else if(armor)frame=kind==='bow'?(fire?9:7):fire?8:6
   else if(skill.name==='Meteor Explosion'&&fire)frame=13
   else if(skill.gogeta||skill.frieza!==undefined){
    const h=skill.gogeta?gogetaCast({...skill,gogeta:{row,slot}},100,1,charge,fire):friezaCast(skill,100,1,charge)
@@ -152,13 +152,13 @@ export function paintFighter(c:C,o:Params){
   if(n==='Ichigo')frame=t%7400<2400?12:0
   if(fox&&!evolved)frame=t%8500<3200?15:0
  }
- if(armor&&!evolved&&!shot)frame=[0,0,6,9,1,2,3,2,4,5,4,0,7,8,9,8,7,9,8,0,4,5,4,0,1,2,3,8,0,0,2,0][frame]??0
+ if(armor&&!evolved&&!shot)frame=[0,0,5,0,1,2,3,2,4,5,4,0,7,8,8,8,7,0,8,0,4,5,4,0,1,2,3,4,0,0,6,0][frame]??0
  if(fox&&!evolved&&!shot&&frame>=16)frame=frame>=30?15:frame===27?10:2
  c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
  c.lineCap='round';c.lineJoin='round'
  c.save();c.translate(x,y)
  if(quality&&morph>=0){
-  burst(c,0,-45,95,morph,fox?'#ffb623':color)
+  burst(c,0,-45,95,fox&&o.reverse?1-morph:morph,fox?'#ffb623':color)
   c.save();c.scale(100,100)
   if(n==='Frieza')friezaAwaken(c,row,morph,Math.sin(morph*Math.PI))
   if(n==='Ichigo')awaken(c,row,morph,Math.sin(morph*Math.PI))
@@ -219,7 +219,7 @@ export function paintFighter(c:C,o:Params){
   c.restore()
  }
  if(fox&&morph>=0&&o.reverse!==undefined&&art[11]){
-  spiritSprite(c,art[11],awakening(morph,o.reverse),morph,quality)
+  spiritSprite(c,art[11],awakening(morph,o.reverse),o.reverse?1-morph:morph,quality)
  }else if(evolved&&art[11]&&morph<0&&!shot&&o.travel!==undefined){
   spiritSprite(c,art[11],o.travel)
  }else draw(c,art,n,row,frame,t)
@@ -246,17 +246,31 @@ export function paintFighter(c:C,o:Params){
  if(kind==='rift'&&shot){
   c.save();c.translate(21,-43);c.rotate(-.9+1.3*u);stamp(c,fx,1,53,0,108,106);c.restore()
  }
- if(shot&&kind==='sword')ray(c,22,-45,36+u*77,-88+u*50,color,7)
+ if(!armor&&shot&&kind==='sword')ray(c,22,-45,36+u*77,-88+u*50,color,7)
  c.restore()
  if(shot){
   if(rush){ax=33;ay=-44}
-  if(armor){ax=39;ay=-52}
+  if(armor){
+   ax=kind==='rings'?35:kind==='bow'?42:40
+   ay=evolved?-52:kind==='bow'?-51:kind==='rings'?-55:-44
+  }
   if(fox){ax=37;ay=evolved?-49:-34}
   const a=x+ax,b=y+ay
   // Match Final Flash for both charge and release across all slots.
   const kamehameha=skill.name.includes('Kamehameha')
   if(kamehameha)r=holdRadius
-  if(kind==='twin'){
+  if(armor&&kind==='rings'){
+   const progress=fire?u:0
+   const scale=fire?1-unit(after*2):.22+.78*charge
+   magatama(c,a+(dx-a)*progress,b+(dy-b)*progress,t,color,scale)
+   if(fire&&!shot.clash)burst(c,dx,dy,47,(age-contact)/550,color)
+  }else if(armor&&kind==='bow'&&!fire){
+   c.save();c.globalAlpha=charge*.8
+   c.shadowColor=color;c.shadowBlur=quality*5
+   loop(c,a,b,3+charge*7,color,1.8)
+   loop(c,a,b,3+charge*4,'#fff',1.2)
+   c.restore()
+  }else if(kind==='twin'){
    const spread=33*(1-u)+sin(u*Math.PI)*26
    c.save();c.globalAlpha*=1-unit(after*2)
    for(const side of [-1,1]){
@@ -320,7 +334,9 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
    c.scale(.68,.68);draw(c,art,n,row,u>.77?13:10,t);c.restore()
   }
  }else if(kind==='bow'){
-  ray(c,a,b,x,y,color,6)
+  // Keep the trail attached to the arrow instead of drawing a second weapon.
+  const trail=Math.min(44,Math.hypot(x-a,y-b))
+  if(trail>0)ray(c,x-trail*cos(angle),y-trail*sin(angle),x,y,color,3)
   projectile(c,m,x,y,26,t,angle)
  }else if(kind==='sword'||kind==='claw'){
   for(let j=0;j<(kind==='claw'?3:2);j++)
@@ -389,15 +405,16 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
  return (time:number)=>{
   const age=time%2600,slot=Math.floor(time/2600)%skillCount(fighter.sheet,row)
   const running=mode==='Di chuyển',cast=mode==='Kỹ năng'
+  const reverse=fighter.sheet==='Kurama'&&row===1&&mode==='Biến hình'&&Math.floor(time/2600)%2===1
   const morph=mode==='Biến hình'&&age<1000?age/1000:-1
-  const form=morph>=0&&morph<.5?base(fighter):row
+  const form=(morph>=0&&morph<.5)!==reverse?base(fighter):row
   const pos={x:running?147+350*(1-Math.abs(age/1300-1)):cast?128:320,y:311}
   const motion=running&&row===1&&(fighter.sheet==='Kurama'||fighter.sheet==='Susanoo')
    ?travelFrame(fighter.sheet==='Kurama',age%1300/360,(1300-age%1300)/360):undefined
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
   paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size:(cast?107:148)*fighterSize(fighter),
-   quality:2,time,travel:motion?.index,reverse:row===1?false:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
+   quality:2,time,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){
    c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'
    c.fillText(moveFor(fighter,row,slot).name,320,347)
