@@ -15,7 +15,7 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
  assert.equal(skins.length,48);
  for(const f of fighters){

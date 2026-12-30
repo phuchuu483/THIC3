@@ -15,7 +15,8 @@ export const fighters=[
  {id:'pet-inuyasha',name:'Inuyasha',sheet:'Inuyasha',team:'yokai',skill:'Phong Thương',color:'#ffad18'},
  {id:'pet-sesshomaru',name:'Sesshomaru',sheet:'Sesshomaru',team:'yokai',skill:'Bạo Toái Nha',color:'#42f680'},
  {id:'pet-majin-buu',name:'Majin Buu',sheet:'Buu',team:'fusion',skill:'Tia chocolate',color:'#fb49a5'},
- {id:'pet-broly',name:'Broly',sheet:'Broly',team:'fusion',skill:'Blaster Shell',color:'#55d912'}
+ {id:'pet-broly',name:'Broly',sheet:'Broly',team:'fusion',skill:'Blaster Shell',color:'#55d912'},
+ {id:'pet-nobita',name:'Nobita',sheet:'Nobita',team:'solo',skill:'Chào bạn',color:'#ffc735'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
@@ -83,6 +84,7 @@ const obsoleteNotes=new Map([
  ['pet-kurama','Bom Vĩ Thú · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.']
 ]);
 const catalog=fighters.map(p=>{
+ if(p.sheet==='Nobita')return [p.id,p.name,p.id,'Nhân vật','Bấm để chào, kéo để di chuyển Nobita.'];
  const rivals=opponentLists.get(p.id);
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));
