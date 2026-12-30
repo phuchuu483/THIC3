@@ -7,8 +7,15 @@ const tau=Math.PI*2, sin=Math.sin, cos=Math.cos
 const sat=(v:number)=>Math.max(0,Math.min(1,v))
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 const smooth=(t:number)=>t*t*(3-2*t)
-const colors=['#fa9521','#ffc815','#fc381b','#1eafff','#932aff','#b73aff']
+const colors=['#fa9521','#ffc815','#fc381b','#1eafff','#932aff','#b73aff','#ffbb10','#ff850b','#28baff']
 export function loadNinja(sheet:string){
+ const files=sheet==='Minato'?['minato','minato-kcm']:sheet==='Tobirama'?['tobirama']:null
+ if(files)return Promise.all(files.map(async name=>{
+  const im=new Image()
+  im.src='/assets/shinobi-'+name+'.webp'
+  await im.decode()
+  return im
+ }))
  return Promise.all([0,1,2,6,7].map(async row=>{
   const im=new Image()
   const index=row>=6?row:ninjaForm(sheet,row)
@@ -93,10 +100,50 @@ export function burst(c:C,x:number,y:number,r:number,t:number,color:string){
  c.restore()
 }
 // All offsets are measured in a 100-unit sprite cell from its bottom centre.
-const hand=[36,30,31,29,29,29]
-const raised=[[-5,-92],[-12,-89],[-10,-86],[23,-84],[-15,-89],[-16,-89]]
-const wind=[19,18,21,18,21,22,1,31,19,19,18,21,24,18,21,18,30,18]
-const strike=[34,30,20,23,20,22,13,31,34,34,18,21,28,23,20,26,20,23]
+// A kunai tracks the chosen endpoint, then its owner warps to the seal.
+function markedKunai(c:C,dx:number,dy:number,flight:number,ink:string){
+ const u=smooth(sat(flight/.58))
+ const x=mix(30,dx,u),y=mix(-49,dy,u)-34*sin(u*Math.PI)
+ c.save();c.translate(x,y);c.rotate(Math.atan2(dy+49,dx-30)+tau*u)
+ halo(c,0,0,20,ink)
+ path(c,'#242338',6,-17,0,0,0)
+ path(c,'#f6af36',3,-17,0,0,0)
+ c.fillStyle='#e9f7ff';c.strokeStyle='#15253c';c.lineWidth=1.4
+ c.beginPath();c.moveTo(-4,0);c.lineTo(5,-8);c.lineTo(3,-3);c.lineTo(17,0)
+ c.lineTo(3,3);c.lineTo(5,8);c.closePath();c.fill();c.stroke();c.restore()
+}
+function chakraFan(c:C,power:number,t:number){
+ if(power<=0)return
+ c.save();c.translate(-10,-24);c.scale(power,power)
+ for(let i=0;i<9;i++){
+  c.save();c.rotate(-1.42+i*.24+.045*sin(t*.008+i))
+  c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-24,-53,21,-75,6,-112)
+  c.bezierCurveTo(39,-76,5,-61,6,0)
+  c.fillStyle='#ff891bcf';c.strokeStyle='#ffe063';c.lineWidth=2;c.fill();c.stroke();c.restore()
+ }
+ c.restore()
+}
+function waterDragon(c:C,x:number,y:number,angle:number,t:number,power:number){
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(power,power)
+ for(let i=28;i>=0;i--){
+  const a=i/28,h=sin(t*.009-i*.34)*a*32
+  const r=15*(1-a)+2
+  disk(c,-i*5,h,r,'#038ae0')
+  disk(c,-i*5,h-r*.42,r*.56,'#5df6ff')
+  disk(c,-i*5,h-r*1.45,1.6,'#abfbff')
+ }
+ c.beginPath();c.moveTo(-14,4)
+ for(const [u,v] of [[-34,-27],[-10,-18],[-18,-34],[9,-15],[27,-11],[28,-2],[6,1],[25,9],[14,16],[-10,14],[-29,26]])c.lineTo(u,v)
+ c.closePath();c.fillStyle='#11b5ea';c.fill();c.strokeStyle='#c2ffff';c.lineWidth=2;c.stroke()
+ path(c,'#003965',4,-8,-14,6,-8)
+ disk(c,1,-10,2,'white')
+ path(c,'white',3,20,-2,20,3)
+ c.restore()
+}
+const hand=[36,30,31,29,29,29,36,46,30]
+const raised=[[-5,-92],[-12,-89],[-10,-86],[23,-84],[-15,-89],[-16,-89],[-12,-89],[-12,-89],[0,-90]]
+const wind=[19,18,21,18,21,22,1,31,19,19,18,21,24,18,21,18,30,18,19,1,21,19,1,22,18,1,18]
+const strike=[34,30,20,23,20,22,13,31,34,34,18,21,28,23,20,26,20,23,34,34,20,34,34,20,23,33,20]
 // Two assistants face inward. Their palm anchors match pose 20 in the base sheet.
 function windClones(c:C,im:HTMLImageElement,age:number,time:number,orbY:number){
  const rise=smooth(sat((age-138)/164))
@@ -143,7 +190,8 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  const dx=shot?(shot.target.x-pos.x)*dir*100/size:0,dy=shot?(shot.target.y-pos.y)*100/size:0
  const windPower=smooth(sat((age-255)/(release-255)))
  const orbY=-104-42*windPower
- const dash=[0,6,8,9,12].includes(code),reach=code===12?45:hand[f]+6
+ const warp=code===19||code===22||code===25
+ const dash=[0,6,8,9,12,18,21].includes(code),reach=code===12?45:hand[f]+6
  const hover=!melee&&f===1?11+4*sin(time*.004):0
  let x=dash?(dx-reach)*u*home:0,y=-hover
  if(code===2){
@@ -154,10 +202,17 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   x=(center-pos.x)*dir*100/size*smooth(sat(age/210))*(1-smooth(sat((age-release-140)/310)))
  }
  if(dash)y=mix(y,dy+50,u*home)-15*sin(Math.PI*flight)
+ if(warp){
+  const jump=smooth(sat((flight-.56)/.14))*home
+  x=(dx-reach)*jump;y=(dy+50)*jump
+ }
  if(code===5||code===14)y-=Math.min(105,Math.max(0,pos.y*100/size-194))*power
  if(shot){
   pose=age<release?wind[code]:after<.64?strike[code]:after<.85?5:1
   if(code===2&&age<release)pose=age<75?19:age<270?18:21
+  if((code===18||code===21)&&age>=release-80&&age<release)pose=20
+  if((code===20||code===23)&&age<175)pose=18
+  if(warp&&age>=release&&flight<.56)pose=23
   if(code===12&&age>=release&&after<.55)pose=[25,26,27,28][Math.min(3,Math.floor((age-release)/192))]
   if(code===6&&age>=release&&after<.53)pose=[24,25,12,14,13,26][Math.min(5,Math.floor((age-release)/165))]
   if(code===10&&age<release)pose=age<200?30:18
@@ -169,6 +224,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   windClones(c,art[row],age,time,orbY)
   if(age<release&&windPower>0)orb(c,0,orbY,orbRadius(code,charge)*windPower,ink,time,true)
  }
+ if(f===7)chakraFan(c,code===23?.22+.78*power:.22,time)
  if(f===2)tails(c,art[4],time,code===7?u*home:0,dx-x,dy-y)
  if(f===5){
   const kind=code===17?1:code===15&&age>=release?2:0
@@ -225,12 +281,56 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   const px=mix(startX,dx,u),py=mix(startY+y,dy,u)
   const radius=orbRadius(code,charge)
   switch(code){
-   case 0:case 8:case 9:{
-    const hx=x+mix(4,reach,sat((age-release+80)/80)),hy=y+mix(-31,-50,sat((age-release+80)/80))
+   case 19:case 22:case 25:{
+    if(age<release)halo(c,12,-40,18*charge,ink)
+    else if(flight<.74)markedKunai(c,dx,dy,flight,ink)
+    if(flight>.52&&after<.2){
+     burst(c,dx,dy,57,(flight-.52)*1.7,ink)
+     if(code===25){
+      path(c,'#1cbaff',8,dx-23,dy+29,dx+25,dy-32)
+      path(c,'#e7ffff',3,dx-23,dy+29,dx+25,dy-32)
+     }else orb(c,x+reach,y-50,code===22?24:16,'#23dfff',time)
+    }
+    break
+   }
+   case 20:case 23:{
+    // The orb stays above the raised palm until release, even on a long hold.
+    const growth=smooth(sat((age-175)/(release-175)))
+    const xx=mix(raised[f][0],dx,u),yy=mix(-96-37*growth,dy,u)
+    const r=(code===20?40:36)*growth
+    if(!growth)break
+    if(code===20)orb(c,xx,yy,r,ink,time)
+    else{
+     halo(c,xx,yy,r*1.55,'#bb43ff');disk(c,xx,yy,r,'#211037')
+     for(let j=0;j<12;j++){
+      const a=time*.009+j*tau/12
+      disk(c,xx+cos(a)*r*.96,yy+sin(a)*r*.96,r*.09,j%2?'#e575ff':'#55baff')
+     }
+     disk(c,xx-9,yy-10,r*.26,'#663595')
+    }
+    break
+   }
+   case 24:{
+    const length=sat(flight*2)
+    const tx=mix(18,dx,length),ty=mix(-63,dy,length)
+    if(age<release)halo(c,18,-63,12*charge,ink)
+    else for(const [w,col] of [[9,ink],[5,'#63f5ff'],[2,'white']] as const)
+     path(c,col,w,18,-63,tx,ty)
+    break
+   }
+   case 26:{
+    const scale=smooth(sat((age-125)/485))
+    if(!scale)break
+    waterDragon(c,mix(69,dx,u),mix(-115,dy,u),Math.atan2(dy+115,Math.max(60,dx-69))*u,time,scale)
+    break
+   }
+   case 0:case 8:case 9:case 18:case 21:{
+    const extend=sat((age-release+80)/80)
+    const hx=x+mix(4,reach,extend),hy=y+mix(-31,-50,extend)
     if(code===9){
      halo(c,hx,hy,32*charge,ink)
      for(let j=0;j<9;j++)lightning(c,hx,hy,hx+28*charge*cos(j*.7),hy+28*charge*sin(j*.7),ink,time+j*12)
-    }else orb(c,hx,hy,radius*(code===8?1.55:1),ink,time)
+    }else orb(c,hx,hy,radius*(code===8?1.55:code===21?1.26:1),ink,time)
     break
    }
    case 1:for(let j=0;j<5;j++){
@@ -327,10 +427,11 @@ export async function previewNinja(c:C,sheet:string,row:number,mode:string){
   const slot=Math.floor(t/2550)%3
   const moving=move&&phase<1900
   const morph=move||skills?-1:phase<1000?phase/1000:-1
-  const form=morph>=0&&morph<.5?(sheet==='Naruto'?0:1):row
+  const selected=sheet==='Minato'&&mode==='Biến hình'?1:row
+  const form=morph>=0&&morph<.5?(sheet==='Sasuke'?1:0):selected
   const pose=moving?(phase<1150?6+Math.floor(phase/92)%6:phase<1320?2:phase<1710?4:5):sheet==='Sasuke'?(form===0?26:form===2?18:0):0
   const pos={x:skills?137:move?117+405*sat(phase/1900):320,y:320-(moving?96*sin(Math.PI*sat((phase-1320)/390)):0)}
-  const large=skills&&sheet==='Naruto'&&row===0&&slot===2
+  const large=skills&&slot===2&&((sheet==='Naruto'&&row===0)||sheet==='Minato')
   ninja(c,art,sheet,form,pos,1,skills?(large?106:116):154,t,pose,
    skills&&phase<end?{age:phase,slot,target:{x:505,y:large?185:245}}:undefined,morph)
   if(skills){

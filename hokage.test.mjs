@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {fighters,canDuel,petSeed,skins} from './pixel-pets.mjs'
-import {gesture,charge,names} from './frontend/hokage.mjs'
+import {ninjaSkill} from './frontend/ninjaSkills.ts'
+import {MotionPath,volleySize} from './frontend/fighter-motion.ts'
 
 test('Hokage use distinct character IDs and have no PvP or separate chakra purchase',()=>{
  const duo=fighters.filter(p=>['Minato','Tobirama'].includes(p.sheet))
@@ -15,15 +16,24 @@ test('Hokage use distinct character IDs and have no PvP or separate chakra purch
   assert.ok(!skins.some(s=>s.owner===p.id))
  }
 })
-test('left button separates aiming from early drag',()=>{
- assert.equal(gesture(499,8),'tap')
- assert.equal(gesture(499,9),'drag')
- assert.equal(gesture(500,80),'hold')
- assert.equal(gesture(2000,0,true),'drag')
-})
-test('Hokage charge level and hold attacks',()=>{
- assert.deepEqual([0,500,1250,2000,5000].map(charge),[0,0,.5,1,1])
- assert.deepEqual(names.map(n=>n[1]),['Ōdama Rasengan','Vĩ Thú Ngọc','Thủy Long Đạn'])
+test('Hokage use the same ninja stage, three slots and spin gesture as Naruto',()=>{
+ const cases=[
+  ['Minato',0,'minato',['Rasengan','Phi Lôi Thần Nhị Đoạn','Ōdama Rasengan']],
+  ['Minato',1,'minato-kcm',['Rasengan Kurama','Phi Lôi Thần Kurama','Vĩ Thú Ngọc']],
+  ['Tobirama',0,'tobirama',['Thủy Đoạn Ba','Phi Lôi Thần Trảm','Thủy Long Đạn']]
+ ]
+ for(const [sheet,row,file,expected] of cases){
+  const pet=fighters.find(f=>f.sheet===sheet)
+  assert.equal(pet.team,'ninja')
+  assert.ok(fighters.every(other=>!canDuel(pet,other)&&!canDuel(other,pet)))
+  assert.deepEqual([0,1,2].map(slot=>ninjaSkill(sheet,row,slot).name),expected)
+  assert.equal(volleySize(sheet,row),volleySize('Naruto',0))
+  assert.ok(existsSync(new URL('./public/assets/shinobi-'+file+'.webp',import.meta.url)))
+ }
+ const path=new MotionPath()
+ for(let i=0;i<=24;i++)path.add(80*Math.cos(i*Math.PI/12),80*Math.sin(i*Math.PI/12),i*30)
+ assert.ok(path.spun)
+ assert.equal(path.velocity(720),undefined)
 })
 
 test('Cửa hàng và bản giao diện đang phục vụ cùng có Minato và Tobirama',()=>{
