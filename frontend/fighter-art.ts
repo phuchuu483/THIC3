@@ -115,7 +115,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
-export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
+export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
 export function paintFighter(c:C,o:Params){
  if(o.fighter.team==='founders')return paintFounder(c,o)
  if(o.fighter.team==='friends')return paintFriend(c,o)
@@ -188,7 +188,11 @@ export function paintFighter(c:C,o:Params){
  }
  if(morph>=0)frame=morph<.27?1:morph<.74?2:0
  if(o.rest&&!shot&&morph<0){
-  if(n==='Goku')frame=t%8700<2100?33:t%8700<2600?13:0
+  if(n==='Goku'&&row===-1){
+   // Pose 33 is the bowl on action-base. Pose 13 on the body sheet is a punch.
+   const elapsed=(o.restAge??t)%8700
+   if(frame===0&&elapsed>=180&&elapsed<1580&&art[20+row])frame=33
+  }else if(n==='Goku')frame=t%8700<2100?33:t%8700<2600?13:0
   if(n==='Vegeta')frame=32
   if(n==='Vegeto')frame=t%7000<2300?12:0
   if(n==='Frieza')frame=t%6500<900?2:0
