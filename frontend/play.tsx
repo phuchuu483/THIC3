@@ -115,8 +115,20 @@ export function Play({api,onFinish}:{api:PlayApi;onFinish:()=>void}){
   return ()=>{closed=true;release();setLocked(false)}
  },[session?.id]);
  function end(){if(confirm('Kết thúc giờ chơi ngay? Thời gian còn lại sẽ không được hoàn lại.'))void send({action:'end',id:session?.id})}
- return <section className="lplay lplay-banner">
-  <span className="lplay-icon">🎮</span><div><strong>Lumi Play · Giờ giải lao</strong><small>{msg||info?.reason||'Dùng xu đổi 5, 10 hoặc 15 phút chơi'}</small></div>
+ const need=info?.required[0]??0
+ const passed=info?.passed??0
+ const eligible=info&&!info.reason&&info.games.length>0&&passed>=need
+ const affordable=info&&(mins.some((minutes,i)=>minutes<=info.left&&passed>=info.required[i]&&info.balance>=info.prices[i])||info.credit>=5||info.perks.some(p=>p.kind==='minutes'&&p.value<=info.left&&passed>=info.required[mins.indexOf(p.value)]))
+ const ready=eligible&&affordable
+ const status=session?'Đang chơi':!info?'':ready?'Sẵn sàng chơi':eligible?'Chưa đủ xu':'Chưa mở khóa'
+ return <section className="lplay lplay-banner" data-ready={!!ready}>
+  <i className="week-art week-pad" aria-hidden="true"/>
+  <div><strong>Lumi Play · Giờ giải lao</strong>{status&&<span className="play-status">{ready?'✓ ':''}{status}</span>}
+   <small>{msg||info?.reason||(eligible&&!affordable?'Em cần thêm xu để đổi vé chơi.':'Dùng xu đổi 5, 10 hoặc 15 phút chơi')}</small>
+  </div>
+  {need>0&&!session&&<span className="play-meter">{Math.min(passed,need)}/{need} bài
+   <progress aria-label="Tiến độ mở vé 5 phút" max={need} value={Math.min(passed,need)}/>
+  </span>}
   <button className="lplay-go" onClick={()=>{note('');toggle(true)}}>Mở Lumi Play →</button>
   {msg&&!session&&<button data-action="student-home">Về học tập</button>}
   {playing&&!locked?<Overlay full close={()=>toggle(!open)}>

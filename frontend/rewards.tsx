@@ -89,6 +89,55 @@ export function GoalButton({product:p}:{product:Product}){
   try{await w.pin(p.goal?null:p.id)}catch(e){note((e as Error).message)}finally{wait(false)}
  }}>{p.goal?'★ Bỏ mục tiêu':'☆ Đặt mục tiêu'}</button>{error&&<small role="alert">{error}</small>}</>;
 }
+function WeeklyTrail({trail,choose,endsAt}:{trail:Mission[];choose:ReactNode;endsAt:number}){
+ const last=trail[trail.length-1]
+ const count=Math.max(...trail.map(t=>t.current))
+ const earned=trail.filter(t=>t.paid).length
+ // The store is usually unmounted while a lesson earns its reward.
+ const day=Math.floor((endsAt-1+7*3600000)/86400000)
+ const week=day-(day+3)%7
+ const key='lumi.weekly.'+state.user?.id
+ const previous=useRef(0)
+ const [celebration,celebrate]=useState(0)
+ useEffect(()=>{
+  let seen=previous.current
+  try{
+   const saved=JSON.parse(sessionStorage.getItem(key)??'null')
+   seen=saved?.week===week?saved.earned:0
+   sessionStorage.setItem(key,JSON.stringify({week,earned}))
+  }catch{/* Storage disabled: only celebrate changes while mounted. */}
+  if(earned>seen)celebrate(n=>n+1)
+  previous.current=earned
+ },[earned,key,week])
+ // Interpolate between equally spaced chests even when their targets differ.
+ const next=trail.findIndex(t=>count<t.target)
+ const from=trail[next-1]?.target??0
+ const fraction=next<0?1:(next+(count-from)/(trail[next].target-from))/trail.length
+ const runner=count===0?0:next<0?trail.length-.5:next+.5
+ return <div className="week-trail">
+  <div className="week-head">
+   <i className="week-art week-cup" aria-hidden="true"/>
+   <div><h2>Thử thách tuần <span>{count}/{last.target} bài</span></h2>
+    <small>Trả lời đủ câu và đạt từ 80% ở các bài khác nhau. Training và Testing cùng bài chỉ tính một lần.</small>
+   </div>{choose}
+  </div>
+  <div className="week-path">
+   <div className="week-track" role="progressbar" aria-label="Số bài đạt yêu cầu" aria-valuenow={count} aria-valuemin={0} aria-valuemax={last.target}>
+    <div style={{width:fraction*100+'%'}}/>
+    <span className="week-runner" style={{left:runner/trail.length*100+'%'}}>
+     <i key={celebration} className="week-art week-cat" data-jump={celebration>0} aria-hidden="true"/>
+    </span>
+   </div>
+   {trail.map((t,i)=><div className="week-stop" key={t.id} style={{left:100*(i+1)/trail.length+'%'}} data-paid={!!t.paid} data-reached={t.current>=t.target}>
+    <i className="week-art" aria-hidden="true" style={{backgroundPosition:(i*50)+'% '+(t.paid?50:0)+'%'}}/>
+    <strong>{t.target} bài</strong>
+    <small>{t.paid?'✓ Đã nhận':t.current>=t.target?'Đã đạt':null}</small>
+    <div><span>🪙 +{t.reward} xu</span>{t.xp>0&&<span> <em>★</em> +{t.xp} EXP</span>}</div>
+   </div>)}
+  </div>
+ </div>
+}
+
 export function SavingsGoal({home=false}:{home?:boolean}){
  const d=useWallet()?.data;
  if(!d)return null;
@@ -100,27 +149,27 @@ export function SavingsGoal({home=false}:{home?:boolean}){
  const easy=d.missions.items.filter(t=>!t.paid&&t.current<t.target&&t.reward>0&&['training','fix','correct','improve'].includes(t.id))
   .sort((a,b)=>b.current/b.target-a.current/a.target)[0];
  const ready=goal&&gap===0&&goal.stock>0;
- return <section className="savings-goal" aria-label="Mục tiêu học tập">
-  <div className="goal-head">
-   <div><small>{goal?'★ Mục tiêu của mình':'Thử thách tuần'}</small>
-    <strong>{goal?.title??'Chinh phục từng bài học'}</strong></div>
-   {goal&&<b>{!goal.stock?'Tạm hết hàng':ready?'Đủ xu mở khóa':`Còn thiếu ${format(gap)} xu`}</b>}
+ const weekly=!home&&trail.length>0
+ const choose=state.course&&<button type="button" className="button primary" data-action="course" data-id={state.course.id} data-mode={easy?.id==='improve'?'testing':'training'}>Chọn bài →</button>
+ const exchange=goal&&gap>0&&Math.floor(d.points/10)>=gap
+ return <section className="savings-goal" data-weekly={weekly} aria-label="Mục tiêu học tập">
+  {goal&&<div className="goal-head">
+   <div><small>★ Mục tiêu của mình</small><strong>{goal.title}</strong></div>
+   <b>{!goal.stock?'Tạm hết hàng':ready?'Đủ xu mở khóa':`Còn thiếu ${format(gap)} xu`}</b>
    {home&&<button className="button" data-action="rewards-shop">Cửa hàng →</button>}
-  </div>
+  </div>}
   {goal&&<div className="goal-meter"><progress aria-label="Xu đã tích lũy" value={Math.min(goal.price,d.balance)} max={goal.price}/><b>{format(d.balance)} / {format(goal.price)} xu</b></div>}
-  {!home&&trail.length>0&&<>
-   <small>Tuần này · Làm đủ câu và đạt từ 80% ở các bài khác nhau. Training và Testing cùng bài chỉ tính một lần.</small>
-   <div className="goal-steps">{trail.map(t=><div key={t.id} data-earned={!!t.paid}>
-    <strong>{t.paid?'✓ ':''}{t.current}/{t.target} bài</strong>
-    <span>{t.paid?'Đã nhận':'+'+t.reward+' xu'}{!t.paid&&t.xp>0&&' · '+t.xp+' EXP'}</span>
-   </div>)}</div>
-  </>}
-  {!ready&&<div className="goal-head">
-   <span>{goal&&gap>0&&Math.floor(d.points/10)>=gap?'Bạn có thể đổi '+format(gap*10)+' điểm để đủ xu.':
+  {weekly&&<WeeklyTrail endsAt={d.missions.endsAt} trail={trail} choose={!ready&&choose}/>}
+  {!ready&&(weekly&&easy&&!exchange?<div className="week-task">
+   <span aria-hidden="true">🎯</span><strong>{easy.title}</strong><b>{easy.current}/{easy.target}</b>
+   <progress value={easy.current} max={easy.target} aria-label={easy.title}/>
+   <strong>🪙 +{easy.reward} xu</strong>
+  </div>:<div className="goal-head">
+   <span>{exchange?'Bạn có thể đổi '+format(gap*10)+' điểm để đủ xu.':
     easy?easy.title+' · '+easy.current+'/'+easy.target+' · +'+easy.reward+' xu':
     next?'Mốc tuần tiếp theo · '+next.current+'/'+next.target+' bài · +'+next.reward+' xu':'Đã hoàn thành các mốc tuần. Bạn có thể nghỉ ngơi!'}</span>
-   {state.course&&<button type="button" className="button primary" data-action="course" data-id={state.course.id} data-mode={easy?.id==='improve'?'testing':'training'}>Chọn bài →</button>}
-  </div>}
+   {!weekly&&choose}
+  </div>)}
  </section>;
 }
 export function Load(){const w=useContext(Context);return <p role="status">{w?.error||'Đang tải…'} {w?.error&&<button className="button" onClick={w.refresh}>Thử lại</button>}</p>;}
