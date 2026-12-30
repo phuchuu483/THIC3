@@ -54,13 +54,30 @@ test('Goku thường ăn theo thời gian nghỉ rồi đứng lại, không đ�
  const fighter=fighters.find(f=>f.sheet==='Goku')
  for(const dir of [-1,1])for(const restAge of [0,179,180,1100,1579,1580,2200,8700]){
   const draws=[]
-  const c={save(){},restore(){},translate(){},scale(){},drawImage(...args){draws.push(args)}}
+  const c=new Proxy({drawImage(...args){draws.push(args)}},{get:(obj,k)=>obj[k]??(()=>{})})
   const params={fighter,art,row:-1,pos:{x:90,y:200},dir,size:100,time:2350,quality:0,frame:0,rest:true,restAge}
   const meal=restAge>=180&&restAge<1580
   assert.equal(paintFighter(c,params).frame,meal?33:0)
-  assert.equal(draws.length,1)
+  assert.equal(draws.length,meal?3:1)
   assert.deepEqual(draws[0].slice(0,5),[meal?art[19]:art[-1],meal?160:0,0,160,160])
   assert.equal(paintFighter(c,{...params,rest:false}).frame,0)
   assert.equal(paintFighter(c,{...params,frame:30}).frame,30)
+ }
+})
+
+test('Hai lần gắp cơm có chuyển động tay, mở miệng và hạ đũa trống',async()=>{
+ const {meal}=await import('./frontend/meal.ts')
+ function sample(age){
+  const angles=[],ellipses=[]
+  const c=new Proxy({rotate:r=>angles.push(r),ellipse:(...args)=>ellipses.push(args)},
+   {get:(obj,k)=>obj[k]??(()=>{})})
+  meal(c,{},age)
+  return {arm:angles[0],mouth:ellipses[3][3],rice:c.fillStyle==='#fffdf5'}
+ }
+ for(const start of [0,700]){
+  const bowl=sample(start+100),mouth=sample(start+310),lower=sample(start+540)
+  assert.ok(bowl.arm>mouth.arm&&lower.arm>mouth.arm)
+  assert.ok(mouth.mouth>bowl.mouth&&mouth.mouth>lower.mouth)
+  assert.ok(bowl.rice&&mouth.rice&&!lower.rice)
  }
 })

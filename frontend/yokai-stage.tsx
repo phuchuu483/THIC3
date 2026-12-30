@@ -467,12 +467,19 @@ export function FighterStage(props:Props){
    if(p.flight&&!reduced){
     c.save();c.translate(x,y-s*.5);c.rotate(p.flight.time*.012*Math.sign(p.flight.v.x));c.translate(-x,-y+s*.5)
    }
-   // Start the meal on a real pause, never midway through a global timer.
-   const resting=!reduced&&forced===undefined&&beat<0&&!p.running
-   const baseGoku=p.sheet==='Goku'&&p.row===-1
-   const canEat=resting&&!a&&!shot&&!changing&&!finish&&clock>=p.candyUntil&&clock-p.hit>=410&&combo<0
-   if(!baseGoku||!canEat)p.restStart=-1
+   const resting=!reduced&&forced===undefined&&beat<0&&!p.running&&!a&&!shot&&!changing&&
+    !finish&&clock>=p.candyUntil&&clock-p.hit>=540&&combo<0&&!stroke
+   if(!resting)p.restStart=-1
    else if(p.restStart<0)p.restStart=clock
+   const restAge=resting?clock-p.restStart:0
+   // Keep the foot and hit target fixed even for a single-frame rest pose.
+   if(resting){
+    const phase=restAge*.004+p.lane*1.7
+    const breath=Math.sin(phase)*unit(restAge/180)
+    c.save();c.translate(x,y)
+    c.transform(1-.007*breath,0,.013*Math.sin(phase*.71)*unit(restAge/180),1+.023*breath,0,0)
+    c.translate(-x,-y)
+   }
    const restRow=['Naruto','Sasuke','Ichigo','Inuyasha'].indexOf(p.sheet)
    if(clock<p.candyUntil&&!finish&&!shot&&!a&&!changing){
     c.save()
@@ -488,9 +495,8 @@ export function FighterStage(props:Props){
     c.fillStyle='#ff5a9b';c.fillRect(-21,5,42,18)
     c.fillStyle='white';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('Buu',0,19)
     c.restore()
-   }else if(restRow>=0&&p.row===(restRow===1?1:0)&&rest.naturalWidth&&!reduced&&!shot&&!a&&!changing&&!finish&&
-      !p.running&&beat<0&&forced===undefined&&clock%8700<1900){
-    frame=Math.floor(clock%1900/475)
+   }else if(restRow>=0&&p.row===(restRow===1?1:0)&&rest.naturalWidth&&resting&&restAge%8700<1900){
+    frame=Math.floor(restAge%8700/475)
     c.save();c.translate(x,y);c.scale(p.dir,1)
     c.drawImage(rest,frame*160,restRow*160,160,160,-s*.5,-s*.98,s,s);c.restore()
    }else if(shinobi||standard){
@@ -536,7 +542,7 @@ export function FighterStage(props:Props){
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
       frame,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
-      rest:baseGoku?canEat:resting,restAge:p.restStart<0?undefined:clock-p.restStart}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
+      rest:resting,restAge}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
     x=drawn.x;y=drawn.y;frame=drawn.frame
     if(hold&&aim){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
@@ -570,7 +576,7 @@ export function FighterStage(props:Props){
     }
     if(shot)technique(c,f,shot.slot,clock-shot.start,{x,y},shot.target,p.dir,S,W,H)
    }
-   if(p.flight&&!reduced)c.restore()
+   if(resting||p.flight&&!reduced)c.restore()
    if(!reduced&&p.healUntil-clock>1550&&p.hp>0){
     c.save();c.globalAlpha=(p.healUntil-clock-1550)/850
     c.font='bold 14px sans-serif';c.fillStyle='#168449'
