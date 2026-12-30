@@ -117,3 +117,20 @@ test('Chỉ Rasenshuriken dạng thường tăng kích thước 2,5 lần khi t�
   }
  }
 });
+
+test('Rasenshuriken kết ấn, gọi đúng hai phân thân và thu phân thân sau khi ném',async()=>{
+ const hook=registerHooks({resolve(name,ctx,next){
+  return next(name==='./ninjaSkills'?name+'.ts':name,ctx);
+ }});
+ try{
+  const {ninja}=await import('./frontend/shinobi.ts');
+  const sprites=[];
+  const c=new Proxy({canvas:{width:390},getTransform:()=>({a:1}),createRadialGradient:()=>({addColorStop(){}}),
+   drawImage:(_,x,y)=>sprites.push(y/160*6+x/160)}, {get:(obj,key)=>obj[key]??(()=>{})});
+  for(const [age,poses] of [[100,[18]],[500,[20,20,21]],[609,[20,20,21]],[820,[20]]]){
+   sprites.length=0;
+   ninja(c,[{}],'Naruto',0,{x:45,y:500},1,78,age,0,{age,slot:2,target:{x:300,y:100}});
+   assert.deepEqual(sprites,poses);
+  }
+ }finally{hook.deregister()}
+});
