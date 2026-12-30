@@ -77,6 +77,7 @@ const opponentLists=new Map([
  ['pet-broly',['pet-gogeta','pet-goku','pet-vegeta']]
 ]);
 export function canDuel(a,b){
+ if(a.team==='friends'||b.team==='friends')return false;
  const left=opponentLists.get(a.id),right=opponentLists.get(b.id);
  if(left||right)return (!left||left.includes(b.id))&&(!right||right.includes(a.id));
  if(a===b||a.team==='solo'||a.team!==b.team)return false;
@@ -89,7 +90,13 @@ const obsoleteNotes=new Map([
  ['pet-cell','Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.'],
  ['pet-kurama','Bom Vĩ Thú · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.']
 ]);
+const friendNote=p=>p.sheet==='Nobita'?'Chuột phải để nhận bảo bối từ Doraemon.':'Chuột phải để lấy bảo bối từ túi thần kỳ.';
+function oldDuelNote(id,text){
+ return id==='pet-nobita'&&text==='Máy bay giấy · Bật cùng Doraemon để giao đấu.'||
+        id==='pet-doraemon'&&text==='Đèn pin thu nhỏ · Bật cùng Nobita để giao đấu.';
+}
 const catalog=fighters.map(p=>{
+ if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote(p)];
  const rivals=opponentLists.get(p.id);
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));
@@ -124,6 +131,7 @@ export function petCardRequirement(id,owns){
 export function petCardNote(id,text){
  const row=catalog.find(item=>item[0]===id);
  if(!row)return text;
+ if(oldDuelNote(id,text)||row[4]===text&&(id==='pet-doraemon'||id==='pet-nobita'))return row[4];
  if(opponentLists.has(id)&&text===row[4])return text;
  if(text===row[4]&&row[4].includes('20 phát'))return text.slice(text.indexOf('.')+1).trim();
  if(text===row[4]||text===obsoleteNotes.get(id)||text===row[4].replace("để giao đấu.","để giao đấu trên Trang chủ."))return '';
@@ -135,7 +143,7 @@ const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-
 const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
 export function orderedPetProducts(products){
  products=products.map(p=>{
-  if(obsoleteNotes.has(p.id)&&p.description===obsoleteNotes.get(p.id))return {...p,description:catalog.find(row=>row[0]===p.id)[4]};
+  if(oldDuelNote(p.id,p.description)||obsoleteNotes.has(p.id)&&p.description===obsoleteNotes.get(p.id))return {...p,description:catalog.find(row=>row[0]===p.id)[4]};
   if(p.id==="skin-sasuke-1"&&p.title==="Sasuke · Ấn chú cấp 2")return {...p,title:"Sasuke · Rinne Sharingan"};
   if(p.id==="skin-sasuke-2"&&p.description==="Bậc 2 · Mở sau Sasuke · Ấn chú cấp 2.")return {...p,description:"Bậc 2 · Mở sau Sasuke · Rinne Sharingan."};
   return p;

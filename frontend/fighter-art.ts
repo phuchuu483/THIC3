@@ -1,6 +1,6 @@
+import {paintFriend,dress,swapTime} from './friend-art'
 import {susanooPose,magatama,awakening,spiritSprite,travelFrame} from './spirit-motion'
 import {paintFounder} from './founder-art'
-import {paintFriend} from './friend-art'
 import {formSkill,skillCount} from './fighter-kits'
 import {combat,combatMove} from './majin-combat'
 import {bladeTrail,awaken} from './ichigo'
@@ -41,8 +41,13 @@ function image(name:string){
  return load
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
+ if(f.team==='friends'){
+  const sheets=await Promise.all(['friends-closet','friends-actions','duo-nobita-0'].map(image))
+  art.splice(0,art.length,...sheets)
+  return
+ }
  const [body,fx,extra,spirit]=await Promise.all([image(atlas(f.sheet,row)),image(f.team==='founders'?'founder-effects':'action-fx'),
-  base(f)===-1?image('action-'+formName(row)):
+  f.team==='founders'?image('motion-'+f.sheet.toLowerCase()):base(f)===-1?image('action-'+formName(row)):
   f.sheet==='Buu'||f.sheet==='Broly'?image('combat-'+f.sheet.toLowerCase()+'-'+row):undefined,
   (f.sheet==='Kurama'||f.sheet==='Susanoo'&&row===1)?image('spirit-forms').catch(()=>undefined):undefined])
  if(spirit)art[11]=spirit
@@ -102,7 +107,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
-export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean;reverse?:boolean;travel?:number}
+export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
 export function paintFighter(c:C,o:Params){
  if(o.fighter.team==='founders')return paintFounder(c,o)
  if(o.fighter.team==='friends')return paintFriend(c,o)
@@ -405,9 +410,15 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
  await loadForm(fighter,row,art)
  if(mode==='Biến hình'&&row!==base(fighter))await loadForm(fighter,base(fighter),art)
  return (time:number)=>{
+  if(fighter.team==='friends'&&mode==='Đổi đồ'){
+   const cat=fighter.sheet==='Doraemon',age=time%(swapTime+900)
+   c.clearRect(0,0,640,360);c.save();c.translate(cat?320:224,320);c.scale(1.86,1.86)
+   dress(c,art,cat,(row+4)%5,row,age)
+   c.restore();return
+  }
   const age=time%2600,slot=Math.floor(time/2600)%skillCount(fighter.sheet,row)
   const running=mode==='Di chuyển',cast=mode==='Kỹ năng'
-  const reverse=fighter.sheet==='Kurama'&&row===1&&mode==='Biến hình'&&Math.floor(time/2600)%2===1
+  const reverse=(fighter.sheet==='Kurama'||fighter.team==='founders')&&row===1&&mode==='Biến hình'&&Math.floor(time/2600)%2===1
   const morph=mode==='Biến hình'&&age<1000?age/1000:-1
   const form=(morph>=0&&morph<.5)!==reverse?base(fighter):row
   const pos={x:running?147+350*(1-Math.abs(age/1300-1)):cast?128:320,y:311}
@@ -416,7 +427,7 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
   paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size:(cast?107:148)*fighterSize(fighter),
-   quality:2,time,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
+   quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){
    c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'
    c.fillText(moveFor(fighter,row,slot).name,320,347)

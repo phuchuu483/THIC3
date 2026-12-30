@@ -1,6 +1,6 @@
 import {useState,useRef,useEffect} from 'react'
 import {fighters,skins,petCardName,type Fighter} from '../pixel-pets.mjs'
-import type {useRoster} from './pet-roster'
+import {friendOutfits,type useRoster} from './pet-roster'
 import {format,useWallet,type Product} from './rewards'
 import {icon} from './shared'
 import {CharacterPreview} from './character-preview'
@@ -65,13 +65,17 @@ export function CharacterCollection({roster,close,control}:Props){
     }finally{wait(false);confirm(null)}
   }
   const visible=cards.length>0
-  const forms=skins.filter(s=>s.owner===fighter?.id)
+  const forms=(fighter?.team==='friends'?friendOutfits:skins).filter(s=>s.owner===fighter?.id)
   const options=visible?[{id:fighter.id,name:baseNames[fighter.sheet]??'Mặc định'},...forms]:[]
   const current=fighter&&equipped(fighter.id)
   const worn=owned.includes(fighter)?current?.id??fighter.id:''
   const id=options.find(o=>o.id===preview)?.id||worn||fighter?.id
   const skin=forms.find(s=>s.id===id)
   const products=new Map(data.products.map(p=>[p.id,p]))
+  if(fighter?.team==='friends'){
+    const base=products.get(fighter.id)
+    if(base)for(const f of forms)products.set(f.id,base)
+  }
   const item=products.get(id)
   const required=missing(id)
   const target=required&&options.find(o=>petCardName(o.id)===required)
@@ -130,7 +134,7 @@ export function CharacterCollection({roster,close,control}:Props){
           <CharacterPreview key={session+':'+id} fighter={fighter} skin={skin} image={portrait(fighter,skin?.id)}/>
           <div className="pc-caption"><strong>{fighter.name}</strong><em>{skin?.name??baseNames[fighter.sheet]??'Mặc định'}</em></div>
         </div>
-        <div className="pc-title"><strong>{forms.length?'Skin của ':''}{fighter.name}</strong>
+        <div className="pc-title"><strong>{fighter.team==='friends'?'Bảo bối của ':forms.length?'Skin của ':''}{fighter.name}</strong>
           <small>{ownedCount===options.length&&icon('check')}{ownedCount}/{options.length} đã sở hữu</small>
         </div>
         <div className="pc-list" data-many={options.length>4} style={{'--forms':Math.min(options.length,7)} as React.CSSProperties}>
@@ -152,7 +156,7 @@ export function CharacterCollection({roster,close,control}:Props){
             <button disabled={busy} onClick={()=>void buy(item)}>{busy?'Đang xử lý…':'Xác nhận đổi '+format(item.price)+' xu'}</button>
            </>:<button disabled={busy} onClick={()=>{notify('');confirm(item)}}>Mua · {format(item.price)} xu</button>}
         </div>}
-        <div role="status">{message||(required?'Cần có '+required:!item?.owned&&reason)||''}</div>
+        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.team==='friends'?'Chuột phải để đổi bảo bối · Bấm, bấm đúp hoặc giữ để dùng chiêu':'')||''}</div>
       </div>}
     </div>
   </section>
