@@ -153,3 +153,21 @@ test('Hashirama và Madara có cặp riêng, mỗi dạng dùng đúng chiêu gi
   }
  }
 })
+
+test('Ảnh cửa hàng của Doraemon và Nobita dùng đúng bộ ảnh Trang chủ',async()=>{
+ const hooks=registerHooks({resolve(id,ctx,next){
+  if(id==='./sage-assets')return next('./sage-assets.ts',ctx)
+  return next(id,ctx)
+ }})
+ try{
+  const {thumbnail,listThumbnail}=await import('./frontend/thumbnails.ts')
+  const {portrait}=await import('./frontend/character-catalog.ts')
+  for(const f of fighters.filter(p=>p.team==='friends')){
+   const image='/assets/'+f.id+'.webp'
+   for(const url of [image,image+'?v=old']){
+    assert.equal(thumbnail(url),portrait(f))
+    assert.equal(listThumbnail(url),portrait(f))
+   }
+  }
+ }finally{hooks.deregister()}
+})

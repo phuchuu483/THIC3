@@ -1,5 +1,9 @@
 import {portraitUrl} from './sage-assets'
 // Keep product URLs and badge identifiers unchanged in storage.
+const friends:Record<string,string>={
+  '/assets/pet-doraemon.webp':'/assets/friend-doraemon.webp?v=closet2',
+  '/assets/pet-nobita.webp':'/assets/friend-nobita.webp?v=closet2',
+}
 const thumbnails:Record<string,string>={
   '/assets/hv-avatar.png':'/assets/opt-hv-avatar-original-f6db7f5876d2.webp',
   '/assets/hv-badge-coin-collector.png':'/assets/opt-hv-badge-coin-collector-original-9a2d4dac1329.webp',
@@ -46,10 +50,11 @@ const thumbnails:Record<string,string>={
   '/assets/hv-tech.png':'/assets/opt-hv-tech-web-d1a42054e6b1.webp',
   '/assets/harbor.webp':'/assets/opt-harbor-original-da953ac1d355.webp',
 };
-export const thumbnail=(url:string)=>thumbnails[url]??portraitUrl(url);
+export const thumbnail=(url:string)=>friends[url.split('?')[0]]??thumbnails[url]??portraitUrl(url);
 
 declare const __PORTRAIT_THUMBS__:Record<string,string>;
 const portraits=typeof __PORTRAIT_THUMBS__==='undefined'?{}:__PORTRAIT_THUMBS__;
 export function listThumbnail(url:string){
- return portraits[url.split('?')[0]]??thumbnail(url);
+ const path=url.split('?')[0]
+ return friends[path]??portraits[path]??thumbnail(url);
 }

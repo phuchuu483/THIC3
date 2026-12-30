@@ -20,6 +20,11 @@ function portal(c:C,x:number,y:number,k:number){
  c.lineTo(-48,52);c.lineTo(-24,44);c.fill();c.stroke()
  c.fillStyle='#ffdd45';c.beginPath();c.arc(-41,3,4,0,tau);c.fill();c.restore()
 }
+function paperPlane(c:C){
+ c.strokeStyle='#178fea';c.lineWidth=1.6;c.fillStyle='white'
+ c.beginPath();c.moveTo(21,0);c.lineTo(-17,-12);c.lineTo(-10,0);c.lineTo(-17,12);c.closePath();c.fill();c.stroke()
+ c.beginPath();c.moveTo(-10,0);c.lineTo(21,0);c.stroke()
+}
 function gadget(c:C,o:Params,cat:boolean){
  const {age,slot,target}=o.shot!
  const tx=(target.x-o.pos.x)*o.dir*100/o.size,ty=(target.y-o.pos.y)*100/o.size
@@ -29,7 +34,11 @@ function gadget(c:C,o:Params,cat:boolean){
  c.globalAlpha=fade
  if(slot===2&&cat)portal(c,57,-53,charge)
  if(age<release){
-  if(!cat&&slot===0)return
+  if(!cat&&slot===0){
+   const wind=Math.sin(Math.PI*charge)
+   c.save();c.translate(x-13*wind,y-8*wind);c.rotate(-.6*wind)
+   paperPlane(c);c.restore();return
+  }
   for(let i=0;i<6;i++){
    const a=age*.006+i*tau/6,r=28-15*charge
    star(c,x+r*Math.sin(a),y+r*Math.cos(a),3+charge*2,color,a)
@@ -39,6 +48,7 @@ function gadget(c:C,o:Params,cat:boolean){
  const sx=cat&&slot===2?57:x,sy=cat&&slot===2?-53:y
  const dx=tx-sx,dy=ty-sy,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)
  c.save();c.translate(sx,sy);c.rotate(angle)
+ if(cat&&slot<2)c.globalAlpha*=unit((contact+170-age)/170)
  if(cat&&slot===0){
   const l=len*u,w=4+26*u
   const g=c.createLinearGradient(0,-w,0,w)
@@ -55,9 +65,7 @@ function gadget(c:C,o:Params,cat:boolean){
  }else if(!slot){
   const h=Math.min(55,len*.21)
   c.translate(len*u,-h*Math.sin(Math.PI*u));c.rotate(Math.atan2(-h*Math.PI*Math.cos(Math.PI*u),len))
-  c.strokeStyle=color;c.lineWidth=1.6;c.fillStyle='white'
-  c.beginPath();c.moveTo(21,0);c.lineTo(-17,-12);c.lineTo(-10,0);c.lineTo(-17,12);c.closePath();c.fill();c.stroke()
-  c.beginPath();c.moveTo(-10,0);c.lineTo(21,0);c.stroke()
+  paperPlane(c)
  }else if(!cat&&slot===2){
   c.restore();c.save()
   for(let j=-1;j<=1;j++){
@@ -165,6 +173,10 @@ export function dress(c:C,art:HTMLImageElement[],cat:boolean,from:number,to:numb
  const old=age<960?from:0
  if(!to&&age<1790)actor(c,art,cat,old,'raise',age)
  else if(age<1790)actor(c,art,cat,old,age<1250?'fetch':'raise',age)
+ else if(!cat&&to&&age<2170){
+  const jump=Math.sin(Math.PI*progress(1790,380))
+  c.save();c.translate(0,-10*jump);sprite(c,art[3],to+5,5);c.restore()
+ }
  else actor(c,art,cat,to,cat&&to===2&&age<2260?'fetch':age<2200?'cheer':'stand',age)
  if(from&&age>=960&&age<1360){
   const away=progress(960,400)
@@ -201,14 +213,25 @@ function magic(c:C,o:Params,cat:boolean){
   pistol(c,2-4*kick,-2,tilt)
   ox=2-4*kick+11*Math.cos(tilt);oy=-2+11*Math.sin(tilt)
  }else if(row===1){
-  const angle=-.38*(1-ready)+.52*kick
+  const angle=(cat ? -.6 : .65)*(1-ready)+(cat ? .91 : .42)*kick
   c.save();c.rotate(angle)
   shape(c,'M0 0L12 -25L15 -24L3 2Z','#e7b137');star(c,14,-25,5+3*ready,'#ffbc12',age/300)
   c.restore()
   ox=14*Math.cos(angle)+25*Math.sin(angle);oy=14*Math.sin(angle)-25*Math.cos(angle)
+ }else if(row===2&&cat&&slot===1&&age<release){
+  const a=age*.017
+  c.save();c.rotate(-.14)
+  c.strokeStyle='#995023';c.lineWidth=2.4;c.beginPath();c.moveTo(0,0)
+  c.lineTo(26+7*Math.cos(a),-15+5*Math.sin(a));c.stroke()
+  oval(c,26+7*Math.cos(a),-15+5*Math.sin(a),13+7*ready,5+4*ready,'#b56d2b',false)
+  c.restore()
  }else if(age<release&&row===3){
   for(let i=0;i<3;i++)oval(c,0,0,4+ready*i*5,7+ready*i*6,i%2?'#ffda36':ink,false)
  }else if(age<release&&row===4){
+  if(cat&&slot===0){
+   shape(c,'M-9 -3H9L12 6H-12Z','#2261a5')
+   for(const i of [-1,0,1])oval(c,i*5,2,1.5,1.5,i?'#62f6ff':'#ffb840')
+  }
   oval(c,0,0,18,7,'#71eaff',false)
   star(c,18*Math.cos(age*.012),7*Math.sin(age*.012),4,'#ffc826',age*.01)
  }
@@ -316,16 +339,23 @@ export function paintFriend(c:C,o:Params){
   const beat=(time+(cat?0:630))%2360
   c.scale(1,1+.018*Math.sin(beat*tau/2360))
   sprite(c,beat>1890?o.art[3]:o.art[0],index,5)
- }else if(shot&&shot.age<(row===2?100:row===4?240:165)){
+ }else if(shot&&shot.age<(row===2?100:row===4?240:!cat&&!row&&!shot.slot?245:165)){
   if(!row&&cat)actor(c,o.art,true,0,'fetch',time)
+  else if(!cat&&!row&&!shot.slot){
+   sprite(c,o.art[1],4,4)
+   c.save();c.translate(15,-48);c.rotate(-.5);paperPlane(c);c.restore()
+  }
   else if(row===1||row===4)sprite(c,o.art[3],index,5)
   else actor(c,o.art,cat,row,'stand',time)
   c.restore()
   return {frame,x:pos.x,y:pos.y}
  }else if(shot&&!row&&cat){
-  actor(c,o.art,true,0,shot.slot===2?'raise':'give',time)
+  const draw=unit((shot.age-165)/240),putAway=unit((shot.age-contact-170)/360)
+  const reach=Math.min(draw,1-putAway)
+  actor(c,o.art,true,0,shot.slot===2?'raise':reach<.45?'fetch':'give',time)
   if(shot.slot<2){
-   c.save();c.translate(26,-40)
+   c.save();c.translate(8+18*reach,-29-11*reach-5*Math.sin(Math.PI*reach))
+   c.scale(reach,reach);c.rotate(-.6*(1-reach))
    if(shot.slot===0){
     shape(c,'M-7 -4H5L16 -10V10L5 4H-7Z','#ff5a96');oval(c,16,0,3,10,'#fff0a2')
    }else{
@@ -333,8 +363,18 @@ export function paintFriend(c:C,o:Params){
    }
    c.restore()
   }
- }else if(shot&&!row)actor(c,o.art,false,0,shot.slot===2?'raise':'cast',time)
+ }else if(shot&&!row){
+  if(shot.slot===2&&shot.age>release)sprite(c,o.art[3],15,5)
+  else if(!shot.slot&&shot.age>contact)sprite(c,o.art[1],7,4)
+  else actor(c,o.art,false,0,shot.slot===2?'raise':'cast',time)
+ }
  else actor(c,o.art,cat,row,shot?'cast':frame>=4&&frame<=8?'run':o.rest?'sleep':'stand',time)
+ if(shot&&!cat&&row===2&&shot.slot===0&&shot.age<release){
+  // Squint inside the near lens of the cowboy's aiming pose.
+  oval(c,2,-72,4.7,6.4,'#fff')
+  c.strokeStyle='#212035';c.lineWidth=1.7;c.beginPath()
+  c.moveTo(-1,-71);c.quadraticCurveTo(2,-74,5,-71);c.stroke()
+ }
  if(row===2&&!shot&&frame===0&&!o.rest)pistol(c,cat?25:16,cat?-29:-30,-.37)
  if(shot)(row?magic:gadget)(c,o,cat)
  c.restore()
