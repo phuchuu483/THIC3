@@ -252,6 +252,14 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       assert.ok(pair.products.find(p=>p.id==='pet-susanoo').owned);
       assert.equal((await buy('skin-kurama-1')).balance,2500);
       assert.equal((await buy('skin-susanoo-1')).balance,2000);
+      await buy('skin-minato-1',409);
+      const baseOnly=await buy('pet-minato');
+      assert.equal(baseOnly.balance,1500);
+      assert.equal(baseOnly.products.find(p=>p.id==='skin-minato-1').owned,false);
+      const chakra=await buy('skin-minato-1');
+      assert.equal(chakra.balance,1000);
+      assert.equal(chakra.products.find(p=>p.id==='skin-minato-1').owned,true);
+      assert.equal((await buy('skin-minato-1')).balance,1000);
     });
     await t.test('Điều kiện nhân vật, skin, duyệt quà và chốt Top',async()=>{
       const {db}=(await import('./server.mjs')).localStorageContext();

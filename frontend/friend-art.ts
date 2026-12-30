@@ -61,7 +61,7 @@ function gadget(c:C,o:Params,cat:boolean){
  }else if(!cat&&slot===2){
   c.restore();c.save()
   for(let j=-1;j<=1;j++){
-   const v=u*(1+.16*j*(1-u)),mx=tx+j*23-110*(1-v),my=ty-210*(1-v)
+   const v=u*(1+.16*j*(1-u)),mx=tx+j*23-110*(1-v),my=ty-Math.min(210,Math.max(0,target.y*100/o.size-76))*(1-v)
    const g=c.createLinearGradient(mx-35,my-67,mx,my);g.addColorStop(0,'#975aff00');g.addColorStop(1,color)
    c.strokeStyle=g;c.lineWidth=12;c.beginPath();c.moveTo(mx-35,my-67);c.lineTo(mx,my);c.stroke()
    star(c,mx,my,14,'#ffc839',v*6+j)
@@ -193,9 +193,24 @@ function magic(c:C,o:Params,cat:boolean){
  const u=unit((age-release)/(contact-release)),fade=unit((end-age)/(end-contact))
  const ink=['','#9854fa','#ef9936','#129fff','#713aea'][row]
  c.save();c.translate(x,y)
- if(row===2&&slot===0)pistol(c,3,-3)
- if(row===1){shape(c,'M0 0L12 -25L15 -24L3 2Z','#e7b137');star(c,14,-25,8,'#ffbc12',age/300)}
- const ox=row===1?14:row===2?13:0,oy=row===1?-25:0
+ const ready=unit(age/release),kick=Math.sin(Math.PI*unit(u*3))
+ let ox=0,oy=0
+ if(row===2&&slot===0){
+  const tilt=Math.atan2(dy,Math.max(1,dx))*ready-.38*(1-ready)-.16*kick
+  pistol(c,2-4*kick,-2,tilt)
+  ox=2-4*kick+11*Math.cos(tilt);oy=-2+11*Math.sin(tilt)
+ }else if(row===1){
+  const angle=-.38*(1-ready)+.52*kick
+  c.save();c.rotate(angle)
+  shape(c,'M0 0L12 -25L15 -24L3 2Z','#e7b137');star(c,14,-25,5+3*ready,'#ffbc12',age/300)
+  c.restore()
+  ox=14*Math.cos(angle)+25*Math.sin(angle);oy=14*Math.sin(angle)-25*Math.cos(angle)
+ }else if(age<release&&row===3){
+  for(let i=0;i<3;i++)oval(c,0,0,4+ready*i*5,7+ready*i*6,i%2?'#ffda36':ink,false)
+ }else if(age<release&&row===4){
+  oval(c,0,0,18,7,'#71eaff',false)
+  star(c,18*Math.cos(age*.012),7*Math.sin(age*.012),4,'#ffc826',age*.01)
+ }
  c.translate(ox,oy)
  const X=dx-ox,Y=dy-oy
  const arc=(v:number)=>-Math.min(58,Math.abs(X)*.18)*Math.sin(v*Math.PI)
@@ -300,6 +315,12 @@ export function paintFriend(c:C,o:Params){
   const beat=(time+(cat?0:630))%2360
   c.scale(1,1+.018*Math.sin(beat*tau/2360))
   sprite(c,beat>1890?o.art[3]:o.art[0],index,5)
+ }else if(shot&&shot.age<(row===2?100:row===4?240:165)){
+  if(!row&&cat)actor(c,o.art,true,0,'fetch',time)
+  else if(row===1||row===4)sprite(c,o.art[3],index,5)
+  else actor(c,o.art,cat,row,'stand',time)
+  c.restore()
+  return {frame,x:pos.x,y:pos.y}
  }else if(shot&&!row&&cat){
   actor(c,o.art,true,0,shot.slot===2?'raise':'give',time)
   if(shot.slot<2){

@@ -63,7 +63,7 @@ test('D1 migration skips a second cold start and serves distinct student session
  for(const size of [30,50]){
   trips=0;
   await Promise.all(accounts.slice(0,size).map(async ({id,token})=>{
-   const res=await fastApi({DB},{method:'GET'},new URL('https://test/api/session?study=1&notesMonth=2026-12'),{},token,new Headers());
+   const res=await fastApi({DB},{method:'GET',headers:{}},new URL('https://test/api/session?study=1&notesMonth=2026-12'),{},token,new Headers());
    assert.equal(res.value.user.id,id);
    assert.equal(res.value.home.course.id,1);
    assert.deepEqual(Object.keys(res.value.courses[0]).sort(),['id','logo','major','majorName','name']);

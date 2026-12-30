@@ -2,19 +2,29 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
-import {fighters,canDuel,petSeed,skins} from './pixel-pets.mjs'
+import {fighters,canDuel,petSeed,skins,checkSkinPurchase} from './pixel-pets.mjs'
 import {ninjaSkill} from './frontend/ninjaSkills.ts'
 import {MotionPath,volleySize} from './frontend/fighter-motion.ts'
 
-test('Hokage use distinct character IDs and have no PvP or separate chakra purchase',()=>{
+test('Hokage use distinct character IDs and have no PvP',()=>{
  const duo=fighters.filter(p=>['Minato','Tobirama'].includes(p.sheet))
  assert.equal(duo.length,2)
  assert.equal(canDuel(...duo),false)
  for(const p of duo){
   assert.equal(fighters.filter(q=>q.id===p.id).length,1)
   assert.ok(petSeed.includes('/assets/'+p.id+'.webp'))
-  assert.ok(!skins.some(s=>s.owner===p.id))
+  assert.equal(skins.filter(s=>s.owner===p.id).length,p.sheet==='Minato'?1:0)
  }
+})
+test('Minato KCM is sold separately and requires the base character',()=>{
+ const id='skin-minato-1'
+ const skin=skins.find(s=>s.id===id)
+ assert.deepEqual(skin.requires,['pet-minato'])
+ assert.equal(skin.row,1)
+ assert.ok(existsSync('public/assets/'+id+'.webp'))
+ const fail=(status,message)=>{assert.equal(status,409);throw Error(message)}
+ assert.throws(()=>checkSkinPurchase(id,7,()=>false,fail),/Namikaze Minato/)
+ checkSkinPurchase(id,7,(_,user,key)=>user===7&&key==='shop:pet-minato',fail)
 })
 test('Hokage use the same ninja stage, three slots and spin gesture as Naruto',()=>{
  const cases=[
@@ -48,6 +58,7 @@ test('Cửa hàng và bản giao diện đang phục vụ cùng có Minato và T
   db.exec(read('./cloud/shop-settings.sql'))
   db.exec(petSeed)
   db.exec(petSeed)
+  assert.equal(db.prepare("SELECT original FROM shop_products WHERE id='skin-minato-1' AND category='Skin nhân vật' AND active=1").get().original,500)
   const find=db.prepare("SELECT image FROM shop_products WHERE id=? AND category='Nhân vật' AND active=1 AND archived=0 AND stock>0")
   for(const id of ['pet-minato','pet-tobirama']){
    const product=find.get(id)

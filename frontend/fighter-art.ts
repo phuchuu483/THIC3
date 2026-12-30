@@ -133,7 +133,7 @@ export function paintFighter(c:C,o:Params){
  const rush=kind==='rush'||kind==='meteor'||kind==='flash'||shape==='breaker'||skill.name==='Meteor Explosion'
  const advance=rush?power*(kind==='flash'||shape==='breaker'?unit((u-.65)*8):u):0
  let x=(dx-42)*advance,y=hovering?-13-4*sin(t*.004):0
- if(high)y-=Math.min(Math.max(0,pos.y*100/size-206),pos.y*47/size)*power
+ if(high)y-=Math.min(Math.max(0,pos.y*100/size-(kind==='nova'?258:skill.gogeta?226:206)),pos.y*47/size)*power
  if(rush)y+=(dy+49)*advance-(kind==='meteor'?94:15)*sin(Math.PI*u)
  let frame=o.frame,ax=32,ay=-48,r=slot===2?holdRadius:13
  if(armor&&shot)frame=susanooPose(evolved,slot,age-release)
@@ -182,6 +182,9 @@ export function paintFighter(c:C,o:Params){
   y=Math.max(y,Math.min(0,r*margin-ay-top))
   const maxRadius=Math.max(1,(top+y+ay+r)/(1+margin))
   if(r>maxRadius){ay+=r-maxRadius;r=maxRadius}
+ }
+ if(shot&&n==='Vegeta'&&skill.name.includes('Final Flash')){
+  x-=11*sin(Math.PI*unit(u*2.4))
  }
  if(morph>=0)frame=morph<.27?1:morph<.74?2:0
  if(o.rest&&!shot&&morph<0){
@@ -262,7 +265,10 @@ export function paintFighter(c:C,o:Params){
  }
  if(quality&&(rush&&advance>0||n==='Goku'&&row===3&&frame===35)){
   c.save();c.globalAlpha=.28
-  for(let i=1;i<=quality;i++){c.translate(-21,0);draw(c,art,n,row,frame,t)}
+  for(let i=1;i<=quality;i++){c.translate(n==='Goku'&&row===3?-28:-21,0)
+   c.globalAlpha=.32/i
+   if(n==='Goku'&&row===3)line(c,'#bafaff',2,-36,-30-i*9,22,-36-i*9)
+   draw(c,art,n,row,frame,t)}
   c.restore()
  }
  if(fox&&morph>=0&&o.reverse!==undefined&&art[11]){
@@ -350,7 +356,29 @@ export function paintFighter(c:C,o:Params){
    c.restore()
    if(!shot.clash)burst(c,dx,dy,98,(age-contact)/550,color)
   }else if(!fire){
-   if((!rush||kamehameha)&&kind!=='tail'&&kind!=='dragon'&&kind!=='rift'&&kind!=='sword')projectile(c,skill,a,b,Math.max(1,r*charge),t,0)
+   if(skill.name==='Genkidama'&&quality){
+    for(let i=0;i<quality*9;i++){
+     const q=(t*.0016+i*.618)%1,theta=i*2.4
+     const d=35*charge+58*(1-q)
+     ray(c,a+cos(theta)*d,b+sin(theta)*d*.72,a+cos(theta)*(d+7),b+sin(theta)*(d+7)*.72,color,2)
+    }
+   }
+   if(n==='Vegeta'&&skill.name.includes('Final Flash')){
+    for(const side of [-1,1]){
+     const d=30*(1-charge)
+     ray(c,a-12,b+side*d,a,b,color,2+charge*3)
+     loop(c,a-12,b+side*d,3+charge*6,'#fff9bf',2)
+    }
+   }
+   if(n==='Vegeta'&&skill.name.includes('Big Bang Attack'))loop(c,a,b,r*charge+4,'#72eaff',2+charge,.84)
+   if(armor&&kind==='bow'){
+    const draw=charge*22
+    line(c,'#e5faff',1.4,a,b-29,a-draw,b,a,b+29)
+    ray(c,a-draw,b,a+11,b,color,3)
+   }
+   if(skill.name==='God Bind'){
+    for(const side of [-1,1])loop(c,a,b+side*charge*9,5+charge*16,'#ffb242',2,.32)
+   }else if((!rush||kamehameha)&&kind!=='tail'&&kind!=='dragon'&&kind!=='rift'&&kind!=='sword')projectile(c,skill,a,b,Math.max(1,r*charge),t,0)
   }else{
    effects(c,o,skill,dx,dy,a,b,r,u,after)
    if(!shot.clash)burst(c,dx,dy,slot===2?87:47,(age-contact)/550,color)
@@ -424,6 +452,9 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
   }
   if(n==='Cell')burst(c,0,-52,145,u,color)
   else ray(c,a,b,x,y,color,12)
+ }else if(name==='God Shot'){
+  ray(c,x-38*u*cos(angle),y-38*u*sin(angle),x,y,'#ff6c18',9)
+  projectile(c,m,x,y,10,t,angle)
  }else if(kind==='bind'||kind==='lasso'||kind==='drain'){
   for(let j=0;j<3;j++){
    const d=sin(t*.008+j*2.094)
@@ -436,8 +467,12 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
  }else if(kind==='volley'||shape==='barrage'||name==='Stardust Fall'||name==='Lightning Volley'){
   for(let j=0;j<8;j++){
    const q=unit(u-j*.06+after*1.5),fall=name==='Stardust Fall'
-   const X=fall?dx+(j-4)*18:a+(dx-a)*q,Y=fall?dy-235*(1-q):b+(dy-b)*q+sin(q*Math.PI)*(j-4)*12
-   if(fall)ray(c,X,Y-29,X,Y,color,5)
+   const X=fall?dx+(j-4)*18+42*(1-q):a+(dx-a)*q,Y=fall?dy-Math.min(235,Math.max(0,o.shot!.target.y*100/o.size-54))*(1-q):b+(dy-b)*q+sin(q*Math.PI)*(j-4)*12
+   if(fall){
+    if(!q)continue
+    ray(c,X+12,Y-41,X,Y,j%2?'#ffc744':color,5)
+    if(q===1)loop(c,X,Y,7+after*24,'#fff6bd',2,.38)
+   }
    projectile(c,m,X,Y,8,t,angle)
   }
  }else if(kind==='beam'||kind==='fuse'||shape==='death'||shape==='beam'||kind==='flash'){
@@ -453,6 +488,14 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
   projectile(c,m,x,y,w*.71,t,angle)
  }else if(kind==='meteor'||kind==='rush'||shape==='breaker'||name==='Meteor Explosion'){
   for(let i=0;i<4;i++)line(c,color,2,a-73,b+i*9,a-12,b+i*6)
+  if(name==='Meteor Explosion'&&u>.7){
+   const spread=unit((u-.7)*.8+after*1.6)
+   for(let j=0;j<8;j++){
+    const theta=j*tau/8+.2
+    ray(c,dx+cos(theta)*23,dy+sin(theta)*23,dx+cos(theta)*(23+56*spread),dy+sin(theta)*(23+56*spread),j%2?'#ff9345':color,4)
+   }
+   loop(c,dx,dy,20+spread*72,'#fff7bf',3,.38)
+  }
   if(!o.shot?.clash&&u>.8)burst(c,dx,dy,64,(u-.8)*2+after,color)
  }else if(kind!=='tail'){
   const k=shape==='saucer'?1-unit(after*2):1
@@ -498,7 +541,7 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
    ?travelFrame(fighter.sheet==='Kurama',age%1300/360,(1300-age%1300)/360):undefined
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
-  paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size:(cast?107:148)*fighterSize(fighter),
+  paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size:(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter),
    quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){
    c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'

@@ -57,7 +57,7 @@ function meido(c:C,target:Point,size:number,t:number,w:number,h:number){
  ring(c,0,0,1,'#974bff',.05);ring(c,0,0,.986,'#fffaff',.014)
  c.shadowBlur=0
  for(let i=0;i<112;i++){
-  const p=(i*.618+t*1.2)%1,d=(1-p)**.65*(i%5?1:1.42),a=i*1.754+p*p*6
+  const p=(i*.618+t*1.2)%1,d=(1-p)**.65*(i%5?1:1.12),a=i*1.754+p*p*6
   c.fillStyle=i%3?'#ddd0ff':'#966aff';c.globalAlpha=Math.sin(Math.PI*p)
   c.save();c.rotate(a);c.fillRect(d,0,i%5? .01:.045,i%5? .01:.023);c.restore()
  }
@@ -167,6 +167,16 @@ export function technique(c:C,form:number,slot:number,age:number,foot:Point,targ
   // Wind crests, descending claw marks and spinning blood blades.
   c.translate(len*u,0)
   if(code===3)c.rotate(-.82)
+  if(code!==4){
+   c.save()
+   for(let i=-1;i<=1;i++){
+    c.globalAlpha=.42
+    c.beginPath();c.moveTo(-r*1.2,i*r*.72)
+    c.quadraticCurveTo(-r*.42,i*r*.34+Math.sin(t*26+i)*r*.2,0,i*r*.41)
+    line(size*.036,code===3?'#ff6c3f':'#ffd35c')
+   }
+   c.restore()
+  }
   for(let i=-1;i<=1;i++){
    c.save();c.translate(i*r*.32,i*r*(code===4? .62:.21))
    if(code===4)c.rotate(t*18+i)
@@ -234,7 +244,7 @@ export async function previewYokai(c:C,sheet:string,row:number,mode:string){
   const elapsed=Math.max(0,time),t=elapsed%2800,slot=Math.floor(elapsed/2800)%3
   const changing=mode==='Biến hình',running=mode==='Di chuyển'
   const current=changing&&t<850?0:row,form=formIndex(sheet,current)
-  const s=mode==='Kỹ năng'?113:150,dir=running&&t>1400?-1:1
+  const s=mode==='Kỹ năng'?113:changing&&sheet==='Sesshomaru'&&row===1?105:150,dir=running&&t>1400?-1:1
   const x=running?160+320*(1-Math.abs(1-t/1400)):changing?320:142
   c.clearRect(0,0,640,360)
   if(!running&&!changing){

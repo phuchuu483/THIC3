@@ -27,6 +27,7 @@ export const fighters=[
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const forms={
  Hashirama:[['Tiên Nhân',1]],
+ Minato:[['Kurama Chakra Mode',1]],
  Madara:[['Lục Đạo',1]],
  Buu:[['Evil Buu',1],['Super Buu',2],['Buutenks',3],['Buuhan',4],['Kid Buu',5]],
  Broly:[['Ikari',1],['Super Saiyan',2],['Full Power',3]],
@@ -89,6 +90,7 @@ export function canDuel(a,b){
  return true;
 }
 const obsoleteNotes=new Map([
+ ['pet-minato','Giữ để tụ Ōdama Rasengan · Chuột phải để chuyển sang Kurama Chakra Mode.'],
  ['pet-nobita','Bấm để chào, kéo để di chuyển Nobita.'],
  ['pet-susanoo','Bấm để chém sóng tím · Giữ để ngắm Indora no Ya · Bấm 3 lần để bắn 20 tên chakra.'],
  ['pet-cell','Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.'],
@@ -101,7 +103,7 @@ function oldDuelNote(id,text){
 }
 const catalog=fighters.map(p=>{
  if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote(p)];
- if(p.sheet==='Minato'||p.sheet==='Tobirama')return [p.id,p.name,p.id,'Nhân vật',p.sheet==='Minato'?'Giữ để tụ Ōdama Rasengan · Chuột phải để chuyển sang Kurama Chakra Mode.':'Giữ để gọi Thủy Long Đạn · Chuột phải để dùng Phi Lôi Thần Trảm.'];
+ if(p.sheet==='Minato'||p.sheet==='Tobirama')return [p.id,p.name,p.id,'Nhân vật',p.sheet==='Minato'?'Giữ để tụ Ōdama Rasengan · Mua Kurama Chakra Mode trong cửa hàng để đổi dạng.':'Giữ để gọi Thủy Long Đạn · Chuột phải để dùng Phi Lôi Thần Trảm.'];
  const rivals=opponentLists.get(p.id);
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));

@@ -84,7 +84,8 @@ function tails(c:C,im:HTMLImageElement,t:number,reach:number,dx:number,dy:number
   c.save();c.translate(-5,-44);c.rotate(Math.atan2(x,-y)-.09)
   if(j<4)c.scale(-1,1)
   const height=Math.hypot(x,y)
-  c.drawImage(im,320,0,320,320,-26,-height,52,height+4)
+  const width=42+8*q
+  c.drawImage(im,320,0,320,320,-width/2,-height,width,height+4)
   c.restore()
  }
 }
@@ -207,7 +208,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   const jump=smooth(sat((flight-.56)/.14))*home
   x=(dx-reach)*jump;y=(dy+50)*jump
  }
- if(code===5||code===14)y-=Math.min(105,Math.max(0,pos.y*100/size-194))*power
+ if(code===5||code===14)y-=Math.min(105,Math.max(0,pos.y*100/size-(code===5?247:194)))*power
  if(shot){
   pose=age<release?wind[code]:after<.64?strike[code]:after<.85?5:1
   if(code===2&&age<release)pose=age<75?19:age<270?18:21
@@ -249,7 +250,10 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   for(let j=0;j<7;j++){
    const a=3.46+j*.46+.055*sin(time*.003)
    const v=code===3?sat((flight-j*.07)/(1-j*.07))*home:0
-   disk(c,mix(cos(a)*55,dx-x,v),mix(-49+sin(a)*55,dy-y,v),6,'#19132b')
+   const ox=mix(cos(a)*55,dx-x,v),oy=mix(-49+sin(a)*55,dy-y,v)
+   disk(c,ox,oy,7,'#ffde70')
+   disk(c,ox,oy,5.6,'#19132b')
+   disk(c,ox-2,oy-2,1.2,'#e1bdff')
   }
   if(!shot&&pose===0){path(c,'#21152c',3,23,-5,23,-90);c.strokeStyle='#21152c';c.beginPath();c.arc(23,-95,6,0,tau);c.stroke()}
  }
@@ -274,7 +278,10 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   const [tx,ty]=tip[pose]??[22,-48]
   lightning(c,0,-44,tx,ty,ink,time,4)
   if(pose===26||pose===27||pose===28){
-   c.strokeStyle='#b268ff';c.lineWidth=4;c.beginPath();c.arc(0,-42,48,-1+.32*(pose-26),.78);c.stroke()
+   const angle=Math.atan2(ty+42,tx)
+   for(const [r,w,col] of [[46,7,'#923fff88'],[48,2,'#e3fbff']] as const){
+    c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(0,-42,r,angle-1.23,angle);c.stroke()
+   }
   }
  }
  c.restore()
@@ -290,10 +297,29 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
    case 19:case 22:case 25:{
     if(age<release)halo(c,12,-40,18*charge,ink)
     else if(flight<.74)markedKunai(c,dx,dy,flight,ink)
+    if(flight>.56&&flight<.92&&code!==25){
+     const fade=1-sat((flight-.56)/.36)
+     c.save();c.globalAlpha*=fade
+     for(let i=-1;i<=1;i++){
+      const offset=i*9
+      path(c,ink,2,12,-50+offset,12+x*.48,-50+y*.48+offset*.5,x,y-50)
+     }
+     c.restore()
+    }
+    if(flight>.24&&after<.2){
+     c.save();c.translate(dx,dy);c.rotate(time*.006)
+     const r=14+18*(1-sat((flight-.24)/.34))
+     for(let i=0;i<3;i++){
+      c.rotate(tau/3)
+      path(c,ink,3,r,-8,r+4,0,r,8)
+     }
+     c.restore()
+    }
     if(flight>.52&&after<.2){
      burst(c,dx,dy,57,(flight-.52)*1.7,ink)
      if(code===25){
-      path(c,'#1cbaff',8,dx-23,dy+29,dx+25,dy-32)
+      c.beginPath();c.moveTo(dx-32,dy+31);c.quadraticCurveTo(dx+15,dy+16,dx+31,dy-40)
+      c.lineWidth=8;c.strokeStyle='#1cbaff';c.stroke()
       path(c,'#e7ffff',3,dx-23,dy+29,dx+25,dy-32)
      }else orb(c,x+reach,y-50,code===22?24:16,'#23dfff',time)
     }
@@ -320,7 +346,16 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
     const length=sat(flight*2)
     const tx=mix(18,dx,length),ty=mix(-63,dy,length)
     if(age<release)halo(c,18,-63,12*charge,ink)
-    else for(const [w,col] of [[9,ink],[5,'#63f5ff'],[2,'white']] as const)
+    else if(length>0){
+     const angle=Math.atan2(ty+63,tx-18)
+     c.save();c.translate(tx,ty);c.rotate(angle)
+     for(let i=0;i<10;i++){
+      const k=(time*.004+i*.618)%1
+      disk(c,-k*24,(i%2?1:-1)*(3+k*13),2.6-k*2,'#66eaff')
+     }
+     c.restore()
+    }
+    if(length>0)for(const [w,col] of [[9,ink],[5,'#63f5ff'],[2,'white']] as const)
      path(c,col,w,18,-63,tx,ty)
     break
    }
@@ -362,12 +397,14 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
     orb(c,xx,yy,radius*(.44+flight),ink,time);break
    }
    case 11:{
-    const cloudY=Math.max(-pos.y*100/size+35,dy-295)
+    const cloudY=Math.max(-pos.y*100/size+51,dy-295)
     for(let j=-3;j<=3;j++)disk(c,dx+j*19,cloudY+sin(j*7)*8,charge*(29-3*Math.abs(j)),'#363954')
     lightning(c,top[0],top[1],top[0]+8,top[1]-charge*36,ink,time)
     if(flight>0){
      const yy=mix(cloudY+50,dy,u)
-     lightning(c,dx,cloudY,dx,yy,ink,time,15)
+     for(const side of [-1,1])lightning(c,dx+side*48,cloudY,dx,yy,ink,time,3)
+     lightning(c,dx,cloudY,dx,yy,ink,time,13)
+     lightning(c,dx,cloudY,dx,yy,'#efffff',time,4)
      guardian(c,art[4],0,dx,yy+5,110)
     }
     break
@@ -377,11 +414,11 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
     if(flight>0)flame(c,dx,dy+30,flight*47,time,ink,'#160d20')
     break
    case 14:{
-    const yy=mix(Math.max(-pos.y*100/size+65,dy-195),dy,u)
+    const yy=mix(Math.max(-pos.y*100/size+94,dy-195),dy,u)
     halo(c,dx,yy,charge*85,ink);disk(c,dx,yy,charge*38,'#271936')
     for(let j=0;j<46;j++){
      const a=j*2.4+time*.001,r=(1-charge)*125+Math.sqrt(j)*6
-     disk(c,dx+cos(a)*r,yy+sin(a)*r,5+j%6,['#554455','#756369','#413744'][j%3])
+     disk(c,dx+cos(a)*r,yy+sin(a)*r*.47,5+j%6,['#554455','#756369','#413744'][j%3])
     }break
    }
    case 15:
@@ -434,8 +471,7 @@ export async function previewNinja(c:C,sheet:string,row:number,mode:string){
   const slot=Math.floor(t/2550)%3
   const moving=move&&phase<1900
   const morph=move||skills?-1:phase<1000?phase/1000:-1
-  const selected=sheet==='Minato'&&mode==='Biến hình'?1:row
-  const form=morph>=0&&morph<.5?(sheet==='Sasuke'?1:0):selected
+  const form=morph>=0&&morph<.5?(sheet==='Sasuke'?1:0):row
   const pose=moving?(phase<1150?6+Math.floor(phase/92)%6:phase<1320?2:phase<1710?4:5):sheet==='Sasuke'?(form===0?26:form===2?18:0):0
   const pos={x:skills?137:move?117+405*sat(phase/1900):320,y:320-(moving?96*sin(Math.PI*sat((phase-1320)/390)):0)}
   const large=skills&&slot===2&&((sheet==='Naruto'&&row===0)||sheet==='Minato')
