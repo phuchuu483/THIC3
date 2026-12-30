@@ -1,3 +1,4 @@
+import {impact,wake,strip,shockwave,core} from './pet-effects'
 import {travel} from './friend-motion'
 import {paintFriend,dress,swapTime} from './friend-art'
 import {susanooPose,magatama,awakening,spiritSprite,travelFrame} from './spirit-motion'
@@ -46,6 +47,12 @@ export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
   const sheets=await Promise.all(['friends-closet','friends-actions','friends-motion','friends-air'].map(image))
   art.splice(0,art.length,...sheets)
   return
+ }
+ if(f.sheet==='Kurama'&&row===0){
+  // Optional layers must never block the base atlas on a slow connection.
+  for(const [i,key] of ['footsteps','claws','bijudama'].entries()){
+   void image('kurama-'+key).then(im=>{art[12+i]=im}).catch(()=>{})
+  }
  }
  const [body,fx,extra,spirit]=await Promise.all([image(atlas(f.sheet,row)),image(f.team==='founders'?'founder-effects':'action-fx'),
   f.team==='founders'?image('motion-'+f.sheet.toLowerCase()):base(f)===-1?image('action-'+formName(row)):
@@ -151,6 +158,31 @@ export function paintFighter(c:C,o:Params){
   else if(kind==='beam'&&n==='Cell'&&row===1)frame=27
   else if(!fire){ax=-19;ay=-38}
  }
+ if(shot&&n==='Cell'&&after<.65){
+  if(row===1){
+   if(slot===0){
+    frame=fire?18:age<200?1:age<405?16:17
+    ax=fire?36:-17;ay=fire?-48:-39
+   }else if(slot===1){
+    frame=age<155?3:age<310?12:27
+    ax=46;ay=-54;r=5
+   }else{
+    frame=age<260?1:age<460?2:fire?28:21
+    ax=0;ay=-45
+   }
+  }else if(row===0){
+   if(slot===0)frame=fire?24:age<270?1:2
+   if(slot===2)frame=fire?18:age<270?19:16
+  }
+ }
+ if(shot&&n==='Frieza'&&high){
+  // Leave clearance for the corona above the fingertip, even in the 360px preview.
+  const top=pos.y*100/size-10
+  const margin=row===2?1.41:1.12
+  y=Math.max(y,Math.min(0,r*margin-ay-top))
+  const maxRadius=Math.max(1,(top+y+ay+r)/(1+margin))
+  if(r>maxRadius){ay+=r-maxRadius;r=maxRadius}
+ }
  if(morph>=0)frame=morph<.27?1:morph<.74?2:0
  if(o.rest&&!shot&&morph<0){
   if(n==='Goku')frame=t%8700<2100?33:t%8700<2600?13:0
@@ -206,9 +238,15 @@ export function paintFighter(c:C,o:Params){
   }
  }
  if(fox&&frame===15){c.font='bold 12px sans-serif';c.fillStyle='#564aca';c.fillText('z Z',18,-46+sin(t*.003)*4)}
- if(n==='Cell'&&row!==2||n==='Frieza'||saiyan&&row===2){
-  const tail=n==='Cell'?'#578e28':n==='Frieza'?['#e2d9fa','#ffcd34','#37294b'][row]:'#9e2623'
-  const k=shot&&kind==='tail'?u*power:n==='Frieza'&&frame===14?.8:0
+ if(!shot&&morph<0&&quality&&frame>=4&&frame<=9){
+  const distance=o.distance??t*.002
+  if(n==='Broly'||n==='Buu')wake(c,n,row,distance,frame===9)
+  if(fox&&!evolved&&art[12])strip(c,art[12],distance*15%36,-112,-50,128)
+ }
+ // All Frieza forms and both early Cell sheets already include the tail.
+ if(n==='Cell'&&kind==='tail'&&shot&&fire&&after<.65||saiyan&&row===2){
+  const tail=n==='Cell'?'#578e28':'#9e2623'
+  const k=shot&&kind==='tail'?u*power:0
   for(const [w,ink] of [[9,'#281f3a'],[6,tail]] as const){
    c.strokeStyle=ink;c.lineWidth=w;c.beginPath();c.moveTo(-11,-32)
    c.bezierCurveTo(-53,2,-65,-38+18*sin(t*.006),-43+14*sin(t*.004)+k*(dx+43),-48+k*(dy+48));c.stroke()
@@ -217,6 +255,7 @@ export function paintFighter(c:C,o:Params){
  if(shot&&(n==='Buu'||n==='Broly')&&combatMove(skill.name)){
   c.restore()
   const state=combat(c,art[row],art[20+row],skill,age,dx,dy,t,!!shot.clash)
+  if(quality&&!shot.clash)impact(c,n==='Broly',row,dx,dy,(age-contact)/460,color)
   if(!shot.clash&&fire)burst(c,dx,dy,slot===2?87:47,(age-contact)/550,color)
   c.restore()
   return {frame:state.frame,x:pos.x+dir*state.x*size/100,y:pos.y+state.y*size/100}
@@ -262,12 +301,28 @@ export function paintFighter(c:C,o:Params){
    ax=kind==='rings'?35:kind==='bow'?42:40
    ay=evolved?-52:kind==='bow'?-51:kind==='rings'?-55:-44
   }
-  if(fox){ax=37;ay=evolved?-49:-34}
+  if(fox){ax=evolved?37:slot===2?52:37;ay=evolved?-49:-34}
   const a=x+ax,b=y+ay
   // Match Final Flash for both charge and release across all slots.
   const kamehameha=skill.name.includes('Kamehameha')
   if(kamehameha)r=holdRadius
-  if(armor&&kind==='rings'){
+  if(fox&&!evolved&&slot===2&&!fire&&art[14]){
+   strip(c,art[14],charge*18,a-40,b-64,256)
+  }else if(fox&&!evolved&&!fire&&slot!==2){
+   loop(c,a,b,4+charge*9,color,2,.7)
+  }else if(n==='Cell'&&row===1&&slot===2){
+   const phase=fire?u:charge
+   c.save();c.globalAlpha*=1-unit(after*2)
+   for(let j=0;j<4;j++){
+    const radius=fire?32+u*(65+j*16):9+charge*(18+j*4)
+    loop(c,0,-45,radius,j%2?'#ffec66':color,2,1)
+   }
+   if(fire){
+    burst(c,0,-45,155,phase,color)
+    if(!shot.clash)burst(c,dx,dy,87,(age-contact)/550,color)
+   }
+   c.restore()
+  }else if(armor&&kind==='rings'){
    const progress=fire?u:0
    const scale=fire?1-unit(after*2):.22+.78*charge
    magatama(c,a+(dx-a)*progress,b+(dy-b)*progress,t,color,scale)
@@ -312,7 +367,14 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
  const count=quality===2?120:quality===1?40:10
  c.save();c.globalAlpha=1-unit((after-.22)*2.2)
  if(quality){c.shadowBlur=quality*3;c.shadowColor=color}
- if(blade){
+ if(n==='Kurama'&&row===0&&kind==='claw'&&art[13]){
+  c.translate(x,y);c.rotate(angle-.48)
+  for(let i=-1;i<=1;i++)strip(c,art[13],u*23+after*25,-91,-44+i*9,128)
+ }else if(n==='Kurama'&&row===0&&kind==='roar'){
+  shockwave(c,a,b,angle,Math.hypot(dx-a,dy-b),u)
+ }else if(n==='Kurama'&&row===0&&kind==='nova'){
+  core(c,x,y,24+u*5,t)
+ }else if(blade){
   if(blade.pattern==='cut')for(let j=0;j<3;j++){
    c.save();c.globalAlpha*=.28;c.translate(x-j*26,y+42);draw(c,art,n,row,13+j%2,t);c.restore()
   }
