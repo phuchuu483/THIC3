@@ -96,6 +96,7 @@ export function actor(c:C,art:HTMLImageElement[],cat:boolean,row:number,pose:Pos
  }else if(pose==='stand'){
   sprite(c,art[0],index,5)
  }else if(!row&&pose!=='cast'){
+  if(pose==='sleep')c.scale(1,.98+.02*Math.sin(t/260))
   const action={sleep:cat?9:11,give:cat?1:5,fetch:cat?0:5,raise:cat?2:6,cheer:cat?3:7,cast:cat?1:5}[pose]
   sprite(c,art[1],action,4)
  }else if(pose==='sleep'){

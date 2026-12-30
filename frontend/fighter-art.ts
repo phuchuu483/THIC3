@@ -1,3 +1,4 @@
+import {meal} from './meal'
 import {impact,wake,strip,shockwave,core} from './pet-effects'
 import {travel} from './friend-motion'
 import {paintFriend,dress,swapTime} from './friend-art'
@@ -187,12 +188,12 @@ export function paintFighter(c:C,o:Params){
   x-=11*sin(Math.PI*unit(u*2.4))
  }
  if(morph>=0)frame=morph<.27?1:morph<.74?2:0
- if(o.rest&&!shot&&morph<0){
-  if(n==='Goku'&&row===-1){
+ const pause=(o.restAge??t)%8700
+ if(o.rest&&!shot&&morph<0&&frame===0){
+  if(n==='Goku'){
    // Pose 33 is the bowl on action-base. Pose 13 on the body sheet is a punch.
-   const elapsed=(o.restAge??t)%8700
-   if(frame===0&&elapsed>=180&&elapsed<1580&&art[20+row])frame=33
-  }else if(n==='Goku')frame=t%8700<2100?33:t%8700<2600?13:0
+   if(pause>=180&&pause<1580&&art[20+row])frame=33
+  }
   if(n==='Vegeta')frame=32
   if(n==='Vegeto')frame=t%7000<2300?12:0
   if(n==='Frieza')frame=t%6500<900?2:0
@@ -279,6 +280,8 @@ export function paintFighter(c:C,o:Params){
   spiritSprite(c,art[11],awakening(morph,o.reverse),o.reverse?1-morph:morph,quality)
  }else if(evolved&&art[11]&&morph<0&&!shot&&o.travel!==undefined){
   spiritSprite(c,art[11],o.travel)
+ }else if(n==='Goku'&&row===-1&&frame===33&&o.rest&&!shot&&morph<0){
+  meal(c,art[19],pause-180)
  }else draw(c,art,n,row,frame,t)
  if(n==='Cell'&&(morph>=0||frame===30)){
   for(let j=0;j<24;j++){
