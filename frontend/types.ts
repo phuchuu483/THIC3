@@ -11,8 +11,8 @@ export interface User {
   last: string;
   role: 'admin' | 'user';
 }
-export type LoginResponse=User|{step:'pin'|'password'|'setup';remaining?:number};
-export type LookupResult={username:string;name:string;existing:boolean;temporary?:{ticket:string;password:string;expires:number}};
+export type LoginResponse=User|{step:'pin'|'password'|'setup';remaining?:number;teacherRequired?:boolean};
+export type LookupResult={username:string;name:string;existing:boolean;pinSaved?:boolean};
 export type PinRequest={id:string;name:string;room:string;username:string;created:number;existing:boolean};
 export type RecoveryStatus={state:'expired'}|{state:'done';username:string}|
  ({username:string;expires:number}&({state:'pending'|'denied'}|{state:'approved';temporary:string}));

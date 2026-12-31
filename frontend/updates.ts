@@ -62,16 +62,33 @@ export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notif
   document.addEventListener('input',event=>{
     if(event.target instanceof Element)edited.add(event.target);
   },true);
-  function safe(){
-    if(document.hidden || !navigator.onLine || !allowed() || document.fullscreenElement)return false;
-    if(Array.from(document.querySelectorAll<HTMLMediaElement>('audio,video')).some(el=>!el.paused && !el.ended))return false;
-    const dirty=Array.from(document.querySelectorAll('input,textarea,select,[contenteditable]')).some(el=>edited.has(el));
-    return !dirty && !document.querySelector('dialog[open], [aria-modal="true"], iframe:focus') &&
-      !document.activeElement?.matches('textarea, input, select, [contenteditable="true"]');
+  function blocked(agent=false,requested=false){
+    if(document.hidden)return 'hidden';
+    if(!navigator.onLine)return 'network';
+    if(document.fullscreenElement)return 'fullscreen';
+    if(!allowed())return 'busy';
+    if(Array.from(document.querySelectorAll<HTMLMediaElement>('audio,video')).some(el=>!el.paused && !el.ended))return 'media';
+    // A cleared login form may retain both focus and input events indefinitely.
+    // Never discard a partially entered account, PIN, recovery form or other draft.
+    const login=agent&&document.querySelector('form[data-form="login"]');
+    if(login&&(document.querySelector('.lookup-card')||
+      Array.from(login.querySelectorAll<HTMLInputElement>('input')).some(el=>el.type==='checkbox'?el.checked:!!el.value)))return 'form';
+    const cleared=login&&(requested||Date.now()-lastInput>=60000);
+    const emptyLoginField=(el:Element|null)=>!!(cleared&&el&&login&&login.contains(el)&&el.matches('input'));
+    const dirty=Array.from(document.querySelectorAll('input,textarea,select,[contenteditable]')).some(el=>edited.has(el)&&!emptyLoginField(el));
+    if(document.querySelector('dialog[open], [aria-modal="true"], iframe:focus'))return 'dialog';
+    if(dirty)return 'form';
+    if(!emptyLoginField(document.activeElement)&&document.activeElement?.matches('textarea, input, select, [contenteditable="true"]'))return 'focus';
+    return '';
+  }
+  const safe=()=>!blocked();
+  function restartState(requested=false){
+    if(loading)return 'loading';
+    if(document.querySelector('.lp-lesson-screen, [data-exam], [data-study-page="attempt"]'))return 'lesson';
+    return blocked(true,requested)||(Date.now()-lastInput<(requested?3000:10000)?'activity':'ready');
   }
   // Native Agent checks this again immediately before handing off to a signed update.
-  Object.assign(window,{lumiRestartSafe:()=>!loading&&safe()&&Date.now()-lastInput>=10000&&
-    !document.querySelector('.lp-lesson-screen, [data-exam], [data-study-page="attempt"]')});
+  Object.assign(window,{lumiRestartSafe:()=>restartState()==='ready',lumiRestartState:restartState});
   function refresh(){
     window.clearTimeout(refreshTimer);
     if(!pending || document.hidden || !navigator.onLine){box.hidden=true;return;}
@@ -81,7 +98,7 @@ export function startUpdates(allowed:()=>boolean, idleAllowed:()=>boolean, notif
     if(box.hidden)shownAt=Date.now();
     box.hidden=false;
     const message=(pending.note || 'Cập nhật để sử dụng các cải tiến mới nhất.')+
-      (pending.mode==='idle' && idleAllowed()?' Trang chủ sẽ tự cập nhật sau 60 giây không thao tác.':'');
+      (pending.mode==='idle' && idleAllowed()?' Lumi sẽ tự cập nhật sau 60 giây không thao tác.':'');
     if(detail.textContent!==message)detail.textContent=message;
     if(!loading && !checking && pending.mode==='idle' && idleAllowed() && document.hasFocus()
       && Date.now()-Math.max(lastInput,shownAt)>idleTime)void activate(true);

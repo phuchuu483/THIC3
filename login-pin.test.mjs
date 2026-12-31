@@ -31,8 +31,8 @@ test('Popup tạo PIN cần nhập lại, popup đăng nhập chỉ cần một 
  assert.equal(login.match(/type="password"/g).length,4);
  assert.match(login,/Nhập mã PIN/);
  assert.doesNotMatch(login,/name="confirm"/);
- assert.match(login,/Dùng mật khẩu/);
- assert.match(login,/Quên mã PIN/);
+ assert.doesNotMatch(login,/Dùng mật khẩu|Quên mã PIN|Quên mật khẩu|Xin thầy cô/);
+ assert.match(login,/Quay lại/);
  assert.match(login,/role="alert">Còn 2 lần thử/);
  for(const html of [setup,login]){
   assert.equal(html.match(/pattern="\[0-9\]"/g).length,html.match(/type="password"/g).length);

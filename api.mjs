@@ -798,7 +798,10 @@ async function api(req,res,url,user,data) {
    policy.viewRequest=views.request(policy.stationId,instance);
    policy.instruction=views.instruction(policy.stationId,instance);
    policy.screen=views.screen(policy.stationId,instance);
-   if(req.agentReleases)policy.agentRelease=req.agentReleases.report(policy.stationId,instance,req.headers);
+   if(req.agentReleases){
+    policy.agentRelease=req.agentReleases.report(policy.stationId,instance,req.headers);
+    policy.restartAgent=!!req.agentReleases.pending(policy.stationId,instance);
+   }
   }
   return policy;
  }
@@ -818,9 +821,11 @@ async function api(req,res,url,user,data) {
   // Replacing a password or renaming an account invalidates its previous PIN.
   const binding=student?pinBinding(account):null;
   const pinRecord=()=>get('SELECT misses FROM student_pins WHERE owner=? AND binding=?',account.id,binding);
+  const fallback=async locked=>locked&&student&&lookupAccounts?.inRoster(account.id)&&await matches(defaultPassword,account.password)
+   ?{step:'password',teacherRequired:true}:locked&&req.lumiStudentLan?{step:'password',remaining:0}:{step:'password'};
   if(data.action==='pin-status'){
    const record=student&&await pinRecord();
-   return {step:record&&record.misses<5?'pin':'password'};
+   return record&&record.misses<5?{step:'pin'}:fallback(record?.misses>=5);
   }
   if(req.lumiStudentLan&&account?.role==='admin')fail(403,'Kênh LAN chỉ dành cho học sinh.');
   const byPin=data.action==='pin';
@@ -832,7 +837,7 @@ async function api(req,res,url,user,data) {
    // Reserve a try before hashing, including concurrent requests on different devices.
    reservation=student&&await get(`UPDATE student_pins SET misses=misses+1
     WHERE owner=? AND binding=? AND misses<5 RETURNING pin_hash,misses`,account.id,binding);
-   if(!reservation)return {step:'password'};
+   if(!reservation)return fallback(student&&(await pinRecord())?.misses>=5);
   }
   const raw=byPin?data.pin:typeof data.password==='string' && data.password.length<=128 ? data.password : '';
   const ready=pendingChecks.get(req);
@@ -843,7 +848,7 @@ async function api(req,res,url,user,data) {
    ?student&&lookupAccounts?.consume(req,account,data.ticket,raw)
    :ready&&ready.stored===stored&&ready.raw===raw?ready.check:matches(raw,stored);
   if (!await verified||!account) {
-   if(byPin)return {step:reservation.misses===5?'password':'pin',remaining:5-reservation.misses};
+   if(byPin)return reservation.misses===5?{...await fallback(true),remaining:0}:{step:'pin',remaining:5-reservation.misses};
    if (!limit || limit.until<=now()) failures.set(address,{until:now()+60_000,count:1});
    else limit.count++;
    fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');
@@ -855,6 +860,15 @@ async function api(req,res,url,user,data) {
   }
   failures.delete(address);
   if(student){
+   // The shared classroom password is only for initial enrollment.
+   if(!byPin&&!temporary&&raw===defaultPassword&&lookupAccounts?.inRoster(account.id)){
+    const record=pinRecord();
+    if(record){
+     if(record.misses>=5)fail(429,'PIN đã bị khóa. Em nhờ thầy cô cấp lại PIN nhé.');
+     return {step:'pin'};
+    }
+    if(!setting)return {step:'setup'};
+   }
    if(data.action==='password'&&(!await pinRecord()||data.resetPin===true))return {step:'setup'};
    if(setting){
     writePin(account,encoded);
@@ -1214,6 +1228,14 @@ async function api(req,res,url,user,data) {
    return {ok:true};
   });
   if(path==='/api/admin/stations'){
+   if(method==='POST'&&['restartAgent','cancelRestart'].includes(data.action)){
+    if(!req.agentReleases||req.lumiStudentLan||user?.role!=='admin')fail(403,'Chỉ quản trị viên trên máy giáo viên được điều khiển Agent.');
+    if(typeof data.id!=='string'||typeof data.instance!=='string'||!/^[a-f0-9]{32}$/.test(data.instance)||
+      !get('SELECT 1 FROM station_agent WHERE id=? AND instance=? AND stamp>?',data.id,data.instance,now()-20000)||
+      !req.agentReleases.restart(req,user,data.id,data.instance,data.action==='cancelRestart'))
+     fail(409,'Máy đang ngoại tuyến, đã đổi phiên hoặc cần cập nhật Lumi Agent.');
+    return {ok:true};
+   }
    if(method==='GET'&&url.searchParams.has('room')){
     const time=now(),rows=await stationRead({rows:query,write:run,fail},time,null,true);
     if(views){

@@ -23,24 +23,48 @@ sealed partial class Desktop {
   }catch(TimeoutException){return null;}
   finally{preparing=null;core.WebResourceResponseReceived-=Observe;}
  }
- bool CanRestart()=>StudentShell&&!online&&!checkingLink&&!IsDisposed&&!lifetime.IsCancellationRequested&&connected&&proof!=null&&
-  !examActive&&presentationDeadline==0&&coverUntil==0&&viewKey==null&&game==null&&
-  departures.Count==0&&!sendingDeparture&&!restarting&&school?.CoreWebView2!=null;
+ bool restartRequested;
+ string restartState="idle";
+ string? RestartBlock(){
+  if(restarting)return "restarting";
+  if(examActive)return "exam";
+  if(presentationDeadline!=0)return "presentation";
+  if(coverUntil!=0)return "cover";
+  if(viewKey!=null)return "sharing";
+  if(game!=null)return "game";
+  if(online)return "cloud";
+  if(!connected||proof==null)return "network";
+  if(departures.Count!=0||sendingDeparture)return "sending";
+  if(!StudentShell||IsDisposed||lifetime.IsCancellationRequested||school?.CoreWebView2==null)return "loading";
+  return null;
+ }
+ bool CanRestart()=>!checkingLink&&RestartBlock()==null;
+ async Task<bool> PageReady(bool requested){
+  var script="window.lumiRestartState?.("+(requested?"true":"false")+") ?? (window.lumiRestartSafe?.()===true?'ready':'busy')";
+  var reason=System.Text.Json.JsonSerializer.Deserialize<string>(await school!.CoreWebView2.ExecuteScriptAsync(script));
+  restartState=reason is "ready" or "hidden" or "network" or "fullscreen" or "busy" or "media" or "form" or "dialog" or "focus" or "loading" or "lesson" or "activity"?reason:"busy";
+  return restartState=="ready";
+ }
  async Task RestartWhenSafe(){
-  if(checkingRestart||AgentUpdate.Pending is not string release)return;
+  var release=AgentUpdate.Pending;
+  bool requested=restartRequested;
+  if(checkingRestart||(!requested&&release==null))return;
+  if(AgentUpdate.WaitingForUpdate){restartState="download";return;}
   checkingRestart=true;
   try{
-   const string check="window.lumiRestartSafe?.() === true";
-   if(await school!.CoreWebView2.ExecuteScriptAsync(check)!="true"||!CanRestart())return;
-   if(!await Task.Run(()=>AgentUpdate.Verified(release))||!CanRestart())return;
+   if(!await PageReady(requested)||!CanRestart())return;
+   if(release!=null){
+    restartState="verify";
+    if(!await Task.Run(()=>AgentUpdate.Verified(release))||!CanRestart())return;
+   }
+   restartState="handoff";
    var ticket=await PrepareContinuation();
    if(ticket==null||!CanRestart())return;
-   var ready=await school!.CoreWebView2.ExecuteScriptAsync(check);
-   if(ready!="true"||!CanRestart()||release!=AgentUpdate.Pending)return;
-   if(!AgentUpdate.Launch(release,ticket))return;
+   if(!await PageReady(requested)||!CanRestart()||release!=AgentUpdate.Pending||requested!=restartRequested)return;
+   if(!(release==null?AgentUpdate.RestartCurrent(ticket):AgentUpdate.Launch(release,ticket))){restartState="launch";return;}
    restarting=true;
    Close();
-  }catch(InvalidOperationException){}catch(System.Runtime.InteropServices.COMException){}
+  }catch(Exception ex)when(ex is InvalidOperationException or System.Runtime.InteropServices.COMException or System.Text.Json.JsonException){restartState="loading";}
   finally{checkingRestart=false;}
  }
  long presentationDeadline;

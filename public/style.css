@@ -6464,6 +6464,7 @@ button.recovery-reminder{position:fixed;inset:auto 16px 18px auto;z-index:200;ma
 .sky-login .lookup-card .lookup-recover{color:#075bce;background:#edf6ff;border-radius:14px;min-height:48px}
 .sky-login .lookup-recover svg{width:21px;height:21px}
 .sky-login .lookup-card .lookup-secret{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;padding:12px 16px;font:700 1.1em/1.45 monospace}
+.sky-login .lookup-card .lookup-initial{pointer-events:none;user-select:none;cursor:default}
 .sky-login .lookup-card .sky-pin-row{width:100%;gap:10px}
 .sky-login .lookup-card .sky-pin-row input{width:100%;min-width:0;min-height:0;height:clamp(52px,7.6svh,76px);aspect-ratio:auto;box-sizing:border-box;text-align:center;font:900 1.4em LumiNunito,sans-serif;padding:0;border:2px solid #bbd6ff;border-radius:14px;background:#fff;color:#075bce}
 .sky-login .lookup-card .sky-pin-row input:focus{border-color:#2185ff;box-shadow:0 0 0 3px #2185ff1a;outline:none}
@@ -9087,6 +9088,10 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .lp-panel,.lp-charts section{background:linear-gradient(135deg,#fff,#fafbff);border:1px solid #cedbf7;border-radius:20px;box-shadow:0 5px 14px #375caa14;min-width:0;padding:var(--pg-pad)}
 .lp-tools,.lp-metrics>div,.lp-person,.lp-split,.lp-manage,.lp-assigned,.lp-panel h2,.lp-lock,.lp-split p{display:flex;align-items:center;gap:.65em}
 .lp-tools{flex-wrap:wrap}
+.lp-restart{justify-content:space-between;gap:12px}
+.lp-restart>div{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+.lp-restart [role=status]{margin-top:4px}
+.lp-restart button{max-width:100%;white-space:normal}
 .lp-tools small{margin-left:auto}
 .lp-search{position:relative}
 .lplay .lp-tools :is(select,.lp-search){width:auto;max-width:15em;flex:1 1 8em;min-width:0}

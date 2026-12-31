@@ -48,10 +48,8 @@ export function PinRow({name,label,busy,autoFocus=false,visible=false}:{name:'pi
   </div>;
 }
 
-export function PinDialog({setup,username,problem,busy,submit,password,recover,confirmOnly,requestPin}:{
-  confirmOnly?:boolean;requestPin?:()=>void;
-  recover:()=>void;
-  setup:boolean;username:string;problem:string;busy:boolean;submit:(e:FormEvent)=>void;password:(note?:string,reset?:boolean)=>void
+export function PinDialog({setup,username,problem,busy,submit,close}:{
+  setup:boolean;username:string;problem:string;busy:boolean;submit:(e:FormEvent)=>void;close:()=>void
 }){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
@@ -60,19 +58,16 @@ export function PinDialog({setup,username,problem,busy,submit,password,recover,c
     panel.querySelector('input')?.focus();
     return ()=>panel.close();
   },[]);
-  return <dialog className="sky-pin-dialog" ref={ref} aria-labelledby="pin-title" onCancel={e=>{e.preventDefault();if(!busy)password()}}>
+  return <dialog className="sky-pin-dialog" ref={ref} aria-labelledby="pin-title" onCancel={e=>{e.preventDefault();if(!busy)close()}}>
     <form onSubmit={submit}>
-      <h2 id="pin-title">{confirmOnly?'Xác nhận mã PIN':setup?'Tạo mã PIN':'Nhập mã PIN'}</h2>
+      <h2 id="pin-title">{setup?'Tạo mã PIN':'Nhập mã PIN'}</h2>
       <p>Tài khoản <strong>{username}</strong></p>
-      {setup&&<p>{confirmOnly?'Em nhập lại 4 số vừa chọn khi tra cứu nhé!':'Chọn 4 chữ số để đăng nhập nhanh lần sau. Giữ bí mật mã này nhé!'}</p>}
-      {!confirmOnly&&<PinRow name="pin" label="Mã PIN gồm 4 chữ số" busy={busy}/>}
+      {setup&&<p>Chọn 4 chữ số để đăng nhập nhanh lần sau. Giữ bí mật mã này nhé!</p>}
+      <PinRow name="pin" label="Mã PIN gồm 4 chữ số" busy={busy}/>
       {setup&&<PinRow name="confirm" label="Nhập lại mã PIN" busy={busy}/>}
       {problem&&<p role="alert">{problem}</p>}
       <button type="submit" disabled={busy}>{setup?'Lưu PIN và đăng nhập':'Đăng nhập'}</button>
-      <button type="button" disabled={busy} onClick={()=>password()}>{setup?'Quay lại':'Dùng mật khẩu'}</button>
-      {!setup&&<button type="button" disabled={busy} onClick={()=>password('Nhập mật khẩu để tạo mã PIN mới.',true)}>Quên mã PIN?</button>}
-      {!setup&&<button type="button" disabled={busy} onClick={recover}>Quên mật khẩu?</button>}
-      {!setup&&requestPin&&<button type="button" disabled={busy} onClick={requestPin}>Xin thầy cô cấp lại PIN</button>}
+      <button type="button" disabled={busy} onClick={close}>Quay lại</button>
     </form>
   </dialog>;
 }

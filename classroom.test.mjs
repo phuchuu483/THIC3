@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {stationRead,configurePlayTrial,enroll} from './classroom.mjs';
+import {releaseManager} from './classroom-windows/Lan/releases.mjs';
 
 test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lumi',async t=>{
  process.env.STUDY_DB=':memory:';
@@ -12,8 +13,13 @@ test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lum
  let db;
  (await import('./api.mjs')).onLocalApiReady(x=>{db=x});
  const {handleRequest}=await import('./server.mjs');
+ const releases=releaseManager({enabled:true,latest:null,readLatest:null});
  const server=createServer((req,res)=>{
   if(req.headers['x-simulated-lan']==='1')req.lumiStudentLan=true;
+  if(req.headers['x-test-agent']){
+   req.agentReleases=releases;
+   req.headers.host='127.0.0.1:3000';
+  }
   return handleRequest(req,res);
  }).listen(0,'127.0.0.1');
  await once(server,'listening');
@@ -41,6 +47,21 @@ test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lum
  const agent=key=>request('station/policy',{authorization:'LumiDesktop '+secret,'x-lumi-instance':key});
  assert.equal((await agent(instance)).exitFor,0);
  assert.equal((await manage())[0].instance,instance);
+ {
+  const pollHeaders={'x-test-agent':'1','x-simulated-lan':'1',authorization:'LumiDesktop '+secret,
+   'x-lumi-instance':instance,'x-lumi-running':'1798710637','x-lumi-restart-state':'form'};
+  const teacher={...admin,'x-test-agent':'1',origin:'http://127.0.0.1:3000'};
+  const command={action:'restartAgent',id:row.id,instance};
+  assert.equal((await request('station/policy',pollHeaders)).restartAgent,false);
+  await request('admin/stations',{...teacher,...student},command,403);
+  await request('admin/stations',teacher,command);
+  assert.equal((await request('station/policy',pollHeaders)).restartAgent,true);
+  const info=(await request('admin/stations?room=1',teacher)).rows[0].agentUpdate;
+  assert.equal(info.reason,'form');
+  assert.ok(info.restartUntil);
+  await request('admin/stations',teacher,{...command,action:'cancelRestart'});
+  assert.equal((await request('station/policy',pollHeaders)).restartAgent,false);
+ }
  {
  const prepare='station/prepare-restart';
  const ticket=crypto.randomUUID().replaceAll('-','').repeat(2);

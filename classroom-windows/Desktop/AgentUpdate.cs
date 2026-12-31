@@ -32,7 +32,7 @@ static class AgentUpdate {
   var parent=Environment.GetEnvironmentVariable(ParentVariable);
   if(parent==null)return true;
   Environment.SetEnvironmentVariable(ParentVariable,null);
-  if(!Installed||Here.Name!="release-"+Release||!WaitForPid(parent))return false;
+  if(!Installed||(Here.Name!="release-"+Release&&!Here.Name.StartsWith("app-",StringComparison.OrdinalIgnoreCase))||!WaitForPid(parent))return false;
   ReadContinuation();
   return true;
  }
@@ -75,6 +75,14 @@ static class AgentUpdate {
    return true;
   }catch(Exception ex){failed=true;staged=null;Log(ex);return false;}
  }
+ public static bool RestartCurrent(string ticket){
+  if(!Installed||Pending!=null||failed)return false;
+  try{
+   using var child=StartChild(Here.FullName,"--student-shell --room",ticket);
+   return true;
+  }catch(Exception ex){Log(ex);return false;}
+ }
+ public static bool WaitingForUpdate=>announced!=null&&Pending==null;
  public static void Report(HttpRequestMessage request){
   if(!Installed)return;
   request.Headers.Add("X-Lumi-Running",Release);

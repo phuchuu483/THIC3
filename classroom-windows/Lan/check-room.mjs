@@ -63,9 +63,10 @@ try{
  // The embedded WebView supplies neither a station token nor a trusted station ID.
  const web=(path,body,bridge,read=false)=>call(path,undefined,body,bridge,'',read);
  assert.equal(await web('account-lookup'),200);
+ assert.equal((await web('account-lookup',undefined,undefined,true)).studentAgent,true);
  assert.equal(await web('admin/account-lookup'),403);
  assert.equal(await web('account-lookup',undefined,'b'.repeat(32)),403);
- const username='student.demo',password=crypto.randomUUID(),pin='0427';
+ const username='student.demo',password=(await import('../../password-recovery.mjs')).defaultPassword,pin='0427';
  const info={name:'Nguyễn An',room:'3/1'};
  const salt=crypto.randomUUID();
  const encoded=salt+':'+(await import('node:crypto')).scryptSync(password,salt,64).toString('hex');
@@ -74,11 +75,22 @@ try{
  const find=()=>web('account-lookup',{...info,action:'find',pin},undefined,true);
  const draft=await find();
  assert.equal(draft.username,username);
+ assert.equal(draft.initialPassword,password);
  assert.equal(draft.temporary,undefined);
- assert.equal(await web('login',{action:'set-pin',username,password,pin,confirm:pin}),200);
+ const enrollPin={...info,action:'enroll',pin,confirm:pin};
+ assert.equal(await web('account-lookup',{...enrollPin,confirm:'9999'}),400);
+ const attempts=await Promise.all([web('account-lookup',enrollPin),web('account-lookup',enrollPin)]);
+ assert.deepEqual(attempts.sort(),[200,409]);
+ assert.equal(await web('account-lookup',{...enrollPin,pin:'1111',confirm:'1111'}),409);
+ const verified=await web('account-lookup',{...info,action:'verify',pin},undefined,true);
+ assert.deepEqual(verified,{username,name:info.name,existing:true});
+ assert.equal((await web('login',{action:'pin-status',username},undefined,true)).step,'pin');
+ assert.equal((await web('login',{action:'password',username,password},undefined,true)).step,'pin');
+ assert.equal((await web('login',{action:'set-pin',username,password,pin:'1234',confirm:'1234'},undefined,true)).step,'pin');
  assert.equal(await web('login',{action:'pin',username,pin}),200);
  assert.equal(await web('account-lookup',{...info,action:'find',pin:'9999'}),400);
- const {temporary}=await find();
+ const {temporary,initialPassword}=await find();
+ assert.equal(initialPassword,undefined);
  assert.ok(temporary?.password&&temporary.ticket);
  const login={action:'lookup-login',username,password:temporary.password,ticket:temporary.ticket};
  const other='b'.repeat(32);
@@ -87,9 +99,32 @@ try{
  assert.equal(await call('station/policy'),200);
  assert.equal(await web('login',login),200);
  assert.equal(await web('login',login),401);
+ for(let i=1;i<=5;i++){
+  const result=await web('login',{action:'pin',username,pin:'1111'},undefined,true);
+  assert.equal(result.remaining,5-i);
+  assert.equal(!!result.teacherRequired,i===5);
+ }
+ assert.equal((await web('login',{action:'pin-status',username},undefined,true)).teacherRequired,true);
+ assert.equal(await web('login',{action:'password',username,password}),429);
+ assert.equal((await web('login',{action:'pin',username,pin},undefined,true)).teacherRequired,true);
  assert.equal(await web('account-lookup',{...info,action:'request'}),200);
  assert.equal(db.query('SELECT COUNT(*) n FROM lookup_requests')[0].n,1);
  assert.equal(await web('admin/account-lookup',{approve:true}),403);
+ const privatePassword=crypto.randomUUID();
+ const privateHash=salt+':'+(await import('node:crypto')).scryptSync(privatePassword,salt,64).toString('hex');
+ db.run("UPDATE users SET password=? WHERE username=?",privateHash,username);
+ const status=()=>web('login',{action:'pin-status',username},undefined,true);
+ assert.deepEqual(await status(),{step:'password'});
+ assert.equal((await web('account-lookup',{...info,action:'check'},undefined,true)).teacherRequired,true);
+ assert.equal(await web('login',{action:'set-pin',username,password:privatePassword,pin,confirm:pin}),200);
+ for(let i=1;i<=5;i++){
+  assert.deepEqual(await status(),{step:'pin'});
+  const result=await web('login',{action:'pin',username,pin:'1111'},undefined,true);
+  assert.deepEqual(result,{step:i===5?'password':'pin',remaining:5-i});
+ }
+ assert.deepEqual(await status(),{step:'password',remaining:0});
+ assert.equal(await web('login',{action:'password',username,password:privatePassword}),200);
+ assert.deepEqual(await status(),{step:'pin'});
  db.run('UPDATE station_agent SET stamp=0');
  assert.equal(await web('account-lookup'),403);
  assert.equal(await web('login',{action:'pin',username,pin}),403);

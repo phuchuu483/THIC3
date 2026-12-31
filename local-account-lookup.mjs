@@ -1,4 +1,5 @@
 import {randomBytes,randomInt} from 'node:crypto';
+import {defaultPassword} from './password-recovery.mjs';
 
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim().replace(/\s+/g,' ');
 
@@ -99,7 +100,7 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
    });
   }
   const scope=clientScope(req);
-  if(req.method==='GET')return {enabled:true};
+  if(req.method==='GET')return {enabled:true,pinEnrollment:true,studentAgent:!!req.lumiStudentLan};
   if(req.method!=='POST')fail(405,'Phương thức không hợp lệ.');
   const time=now(),address=req.socket.remoteAddress;
   for(const [owner,g] of grants)if(g.expires<=time)grants.delete(owner);
@@ -121,16 +122,38 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
     WHERE lookup_requests.binding<>excluded.binding`,u.id,randomBytes(16).toString('hex'),stamp(u),time);
    return {sent:true};
   }
-  if(data.action==='check')return {existing:hasPin(u)};
-  if(data.action!=='find'||typeof data.pin!=='string'||!/^\d{4}$/.test(data.pin))invalid();
+  if(data.action==='check'){
+   if(!hasPin(u)&&!await matches(defaultPassword,u.password))
+    return req.lumiStudentLan?{existing:false,teacherRequired:true}:{existing:false,passwordLogin:u.username};
+   return {existing:hasPin(u)};
+  }
+  if(typeof data.pin!=='string'||!/^\d{4}$/.test(data.pin))invalid();
   const result={username:u.username,name:(u.last+' '+u.first).trim(),existing:hasPin(u)};
+  if(data.action==='enroll'){
+   if(hasPin(u))fail(409,'Tài khoản đã có PIN. Em tra cứu lại nhé.');
+   if(data.confirm!==data.pin)fail(400,'Hai mã PIN chưa khớp.');
+   // A personal password must still be verified via the rate-limited login flow.
+   if(!await matches(defaultPassword,u.password))fail(403,'Em đăng nhập bằng mật khẩu riêng để tạo PIN nhé.');
+   const encoded=await hash(data.pin);
+   return transact(()=>{
+    const latest=find();
+    if(clientScope(req)!==scope||latest.length!==1||latest[0].id!==u.id||
+       hasPin(latest[0])||stamp(latest[0])!==stamp(u))fail(409,'Thông tin đã thay đổi. Em tra cứu lại nhé.');
+    writePin(u,encoded);
+    run('DELETE FROM lookup_requests WHERE owner=?',u.id);
+    return {...result,pinSaved:true};
+   });
+  }
+  if(data.action!=='find'&&data.action!=='verify')invalid();
+  if(data.action==='verify'&&!hasPin(u))invalid();
   if(hasPin(u)){
-   const attempt=get(`UPDATE student_pins SET misses=misses+1 WHERE owner=? AND binding=? AND misses<5 RETURNING pin_hash`,u.id,binding);
+   const attempt=get(`UPDATE student_pins SET misses=misses+1 WHERE owner=? AND binding=? AND misses<5 RETURNING pin_hash,misses`,u.id,binding);
    if(!attempt)fail(429,'PIN đã bị khóa. Em dùng mật khẩu hoặc xin cấp lại PIN nhé.');
-   if(!await matches(data.pin,attempt.pin_hash))fail(400,'Mã PIN chưa đúng. Em thử lại nhé.');
+   if(!await matches(data.pin,attempt.pin_hash))fail(400,attempt.misses===5?'PIN đã bị khóa. Em dùng mật khẩu riêng hoặc xin thầy cô cấp lại PIN.':'Mã PIN chưa đúng. Em còn '+(5-attempt.misses)+' lần thử.');
    const latest=find();
    if(latest.length!==1||stamp(latest[0])!==stamp(u))invalid();
    run('UPDATE student_pins SET misses=0 WHERE owner=? AND pin_hash=?',u.id,attempt.pin_hash);
+   if(data.action==='verify')return result;
    const ticket=randomBytes(32).toString('hex');
    const password=String(randomInt(10000000,100000000));
    const expires=now()+300000;
@@ -138,8 +161,14 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
    grants.set(u.id,{scope,stamp:stamp(u),ticket:digest(ticket),proof:digest(ticket+password),expires,errors:0});
    result.temporary={ticket,password,expires};
   }
-  // A first-time draft is NOT a credential. Only password-authenticated set-pin can save it.
+  else if(req.lumiStudentLan&&await matches(defaultPassword,u.password)){
+   const latest=find();
+   if(clientScope(req)!==scope||latest.length!==1||stamp(latest[0])!==stamp(u)||hasPin(latest[0]))invalid();
+   result.initialPassword=defaultPassword;
+  }
+  // Only password-authenticated set-pin can save a first-time draft.
   return result;
  }
- return {handle,consume,clientScope};
+ const inRoster=id=>!!get('SELECT 1 FROM lookup_classes WHERE owner=?',id);
+ return {handle,consume,clientScope,inRoster};
 }

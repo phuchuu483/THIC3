@@ -37,10 +37,35 @@ function publish(){
    });
  });
 }
-export function releaseManager({run=publish,latest=current(),enabled=!!process.env.LOCALAPPDATA&&process.platform==='win32'&&
+export function releaseManager({run=publish,latest=current(),readLatest=run===publish?current:null,enabled=!!process.env.LOCALAPPDATA&&process.platform==='win32'&&
  existsSync(join(process.env.LOCALAPPDATA,'LumiLanPilot','room.json'))}={}){
  let state={latest,phase:'idle'};
+ let nextCheck=0;
+ function refresh(){
+  if(enabled&&readLatest&&state.phase!=='building'&&Date.now()>=nextCheck){
+   nextCheck=Date.now()+5000;
+   const id=version(readLatest());
+   if(id&&(!state.latest||id>state.latest))state={phase:'published',latest:id};
+  }
+  return state;
+ }
  const reports=new Map();
+ const requests=new Map();
+ function pending(id,instance){
+  const request=requests.get(id);
+  if(request&&request.instance===instance&&request.until>Date.now())return request.until;
+  requests.delete(id);
+  return 0;
+ }
+ function restart(req,admin,id,instance,cancel=false){
+  if(!local(req)||req.method!=='POST'||admin?.role!=='admin'||req.headers.origin!=='http://'+req.headers.host||
+   req.headers['sec-fetch-site']==='cross-site'||!/^application\/json(;|$)/i.test(req.headers['content-type']||''))return false;
+  const r=reports.get(id);
+  if(!r?.restartSupported||!instance||r.instance!==instance||r.seen<=Date.now()-20000)return false;
+  if(cancel)requests.delete(id);
+  else if(!pending(id,instance))requests.set(id,{instance,until:Date.now()+120000});
+  return true;
+ }
  const local=req=>enabled&&!req.lumiStudentLan&&['127.0.0.1','::1'].includes(req.socket.remoteAddress)&&
   /^(localhost|127\.0\.0\.1):3000$/.test(req.headers.host||'');
  function start(req,admin){
@@ -59,14 +84,19 @@ export function releaseManager({run=publish,latest=current(),enabled=!!process.e
  function report(id,instance,headers){
   const running=version(headers['x-lumi-running']);
   const staged=version(headers['x-lumi-staged']);
-  if(running)reports.set(id,{instance,running,staged,autoRestart:headers['x-lumi-auto-restart']==='1',failed:headers['x-lumi-update-error']==='1'});
+  const reason=headers['x-lumi-restart-state'];
+  const restartSupported=typeof reason==='string'&&/^[a-z-]{1,32}$/.test(reason);
+  if(running)reports.set(id,{instance,running,staged,seen:Date.now(),restartSupported,reason:restartSupported?reason:null,
+   autoRestart:headers['x-lumi-auto-restart']==='1',failed:headers['x-lumi-update-error']==='1'});
   else reports.delete(id);
-  return state.latest;
+  if(!running||!restartSupported)requests.delete(id);
+  pending(id,instance);
+  return refresh().latest;
  }
  function status(row){
   const entry=reports.get(row.id);
   if(!row.instance||!entry||row.instance!==entry.instance)return null;
-  return entry;
+  return {...entry,restartUntil:pending(row.id,row.instance)};
  }
- return {start,local,report,status,info:()=>state};
+ return {start,local,report,status,info:refresh,restart,pending};
 }

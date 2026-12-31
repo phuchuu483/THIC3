@@ -7,15 +7,28 @@ import type {PlayApi,Panel} from './play';
 import {ClassroomLive} from './classroom-live';
 import {Present} from './present';
 type Release={latest:string|null;phase:'idle'|'building'|'published'|'failed'};
-export type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null;instance:string|null;exitAllowed:boolean;screen?:'open'|'pause'|'blank';departures?:{total:number;latest:number}|null;agentUpdate?:{running:string;staged:string|null;failed:boolean;autoRestart?:boolean}|null};
+export type Station={id:string;name:string;automatic:number|null;owner:number|null;until:number;online:boolean;testing:boolean;host:string|null;instance:string|null;exitAllowed:boolean;screen?:'open'|'pause'|'blank';departures?:{total:number;latest:number}|null;agentUpdate?:{running:string;staged:string|null;failed:boolean;autoRestart?:boolean;restartSupported?:boolean;restartUntil?:number;reason?:string}|null};
+const restartReasons:Record<string,string>={
+ exam:'Đang thi hoặc chờ thu bài',lesson:'Đang mở bài học hoặc bài làm',presentation:'Đang xem trình chiếu',
+ cover:'Màn hình đang bị khóa hoặc che',sharing:'Đang chia sẻ màn hình',game:'Đang chơi',cloud:'Đang học trên Production',
+ network:'Chờ kết nối lại',sending:'Đang gửi dữ liệu về máy giáo viên',loading:'Đang tải giao diện',
+ hidden:'Cửa sổ đang ẩn',fullscreen:'Trang đang ở chế độ toàn màn hình',busy:'Trang đang bận hoặc có thay đổi chưa lưu',
+ media:'Đang phát âm thanh hoặc video',form:'Đang nhập thông tin hoặc còn nội dung chưa lưu',focus:'Con trỏ đang ở ô nhập liệu',
+ dialog:'Đang mở hộp thoại',activity:'Học sinh vừa thao tác',download:'Đang tải bản mới',verify:'Đang kiểm tra bản cập nhật',
+ handoff:'Chờ xác nhận giữ phiên đăng nhập',launch:'Chưa mở được Agent mới',restarting:'Đang khởi động lại',
+ ready:'Đã sẵn sàng',idle:'Chờ Agent kiểm tra điều kiện'
+};
 function updateLabel(row:Station,latest:string|null){
  const info=row.agentUpdate;
  if(!row.instance)return 'Chờ kết nối';
  if(!info)return 'Chưa báo phiên bản';
+ if(info.failed)return 'Cập nhật lỗi · Agent sẽ thử lại';
+ const reason=info.restartSupported?restartReasons[info.reason??'']||'Đang kiểm tra':'Bản cũ chưa báo lý do';
+ if(info.restartUntil)return 'Đã yêu cầu khởi động lại · '+reason;
  if(!latest)return 'Bản '+info.running;
  if(info.running>=latest)return 'Đang chạy bản mới';
- if(info.staged===latest)return info.autoRestart?'Đã tải · chờ tự khởi động lại khi rảnh':'Đã tải · cần mở lại Agent';
- return info.failed?'Tải lỗi · sẽ thử lại':'Chờ tải xong';
+ if(info.staged===latest)return info.autoRestart?'Đã tải · '+reason:'Đã tải · cần mở lại Agent';
+ return 'Chờ tải xong';
 }
 const vnTime=(stamp:number)=>new Date(stamp).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});
 function DepartureHistory({api,station}:{api:PlayApi;station:Station}){
@@ -101,6 +114,12 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  },[rows]);
  const approvals=usePlayPage(pending,'máy','',4);
  const s=visible.find(r=>r.id===selected)??visible[0];
+ const restartUntil=s?.agentUpdate?.restartUntil||0;
+ function restart(){
+  if(!s?.instance||!s.agentUpdate?.restartSupported)return;
+  if(!restartUntil&&!confirm('Khởi động lại Lumi Agent trên '+s.name+' khi an toàn? Lệnh có hiệu lực 2 phút. Windows vẫn chạy.'))return;
+  void send(restartUntil?'cancelRestart':'restartAgent',{id:s.id,instance:s.instance});
+ }
  const person=owners.get(s?.owner??0);
  const status=(r:Station)=>!r.online?'Ngoại tuyến':r.screen==='pause'?'Đã yêu cầu khóa':r.screen==='blank'?'Đã yêu cầu che':r.testing?'Testing':r.host||owners.get(r.owner??0)?.game?'Đang chơi':'Trực tuyến';
  async function control(action:'pause'|'open'|'blank',machines:Station[]){
@@ -135,6 +154,16 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
     <summary>Trạng thái cập nhật · {rows.length} máy</summary>
     {rows.map(r=><p key={r.id}><b>{r.name}</b> · {updateLabel(r,release.latest)}</p>)}
    </details>}
+  </section>}
+  {release&&s&&<section className="lp-panel lp-tools lp-restart">
+   <div><strong>{s.name} · Lumi Agent {s.agentUpdate?.running}</strong>
+    <div role="status">{updateLabel(s,release.latest)}</div>
+    {restartUntil>0?<small>Chờ đến {vnTime(restartUntil)} · Giữ phiên đăng nhập khi khởi động lại</small>:
+     s.agentUpdate&&!s.agentUpdate.restartSupported?<small>Cần mở lại Agent sau khi tải bản hỗ trợ điều khiển từ xa.</small>:null}
+   </div>
+   <button type="button" disabled={busy||!s.instance||!s.agentUpdate?.restartSupported} onClick={restart}>
+    {restartUntil?'Hủy yêu cầu':'Khởi động lại Lumi Agent'}
+   </button>
   </section>}
   {canView&&<section className="lp-panel lp-tools">
    <b>{s?s.name:'Chưa chọn máy'}{s&&!s.instance?' · Chưa kết nối Agent':''}</b>

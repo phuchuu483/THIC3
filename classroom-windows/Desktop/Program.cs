@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 namespace LumiDesktop;
 record Login(string Address,string Key);
 record Instruction(string Key,string Action,string Text);
-record Policy(string? Host,int Ttl,int Remaining,string? Ticket,string Station,string Proof,string? StationId=null,bool? ExitAllowed=null,string? ViewRequest=null,Instruction? Instruction=null,string? Screen=null,string? AgentRelease=null);
+record Policy(string? Host,int Ttl,int Remaining,string? Ticket,string Station,string Proof,string? StationId=null,bool? ExitAllowed=null,string? ViewRequest=null,Instruction? Instruction=null,string? Screen=null,string? AgentRelease=null,bool RestartAgent=false);
 record Enrollment(bool Approved,bool Retrying=false,bool Prepared=false);
 internal static class Program {
  [STAThread]
@@ -142,7 +142,7 @@ sealed partial class Desktop:Form {
    }
    if(connected&&!polling&&now>=nextPoll){
     await Poll();
-    if(AgentUpdate.Pending!=null&&CanRestart())await RestartWhenSafe();
+    if((AgentUpdate.Pending!=null||restartRequested)&&CanRestart())await RestartWhenSafe();
    }
   };
   back.Visible=end.Visible=reset.Visible=false;
@@ -344,7 +344,10 @@ sealed partial class Desktop:Form {
  }
  async Task<Policy> Fetch(){
   using var req=new HttpRequestMessage(HttpMethod.Get,new Uri(site,"/api/station/policy"));
-  if(StudentShell&&Room)AgentUpdate.Report(req);
+  if(StudentShell&&Room){
+   AgentUpdate.Report(req);
+   req.Headers.Add("X-Lumi-Restart-State",RestartBlock()??restartState);
+  }
   using var response=await http.SendAsync(req,lifetime.Token);
   response.EnsureSuccessStatusCode();
   var rule=await response.Content.ReadFromJsonAsync<Policy>(lifetime.Token);
@@ -357,7 +360,11 @@ sealed partial class Desktop:Form {
    SetViewRequest(presentationDeadline==0?rule.ViewRequest:null);
    ApplyInstruction(rule.Instruction);
    SetScreen(rule.Screen);
-   if(Room)AgentUpdate.Notify(rule.AgentRelease);
+   if(Room){
+    AgentUpdate.Notify(rule.AgentRelease);
+    restartRequested=rule.RestartAgent;
+    if(!restartRequested&&AgentUpdate.Pending==null)restartState="idle";
+   }
    RefreshStudentWindow();
   }
   if(LocalPilot||Room&&!StudentOnly){

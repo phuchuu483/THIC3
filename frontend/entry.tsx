@@ -97,7 +97,7 @@ if('serviceWorker' in navigator && window.isSecureContext)
   void navigator.serviceWorker.register('/sw.js').catch(error=>console.warn('Lumi service worker:',error));
 void launch().then(()=>startUpdates(
   ()=>!starting && (policy?.[0]()??onLanding),
-  ()=>policy?.[1]()??false,
+  ()=>policy?.[1]()??(onLanding&&location.hostname==='127.0.0.1'&&!!document.querySelector('.sky-login:not(:has(.lookup-card))')),
   message=>policy?.[2](message)
 )).catch(error=>appRoot.render(<main className="loading"><p role="alert">{String(error)}</p>
   <button className="button primary" onClick={()=>location.reload()}>Thử lại</button></main>));
