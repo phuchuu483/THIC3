@@ -7,7 +7,7 @@ const hook=registerHooks({resolve(id,ctx,next){
  if(id.startsWith('./')&&ctx.parentURL&&existsSync(new URL(id+'.ts',ctx.parentURL)))return next(id+'.ts',ctx)
  return next(id,ctx)
 }})
-const {paintFighter}=await import('./frontend/fighter-art.ts')
+const {paintFighter,stageSize}=await import('./frontend/fighter-art.ts')
 hook.deregister()
 function draw(sheet,row,age,slot,dir=1){
  const calls=[]
@@ -98,4 +98,14 @@ test('Sáu dạng Kaiju dùng đúng ảnh di chuyển, tụ lực, tấn công 
    assert.ok(fired.calls.some(([fn])=>fn==='stroke'))
   }
  }
+})
+
+test('Kaiju lớn gấp ba và chừa chỗ cho đối thủ trên màn hình nhỏ',()=>{
+ for(const pet of fighters.filter(f=>f.team==='kaiju')){
+  assert.equal(stageSize(pet,104,1440,800,true),104*1.28*3)
+  assert.equal(stageSize(pet,78,390,800,false),78*1.28*3)
+  assert.ok(stageSize(pet,78,390,800,true)<195)
+  assert.ok(stageSize(pet,78,740,300,true)<290)
+ }
+ assert.equal(stageSize(fighters.find(f=>f.sheet==='Goku'),104,1440,800,true),104)
 })

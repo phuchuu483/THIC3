@@ -5,7 +5,7 @@ import {skillCount} from './fighter-kits'
 import {approachTime,comboEnd,evades,exchange,meleePose} from './duel-motion'
 import {MotionPath,bounce,volleySize,volleyDuration,volleyCount,volleyAngle,finishEnd,finishHit,type Flight} from './fighter-motion'
 import {dizzy,fury,execution} from './fighter-gestures'
-import {paintFighter,loadForm,moveFor,fighterSize} from './fighter-art'
+import {paintFighter,loadForm,moveFor,stageSize} from './fighter-art'
 import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import type {Fighter} from '../pixel-pets.mjs'
@@ -32,6 +32,7 @@ export function FighterStage(props:Props){
   let W=0,H=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
   const founders=cast[0].fighter.team==='founders'
   const shinobi=cast[0].fighter.team==='ninja'
+  const kaiju=cast[0].fighter.team==='kaiju'
   const standard=!shinobi&&cast[0].fighter.team!=='yokai'
   const skill=(sheet:string,row:number,slot:number)=>standard?moveFor(cast.find(m=>m.fighter.sheet===sheet)!.fighter,row,slot):
    shinobi?ninjaSkill(sheet,row,slot):yokaiSkill(sheet,row,slot)
@@ -65,7 +66,8 @@ export function FighterStage(props:Props){
   let finish:{victim:Pet;attacker:Pet;start:number;landed:boolean}|null=null
   const floor=(p:Pet)=>H-6-(pair?0:p.lane*S*.9)
   const form=(p:Pet)=>formIndex(p.sheet,p.row)
-  const size=(p:Pet)=>standard?S*fighterSize(p.fighter):shinobi?S:S*scaleFor(form(p))
+  const size=(p:Pet)=>standard?stageSize(p.fighter,S,W,floor(p),pair):shinobi?S:S*scaleFor(form(p))
+  const clashHeight=()=>H-6-(kaiju?size(pets[0])*.43:S*.58)
   function layout(){
    const old=W
    W=innerWidth
@@ -95,7 +97,7 @@ export function FighterStage(props:Props){
   }
   function defaultTarget(p:Pet){
    const other=pets.find(q=>q!==p)
-   return (other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-S*.52})
+   return (other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-(kaiju?size(p)*.43:S*.52)})
   }
   function holdTarget(p:Pet,aim:Point){
    if(p.sheet==='Minato'&&p.row===0)return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H-6)}
@@ -378,7 +380,7 @@ export function FighterStage(props:Props){
   }
   function comboDuel(dt:number){
    if(clock<next)return
-   const gap=Math.min(W*.26,S*2.4)
+   const gap=Math.min(W*.26,kaiju?size(pets[0])*.85:S*2.4)
    const rounds=shinobi?3:Math.max(2,...latest.current.cast.map(m=>m.forms.length))
    const lastRound=round===rounds-1
    if(beat<0){
@@ -407,7 +409,7 @@ export function FighterStage(props:Props){
     for(const p of pets){
      const opponent=pets.find(q=>q!==p)!
      const slot=cast[0].fighter.team==='solo'?(lastRound?2:1):clashSlot(p,opponent,round,lastRound)
-     fire(p,slot,{x:W/2,y:H-6-S*.58})
+     fire(p,slot,{x:W/2,y:clashHeight()})
      if(shinobi)p.shot!.start-=hitTime(p,slot)-contact
      p.shot!.clash=true
      if(p.sheet==='Gogeta'&&opponent.sheet==='Rose'&&opponent.row===3&&lastRound){
@@ -466,7 +468,7 @@ export function FighterStage(props:Props){
   }
   function paint(p:Pet,t:number){
    const b=p.button,s=size(p),a=p.press,shot=p.shot,f=form(p)
-   const margin=s*(shinobi&&p.row===2&&!p.flight ? .88 : .46)
+   const margin=kaiju?s*.5:s*(shinobi&&p.row===2&&!p.flight ? .88 : .46)
    p.x=clamp(p.x,margin,W-margin)
    const changing=clock-p.change<1000,phase=unit((clock-p.change)/1000)
    const hold=a&&!a.drag&&t-a.start>=340
@@ -537,7 +539,7 @@ export function FighterStage(props:Props){
       const fly=p.sheet==='Ghidorah'||p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&p.sheet!=='Godzilla'&&p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
       if(motion)y-=s*.39*motion.lift
-      else if(fly&&!pair)y-=s*.48*unit(Math.min(p.x,W-p.x)/s-.55)
+      else if(fly&&!pair)y-=s*(kaiju ? .2:.48)*unit(Math.min(p.x,W-p.x)/s-.55)
      }
      else if(combo<0)frame=clock-p.hit<390?30:0
     }
@@ -553,6 +555,10 @@ export function FighterStage(props:Props){
     if(hold&&(founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
     const cast=hold&&a&&aim?{age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start,ground:H-6}:undefined
+    if(kaiju){
+     x=clamp(x,s*.5,W-s*.5)
+     y=Math.max(y,s+8)
+    }
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
       frame,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
       rest:resting,restAge}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
@@ -645,7 +651,7 @@ export function FighterStage(props:Props){
     impact(hit)
    }else for(const p of pets)paint(p,t)
    if(swordClash>=0)clash(c,W/2,H-6-S*.45,S,clock-swordClash+300,0,['#ffbc42','#53ff88'])
-   if(duelStart>=0)clash(c,W/2,H-6-S*.58,S,clock-duelStart,round%3,
+   if(duelStart>=0)clash(c,W/2,clashHeight(),S,clock-duelStart,round%3,
     pets.map(p=>p.shot?.special?.color??skill(p.sheet,p.row,p.shot?.slot??2).color))
    if(finish){
     const {attacker,victim,start}=finish

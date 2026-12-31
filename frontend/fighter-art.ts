@@ -68,8 +68,13 @@ export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
 }
 export const moveFor=(f:Fighter,row:number,slot:number)=>slot===3?formSkill(f.sheet,row,slot)!:skillFor(f,slot===2?'hold':slot?'far':'near',row)
 export function fighterSize(f:Fighter){
- if(f.team==='kaiju')return 1.28
+ if(f.team==='kaiju')return 1.28*3
  return f.sheet==='Susanoo'?1.58:f.sheet==='Kurama'?1.22:1
+}
+// Leave room for a stride, knockback, and the second fighter on narrow stages.
+export function stageSize(f:Fighter,baseSize:number,width:number,floor:number,pair:boolean){
+ const desired=baseSize*fighterSize(f)
+ return f.team==='kaiju'?Math.max(1,Math.min(desired,width*(pair ? .42:.82),(floor-10)/1.14)):desired
 }
 function line(c:C,ink:string,width:number,...coords:number[]){
  c.beginPath();c.moveTo(coords[0],coords[1])
@@ -552,7 +557,8 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
    ?travelFrame(fighter.sheet==='Kurama',age%1300/360,(1300-age%1300)/360):undefined
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
-  paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size:(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter),
+  const size=fighter.team==='kaiju'?(cast?232:276):(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter)
+  paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size,
    quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){
    c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'
