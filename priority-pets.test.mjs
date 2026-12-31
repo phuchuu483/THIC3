@@ -7,7 +7,8 @@ const hook=registerHooks({resolve(id,ctx,next){
  if(id.startsWith('./')&&ctx.parentURL&&existsSync(new URL(id+'.ts',ctx.parentURL)))return next(id+'.ts',ctx)
  return next(id,ctx)
 }})
-const {paintFighter,stageSize}=await import('./frontend/fighter-art.ts')
+const {paintFighter,stageSize,moveFor}=await import('./frontend/fighter-art.ts')
+const {grapple,grappleDuration}=await import("./frontend/kaiju.ts")
 hook.deregister()
 function draw(sheet,row,age,slot,dir=1){
  const calls=[]
@@ -88,24 +89,54 @@ test('Sáu dạng Kaiju dùng đúng ảnh di chuyển, tụ lực, tấn công 
   assert.ok(existsSync('public/assets/duo-'+id+'-'+row+'.webp'))
   assert.ok(existsSync('public/assets/'+(row?'skin-'+id+'-'+row:'pet-'+id)+'.webp'))
   for(const dir of [-1,1]){
-   assert.equal(draw(sheet,row,400,2,dir).info.frame,2)
-   assert.equal(draw(sheet,row,1000,0,dir).info.frame,5)
+   assert.equal(draw(sheet,row,400,2,dir).info.frame,row===2?12:2)
+   assert.equal(draw(sheet,row,1000,0,dir).info.frame,(sheet==='Godzilla'?[5,9,9]:[12,8,9])[row])
    const fired=draw(sheet,row,1210,2,dir)
-   assert.equal(fired.info.frame,3)
+   const custom=sheet==='Godzilla'?row===2:row===1
+   assert.equal(fired.info.frame,custom?13:3)
    const sprites=fired.calls.filter(([fn])=>fn==='drawImage')
-   assert.equal(sprites.length,sheet==='Ghidorah'?4:1)
-   assert.ok(sprites.every(([,im])=>im.id===row))
+   assert.equal(sprites.length,sheet==='Ghidorah'&&!custom?4:1)
+   assert.ok(sprites.every(([,im])=>im.id===(custom?20:0)+row))
    assert.ok(fired.calls.some(([fn])=>fn==='stroke'))
   }
  }
 })
 
-test('Kaiju lớn gấp ba và chừa chỗ cho đối thủ trên màn hình nhỏ',()=>{
+test('Kaiju giảm một nửa và chừa chỗ cho đối thủ trên màn hình nhỏ',()=>{
  for(const pet of fighters.filter(f=>f.team==='kaiju')){
-  assert.equal(stageSize(pet,104,1440,800,true),104*1.28*3)
-  assert.equal(stageSize(pet,78,390,800,false),78*1.28*3)
-  assert.ok(stageSize(pet,78,390,800,true)<195)
-  assert.ok(stageSize(pet,78,740,300,true)<290)
+  assert.equal(stageSize(pet,104,1440,800,true),104*1.28*3/2)
+  assert.equal(stageSize(pet,78,390,800,false),78*1.28*3/2)
+  assert.ok(stageSize(pet,78,390,800,true)===390*.21)
+  assert.ok(stageSize(pet,78,740,300,true)<145)
  }
  assert.equal(stageSize(fighters.find(f=>f.sheet==='Goku'),104,1440,800,true),104)
+})
+
+test('18 chiêu Kaiju có tên riêng và vẽ được ở cả hai hướng',()=>{
+ const names=new Set()
+ for(const pet of fighters.filter(f=>f.team==='kaiju'))for(const row of [0,1,2]){
+  assert.ok(existsSync('public/assets/duo-'+pet.sheet.toLowerCase()+'-'+row+'-actions.webp'))
+  for(const slot of [0,1,2]){
+   names.add(moveFor(pet,row,slot).name)
+   for(const dir of [-1,1])for(const age of [400,1000,1210,1510]){
+    const {calls,info}=draw(pet.sheet,row,age,slot,dir)
+    assert.ok(info.frame>=0&&info.frame<16)
+    assert.ok(calls.flat().every(v=>typeof v!=='number'||Number.isFinite(v)))
+    assert.equal(calls.filter(c=>c[0]==='save').length,calls.filter(c=>c[0]==='restore').length)
+   }
+  }
+ }
+ assert.equal(names.size,18)
+})
+
+test('Kaiju nhấc, quật, phóng điện và trở về tư thế nghỉ',()=>{
+ for(const kind of [0,2]){
+  const victim=kind===0
+  assert.ok(grapple(grappleDuration*.54,kind,victim).height>.6)
+  assert.equal(grapple(grappleDuration*.82,kind,victim).pose,15)
+  assert.equal(grapple(grappleDuration,kind,victim).pose,0)
+ }
+ assert.equal(grapple(900,1,true).bolt,true)
+ assert.equal(grapple(900,1,false).bolt,false)
+ assert.equal(grapple(grappleDuration,1,true).bolt,false)
 })
