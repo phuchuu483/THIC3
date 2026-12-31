@@ -283,23 +283,79 @@ const sockets=[
  [[[18,-67]],[[38,-47]],[[0,-76]],[[25,-4]],[[-21,-73],[15,-69]],[[-16,-77],[26,-71]]],
  [[[15,-65]],[[37,-40]],[[-17,-82]],[[45,-32]],[[6,-34]],[[9,-41]]],
 ]
-const coronaWidth=4.2
-function crystalSpikes(c:C,x:number,y:number,dx:number,u:number,ink:string){
- const count=Math.max(1,Math.min(14,Math.ceil(Math.abs(dx-x)/18)))
- const width=Math.min(8,Math.abs(dx-x)/count*.48)
- beam(c,x,y,lerp(x,dx,u),-2,ink,0,2,false,false)
- for(let i=1;i<=count;i++){
-  const h=clamp(u*count-i+1)*(i===count?52:14+9*Math.abs(sin(i*4)))
-  if(!h)continue
-  const a=lerp(x,dx,i/count)
-  c.fillStyle=ink;c.strokeStyle='#ddfaff';c.lineWidth=1
-  c.beginPath();c.moveTo(a-width,-2);c.lineTo(a-width*.8,-h*.67)
-  c.lineTo(a,-h);c.lineTo(a+width,-h*.56);c.lineTo(a+width,-2)
-  c.closePath();c.fill();c.stroke()
-  c.beginPath();c.moveTo(a,-h);c.lineTo(a-1,-2);c.stroke()
- }
-}
+const energyScale=1.5
+const coronaWidth=4.2*energyScale
 
+// Facets are painted in local coordinates, so each shard can grow and tilt
+// independently while its base stays on the fissure.
+function shard(c:C,x:number,h:number,tilt:number,w:number){
+ if(h<.3)return
+ c.save();c.translate(x,0);c.rotate(tilt)
+ const face=(color:string,...xy:number[])=>{
+  c.beginPath()
+  for(let i=0;i<xy.length;i+=2)c.lineTo(xy[i],xy[i+1])
+  c.closePath();c.fillStyle=color;c.fill()
+ }
+ c.beginPath();c.moveTo(-w,0);c.lineTo(-w,-h*.72);c.lineTo(0,-h)
+ c.lineTo(w,-h*.78);c.lineTo(w*.66,0);c.closePath()
+ const g=c.createLinearGradient(0,0,0,-h)
+ for(const [at,color] of [[0,'#fffaff'],[.24,'#e195ff'],[.54,'#7933fa'],[.8,'#757cff'],[1,'#bcffff']] as const)g.addColorStop(at,color)
+ c.fillStyle=g;c.fill();c.strokeStyle='#ddfaff';c.lineWidth=.75;c.stroke()
+ face('#a2ffff',0,-h,w,-h*.78,w*.22,-h*.62)
+ face('#e4dfff',0,-h,-w,-h*.72,w*.22,-h*.62)
+ face('#5beaffaa',w,-h*.78,w*.22,-h*.62,w*.66,0)
+ face('#ffffff99',0,-h,w*.22,-h*.62,-w*.5,-h*.15)
+ face('#fffaff',-w,0,w*.2,-h*.49,w*.38,0)
+ c.restore()
+}
+function crystalSpikes(c:C,x:number,y:number,dx:number,u:number,age:number){
+ const count=Math.max(1,Math.min(9,Math.ceil(Math.abs(dx-x)/45)))
+ const fade=clamp((age-contact)/380)
+ const tip=lerp(x,dx,u)
+ c.save();c.globalAlpha*=1-fade
+ glow(c,x,y,18*(1-u),'#be53ff')
+ c.beginPath();c.moveTo(x,y)
+ for(let i=1;i<=count*5;i++){
+  const f=i/(count*5)
+  if(f>=u)break
+  c.lineTo(lerp(x,dx,f),-3+sin(i*17)*2)
+ }
+ c.lineTo(tip,-3)
+ for(const [w,color] of [[7,'#b746ff66'],[3,'#ea7dff'],[1.2,'white']] as const){
+  c.strokeStyle=color;c.lineWidth=w;c.stroke()
+ }
+ for(let i=1;i<=count;i++){
+  const f=i/count,progress=clamp((u-f)*count+1)
+  if(!progress)break
+  const a=lerp(x,dx,f),peak=i===count
+  const height=(peak?112:16+50*f*f+sin(i*5)*6)*(1-(1-progress)**3)
+  const h=height*(1-fade*fade)
+  c.save();c.translate(a,-3)
+  glow(c,0,-h*.24,h*.68,'#aa45ff')
+  if(peak){
+   shard(c,-11,h*.69,-.23,8)
+   shard(c,6,h*.75,.59,10)
+  }
+  shard(c,-5,h*.78,-.06,Math.min(7,h*.12))
+  shard(c,0,h,peak?.23:.33,Math.min(13,h*.15))
+  shard(c,4,h*.52,.79,Math.min(8,h*.13))
+  glow(c,0,-4,h*.31,'#f488ff')
+  for(let j=0;j<(peak?14:5);j++){
+   const seed=i*9+j*13
+   const life=clamp((age-release-(contact-release)*(i-1)/count)/740)
+   const px=sin(seed)*(8+life*height*.58),py=-height*(.24+.77*Math.abs(cos(seed)))*sin(PI*life)
+   c.save();c.translate(px,py);c.rotate(seed+life*6)
+   if(j%3===0&&fade===0){
+    c.fillStyle='#442573';c.fillRect(-2,-1,4,3)
+   }else{
+    c.fillStyle=j%2?'#cbfaff':'#f1aaff';c.fillRect(-.7,-2,1.4,4)
+   }
+   c.restore()
+  }
+  c.restore()
+ }
+ c.restore()
+}
 function paintCrystalPair(c:C,o:Params){
  const {fighter,row,art,pos,size,dir,time:t,shot}=o
  const red=fighter.sheet==='Destoroyah',slot=shot?.slot??0,age=shot?.age??0
@@ -317,7 +373,7 @@ function paintCrystalPair(c:C,o:Params){
   else if(age>330||!slot)pose=slot*3+1
   else pose=slot*3
  }else if(o.kaijuPose!==undefined)pose=o.kaijuPose===15?3:8
- else if(walking)pose=[9,0,10,0][Math.floor((o.distance??t/740)*6)%4]
+ else if(walking)pose=12+Math.floor(o.distance===undefined?t/105:o.distance/.24)%8
  else if([13,14,27].includes(o.frame))pose=8
  else if(o.frame>=17)pose=3
  else if(idle&&red&&sin(t*.003)<-.4)pose=11
@@ -327,7 +383,8 @@ function paintCrystalPair(c:C,o:Params){
  if(o.kaijuSpin){c.translate(0,-42);c.rotate(o.kaijuSpin);c.translate(0,42)}
  if(idle)c.scale(1,1+.016*sin(t*.004))
  const tile=192
- c.drawImage(art[row],pose%4*tile,Math.floor(pose/4)*tile,tile,tile,-50,-100,100,100)
+ const run=pose>=12,index=run?pose-12:pose
+ c.drawImage(run?art[20]:art[row],index%4*tile,Math.floor(index/4)*tile,tile,tile,-50,-100,100,100)
  if(idle){
   const breath=.5+.5*sin(t*.004)
   if(red)glow(c,11,-35,7+7*breath,ink)
@@ -345,6 +402,8 @@ function paintCrystalPair(c:C,o:Params){
   const dx=(shot.target.x-pos.x)*dir*100/size,dy=(shot.target.y-pos.y)*100/size
   const points=sockets[Number(red)][slot*2+Number(fired)]
   const ground=!red&&slot===1&&!shot.clash
+  const scale=slot===1?1:energyScale
+  if(ground&&fired&&age<contact+380)crystalSpikes(c,points[0][0],points[0][1],dx,u,age)
   if(!fired&&pose===slot*3+1){
    for(const [x,y] of points){
     glow(c,x,y,(full?22:14)*power,ink)
@@ -356,14 +415,13 @@ function paintCrystalPair(c:C,o:Params){
      }
     }
    }
-  }else if(fired&&age<contact+235){
+  }else if(fired&&!ground&&age<contact+235){
    c.save();c.globalAlpha*=1-clamp((age-contact)/235)
    for(const [i,[x,y]] of points.entries()){
     const tx=lerp(x,dx,u),ty=lerp(y,dy,u)
-    if(ground)crystalSpikes(c,x,y,dx,u,ink)
-    else if(detached){
+    if(detached){
      if(u===1)continue
-     if(slot===0){glow(c,tx,ty,17,ink);ring(c,tx,ty,7,ink)}
+     if(slot===0){glow(c,tx,ty,17*scale,ink);ring(c,tx,ty,7*scale,ink)}
      else{
       c.save();c.translate(tx,ty);c.rotate(Math.atan2(dy-y,dx-x))
       arc(c,-22,0,22,-1.13,1.13,ink);c.restore()
@@ -375,11 +433,11 @@ function paintCrystalPair(c:C,o:Params){
       const v=u*j/28
       c.lineTo(lerp(x,dx,v),lerp(y,dy,v)+bend*sin(PI*v))
      }
-     c.strokeStyle=ink;c.lineWidth=full?7:4;c.stroke()
-     c.strokeStyle='#fff';c.lineWidth=1.6;c.stroke()
-     glow(c,tx,ty+bend*sin(PI*u),9,ink)
+     c.strokeStyle=ink;c.lineWidth=(full?7:4)*scale;c.stroke()
+     c.strokeStyle='#fff';c.lineWidth=1.6*scale;c.stroke()
+     glow(c,tx,ty+bend*sin(PI*u),9*scale,ink)
     }else{
-     const width=red?(full?13:9):coronaWidth
+     const width=red?(full?13:9)*scale:coronaWidth
      beam(c,x,y,tx,ty,ink,t,width,false,!red)
      glow(c,x,y,2*width,ink);glow(c,tx,ty,2.4*width,ink)
     }

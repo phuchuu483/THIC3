@@ -198,3 +198,21 @@ test('SpaceGodzilla và Destoroyah dùng đúng ba chiêu ở dạng gốc',()=>
   }
  }
 })
+
+test('Mỗi Kaiju mới chạy đủ 8 bước theo quãng đường, hai hướng cùng nhịp',async()=>{
+ const {default:sharp}=await import('sharp')
+ for(const sheet of ['SpaceGodzilla','Destoroyah']){
+  const fighter=fighters.find(f=>f.sheet===sheet)
+  const {width,height,hasAlpha}=await sharp('public/assets/duo-'+sheet.toLowerCase()+'-run.webp').metadata()
+  assert.deepEqual([width,height,hasAlpha],[768,384,true])
+  const art=[],calls=[]
+  art[20]={}
+  const c=new Proxy({},{get:(_,key)=>key==='drawImage'?(...args)=>calls.push(args):()=>{}})
+  for(const dir of [-1,1])for(let step=0;step<=8;step++){
+   paintFighter(c,{fighter,art,row:0,pos:{x:210,y:300},size:145,frame:4,dir,time:1000,quality:2,distance:step*.24})
+   const [img,x,y]=calls.at(-1)
+   assert.equal(img,art[20])
+   assert.deepEqual([x,y],[step%4*192,Math.floor(step%8/4)*192])
+  }
+ }
+})

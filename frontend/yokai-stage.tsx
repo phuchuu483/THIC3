@@ -552,7 +552,7 @@ export function FighterStage(props:Props){
     if(standard){
      if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
      else if(p.running){
-      const fly=p.sheet==='Ghidorah'||p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&p.sheet!=='Godzilla'&&p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
+      const fly=p.sheet==='Ghidorah'||p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&!isCrystalPair(p.sheet)&&p.sheet!=='Godzilla'&&p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
       if(motion)y-=s*.39*motion.lift
       else if(fly&&!pair)y-=s*(kaiju ? .2:.48)*unit(Math.min(p.x,W-p.x)/s-.55)
