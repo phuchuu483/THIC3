@@ -28,11 +28,12 @@ export const evades=(p:Actor)=>p.sheet==='Goku'&&p.row===3
 export function meleePose(p:Actor,size:number,center:number,attacking:boolean,ninja:boolean,beat:ReturnType<typeof exchange>){
  const {close,active,since,thrust,kick,index,recoil}=beat
  const dodge=!attacking&&evades(p)
- const reach=ninja?(kick ? .39:.35):p.sheet==='Susanoo' ? .43:p.sheet==='Kurama' ? .41:kick ? .425:.39
- const guard=p.sheet==='Susanoo'||p.sheet==='Kurama' ? .26:.19
+ const giant=p.sheet==='Godzilla'||p.sheet==='Ghidorah'
+ const reach=giant ? .47:ninja?(kick ? .39:.35):p.sheet==='Susanoo' ? .43:p.sheet==='Kurama' ? .41:kick ? .425:.39
+ const guard=giant ? .37:p.sheet==='Susanoo'||p.sheet==='Kurama' ? .26:.19
  const back=dodge ? .34*thrust:(index===5 ? .26:.13)*recoil
  const shift=attacking?(.42-reach+.165)*thrust:((.42-guard-.165)*thrust-back)
- const x=p.x+(center-p.dir*.42*size-p.x)*close+p.dir*size*shift
+ const x=p.x+(center-p.dir*(giant ? .5:.42)*size-p.x)*close+p.dir*size*shift
  const y=p.y-size*(attacking?(index===4 ? .085:0)*thrust:dodge ? .18*thrust:(index===5 ? .13:.045)*recoil)
  const guardPose=1
  let frame=guardPose

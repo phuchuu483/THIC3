@@ -46,7 +46,9 @@ function heads(c:C,im:HTMLImageElement,row:number,t:number){
  function part(x:number,y:number,w:number,h:number){
   c.drawImage(im,x,cell+y,w,h,x,y,w,h)
  }
- part(0,0,hinge,cell)
+ // Exclude a stray sliver from the adjacent Mecha charge drawing.
+ const inset=row===2?7:0
+ part(inset,0,hinge-inset,cell)
  return heights.map((y,i)=>{
   const top=i===0?0:Math.floor((heights[i-1]+y)/2)-6
   const bottom=i===2?cell:Math.floor((heights[i+1]+y)/2)-6
@@ -75,13 +77,15 @@ export function paintKaiju(c:C,o:Params){
  const dx=shot?(shot.target.x-pos.x)*dir*100/size:0
  const dy=shot?(shot.target.y-pos.y)*100/size:0
  const rush=slot===0?flight*(1-clamp((fade-.1)/.62)):0
- const x=(dx-40)*rush
+ const x=Math.max(0,dx-45)*rush
  const lift=dragon&&moving&&!shot?9+4*sin(t*.019):0
- const y=(dy+35)*rush-lift
+ const y=Math.max(100-pos.y*100/size,dy+35)*rush-lift
  c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
  c.lineJoin='round';c.lineCap='round'
  c.save();c.translate(x,y)
- if(hit)c.rotate(frame===31?-.82:-.18)
+ if(hit){
+  c.translate(0,-40);c.rotate(frame===31?-.82:-.18);c.translate(0,40)
+ }
  if(!moving&&!shot&&!o.melee&&!hit)c.scale(1,1+.018*sin(t*.004))
  if(!dragon&&moving&&!shot)c.translate(0,-3*Math.abs(sin(stride*PI/2)))
  const factor=100/cell
@@ -114,7 +118,7 @@ export function paintKaiju(c:C,o:Params){
    if(slot===2){
     const width=dragon?laser?7:row===1?6:4:row===2?22:13
     beam(c,a,b,tx,ty,ink,t+i*91,width,dragon&&!laser,!dragon&&row===1)
-    glow(c,a,b,width*1.7,ink)
+    glow(c,a,b,Math.min(14,width*1.7),ink)
     if(!dragon&&row===2){
      c.save();c.translate(a,b);c.rotate(Math.atan2(ty-b,tx-a))
      const length=Math.hypot(tx-a,ty-b)
