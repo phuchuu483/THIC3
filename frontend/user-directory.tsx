@@ -4,6 +4,10 @@ import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
 import {actionIcon,button,fullName,icon,state} from './shared';
 import type {AdminData,AdminUser} from './types';
+import {useEffect,useState} from 'react';
+import {useLookup} from './account-lookup';
+import {Popup} from './password-recovery';
+import type {Api} from './studio-model';
 
 const metrics=[['points','Điểm'],['coins','Xu'],['streak','Streak']] as const;
 type Metric=typeof metrics[number][0];
@@ -13,7 +17,19 @@ const number=(n:number)=>n.toLocaleString('vi-VN');
 const roleName=(u:AdminUser)=>u.role==='admin'?'Quản trị viên':'Học sinh';
 const avatar=(u:AdminUser)=>u.avatar||(u.role==='admin'?'/assets/admin-profile-avatar.png':'/assets/hv-avatar.png');
 
-export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id:number)=>void}){
+export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards:(id:number)=>void;api:Api}){
+ const local=useLookup(api);
+ const [classes,store]=useState<Record<number,string>>({});
+ const [member,edit]=useState<AdminUser|null>(null);
+ const [saving,lock]=useState(false),[problem,warn]=useState('');
+ useEffect(()=>{
+  if(!local)return;
+  let live=true;
+  api<{owner:number;room:string}[]>('/admin/account-lookup','POST',{action:'classes'}).then(rows=>{
+   if(live)store(Object.fromEntries(rows.map(r=>[r.owner,r.room])));
+  }).catch(()=>{if(live)warn('Không tải được lớp tra cứu.')});
+  return ()=>{live=false};
+ },[local,api]);
  const {users}=data;
  const [filters,setFilters]=usePageState('users.filters',defaults);
  const [limit,setLimit]=usePageState('users.limit',state.limit);
@@ -49,6 +65,26 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
    })}
   </div>
   <div className="tile directory-panel">
+   {!member&&problem&&<p role="alert">{problem}</p>}
+   {member&&<Popup title="Lớp tra cứu tài khoản" close={()=>{if(!saving)edit(null)}}>
+    <p>{fullName(member)} · {member.username}</p>
+    <form onSubmit={async e=>{
+     e.preventDefault();e.stopPropagation();
+     if(saving)return;
+     const room=String(new FormData(e.currentTarget).get('room')??'').trim();
+     lock(true);warn('');
+     try{
+      await api('/admin/account-lookup','POST',{action:'assign',owner:member.id,username:member.username,previous:classes[member.id]??'',room});
+      store(prev=>({...prev,[member.id]:room}));edit(null);
+     }catch(err){warn(err instanceof Error?err.message:'Không lưu được lớp.')}
+     finally{lock(false)}
+    }}>
+     <label>Lớp <input name="room" autoFocus defaultValue={classes[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
+     <p>Chỉ dùng trên máy này. Để trống rồi lưu nếu muốn ngừng tra cứu tài khoản này.</p>
+     {problem&&<p role="alert">{problem}</p>}
+     <button disabled={saving} className="recovery-primary">Lưu lớp</button>
+    </form>
+   </Popup>}
    <div className="live-head">
     <h2>{softIcon('group')}Danh sách người dùng</h2>
     {button('Thêm người dùng','add-item',{kind:'primary',symbol:'plus'})}
@@ -80,7 +116,9 @@ export function UserDirectory({data,openRewards}:{data:AdminData;openRewards:(id
         title="Chỉnh sửa người dùng" aria-haspopup="dialog" aria-label={'Chỉnh sửa '+(fullName(u)||u.username)+' ('+u.username+')'}>
         <MemberAvatar owner={u.id} src={avatar(u)}/><span><strong>{fullName(u)||u.username}</strong><small>{u.username}</small></span>
        </button></td>
-       <td><span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span></td>
+       <td><span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span>
+        {local&&u.role==='user'&&<div><button type="button" className="pill" onClick={()=>{warn('');edit(u)}}>{classes[u.id]?'Lớp '+classes[u.id]:'Gán lớp'}</button></div>}
+       </td>
        <td><button className={'pill status-toggle '+(u.active?'green':'amber')} disabled={own} data-action="toggle-status" data-id={u.id} title={hint} aria-label={hint+' '+u.username}>
         {icon(u.active?'unlocked':'locked')}{u.active?'Mở':'Khóa'}
        </button></td>

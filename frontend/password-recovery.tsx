@@ -13,7 +13,7 @@ function remember(ticket:string,persist=false){
   if(ticket)(persist?localStorage:sessionStorage).setItem(storage,ticket);
  }catch{/* Keep the active dialog usable when browser storage is disabled. */}
 }
-function Popup({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
+export function Popup({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{
   const el=ref.current!;
@@ -135,7 +135,7 @@ export function RecoveryAdmin({api}:{api:Api}){
  </Popup>;
 }
 
-export function RecoveryStudent({api,username,close,contactTeacher}:{api:Api;username:string;close:(name?:string)=>void;contactTeacher:()=>void}){
+export function RecoveryStudent({api,username,close,contactTeacher,allowPreview=false}:{api:Api;username:string;close:(name?:string,preview?:string)=>void;contactTeacher:()=>void;allowPreview?:boolean}){
  const [ticket,setTicket]=useState(savedRecovery),[result,setResult]=useState<Result>();
  const [key,setKey]=useState<string|null>(),[busy,lock]=useState(false),[error,warn]=useState('');
  const [note,tell]=useState(''),[hidden,hide]=useState(false);
@@ -170,7 +170,7 @@ export function RecoveryStudent({api,username,close,contactTeacher}:{api:Api;use
     if(result?.state!=='approved')return;
     const r=await api<Result>(path,'POST',{action:'finish',ticket,temporary:result.temporary,password:data.get('newPassword'),confirm:data.get('confirm')});
     remember('');
-    if(r.state==='done')close(r.username);
+    if(r.state==='done')close(r.username,allowPreview&&data.has('preview')&&!document.hidden?String(data.get('newPassword')):undefined);
     else setResult(r);
    }else{
     let subscription;
@@ -214,6 +214,7 @@ export function RecoveryStudent({api,username,close,contactTeacher}:{api:Api;use
     <p>Mật khẩu tạm chỉ dùng tại đây đến {new Date(result.expires).toLocaleTimeString('vi-VN')}. Hãy đặt mật khẩu riêng để đăng nhập.</p>
     <label>Mật khẩu mới<input name="newPassword" type="password" autoComplete="new-password" required minLength={8} maxLength={128} placeholder="Ít nhất 8 ký tự"/></label>
     <label>Nhập lại mật khẩu mới<input name="confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={128}/></label>
+    {allowPreview&&<label className="recovery-opt"><input type="checkbox" name="preview" disabled={busy}/>Hiện mật khẩu mới bên trái trong 60 giây để em nhập lại. Chỉ chọn khi không có ai nhìn màn hình.</label>}
     <button className="recovery-primary" disabled={busy}>Lưu mật khẩu mới</button>
    </>}
    {result?.state==='denied'&&<p>Quản trị viên đã từ chối yêu cầu của em. Mật khẩu và mã PIN vẫn giữ nguyên. Hãy liên hệ thầy cô nếu cần hỗ trợ.</p>}

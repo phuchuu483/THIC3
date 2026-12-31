@@ -23,7 +23,8 @@ let db;
 const {handleRequest,closeDatabase}=await import('../../server.mjs');
 const read=f=>readFileSync(process.env.LOCALAPPDATA+'/LumiLanPilot/'+f);
 const cert=read('room.crt');
-const server=lanListener({cert,key:read('room.key'),updates:process.env.LUMI_TEST_FEED,client:['127.0.0.1','127.0.0.2']},(req,res)=>{
+const lab=process.argv.includes('--lab50')?Array.from({length:50},(_,i)=>'127.0.0.'+(i+3)):[];
+const server=lanListener({cert,key:read('room.key'),updates:process.env.LUMI_TEST_FEED,client:['127.0.0.1','127.0.0.2',...lab]},(req,res)=>{
  if(req.url==='/version.json')return res.end('{}');
  return handleRequest(req,res);
 }).listen(0,'127.0.0.1');
@@ -119,4 +120,22 @@ try{
  assert.equal((await post(another,join)).approved,true);
  assert.equal(db.query('SELECT COUNT(*) n FROM play_stations')[0].n,3);
  console.log('Automatic enrollment after profile migration OK');
+ if(lab.length){
+  const feed=process.env.LUMI_TEST_FEED;
+  assert.ok(feed,'Set LUMI_TEST_FEED to the staged updates directory');
+  const manifest=JSON.parse(readFileSync(feed+'/latest.json','utf8'));
+  const ids=await Promise.all(lab.map(async(ip,i)=>{
+   const key='LumiDesktop '+crypto.randomUUID().replaceAll('-','').repeat(2);
+   const bridge=crypto.randomUUID().replaceAll('-','');
+   const query=(path,body)=>call(path,ip,body,bridge,key,true);
+   assert.equal((await query('station/enroll',{name:'PILOT'+i,autoJoin:true})).approved,true,ip);
+   const {stationId}=await query('station/policy');
+   assert.ok(stationId,ip);
+   assert.deepEqual(await query('/agent-release/latest.json'),manifest);
+   assert.equal(await call('session',ip,undefined,bridge,key),200,ip);
+   return stationId;
+  }));
+  assert.equal(new Set(ids).size,lab.length);
+  console.log('50 concurrent loopback clients: enrollment, policy, manifest and session OK');
+ }
 }finally{udp.close();server.close();closeDatabase()}

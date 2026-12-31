@@ -19,6 +19,8 @@ if(!process.env.STUDY_DB&&existsSync(file('./.env.sync'))){
 if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
 let runtime;
 onLocalApiReady(api=>{runtime=api});
+// Shared by chay-local.cmd and the local Hybrid launcher. No cloud or LAN access.
+process.env.LUMI_LOCAL_LOOKUP??='1';
 const {handleRequest,localStorageContext}=await import('./server.mjs');
 const manageSync=adminSync(localStorageContext());
 runtime.purchase=manageSync.purchase;
@@ -33,6 +35,13 @@ runtime.queuePush=id=>void pushChat(delivery,process.env,id).catch(()=>console.w
 const types={html:'text/html',css:'text/css',js:'text/javascript'};
 const releases=releaseManager();
 async function serve(req,res){
+ // Never use the Hybrid database, LAN routes or sync endpoints for the sample login.
+ if(req.headers.host?.split(':')[0].toLowerCase()==='lumi-demo.localhost'){
+  if(req.lumiStudentLan||req.socket.remoteAddress!=='127.0.0.1'||process.env.LUMI_LOCAL_LOOKUP!=='1')
+   return res.writeHead(403).end();
+  const demo=await import('./server.mjs?lookup-demo');
+  return demo.handleRequest(req,res);
+ }
  const route=new URL(req.url,'http://local').pathname;
  if(['/api/agent-ready','/api/agent-pass','/api/agent-enter'].includes(route)){
   res.setHeader('Cache-Control','no-store');

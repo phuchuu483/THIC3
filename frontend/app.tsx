@@ -1,4 +1,5 @@
 import {RecoveryAdmin} from './password-recovery';
+import {PinRequests} from './account-lookup';
 import {appRoot,modalRoot,Login,StudentBrand,togglePassword,toggleSound} from './login';
 import {loadStyle,signedView,shopStyle} from './screen';
 import {requestJSON} from './api-response';
@@ -1029,6 +1030,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   return (
     <PhoneStudy.Provider value={phone}>
     {state.admin&&state.user?.role==='admin'&&<RecoveryAdmin api={api}/>}
+    {state.admin&&state.user?.role==='admin'&&<PinRequests api={api}/>}
     <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
       style={phone?signed.studyPalette(undefined,home?.ui?.theme?.color):palette} data-kit={!state.admin?signed.kit(home?.ui?.theme?.scene):undefined} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&!phone&&<Sidebar key={ic3?state.course?.id+':'+state.page:state.course?.id} />}

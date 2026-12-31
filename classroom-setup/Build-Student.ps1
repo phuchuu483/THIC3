@@ -60,15 +60,20 @@ try{
 }finally{$writer.Dispose()}
 $parts['Lumi.ico']=$ico
 if(!$FeedOnly){
-$zip="$build\student.zip"
+$packageDirs=@($build,(New-Item -ItemType Directory -Path "$build\Lite").FullName)
+foreach($outDir in $packageDirs){
+$lite=$outDir -ne $build
+$zip="$outDir\student.zip"
 $archive=[IO.Compression.ZipFile]::Open($zip,'Create')
 try{
  foreach($item in $parts.GetEnumerator()){
-  $level=if($item.Key -in 'desktop.exe','webview.exe'){'NoCompression'}else{'Fastest'}
+  if($lite -and $item.Key -eq 'webview.exe'){continue}
+  $level=if($item.Key -in 'desktop.exe','webview.exe'){'NoCompression'}else{'Optimal'}
   [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$item.Value,$item.Key,$level)
  }
 }finally{$archive.Dispose()}
 $hash=(Get-FileHash $zip).Hash
+if(!$lite){
 $policy="$build\LumiAssignedAccess.exe"
 $mi=Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\Microsoft.Management.Infrastructure\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.dll'
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /define:POLICY_HELPER /out:$policy "/reference:$mi" /reference:System.Xml.Linq.dll "$PSScriptRoot\AssignedAccess.cs"
@@ -76,15 +81,19 @@ if($LASTEXITCODE){throw 'Assigned Access compile failed'}
 $cimTest=Start-Process -FilePath $policy -ArgumentList '--verify-cim' -WindowStyle Hidden -PassThru -Wait
 if($cimTest.ExitCode -ne 0){throw "Assigned Access CIM test failed: $($cimTest.ExitCode)"}
 Write-Output 'CIM read fallback and failure checks passed'
-Set-Content "$build\BuildInfo.cs" ('class BuildInfo { public const string Hash="'+$hash+'"; public const string Release="'+$release+'"; }') -Encoding ASCII
-$file="$build\Lumi-Agent-Student-Setup-x64.exe"
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:$file "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /reference:UIAutomationClient.dll,UIAutomationTypes.dll,WindowsBase.dll "/win32icon:$ico" "/resource:$zip,student.zip" "/resource:$policy,LumiAssignedAccess.exe" /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.CSharp.dll,System.Security.dll,System.Management.dll,System.DirectoryServices.AccountManagement.dll,System.DirectoryServices.dll,System.Xml.Linq.dll "$PSScriptRoot\StudentSetup.cs" "$PSScriptRoot\StudentCleanup.cs" "$PSScriptRoot\StudentKiosk.cs" "$PSScriptRoot\StudentStartup.cs" "$PSScriptRoot\AssignedAccess.cs" "$build\BuildInfo.cs"
+}
+Set-Content "$outDir\BuildInfo.cs" ('class BuildInfo { public const string Hash="'+$hash+'"; public const string Release="'+$release+'"; }') -Encoding ASCII
+$setupName=if($lite){'Lumi-Agent-Student-Lite-x64.exe'}else{'Lumi-Agent-Student-Setup-x64.exe'}
+$file=Join-Path $outDir $setupName
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:$file "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /reference:UIAutomationClient.dll,UIAutomationTypes.dll,WindowsBase.dll "/win32icon:$ico" "/resource:$zip,student.zip" "/resource:$policy,LumiAssignedAccess.exe" /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.CSharp.dll,System.Security.dll,System.Management.dll,System.DirectoryServices.AccountManagement.dll,System.DirectoryServices.dll,System.Xml.Linq.dll "$PSScriptRoot\StudentSetup.cs" "$PSScriptRoot\StudentCleanup.cs" "$PSScriptRoot\StudentKiosk.cs" "$PSScriptRoot\StudentStartup.cs" "$PSScriptRoot\AssignedAccess.cs" "$outDir\BuildInfo.cs"
 if($LASTEXITCODE){throw 'Compile failed'}
 Write-Output $file
 $test=Start-Process -FilePath $file -ArgumentList '--verify' -WindowStyle Hidden -PassThru -Wait
-if($test.ExitCode -ne 0){throw "Verify failed in $build"}
+if($test.ExitCode -ne 0){throw "Verify failed in $outDir"}
 Get-Item $file | Select-Object Length
-Get-FileHash $file | Select-Object -ExpandProperty Hash
+$digest=(Get-FileHash $file).Hash
+Set-Content -LiteralPath "$file.sha256" -Value "$digest  $setupName" -Encoding ASCII
+}
 }
 $feed=Join-Path $build 'updates'
 New-Item -ItemType Directory -Path $feed | Out-Null
@@ -102,6 +111,21 @@ $manifest=@{data=[Convert]::ToBase64String($payload);signature=[Convert]::ToBase
 [IO.File]::WriteAllText("$feed\latest.json",$manifest)
 $test=Start-Process -FilePath "$app\LumiAgent.exe" -ArgumentList '--verify-update',('"' + $feed + '"') -WindowStyle Hidden -PassThru -Wait
 if($test.ExitCode -ne 0){throw 'Update signature or package verification failed'}
+if(!$FeedOnly){
+ foreach($outDir in $packageDirs){
+ $installed=Get-ChildItem -LiteralPath $outDir -Directory -Filter 'verify-*' | Select-Object -First 1
+ if(!$installed){throw 'Missing isolated installation'}
+ $current=Get-Content -LiteralPath (Join-Path $installed.FullName 'current-install.txt')
+ if($current -notmatch '^app-[A-F0-9]{12}(-[a-f0-9]{32})?$'){throw 'Invalid installation folder'}
+ $target=Join-Path $installed.FullName $current
+ foreach($name in $files.Keys){
+  if((Get-FileHash -LiteralPath (Join-Path $target $name)).Hash -ne $files[$name]){throw "Installed file mismatch: $name"}
+ }
+ $test=Start-Process -FilePath (Join-Path $target 'LumiAgent.exe') -ArgumentList '--verify-update',('"' + $feed + '"') -WindowStyle Hidden -PassThru -Wait
+ if($test.ExitCode -ne 0){throw 'Installed Agent failed update verification'}
+ Write-Output 'Installed payload hashes and update verification passed'
+ }
+}
 Write-Output "Verified signed release $release"
 function Publish-LumiRelease([string]$live){
  [void][IO.Directory]::CreateDirectory($live)

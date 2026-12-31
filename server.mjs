@@ -6,11 +6,12 @@ import {deliverExams,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import {supportLogin,supportPath,supportRequest,supportStore} from './support-chat.mjs';
-import { randomBytes, scryptSync } from 'node:crypto';
+import { createHash, randomBytes, scryptSync } from 'node:crypto';
 import {sendFile} from './storage/local.mjs';
 import {configuredMedia} from './storage/media.mjs';
 const media=configuredMedia();
 import { createApi,fail } from './api.mjs';
+import {localLookup,setupLookup} from './local-account-lookup.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +33,9 @@ async function recoveredEntry(asset){
  catch(error){if(entryStamp===stamp)entryStamp=undefined;throw error}
 }
 const defaultFile = fileURLToPath(new URL('data/study.sqlite', root));
-const file = process.env.STUDY_DB || defaultFile;
+// The local lookup demo uses a separate module instance, database and origin.
+const lookupDemo=new URL(import.meta.url).search==='?lookup-demo';
+const file = lookupDemo?':memory:':process.env.STUDY_DB || defaultFile;
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
 export function localStorageContext(){return {db,file}}
@@ -93,7 +96,7 @@ db.exec(`CREATE VIEW IF NOT EXISTS attempt_points AS
  SELECT id,user,correct * CASE WHEN correct=json_array_length(questions) THEN 20 ELSE 10 END AS points
  FROM attempts WHERE ended IS NOT NULL AND mode IN ('testing','mock')`);
 if (!get('SELECT id FROM users LIMIT 1')) {
- const custom = process.env.STUDY_ADMIN_PASSWORD;
+ const custom = lookupDemo?randomBytes(32).toString('hex'):process.env.STUDY_ADMIN_PASSWORD;
  if (!localOnly && (!custom || custom.length < 12)) {
   throw new Error('Thiết lập STUDY_ADMIN_PASSWORD (tối thiểu 12 ký tự) hoặc khởi tạo dữ liệu khi chạy loopback.');
  }
@@ -161,7 +164,18 @@ function queuePush(id){
  if(import.meta.main)void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
 }
 setupRooms(db);
+const lookupEnabled=localOnly&&process.env.LUMI_LOCAL_LOOKUP==='1';
+if(lookupEnabled)setupLookup(db);
+if(lookupDemo&&lookupEnabled){
+ const username='giahan.demo',password=syncHash(randomBytes(32).toString('hex'));
+ const id=Number(run("INSERT INTO users(username,first,last,password,role,created) VALUES (?,'Gia Hân','Trần',?,'user',?)",username,password,now()).lastInsertRowid);
+ run('INSERT INTO grants SELECT ?,id FROM courses',id);
+ run("INSERT INTO lookup_classes VALUES(?,'4/2')",id);
+ const binding=createHash('sha256').update(json([id,username,password])).digest('hex');
+ run('INSERT INTO student_pins(owner,binding,pin_hash,misses) VALUES(?,?,?,0)',id,binding,syncHash('2468'));
+}
 const {api,userOf,expireAll,pruneDeletedQuestions}=createApi({roomFactory:examRooms,query,get,run,transact,notifyChat,queuePush,env:process.env,
+ lookupFactory:lookupEnabled?localLookup:undefined,
  mirrored:id=>!!get('SELECT 1 FROM lumi_mirrors WHERE owner=?',id),secureCookie:process.env.STUDY_SECURE_COOKIE==='1'});
 if (get('SELECT 1 FROM question_id_watermark LIMIT 1')) transact(pruneDeletedQuestions);
 const chatListeners=new Map();

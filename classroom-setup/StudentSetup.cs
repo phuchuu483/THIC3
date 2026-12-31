@@ -130,13 +130,19 @@ partial class StudentSetup : Form {
   using(var stream=Payload())using(var sha=SHA256.Create()){
    if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","")!=BuildInfo.Hash)throw new InvalidDataException("Bộ cài không còn nguyên vẹn.");
   }
+  bool machine=desktop==null;
+  bool net=!HasDesktop(),web=!HasWeb(machine);
+  if(!test&&web){
+   using(var stream=Payload())using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
+    if(zip.GetEntry("webview.exe")==null)
+     throw new Exception("Máy thiếu WebView2 Runtime 120 trở lên. Hãy chạy bản đầy đủ Lumi-Agent-Student-Setup-x64.exe.");
+   }
+  }
   Directory.CreateDirectory(root);
   if(!StudentCleanup.Ordinary(root))throw new IOException("Thư mục Lumi bị chuyển hướng.");
   string dir=Path.Combine(root,"app-"+BuildInfo.Hash.Substring(0,12));
   string stage=Path.Combine(root,"stage-"+Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(stage);
-  bool machine=desktop==null;
-  bool net=!HasDesktop(),web=!HasWeb(machine);
   using(var stream=Payload())using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
    foreach(var entry in zip.Entries){
     if(entry.FullName!=entry.Name||entry.Name.Contains(":"))throw new InvalidDataException();

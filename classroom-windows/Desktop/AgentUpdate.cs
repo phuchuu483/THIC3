@@ -135,7 +135,9 @@ static class AgentUpdate {
    var root=Directory.CreateDirectory(Path.Combine(dir,"verify-"+Guid.NewGuid().ToString("N"))).FullName;
    var sample=new SampleFeed(dir);
    using var http=new HttpClient(sample){BaseAddress=new Uri("http://localhost/")};
-   void TryUpdate(string version)=>Check(http,CancellationToken.None,root,version).GetAwaiter().GetResult();
+   // An installed copy already has every payload file. Force the download path
+   // for the corruption and interrupted-transfer tests, even on that copy.
+   void TryUpdate(string version)=>Check(http,CancellationToken.None,root,version,sample.Damage==0).GetAwaiter().GetResult();
    TryUpdate(Release);
    TryUpdate("9999999999");
    if(sample.Downloads!=0||Directory.EnumerateFileSystemEntries(root).Any())return false;
@@ -185,7 +187,7 @@ static class AgentUpdate {
  static void Log(Exception ex){
   try{File.WriteAllText(Path.Combine(Root,"update-status.txt"),DateTimeOffset.Now+" "+ex.GetType().Name);}catch{}
  }
- static async Task Check(HttpClient http,CancellationToken token,string root,string currentRelease){
+ static async Task Check(HttpClient http,CancellationToken token,string root,string currentRelease,bool reuse=true){
   using var reply=await http.GetAsync("latest.json",HttpCompletionOption.ResponseHeadersRead,token);
   if(reply.StatusCode==System.Net.HttpStatusCode.NotFound)return;
   reply.EnsureSuccessStatusCode();
@@ -209,7 +211,7 @@ static class AgentUpdate {
     var hash=m.files[name];
     var current=Path.Combine(Here.FullName,name);
     var file=Path.Combine(stage.FullName,name);
-    if(File.Exists(current)&&Digest(current)==hash)File.Copy(current,file);
+    if(reuse&&File.Exists(current)&&Digest(current)==hash)File.Copy(current,file);
     else{
      using var response=await http.GetAsync(hash,HttpCompletionOption.ResponseHeadersRead,token);
      response.EnsureSuccessStatusCode();

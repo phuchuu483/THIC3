@@ -1,7 +1,8 @@
 import {SupportChat} from './support-chat';
-import type {LoginResponse} from './types';
+import type {LoginResponse,LookupResult} from './types';
 import type {Api} from './studio-model';
 import {PinDialog} from './pin-dialog';
+import {AccountLookup,useLookup} from './account-lookup';
 import {RecoveryStudent,savedRecovery} from './password-recovery';
 import {useEffect,useState,useRef,type ReactNode,type FormEvent} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -75,8 +76,14 @@ function openModal(title:string,content:ReactNode,support=false){
     </header>{content}</div>);
   dialog.showModal();
 }
-function contactTeacher(){
-  openModal('Liên hệ giáo viên',<SupportChat/>,true);
+function contactTeacher(onRequest?:()=>void){
+  openModal('Liên hệ giáo viên',<>
+    {onRequest&&<div className="support-pin">
+      {icon('locked')}<strong>Em quên mã PIN?</strong>
+      <button type="button" onClick={()=>{dialog.close();onRequest()}}>Xin cấp lại PIN →</button>
+    </div>}
+    <SupportChat/>
+  </>,true);
 }
 export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
   const [,refresh]=useState(0);
@@ -85,6 +92,38 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
   const [popup,show]=useState<'pin'|'setup'>();
   const [message,tell]=useState(''),[problem,warn]=useState(''),[busy,lock]=useState(false);
   const [resetPin,reset]=useState(false);
+  const canFind=useLookup(api);
+  const [temporary,setTemporary]=useState<LookupResult['temporary']>();
+  const [preview,setPreview]=useState<{username:string;password:string}>();
+  useEffect(()=>{
+    if(!preview)return;
+    const clear=()=>setPreview(undefined);
+    const timer=window.setTimeout(clear,60000);
+    document.addEventListener('visibilitychange',clear);
+    window.addEventListener('pagehide',clear);
+    return ()=>{
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange',clear);
+      window.removeEventListener('pagehide',clear);
+    };
+  },[preview]);
+  const [panel,setPanel]=useState<'find'|'request'>();
+  const draft=useRef({username:'',pin:''});
+  function closePanel(){
+    if(temporary&&form.current)field('password').value='';
+    setTemporary(undefined);setPreview(undefined);setPanel(undefined);draft.current={username:'',pin:''}
+  }
+  useEffect(()=>{
+    if(!temporary)return;
+    const expire=()=>{closePanel();tell('Mật khẩu tạm đã hết hạn. Em tra cứu lại nhé.')};
+    const timer=window.setTimeout(expire,Math.max(0,temporary.expires-Date.now()));
+    window.addEventListener('pagehide',expire);
+    return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',expire)};
+  },[temporary]);
+  function openPanel(kind:'find'|'request'){
+    cancelLookup();closePanel();show(undefined);setPanel(kind);warn('');tell('');
+    if(kind==='find')field('password').value='';
+  }
   const timer=useRef<number|undefined>(undefined),sequence=useRef(0),bypass=useRef('');
   const field=(name:string)=>form.current!.elements.namedItem(name) as HTMLInputElement;
   function cancelLookup(){
@@ -102,7 +141,7 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
   async function lookup(advance=false){
     cancelLookup();
     const username=field('username').value.trim(),ticket=sequence.current;
-    if(!username||busy||popup||recovery)return;
+    if(!username||busy||popup||recovery||temporary)return;
     if(bypass.current===username||field('password').value){
       if(advance)field('password').focus();
       return;
@@ -117,12 +156,17 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
   }
   async function submitLogin(event:FormEvent){
     event.preventDefault();event.stopPropagation();
+    setPreview(undefined);
     if(busy)return;
     cancelLookup();
     const form=event.currentTarget as HTMLFormElement;
     const data=new FormData(form);
     const username=field('username').value.trim(),remember=field('remember').checked;
-    const pin=data.getAll('pin').join(''),confirm=data.getAll('confirm').join('');
+    if(temporary&&username.toLowerCase()!==draft.current.username.toLowerCase()){
+      warn('Em nhập đúng tên tài khoản ở khung kết quả nhé.');return;
+    }
+    const proposed=popup==='setup'&&draft.current.username===username?draft.current.pin:'';
+    const pin=proposed||data.getAll('pin').join(''),confirm=data.getAll('confirm').join('');
     function clearRow(name:'pin'|'confirm'){
       const cells=form.querySelectorAll<HTMLInputElement>('input[name="'+name+'"]');
       cells.forEach(cell=>cell.value='');
@@ -132,7 +176,8 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
     lock(true);warn('');tell('');
     try{
       const result=await api<LoginResponse>('/login','POST',{username,remember,
-        ...(popup==='pin'?{action:'pin',pin}:{action:popup?'set-pin':'password',password:field('password').value,resetPin,pin,confirm})});
+        ...(temporary?{action:'lookup-login',ticket:temporary.ticket,password:field('password').value}
+          :popup==='pin'?{action:'pin',pin}:{action:popup?'set-pin':'password',password:field('password').value,resetPin,pin,confirm})});
       if('step' in result){
         if(result.step==='password'){
           passwordMode(result.remaining===0?'Em đã nhập sai PIN 5 lần. Hãy đăng nhập bằng mật khẩu.':'Hãy đăng nhập bằng mật khẩu.');
@@ -144,6 +189,7 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
         return;
       }
       if(result.role==='admin')return location.replace(adminDestination());
+      if(temporary)closePanel();
       show(undefined);
       history.replaceState(null,'','/study');
       await boot();
@@ -151,6 +197,8 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
     finally{lock(false)}
   }
   function recover(){
+    if(temporary)closePanel();
+    setPreview(undefined);
     cancelLookup();show(undefined);warn('');tell('');setRecovery(true);
     if(recovery)window.dispatchEvent(new Event('show-recovery'));
   }
@@ -180,10 +228,19 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
       {actionIcon(state.sound?'Tắt nhạc':'Bật nhạc','audio','sound',{'aria-pressed':state.sound})}
       <button type="button" onClick={help}><span aria-hidden="true">?</span>Trợ giúp</button>
     </header>
-    <div className="sky-intro">
+    {preview?<section className="sky-card lookup-card" aria-label="Kết quả đặt lại mật khẩu">
+      <button type="button" className="lookup-close" onClick={closePanel}>Ẩn ngay ×</button>
+      <div className="lookup-result" role="status"><h2>Đã đặt mật khẩu mới!</h2><p>Em nhập mật khẩu này vào khung Đăng nhập nhé.</p></div>
+      <label>Tên tài khoản<span className="sky-field">{icon('user')}<input readOnly value={preview.username}/></span></label>
+      <div>Mật khẩu mới<output className="sky-field lookup-secret" aria-label="Mật khẩu mới">{preview.password}</output></div>
+      <small>Tự ẩn sau 60 giây hoặc khi em chuyển sang thẻ khác.</small>
+    </section>:panel?<AccountLookup key={panel} api={api} request={panel==='request'} close={closePanel} contact={contactTeacher}
+      recover={username=>{field('username').value=username;field('password').value='';recover()}}
+      temporary={temporary}
+      selected={(username,pin,pass)=>{draft.current={username,pin};setTemporary(pass);cancelLookup();field('username').value='';field('password').value='';bypass.current='';reset(false);warn('');tell('')}}/>:<div className="sky-intro">
       <h1>Bật sáng tiềm năng</h1>
       <p>Khám phá tri thức cùng Lumi</p>
-    </div>
+    </div>}
     <form ref={form} className="sky-card" data-form="login" aria-labelledby="sky-title" onSubmit={submitLogin}>
       <div>
         <h2 id="sky-title">Đăng nhập <span aria-hidden="true">👋</span></h2>
@@ -210,23 +267,35 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
         </div>
       </div>
       <div className="sky-options">
-        <label><input type="checkbox" name="remember"/> Ghi nhớ đăng nhập</label>
+        <label hidden={!!temporary}><input type="checkbox" name="remember" disabled={!!temporary}/> Ghi nhớ đăng nhập</label>
         <button type="button" disabled={busy} onClick={recover}>Quên mật khẩu?</button>
       </div>
       {message&&<p role="status">{message}</p>}
       <p className="form-error" aria-live="polite">{!popup&&problem}</p>
       <button className="sky-submit" type="submit" disabled={busy}>{resetPin?'Đặt lại mã PIN':'Đăng nhập'} {icon('right')}</button>
+      {canFind&&<div className="lookup-links">
+        <button type="button" aria-expanded={panel==='find'} aria-controls="sky-lookup" disabled={busy} onClick={()=>panel==='find'?closePanel():openPanel('find')}>{icon('search')} Tra cứu tài khoản</button>
+        {location.hostname==='lumi-demo.localhost'&&<small>Bản thử · Trần Gia Hân · Lớp 4/2 · PIN 2468</small>}
+        {location.port==='3000'&&['localhost','127.0.0.1'].includes(location.hostname)&&<a href="http://lumi-demo.localhost:3000/" target="_blank" rel="noopener noreferrer">Thử mật khẩu tạm với tài khoản mẫu ↗</a>}
+      </div>}
       <div className="sky-contact">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v5q0 5-9 5"/><rect x="2" y="12" width="5" height="7" rx="2"/><rect x="17" y="12" width="5" height="7" rx="2"/></svg>
-        Cần hỗ trợ? <button type="button" onClick={contactTeacher}>Liên hệ giáo viên</button>
+        Cần hỗ trợ? <button type="button" disabled={busy} onClick={()=>{cancelLookup();contactTeacher(canFind?()=>openPanel('request'):undefined)}}>Liên hệ giáo viên</button>
       </div>
     </form>
     {popup&&<PinDialog setup={popup==='setup'} username={field('username').value.trim()} problem={problem}
+      confirmOnly={popup==='setup'&&!!draft.current.pin&&field('username').value.trim()===draft.current.username}
+      requestPin={canFind?()=>openPanel('request'):undefined}
       busy={busy} submit={submitLogin} password={passwordMode} recover={recover}/>}
-    {recovery&&<RecoveryStudent api={api} contactTeacher={contactTeacher} username={form.current?field('username').value.trim():''}
-      close={username=>{
+    {recovery&&<RecoveryStudent api={api} allowPreview={canFind} contactTeacher={()=>contactTeacher()} username={form.current?field('username').value.trim():''}
+      close={(username,password)=>{
         setRecovery(false);
-        if(username){field('username').value=username;passwordMode('Đã đổi mật khẩu. Em hãy đăng nhập bằng mật khẩu mới.');}
+        if(username){
+          if(draft.current.username!==username)draft.current={username:'',pin:''};
+          setPanel(undefined);
+          if(password)setPreview({username,password});
+          field('username').value=username;passwordMode('Đã đổi mật khẩu. Em hãy đăng nhập bằng mật khẩu mới.');
+        }
       }}/>}
   </main>;
 }

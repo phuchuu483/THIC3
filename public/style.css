@@ -6365,6 +6365,27 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
 .sky-card .sky-submit,.sky-guide button{background:linear-gradient(#176fff,#003fd9);box-shadow:inset 0 2px 4px #ffffff50,0 6px 13px #0656ee38;color:white;min-height:clamp(52px,9svh,94px);font-size:1.38em;font-weight:950;border-radius:.68em}
 .sky-card .sky-submit:hover{filter:brightness(1.1)}
 .sky-card .sky-submit:active{transform:translateY(1px)}
+.sky-login .lookup-card{justify-self:center;width:min(92%,74svh,720px);min-width:0;background:white;color:#092452;gap:14px;font-size:clamp(16px,1.3vw,22px);padding:clamp(20px,2.2vw,38px)}
+.sky-login .lookup-card h2{font-size:1.65em}
+.sky-login .lookup-card .sky-field{background:#fff;border-color:#bbd6ff}
+.sky-login .lookup-card .sky-field input{min-width:0;width:100%}
+.sky-login .lookup-card input::placeholder{font-size:.9em}
+.sky-login .lookup-close{justify-self:end;color:#075acc}
+.sky-login .lookup-steps,.sky-login .lookup-choices,.sky-login .lookup-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px}
+.sky-login .lookup-steps span,.sky-login .lookup-choices button,.sky-login .lookup-links button:first-child{border-radius:14px;padding:8px 12px;background:#edf5ff;color:#0956b8;font-size:.9em}
+.sky-login .lookup-steps span[aria-current]{background:#075ee0;color:white}
+.sky-login .lookup-links button{width:100%;color:#075acc;font-size:.87em}
+.sky-login .lookup-links button:first-child{border:1px solid #afcfff;min-height:48px}
+.sky-login .lookup-links svg{width:21px;height:21px}
+.sky-login .lookup-card [role=alert]{color:#af182f;font-size:.9em}
+.sky-login .lookup-card .sky-submit{min-height:50px;font-size:1.1em}
+.sky-login:has(.lookup-links) .sky-card{background:#fff;color:#092452;gap:clamp(9px,1.35svh,19px)}
+.sky-login:has(.lookup-links) .sky-field input:not([type=checkbox]){height:clamp(42px,6svh,64px)}
+button.recovery-reminder.lookup-reminder{bottom:88px;z-index:250}
+@media(max-width:760px){
+ .sky-login:has(.lookup-card){display:flex;flex-direction:column;gap:16px}
+ .sky-login .lookup-steps span{font-size:14px;padding:6px}
+}
 .sky-login .sky-pin-dialog{width:min(420px,calc(100% - 28px));max-height:92dvh;overflow:auto;margin:auto;padding:clamp(18px,4vw,30px);background:white;color:#102655;border:1px solid #c9e0ff;border-radius:24px;box-shadow:0 18px 64px #10265a40;font:700 16px/1.4 LumiNunito,system-ui,sans-serif}
 .sky-pin-dialog::backdrop{background:#0a245a80}
 .sky-pin-dialog form{display:grid;gap:12px;text-align:center;overflow-wrap:anywhere}
@@ -6391,7 +6412,31 @@ dialog.recovery-dialog button.recovery-primary,button.recovery-reminder{backgrou
 dialog.recovery-dialog button.recovery-contact{display:inline;min-height:0;padding:0;background:none;color:#064ebc;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 dialog.recovery-dialog button:disabled{opacity:.65;cursor:wait}
 button.recovery-reminder{position:fixed;inset:auto 16px 18px auto;z-index:200;max-width:calc(100vw - 32px);box-shadow:0 5px 18px #15377533}
-.sky-login .sky-card [role=status]{color:#764608;font-size:.92em}
+.sky-login .sky-card>p[role=status]{color:#764608;font-size:.92em}
+.sky-login .lookup-card{position:relative;align-content:center;grid-template-columns:minmax(0,1fr)}
+.sky-login .lookup-card .lookup-close{position:absolute;right:20px;top:6px;min-height:40px;font-size:.9em}
+.sky-login .lookup-card .lookup-steps{margin-top:26px}
+.sky-login .lookup-card:not(:has(.lookup-steps)){padding-top:54px}
+.sky-login .lookup-card h2,.sky-login .lookup-card h2+p{text-align:center;overflow-wrap:anywhere}
+.sky-login .lookup-card h2{color:#092252;font-weight:1000;letter-spacing:-.035em}
+.sky-login .lookup-card h2+p{font-size:1em;color:#49678e;margin-top:.45em}
+.sky-login .lookup-card .lookup-result{display:grid;justify-items:center;margin:8px 0}
+.sky-login .lookup-check{position:relative;display:grid;place-items:center;background:#d7faee;color:#007856;width:3.6em;height:3.6em;border-radius:1.25em;margin-bottom:.85em}
+.sky-login .lookup-check svg{width:55%;height:55%;stroke:currentColor;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sky-login .lookup-check:after{content:'✦';color:#ffa912;position:absolute;right:-.22em;top:-.36em;font-size:1.6em}
+.sky-login .lookup-card .sky-field svg{color:#075bce;flex:none}
+.sky-login .lookup-card .lookup-recover{color:#075bce;background:#edf6ff;border-radius:14px;min-height:48px}
+.sky-login .lookup-recover svg{width:21px;height:21px}
+.sky-login .lookup-card .lookup-secret{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;padding:12px 16px;font:700 1.1em/1.45 monospace}
+.sky-login .lookup-card .sky-pin-row{width:100%;gap:10px}
+.sky-login .lookup-card .sky-pin-row input{width:100%;min-width:0;min-height:0;height:clamp(52px,7.6svh,76px);aspect-ratio:auto;box-sizing:border-box;text-align:center;font:900 1.4em LumiNunito,sans-serif;padding:0;border:2px solid #bbd6ff;border-radius:14px;background:#fff;color:#075bce}
+.sky-login .lookup-card .sky-pin-row input:focus{border-color:#2185ff;box-shadow:0 0 0 3px #2185ff1a;outline:none}
+.sky-login .lookup-card .lookup-show,.sky-login .lookup-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.9em}
+.sky-login .lookup-nav{justify-content:space-between;color:#075bce}
+.sky-login .lookup-show input{width:19px;height:19px;accent-color:#075ee0}
+#dialog[data-type=sky-support] .support-pin{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;background:#edf6ff;color:#092452;margin:18px var(--pad) 0;padding:12px 16px;border-radius:16px}
+#dialog[data-type=sky-support] .support-pin svg{width:22px;height:22px;color:#075bce}
+#dialog[data-type=sky-support] .support-pin button{margin-left:auto;min-height:44px;padding:8px 14px;border:none;border-radius:12px;background:#075ee0;color:white;font-weight:850}
 .sky-card .form-error{font-size:.9em;color:#ab2434;background:#fff1f1;padding:.55em;border-radius:.5em}
 .sky-guide{display:grid;gap:1em;padding:1.3em;line-height:1.55}
 .sky-guide blockquote{margin:0;background:#eef5ff;padding:1em;border-radius:12px;user-select:all;overflow-wrap:anywhere}

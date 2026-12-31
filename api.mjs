@@ -54,7 +54,7 @@ export function prepareLogin(req,data,db){
 // Optional, one-shot registration for the local launcher. Pages uses its own lifecycle.
 let localReady;
 export function onLocalApiReady(callback){localReady=callback}
-export function createApi({roomFactory,now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{},mirrored=()=>false}) {
+export function createApi({roomFactory,lookupFactory,now=Date.now,query,get,run,transact,notifyChat,secureCookie,env={},guardianPending=()=>false,queuePush=()=>{},mirrored=()=>false}) {
 const gifts=giftService({query,get,run,transact,fail});
 const views=roomFactory&&classroomViews({get,fail,now,digest});
 // Temporary, single-use continuation of an existing HttpOnly student session.
@@ -729,6 +729,7 @@ function writePin(account,encoded){
  run(`INSERT INTO student_pins(owner,binding,pin_hash,misses) VALUES(?,?,?,0)
   ON CONFLICT(owner) DO UPDATE SET binding=excluded.binding,pin_hash=excluded.pin_hash,misses=0`,account.id,pinBinding(account),encoded);
 }
+const lookupAccounts=lookupFactory?.({query,get,run,transact,fail,hash,matches,digest,pinBinding,writePin,now});
 let centralPurchase;
 async function api(req,res,url,user,data) {
  const path=url.pathname;
@@ -761,6 +762,14 @@ async function api(req,res,url,user,data) {
     res.setHeader('Set-Cookie',publicCookie(entry.cookie,null));
    }
   }
+ }
+ if(path==='/api/account-lookup'||path==='/api/admin/account-lookup'){
+  res.setHeader('Cache-Control','no-store');
+  if(!lookupAccounts){
+   if(method==='GET'&&path==='/api/account-lookup')return {enabled:false};
+   fail(404,'Chưa bật tra cứu tài khoản.');
+  }
+  return lookupAccounts.handle(req,user,data,path.startsWith('/api/admin/'));
  }
  if(path==='/api/password-recovery'||path==='/api/admin/password-recovery'){
   return passwordRecovery({get,query,run,transact,now,digest,hash,matches,password,fail,required,queuePush,env},
@@ -827,7 +836,10 @@ async function api(req,res,url,user,data) {
   const ready=pendingChecks.get(req);
   pendingChecks.delete(req);
   const stored=byPin?reservation.pin_hash:account?.password||dummyPassword;
-  const verified=ready&&ready.stored===stored&&ready.raw===raw?ready.check:matches(raw,stored);
+  const temporary=data.action==='lookup-login';
+  const verified=temporary
+   ?student&&lookupAccounts?.consume(req,account,data.ticket,raw)
+   :ready&&ready.stored===stored&&ready.raw===raw?ready.check:matches(raw,stored);
   if (!await verified||!account) {
    if(byPin)return {step:reservation.misses===5?'password':'pin',remaining:5-reservation.misses};
    if (!limit || limit.until<=now()) failures.set(address,{until:now()+60_000,count:1});
@@ -854,11 +866,12 @@ async function api(req,res,url,user,data) {
   }
   if (user) run('DELETE FROM sessions WHERE key=?',user.sessionKey);
   const token=randomBytes(32).toString('hex');
-  const lifetime=data.remember ? 30*86400 : 12*3600;
+  const remember=data.remember&&!temporary;
+  const lifetime=remember ? 30*86400 : 12*3600;
   run('INSERT INTO sessions VALUES (?,?,?)',digest(token),account.id,now()+1000*lifetime);
   personal.login(account.id,digest(token),req.headers['user-agent']);
   run('UPDATE users SET seen=? WHERE id=?',now(),account.id);
-  res.setHeader('Set-Cookie',publicCookie(token,data.remember?lifetime:null));
+  res.setHeader('Set-Cookie',publicCookie(token,remember?lifetime:null));
   return cleanUser(account);
  }
  if (!user) {

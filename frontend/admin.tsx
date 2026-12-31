@@ -54,7 +54,7 @@ function AdminView({api}:{api:RewardApi}) {
   if(state.adminTab==='courses')return <CourseDirectory data={state.adminData}/>;
   if(state.adminTab==='questions')return <QuestionBank scoped={scopedQuestions()}/>;
   const person=state.adminData.users.find(u=>u.id===owner);
-  return <><UserDirectory data={state.adminData} openRewards={setOwner}/>{person&&<UserRewards key={person.id} user={person} api={api} close={()=>setOwner(null)}/>}</>;
+  return <><UserDirectory data={state.adminData} openRewards={setOwner} api={api}/>{person&&<UserRewards key={person.id} user={person} api={api} close={()=>setOwner(null)}/>}</>;
 }
 
 export { profile, AdminView };
