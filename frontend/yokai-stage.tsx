@@ -119,6 +119,7 @@ export function FighterStage(props:Props){
    p.shot={slot,start:clock-(heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75),target,hit:false}
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
+  const cosmic=(p:Pet)=>p.sheet==='Godzilla'&&p.row===3
   function tap(p:Pet){
    const count=clock-p.tap<365?p.taps+1:1
    if(p.fighter.team==='founders'&&count===3){
@@ -192,7 +193,9 @@ export function FighterStage(props:Props){
      p.tap=-1000
      a.path.add(e.clientX,e.clientY,e.timeStamp)
      const v=a.path.velocity(e.timeStamp)
-     if(a.path.spun){
+     if(a.path.spun&&cosmic(p)){
+      p.y=floor(p);fire(p,3)
+     }else if(a.path.spun){
       p.rage=clock;p.button.dataset.shots='0'
       p.y=clamp(p.y,size(p)*1.25,H-size(p)*.78)
      }else if(v){
@@ -577,6 +580,11 @@ export function FighterStage(props:Props){
      if(duelStart>=0&&pets.some(q=>q.sheet==='Godzilla'&&q.row===2&&q.shot?.slot===2)&&p.sheet==='Ghidorah'){
       x-=p.dir*s*.38*Math.sin(Math.PI*unit((clock-duelStart-contact)/425))
      }
+     const rival=pets[1-pets.indexOf(p)]
+     if(rival&&cosmic(rival)&&rival.shot?.slot===0&&!grip&&!p.press&&!p.flight&&!finish){
+      const progress=unit((clock-rival.shot.start-release)/(contact-release))
+      y-=s*.6*Math.sin(Math.PI*progress)
+     }
      x=clamp(x,s*.5,W-s*.5)
      y=Math.max(y,s+8)
     }
@@ -635,7 +643,7 @@ export function FighterStage(props:Props){
     c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(middle-S*.4,bar,S*.008*p.hp,5)
    }
    if(b.dataset.form!==String(p.row)){
-    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ','Bấm 3 lần'].slice(0,skillCount(p.sheet,p.row)).map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':p.sheet==='Tobirama'?' · Chuột phải để chém':'')+' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần'
+    b.title=p.fighter.name+' · '+['Bấm','Bấm đúp','Giữ','Bấm 3 lần'].slice(0,skillCount(p.sheet,p.row)).map((label,i)=>label+' '+skill(p.sheet,p.row,i).name).join(' · ')+(latest.current.cast[pets.indexOf(p)].unlocked?' · Chuột phải để biến hình':p.sheet==='Tobirama'?' · Chuột phải để chém':'')+(cosmic(p)?' · Xoay rồi thả để dùng Supernova':' · Xoay rồi thả để bắn '+volleySize(p.sheet,p.row)+' lần')
     b.dataset.form=String(p.row)
    }
    p.visibleX=x;p.visibleY=y;b.hidden=false;b.style.width=s*.88+'px';b.style.height=s*.91+'px'

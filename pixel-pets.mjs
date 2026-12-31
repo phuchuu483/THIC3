@@ -30,7 +30,7 @@ export const fighters=[
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const costumes=['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>[name,i+1]);
 const forms={
- Godzilla:[['Evolved Godzilla',1],['Burning Godzilla',2]],
+ Godzilla:[['Evolved Godzilla',1],['Burning Godzilla',2],['Cosmic Godzilla',3]],
  Ghidorah:[['Supercharged Ghidorah',1],['Mecha King Ghidorah',2]],
  Nobita:costumes,
  Doraemon:costumes,

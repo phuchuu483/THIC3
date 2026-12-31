@@ -155,3 +155,23 @@ test('Kaiju đặt chân trước khi tạo sóng, hạ lưng phóng gai và gi�
   }
  }
 })
+
+test('Cosmic Godzilla có bốn chiêu, đập sát đất và thu thế sau khi ra đòn',()=>{
+ const godzilla=fighters.find(f=>f.sheet==='Godzilla')
+ assert.deepEqual([0,1,2,3].map(i=>moveFor(godzilla,3,i).name),['Gravity Smash','Meteor Shower','Cosmic Singularity','Supernova'])
+ for(const name of ['skin-godzilla-3','duo-godzilla-3','duo-godzilla-3-actions'])assert.ok(existsSync('public/assets/'+name+'.webp'))
+ for(const dir of [-1,1]){
+  const cast=(slot,t)=>draw('Godzilla',3,t,slot,dir)
+  for(const [slot,frames] of [[7,8,9,10,0],[6,11,11,11,0],[2,3,3,3,0],[12,13,13,13,0]].entries()){
+   assert.deepEqual([450,680,990,1210,1900].map(t=>cast(slot,t).info.frame),frames)
+   for(let t=0;t<1990;t+=51){
+    const {calls}=cast(slot,t)
+    assert.ok(calls.flat().every(v=>typeof v!=='number'||Number.isFinite(v)))
+    assert.equal(calls.filter(c=>c[0]==='save').length,calls.filter(c=>c[0]==='restore').length)
+   }
+  }
+  assert.ok(cast(0,910).info.y<260)
+  assert.equal(cast(0,1210).info.y,311)
+  assert.equal(cast(2,1210).calls.find(c=>c[0]==='drawImage')[1].id,3)
+ }
+})

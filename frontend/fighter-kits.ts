@@ -6,7 +6,8 @@ const kits:Record<string,Record<number,Form>>={
  Godzilla:{
   0:['#19caff',['Quật đuôi','tail'],['Dậm chân địa chấn','pulse'],['Atomic Breath','beam']],
   1:['#ff2caa',['Vuốt xung kích','claw'],['Mưa gai tinh thể','volley'],['Spiral Heat Ray','beam']],
-  2:['#ff590d',['Đấm dung nham','rush'],['Trụ lửa','blast'],['Nuclear Pulse','pulse']]
+  2:['#ff590d',['Đấm dung nham','rush'],['Trụ lửa','blast'],['Nuclear Pulse','pulse']],
+  3:['#ac58ff',['Gravity Smash','rush'],['Meteor Shower','meteor','#ffb643'],['Cosmic Singularity','beam'],['Supernova','nova','#ffbe4e']]
  },
  Ghidorah:{
   0:['#ffac08',['Tam đầu công kích','claw'],['Lốc xoáy cuồng phong','dragon'],['Gravity Beams','beam']],
