@@ -45,7 +45,13 @@ function image(name:string){
  return load
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
- if(f.team==='kaiju'){art[row]=await image(atlas(f.sheet,row));return}
+ if(f.team==='kaiju'){
+  const name=atlas(f.sheet,row)
+  const [body,actions]=await Promise.all([image(name),image(name+'-actions')])
+  art[20+row]=actions
+  art[row]=body
+  return
+ }
  if(f.team==='friends'){
   const sheets=await Promise.all(['friends-closet','friends-actions','friends-motion','friends-air'].map(image))
   art.splice(0,art.length,...sheets)
@@ -68,13 +74,13 @@ export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
 }
 export const moveFor=(f:Fighter,row:number,slot:number)=>slot===3?formSkill(f.sheet,row,slot)!:skillFor(f,slot===2?'hold':slot?'far':'near',row)
 export function fighterSize(f:Fighter){
- if(f.team==='kaiju')return 1.28*3
+ if(f.team==='kaiju')return 1.92
  return f.sheet==='Susanoo'?1.58:f.sheet==='Kurama'?1.22:1
 }
 // Leave room for a stride, knockback, and the second fighter on narrow stages.
 export function stageSize(f:Fighter,baseSize:number,width:number,floor:number,pair:boolean){
  const desired=baseSize*fighterSize(f)
- return f.team==='kaiju'?Math.max(1,Math.min(desired,width*(pair ? .42:.82),(floor-10)/1.14)):desired
+ return f.team==='kaiju'?Math.max(1,Math.min(desired,width*(pair ? .21:.41),(floor-10)/2.28)):desired
 }
 function line(c:C,ink:string,width:number,...coords:number[]){
  c.beginPath();c.moveTo(coords[0],coords[1])
@@ -124,7 +130,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
-export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
+export type Params={kaijuPose?:number;kaijuSpin?:number;kaijuBolt?:boolean;fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
 export function paintFighter(c:C,o:Params){
  if(o.fighter.team==='kaiju')return paintKaiju(c,o)
  if(o.fighter.team==='founders')return paintFounder(c,o)
@@ -557,7 +563,7 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
    ?travelFrame(fighter.sheet==='Kurama',age%1300/360,(1300-age%1300)/360):undefined
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
-  const size=fighter.team==='kaiju'?(cast?232:276):(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter)
+  const size=fighter.team==='kaiju'?(cast?116:138):(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter)
   paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size,
    quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){

@@ -4,14 +4,14 @@ type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
  Godzilla:{
-  0:['#19caff',['Quật đuôi','tail'],['Xung năng nguyên tử','pulse'],['Atomic Breath','beam']],
-  1:['#ff2caa',['Đuôi gai tinh thể','tail'],['Xung năng tiến hóa','pulse'],['Tia nguyên tử xoắn','beam']],
-  2:['#ff590d',['Đuôi dung nham','tail'],['Xung nhiệt hạch','pulse'],['Hơi thở nhiệt hạch','beam']]
+  0:['#19caff',['Quật đuôi','tail'],['Dậm chân địa chấn','pulse'],['Atomic Breath','beam']],
+  1:['#ff2caa',['Vuốt xung kích','claw'],['Mưa gai tinh thể','volley'],['Spiral Heat Ray','beam']],
+  2:['#ff590d',['Đấm dung nham','rush'],['Trụ lửa','blast'],['Nuclear Pulse','pulse']]
  },
  Ghidorah:{
-  0:['#ffac08',['Tam đầu công kích','claw'],['Lôi cầu','volley'],['Gravity Beams','beam']],
-  1:['#ffba00',['Tam đầu lôi kích','claw'],['Bão lôi cầu','volley'],['Sấm sét siêu tích điện','beam']],
-  2:['#ff2944',['Nanh thép','claw'],['Pháo năng lượng','volley'],['Laser tam trọng','beam']]
+  0:['#ffac08',['Tam đầu công kích','claw'],['Lốc xoáy cuồng phong','dragon'],['Gravity Beams','beam']],
+  1:['#ffba00',['Móng vuốt sấm sét','rush'],['Hấp thụ lôi điện','drain'],['Thunder Storm','blast']],
+  2:['#ff2944',['Móc xích cơ khí','bind'],['Tên lửa truy đuổi','volley'],['Laser Overdrive','beam']]
  },
  Hashirama:{
   0:['#12b869',['Mộc Long','dragon'],['Mộc Thương','volley'],['Mộc Nhân','blast']],
