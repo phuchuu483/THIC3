@@ -1439,10 +1439,8 @@ async function api(req,res,url,user,data) {
      }
      if(from){where.push('a.started>=?');args.push(Date.parse(from+'T00:00:00+07:00'));}
      if(to){where.push('a.started<?');args.push(Date.parse(to+'T00:00:00+07:00')+86400000);}
-     for (const key of ['course','mode']) {
-      const value=url.searchParams.get(key);
-      if (value) {where.push('a.'+key+'=?');args.push(value);}
-     }
+     const course=url.searchParams.get('course');
+     if(course){where.push('a.course=?');args.push(course);}
     }
     if (owner) { where.push('a.user=?'); args.push(owner); }
     const lessonKey=url.searchParams.get('lesson');
@@ -1462,7 +1460,22 @@ async function api(req,res,url,user,data) {
      args.push(json(candidates.filter(row=>searchText(row.label).includes(term)).map(row=>row.id)));
     }
     const status=submissions?url.searchParams.get('status'):'done';
-    const tables=' FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user';
+    const withClasses=submissions&&!!lookupAccounts;
+    const tables=' FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user'+
+     (withClasses?' LEFT JOIN lookup_classes lc ON lc.owner=a.user':'');
+    const room=submissions?url.searchParams.get('room'):null;
+    const mode=submissions?url.searchParams.get('mode'):null;
+    const monitor=submissions&&!selection&&url.searchParams.get('monitor')==='1';
+    const facets=monitor?query(`SELECT a.mode,${withClasses?'lc.room':'NULL'} AS room,COUNT(*) AS amount
+     ${tables} WHERE ${where.join(' AND ')}
+     ${status==='active'?'AND a.ended IS NULL':status==='done'?'AND a.ended IS NOT NULL':''}
+     GROUP BY a.mode${withClasses?',lc.room':''}`,...args):[];
+    if(mode){where.push('a.mode=?');args.push(mode);}
+    if(room){
+     if(!withClasses)fail(400,'Máy chủ chưa hỗ trợ lọc lớp.');
+     if(room==='none')where.push('lc.room IS NULL');
+     else {where.push('lc.room=?');args.push(room);}
+    }
     let source=tables+' WHERE '+where.join(' AND ');
     const totals='SELECT COUNT(*) AS total,COUNT(a.ended) AS done'+source;
     if(submissions && status==='active')source+=' AND a.ended IS NULL';
@@ -1496,7 +1509,7 @@ async function api(req,res,url,user,data) {
      sort==='score'?'(a.percent IS NULL) ASC,a.percent '+direction:
      sort==='time'?'a.started '+direction:(status==='done'?'a.ended':'a.started')+' DESC';
     const sql=`SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,a.correct,a.percent,json_array_length(a.questions) AS size
-      ${submissions?', '+progress+' AS answered':''}
+      ${submissions?', '+progress+' AS answered':''}${withClasses?', lc.room AS room':''}
       ${source} ORDER BY ${order},a.id DESC`;
     if(submissions && url.searchParams.get('history')==='1'){
      if(!owner)fail(400,'Chọn học sinh để xem lịch sử.');
@@ -1515,17 +1528,18 @@ async function api(req,res,url,user,data) {
     if(submissions && url.searchParams.get('export')==='1')return query(sql,...args);
     const rows=query(sql+' LIMIT ? OFFSET ?',...args,pageSize,current*pageSize);
     if (submissions) {
-     const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
-      ORDER BY c.name,c.id,a.lesson`);
+     const lessons=query(`SELECT c.id,c.name AS course,a.lesson,
+      MIN(json_array_length(a.questions)) AS minSize,MAX(json_array_length(a.questions)) AS maxSize
+      FROM attempts a JOIN courses c ON c.id=a.course GROUP BY c.id,c.name,a.lesson ORDER BY c.name,c.id,a.lesson`);
      const changes=url.searchParams.get('monitor')==='1'?query(`
       SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,
-       b.lesson AS previous,b.id AS previousId
+       b.lesson AS previous,b.id AS previousId${withClasses?',lc.room AS room':''}
       ${tables} JOIN attempts b ON b.id=(
         SELECT p.id FROM attempts p WHERE p.user=a.user AND p.course=a.course AND p.id<a.id
         ORDER BY p.id DESC LIMIT 1) WHERE ${where.join(' AND ')}
       AND a.started>=? AND b.lesson IS NOT a.lesson
       ORDER BY a.started DESC,a.id DESC LIMIT 5`,...args,now()-3600000):[];
-     return {rows,lessons,counts,changes,page:current,pageSize,total};
+     return {rows,lessons,counts,changes,page:current,pageSize,total,...(monitor?{facets,withClasses}:{})};
     }
     const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
       WHERE a.ended IS NOT NULL ORDER BY c.name,c.id,a.lesson`);
@@ -1716,6 +1730,7 @@ async function api(req,res,url,user,data) {
     if (data.mark===false&&marks.includes(i)) marks.splice(marks.indexOf(i),1);
    }
    run('UPDATE attempts SET answers=?,marks=?,position=? WHERE id=?',json(answers),json(marks),position,a.id);
+   if(data.choice!==undefined&&json(answers)!==a.answers)notifyChat(null,'submission-progress');
    if(data.compact===true){
     const feedback=[];
     if(a.mode==='training') answers.forEach((choice,index)=>{

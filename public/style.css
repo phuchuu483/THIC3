@@ -9061,29 +9061,50 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 }
 
 /* Quản lý bài làm */
-.monitor {--violet:#7024d8; color:#171c40}
-.monitor .tile {background:linear-gradient(130deg,#fff,#f2f7ff);border:1px solid #fff;border-radius:18px;box-shadow:0 5px 15px #3258871c}
-.monitor-tools,.monitor-extra,.monitor-tabs,.monitor-auto,.monitor-history,.monitor-person {display:flex;align-items:center;flex-wrap:wrap;gap:.65em}
-.monitor-tools select,.monitor-tools label,.monitor-extra>select {flex:1 1 13em;min-width:0}
-.monitor-tools label {position:relative}
+.monitor {--violet:#563ce4;color:#171c40}
+body.admin-theme .submission-manager.monitor .tile {background:#fff;border:1px solid #e0e7fa;border-radius:18px;box-shadow:0 5px 16px #32588713}
+.monitor-left {min-width:0;display:grid;gap:.85em;grid-template-columns:minmax(0,1fr)}
+.monitor-tabs,.monitor-history,.monitor-person,.monitor-commands {display:flex;align-items:center;flex-wrap:wrap;gap:.65em}
+.monitor-tools {display:grid;grid-template-columns:1.35fr 1.15fr .82fr 1.32fr .9fr;gap:.65em}
+.monitor-tools:not(:has([aria-label="Lớp"])) {grid-template-columns:1.35fr 1.15fr 1.32fr .9fr}
+.monitor-tools label {position:relative;min-width:0}
 .monitor-tools label svg {position:absolute;left:.8em;top:50%;transform:translateY(-50%)}
 .monitor .monitor-tools input[type=search] {width:100%;padding-left:2.6em}
-.monitor-extra {margin-top:.7em}
+.monitor .monitor-tools select {width:100%;min-width:0}
+.monitor-commands {margin-top:.65em}
+.monitor-commands select {flex:1 1 12em;max-width:100%}
+body.admin-theme .monitor .button.monitor-excel {background:#effdf6;color:#087045;border:1px solid #82cfaa}
+.monitor .monitor-time {text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.monitor .monitor-class {color:#274ea3;background:#e6efff;border-radius:.65em;padding:.1em .4em;display:inline-block;margin-left:.4em}
+.monitor .monitor-person {background:linear-gradient(110deg,#f1edff,#edf6ff);padding:.85em;border-radius:14px}
+.monitor-state {font-size:.87em;color:#965000;background:#fff1ca;padding:.4em .75em;border-radius:2em}
+.monitor-state[data-done=true] {color:#067144;background:#cff8e4}
+.monitor-empty {display:flex;gap:1em;align-items:center;justify-content:center;color:#516080;padding:1em 0}
+.monitor-empty .lumi-icon {width:3.5em;height:3.5em}
+.monitor-tabs button:first-child::before {content:"";display:inline-block;background:#15be77;width:.56em;height:.56em;border-radius:50%;margin-right:.5em}
+@container(max-width:515px){.monitor .monitor-time {grid-area:1/2}.monitor .exam-progress {min-width:6.5em}}
+@media(max-width:940px),(min-width:1051px) and (max-width:1170px){
+ .monitor.show-detail .monitor-left {display:none}
+ .monitor .monitor-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .monitor-tools label {grid-column:1/-1}
+ .monitor-tools:not(:has([aria-label="Lớp"])) select:first-of-type {grid-column:1/-1}
+}
+@media(max-width:740px){
+ .monitor-commands {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .monitor-commands select {grid-column:1/-1;width:100%}
+ .monitor .monitor-commands .button {padding-inline:.2em;font-size:.88em}
+ .monitor .exam-heading .exam-actions {font-size:.86em;gap:.2em}
+}
 .monitor .exam-heading {border-bottom:1px solid #d5deeb;padding-bottom:.55em}
 .monitor-tabs button {border:0;background:transparent;font-weight:750;color:inherit;padding:.55em .6em;border-bottom:4px solid transparent}
 .monitor-tabs b,.monitor-history b,.monitor-mode {border-radius:1em;padding:.22em .65em;background:#e7ecf5;font-size:.87em}
 .monitor-tabs [aria-pressed=true] {color:var(--violet);border-color:currentColor}
 .monitor-tabs [aria-pressed=true] b {background:var(--violet);color:white}
-.monitor-auto {cursor:pointer;font-weight:600;font-size:.9em}
-.monitor .monitor-auto input {appearance:none;width:3em;min-height:0;height:1.7em;border-radius:2em;background:#8794ab;padding:.2em;cursor:pointer;border:0}
-.monitor-auto input::before {content:"";display:block;width:1.3em;height:1.3em;border-radius:50%;background:white}
-.monitor .monitor-auto input:checked {background:var(--violet)}
-.monitor-auto input:checked::before {transform:translateX(100%)}
 .monitor .exam-labels {background:#e7edf8}
 .monitor .exam-entry[data-selected=true] {background:#ece3ff;box-shadow:inset 4px 0 var(--violet)}
 .monitor-mode {justify-self:start;color:#562199;background:#eadcff;font-weight:700}
 .monitor-mode.training {color:#124895;background:#cceaff}
-.monitor .exam-progress b {float:right;color:var(--violet)}
+.monitor .exam-progress b {float:right;margin-left:.45em;color:var(--violet)}
 .monitor progress::-webkit-progress-value {background:linear-gradient(90deg,#a05bfc,#7024d8)}
 .monitor progress::-moz-progress-bar {background:#7024d8}
 .monitor-person>div {flex:1 1 10em;min-width:0}
@@ -9113,7 +9134,7 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
  .monitor .exam-actions {flex-wrap:wrap}
 }
 .monitor-prev {color:#536175;font-size:.86em;font-weight:500}
-.monitor .submission-detail .submission-questions button[data-status="Đã chọn"] {background:#eadcff;color:#54139a;border-color:#d9bef8}
+.monitor .submission-detail .submission-questions button[data-status="Đã chọn"] {background:#d5f9e5;color:#07683f;border-color:#b2ebcb}
 .monitor .submission-detail .submission-questions button:is([data-status="Bỏ trống"],[data-status="Chưa chọn"]) {background:#e7ecf4;border-color:#dde3ed}
 
 /* Lumi Play · quản trị */

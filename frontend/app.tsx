@@ -913,6 +913,10 @@ function ChatLauncher({ admin, floating, tab=false }: { admin: boolean; floating
         }
         if(event.data==='presence'){window.dispatchEvent(new Event('presence-refresh'));return;}
         if(event.data==='training-notes'){window.dispatchEvent(new Event('training-notes-refresh'));return;}
+        if(event.data==='monitor-progress'||event.data==='submission-progress'){
+          if(admin)window.dispatchEvent(new Event('monitor-progress'));
+          return;
+        }
         if(event.data==='submission'){invalidateReports();refreshSubmissions();return;}
         if (event.data === 'notice') {
           if (!admin) window.dispatchEvent(new Event('user-notices-refresh'));
