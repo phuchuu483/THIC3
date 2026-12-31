@@ -91,3 +91,27 @@ test('Thủy Long Đạn có ảnh riêng và đầu rồng chạm đúng điể
   }
  }
 })
+
+test('Phi tiêu chạm dấu trước dịch chuyển, cú đánh rơi đúng cột và trở về',async()=>{
+ const {markedStrike,markTime,blinkTime,dropTime,impactTime,returnTime}=await import('./frontend/marked-strike.ts')
+ for(const [dx,dy,floor] of [[0,-50,0],[340,-200,0],[70,-380,90],[600,0,0]]){
+  const state=ms=>markedStrike(ms,dx,dy,-400,floor)
+  const mark=state(markTime)
+  assert.equal(mark.bladeX,dx)
+  assert.ok(Math.abs(mark.bladeY-dy)<.001)
+  assert.equal(mark.airborne,false)
+  assert.equal(state(blinkTime).airborne,true)
+  assert.ok(state(blinkTime).orbY-40>=-400)
+  assert.equal(state(dropTime).fall,0)
+  let prev=state(dropTime)
+  for(let t=dropTime+10;t<=impactTime;t+=10){
+   const next=state(t)
+   assert.equal(next.centerX,prev.centerX)
+   assert.ok(next.foot>prev.foot&&next.orbY>prev.orbY)
+   prev=next
+  }
+  assert.equal(state(impactTime).foot,floor)
+  assert.equal(state(impactTime).orbY,floor-21)
+  assert.equal(state(returnTime).airborne,false)
+ }
+})
