@@ -171,7 +171,7 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
    <MatchingPuzzle level3={cardMatch&&!isDevicePuzzle(q)} rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
  </div>;
  if(!editing&&hasPeripheralChoices(q))return <div className="structured-answer">
-   {!locked&&<small className="muted" aria-live="polite">Đã chọn {values.length}/2 hình</small>}
+   {!locked&&<small className="muted" aria-live="polite">Chọn 2 hình · {values.length}/2</small>}
    <PeripheralChoices labels={spec.labels} values={values} expected={expected} locked={locked} toggle={i=>change(0,i)}/>
  </div>;
  return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':binary?' matrix-answer binary-answer':wide?' matrix-answer matrix-wide':spec.kind==='matrix'?' matrix-answer':'')}>

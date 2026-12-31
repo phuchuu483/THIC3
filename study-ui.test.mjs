@@ -15,6 +15,24 @@ globalThis.matchMedia=()=>({matches:true});
 const {state}=await server.ssrLoadModule('/frontend/shared.tsx');
 const {studyNavigation,StudyResult}=await server.ssrLoadModule('/frontend/study-ui.tsx');
 
+test('Chọn hình và biểu tượng chỉ hiện dấu chấm đúng sai sau khi trả bài',async()=>{
+ const {DeviceChoices,PeripheralChoices}=await server.ssrLoadModule('/frontend/device-choices.tsx');
+ const labels=['Trên bên trái','Trên bên phải','Dưới bên trái','Dưới bên phải'];
+ for(const render of [
+  graded=>createElement(PeripheralChoices,{labels,values:[0],expected:graded?[1,2]:[]}),
+  ...[[101,labels],[115,Array.from('ABCDEFG',c=>'Vị trí '+c)],[121,Array.from('ABCDE',c=>'Vị trí '+c)]].map(
+   ([id,options])=>graded=>createElement(DeviceChoices,{q:{image:'/assets/spark-level1-'+id+'.jpg',options},selected:0,correct:graded?1:undefined}))
+ ]){
+  const active=renderToStaticMarkup(render(false));
+  assert.match(active,/device-choice picked[^>]*aria-pressed="true"/);
+  assert.doesNotMatch(active,/device-status|Đã chọn|✓/);
+  const review=renderToStaticMarkup(render(true));
+  assert.match(review,/device-choice correct/);
+  assert.match(review,/device-choice incorrect/);
+  assert.match(review,/device-status/);
+ }
+});
+
 test('Xem từng ý Có/Không và Đúng/Sai chỉ sau khi có đáp án',async()=>{
  const {StructuredAnswer,binarySummary}=await server.ssrLoadModule('/frontend/structured-answer.tsx');
  for(const labels of [['Không','Có'],['Sai','Đúng']]){

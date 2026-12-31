@@ -59,7 +59,7 @@ export function PeripheralChoices({labels,values,expected,locked,toggle}:{
           <img src="/assets/spark-level1-109-devices.png" alt={position+' — '+peripherals[slot]} draggable={false}
             style={{transform:'translate('+(slot%2?'-50%':'0')+', '+(slot<2?'0':'-50%')+')'}}/>
         </span>
-        {status&&<span className="device-status">{right?(picked?'✓ Em chọn đúng':'✓ Đáp án đúng'):picked&&expected.length?'× Em chọn':'✓ Đã chọn'}</span>}
+        {status && status!=='picked' && <span className="device-status">{right?(picked?'✓ Em chọn đúng':'✓ Đáp án đúng'):'× Em chọn'}</span>}
       </button>;
     })}
   </div>;
@@ -96,8 +96,8 @@ export function DeviceChoices({q, selected, correct, previous, action, locked, o
         onClick={action ? undefined : () => onAnswer?.(index)}>
         {!bar && <img src={'/assets/spark-level1-101-'+asset+'.png'} width="870" height="432"
           alt={position + ' — ' + description} draggable={false}/>}
-        {status && <span className="device-status">
-          {bar ? (status==='incorrect'?'×':'✓') : status === 'correct' ? '✓ Đúng' : status === 'incorrect' ? '× Em chọn' : '✓ Đã chọn'}
+        {status && status!=='picked' && <span className="device-status">
+          {bar ? (status==='incorrect'?'×':'✓') : status === 'correct' ? '✓ Đúng' : '× Em chọn'}
         </span>}
         {previous === index && <span className="device-previous">Lần trước</span>}
       </button>;

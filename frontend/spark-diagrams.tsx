@@ -76,7 +76,7 @@ export function Diagram({id,q,selected,correct,previous,locked,action,onAnswer}:
       disabled={locked||correct!=null} onClick={action?undefined:()=>onAnswer?.(index)}>
       {label.startsWith('Vị trí ')&&<b className="lv-tag">{label.slice(-1)}</b>}
       {content}
-      {status&&<span className="lv-check" aria-hidden="true">{status==='incorrect'?'×':'✓'}</span>}
+      {status && status!=='picked' && <span className="lv-check" aria-hidden="true">{status==='incorrect'?'×':'✓'}</span>}
       {previous===index&&<small className="lv-old">Lần trước</small>}
     </button>;
   }
