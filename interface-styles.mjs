@@ -10,7 +10,7 @@ export function interfaceStyles(){
  login.walkRules(rule=>{
   const selectors=rule.selector;
   if(selectors.trim()===".study-theme::before"){rule.remove();return}
-  if(/\.(sky-|recovery-|student-brand|dialog-|icon|button|loading|lumi-spinner|lumi-update|form-error|login-|lp-lesson-screen)|#(notice|dialog|app)\b/.test(selectors))return;
+  if(/\.(sky-|guest-|support-|recovery-|student-brand|dialog-|icon|button|loading|lumi-spinner|lumi-update|form-error|login-|lp-lesson-screen)|#(notice|dialog|app)\b/.test(selectors))return;
   if(rule.selectors.every(s=>/\.[a-zA-Z_]/.test(s.replace(/\.study-theme\b/g,''))))rule.remove();
  });
  login.walkAtRules(rule=>{if(rule.nodes?.length===0)rule.remove()});

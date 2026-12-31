@@ -63,16 +63,20 @@ export function togglePassword(element:HTMLElement){
       element.title = field.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu';
       element.setAttribute('aria-label', element.title);
 }
-function openModal(title:string,content:ReactNode){
-  dialog.dataset.type='sky-guide';
+function openModal(title:string,content:ReactNode,support=false){
+  dialog.dataset.type=support?'sky-support':'sky-guide';
   modalRoot.render(<div className="modal-content">
-    <header className="dialog-head"><h2 id="dialog-title">{title}</h2>
+    <header className="dialog-head">
+      {support&&<img alt="" src="/assets/lumi-support.webp"/>}
+      <div><h2 id="dialog-title">{title}</h2>
+       {support&&<p>Em có thể nhắn cho thầy cô mà không cần đăng nhập.</p>}
+      </div>
       <button className="icon-button" aria-label="Đóng" onClick={()=>dialog.close()}>{icon('cross')}</button>
     </header>{content}</div>);
   dialog.showModal();
 }
 function contactTeacher(){
-  openModal('Liên hệ giáo viên',<SupportChat/>);
+  openModal('Liên hệ giáo viên',<SupportChat/>,true);
 }
 export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
   const [,refresh]=useState(0);
