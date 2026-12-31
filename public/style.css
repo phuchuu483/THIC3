@@ -22,6 +22,18 @@
  --ui-selected:#d9ebff;
  font-synthesis: none;
 }
+/* Keep touch scrolling from selecting page text on compact layouts. */
+@media (max-width:1050px) {
+ body, body * {
+  -webkit-user-select:none !important;
+  user-select:none !important;
+ }
+ body :is(input,textarea,[contenteditable]:not([contenteditable="false"])),
+ body [contenteditable]:not([contenteditable="false"]) * {
+  -webkit-user-select:text !important;
+  user-select:text !important;
+ }
+}
 .admin-theme {
  --ui-accent:#4537c9;--ui-text:#171e4b;--ui-edge:#ccd7ec;
  --ui-field:#f7f9ff;--ui-wash:#dfe6fc;--ui-stripe:#f0f4ff;
