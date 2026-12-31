@@ -11,7 +11,7 @@ import type {Api} from './studio-model';
 
 const metrics=[['points','Điểm'],['coins','Xu'],['streak','Streak']] as const;
 type Metric=typeof metrics[number][0];
-const defaults={search:'',role:'',status:'',sort:'' as Metric|'',ascending:false,page:0};
+const defaults={search:'',grade:'',room:'',role:'',status:'',sort:'' as Metric|'',ascending:false,page:0};
 const normalize=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim();
 const number=(n:number)=>n.toLocaleString('vi-VN');
 const roleName=(u:AdminUser)=>u.role==='admin'?'Quản trị viên':'Học sinh';
@@ -43,8 +43,33 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
   ['Khóa',users.filter(u=>!u.active).length,'locked','','locked']
  ] as const;
  const query=normalize(filters.search);
- const rows=users.filter(u=>(!role||role===u.role)&&(!status||status===(u.active?'open':'locked'))&&
+ const matches=users.filter(u=>(!role||role===u.role)&&(!status||status===(u.active?'open':'locked'))&&
   (!query||normalize([fullName(u),u.username,roleName(u),u.role,local&&u.role==='user'&&classes?.[u.id]?'Lớp '+classes[u.id]:''].join(' ')).includes(query)));
+ const roster=local&&role!=='admin'?classes:null;
+ const grade=roster?filters.grade||'':'';
+ const roomFilter=roster&&!grade?filters.room||'':'';
+ const gradeCounts=new Map<string,number>(),roomCounts=new Map<string,number>();
+ let unassigned=0;
+ if(roster){
+  for(const u of matches){
+   if(u.role!=='user')continue;
+   const room=roster[u.id];
+   if(!room){unassigned++;continue}
+   const year=room.split('/')[0];
+   gradeCounts.set(year,(gradeCounts.get(year)??0)+1);
+   roomCounts.set(room,(roomCounts.get(room)??0)+1);
+  }
+ }
+ const rows=!grade&&!roomFilter?matches:matches.filter(u=>{
+  if(u.role!=='user')return false;
+  const room=roster?.[u.id];
+  return grade?room?.startsWith(grade+'/'):roomFilter==='none'?!room:room===roomFilter;
+ });
+ const options=(counts:Map<string,number>,selected:string,label:string)=>{
+  if(selected&&!counts.has(selected))counts.set(selected,0);
+  return [...counts.keys()].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).map(key=>
+   <option key={key} value={key}>{label} {key} ({number(counts.get(key)!)})</option>);
+ };
  rows.sort((a,b)=>{
   const byRole=Number(b.role==='admin')-Number(a.role==='admin');
   if(byRole||!sort)return byRole;
@@ -66,11 +91,7 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
   </div>
   <div className="tile directory-panel">
    {!member&&problem&&<p role="alert">{problem}</p>}
-<<<<<<< HEAD
-   {member&&<Popup title="Lớp học sinh" close={()=>{if(!saving)edit(null)}}>
-=======
    {member&&<Popup title={classes?.[member.id]?'Đổi lớp':'Thêm lớp'} close={()=>{if(!saving)edit(null)}}>
->>>>>>> 6df1d7089bdbab6d5a5abf4494315f4ef003f0fe
     <p>{fullName(member)} · {member.username}</p>
     <form onSubmit={async e=>{
      e.preventDefault();e.stopPropagation();
@@ -83,13 +104,8 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
      }catch(err){warn(err instanceof Error?err.message:'Không lưu được lớp.')}
      finally{lock(false)}
     }}>
-<<<<<<< HEAD
-     <label>Lớp <input name="room" autoFocus defaultValue={classes[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
-     <p>Lớp sẽ tự cập nhật trong Cộng đồng. Để trống rồi lưu để gỡ học sinh khỏi lớp và ngừng tra cứu theo lớp trên máy này.</p>
-=======
      <label>Lớp <input name="room" autoFocus defaultValue={classes?.[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
-     <p>Lớp dùng để tra cứu tài khoản trên máy này. Để trống rồi lưu để bỏ lớp.</p>
->>>>>>> 6df1d7089bdbab6d5a5abf4494315f4ef003f0fe
+     <p>Lớp sẽ tự cập nhật trong Cộng đồng. Để trống rồi lưu để gỡ học sinh khỏi lớp và ngừng tra cứu theo lớp trên máy này.</p>
      {problem&&<p role="alert">{problem}</p>}
      <button disabled={saving} className="recovery-primary">Lưu lớp</button>
     </form>
@@ -98,9 +114,20 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
     <h2>{softIcon('group')}Danh sách người dùng</h2>
     {button('Thêm người dùng','add-item',{kind:'primary',symbol:'plus'})}
    </div>
-   <div className="directory-filters">
+   <div className="directory-filters" data-school={roster?(grade?'grade':'both'):undefined}>
     <label>{icon('search')}<input aria-label="Tìm kiếm người dùng" type="search" placeholder="Tìm họ tên hoặc tài khoản…" value={filters.search} onChange={e=>update({search:e.target.value})}/></label>
-    <select aria-label="Vai trò" value={role} onChange={e=>update({role:e.target.value})}>
+    {roster&&<>
+     <select aria-label="Khối" value={grade} onChange={e=>update({grade:e.target.value,room:''})}>
+      <option value="">Tất cả khối</option>
+      {options(gradeCounts,grade,'Khối')}
+     </select>
+     {!grade&&<select aria-label="Lớp" value={roomFilter} onChange={e=>update({room:e.target.value})}>
+      <option value="">Tất cả lớp</option>
+      {options(roomCounts,roomFilter==='none'?'':roomFilter,'Lớp')}
+      <option value="none">Chưa có lớp ({number(unassigned)})</option>
+     </select>}
+    </>}
+    <select aria-label="Vai trò" value={role} onChange={e=>update(e.target.value==='admin'?{role:'admin',grade:'',room:''}:{role:e.target.value})}>
      <option value="">Tất cả vai trò</option><option value="admin">Quản trị viên</option><option value="user">Học sinh</option>
     </select>
     <select aria-label="Trạng thái" value={status} onChange={e=>update({status:e.target.value})}>
