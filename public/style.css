@@ -2226,6 +2226,20 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .directory-panel {background:#fffbf2;padding:1.1em 1.3em;box-shadow:0 4px 16px #413a1710}
 .directory-panel .button {padding:.6em 1em;min-height:2.6em}
 .directory-filters {display:grid;grid-template-columns:1.55fr 1fr 1fr auto;gap:.85em;margin:1em 0}
+.directory-filters[data-school] {grid-template-columns:minmax(0,1.65fr) repeat(4,minmax(0,1fr)) auto;gap:.6em}
+.directory-filters[data-school=grade] {grid-template-columns:minmax(0,1.65fr) repeat(3,minmax(0,1fr)) auto}
+.directory-filters[data-school] select {min-width:0;width:100%}
+@media(max-width:1220px){
+ .directory-panel .directory-filters[data-school] {grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+ .directory-filters[data-school] label {grid-column:1/3}
+ .directory-filters[data-school] button {grid-row:1;grid-column:3}
+ .directory-filters[data-school=both] select:nth-of-type(even) {grid-column:2/4}
+ .directory-filters[data-school=grade] select:first-of-type {grid-column:1/4}
+ .directory-filters[data-school=grade] select:last-of-type {grid-column:2/4}
+}
+@media(max-width:480px){
+ .directory-panel .directory-filters[data-school] select {font-size:13px;padding-inline:6px 22px}
+}
 .directory-filters label {position:relative;min-width:0}
 .directory-filters label svg {position:absolute;top:50%;left:.7em;transform:translateY(-50%);pointer-events:none}
 .directory-panel :is(input,select,.icon-button) {font-size:.95em;min-height:2.65em;min-width:0;padding:.44em .75em}
