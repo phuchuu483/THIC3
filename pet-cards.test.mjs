@@ -15,9 +15,9 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Namikaze Minato','Senju Tobirama','Doraemon'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
- assert.equal(skins.length,59);
+ assert.equal(skins.length,61);
  for(const f of fighters){
   let previous=petCardName(f.id);
   assert.equal(petCardRequirement(f.id,()=>false),undefined);
@@ -120,7 +120,7 @@ test('Chỉ Rasenshuriken dạng thường tăng kích thước 2,5 lần khi t�
 
 async function loadShinobi(){
  const hook=registerHooks({resolve(name,ctx,next){
-  return next(['./ninjaSkills','./sage-assets','./water-dragon','./marked-strike'].includes(name)?name+'.ts':name,ctx);
+  return next(['./ninjaSkills','./sage-assets','./water-dragon','./marked-strike','./obito'].includes(name)?name+'.ts':name,ctx);
  }});
  try{return await import('./frontend/shinobi.ts')}finally{hook.deregister()}
 }

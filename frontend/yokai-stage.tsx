@@ -1,3 +1,4 @@
+import {impactTime} from './marked-strike'
 import {restSheet} from './sage-assets'
 import {travelFrame} from './spirit-motion'
 import {skillCount} from './fighter-kits'
@@ -49,6 +50,10 @@ export function FighterStage(props:Props){
    press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,restStart:-1,duelSlots:new Map<number,number>(),slot:0,step:0,distance:0,remaining:0
   }))
   type Pet=typeof pets[number]
+  function hitTime(p:Pet,slot:number){
+   if(p.sheet==="Minato"&&p.row===0&&slot===2)return release+impactTime
+   return standard||shinobi?contact:impactAt(form(p),slot)
+  }
   function strike(attacker:Pet,victim:Pet,damage:number){
    const bonus=attacker.sheet==='Broly'?Math.floor((100-attacker.hp)/20):0
    victim.hp=Math.max(1,victim.hp-damage-bonus)
@@ -232,7 +237,7 @@ export function FighterStage(props:Props){
      attacker.dir=victim.x>=attacker.x?1:-1
      attacker.shot.target={x:victim.x,y:victim.y-size(victim)*.5}
     }
-    const impact=standard||shinobi?contact:impactAt(form(attacker),2)
+    const impact=hitTime(attacker,2)
     const elapsed=age<finishHit?impact*age/finishHit:impact+age-finishHit
     if(elapsed>=end)attacker.shot=null
     else if(attacker.shot)attacker.shot.start=clock-elapsed
@@ -282,7 +287,7 @@ export function FighterStage(props:Props){
     const shot=p.shot
     if(shot){
      const elapsed=clock-shot.start
-     if(pair&&!shot.clash&&!shot.hit&&elapsed>=(standard||shinobi?contact:impactAt(form(p),shot.slot))){
+     if(pair&&!shot.clash&&!shot.hit&&elapsed>=hitTime(p,shot.slot)){
       shot.hit=true
       const other=pets[1-i]
       if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
@@ -402,6 +407,7 @@ export function FighterStage(props:Props){
      const opponent=pets.find(q=>q!==p)!
      const slot=cast[0].fighter.team==='solo'?(lastRound?2:1):clashSlot(p,opponent,round,lastRound)
      fire(p,slot,{x:W/2,y:H-6-S*.58})
+     if(shinobi)p.shot!.start-=hitTime(p,slot)-contact
      p.shot!.clash=true
      if(p.sheet==='Gogeta'&&opponent.sheet==='Rose'&&opponent.row===3&&lastRound){
       p.shot!.special=moveFor(p.fighter,0,2)
