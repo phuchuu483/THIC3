@@ -1,3 +1,4 @@
+import {icon} from './shared';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 
 type Item={id:string;name:string;className:string;topic:string;expires:number;unread:number};
@@ -135,15 +136,30 @@ export function SupportChat({id,back}:{id?:string;back?:()=>void}){
    e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));
    void submit({...fields,text,id,action:room?'send':'start'});
   }}>
-   {!room&&<>
-    <p>Em có thể nhắn cho thầy cô mà không cần đăng nhập. Hội thoại tự xóa sau 24 giờ.</p>
-    <label>Họ và tên<input name="name" autoComplete="off" required maxLength={80}/></label>
-    <label>Lớp<input name="group" autoComplete="off" required maxLength={30}/></label>
-    <label>Em cần hỗ trợ gì?<select name="topic">{['Đăng nhập','Quên mật khẩu','Quên mã PIN','Bài học','Báo lỗi','Vấn đề khác'].map(t=><option key={t}>{t}</option>)}</select></label>
+   {staff?<>
+    <small>Xác minh danh tính trước khi hỗ trợ. Không yêu cầu mật khẩu hoặc PIN.</small>
+    <div className="guest-send"><input required value={text} onChange={e=>write(e.target.value)} disabled={busy} maxLength={500} autoComplete="off" aria-label="Tin nhắn" placeholder="Nhập tin nhắn…"/>
+     <button className="button primary" disabled={busy||!text.trim()}>Gửi</button></div>
+   </>:<>
+    {!room&&<>
+     <div className="support-fields">
+      <label>Họ và tên<span>{icon('user')}<input name="name" placeholder="Nhập họ và tên" autoComplete="off" required maxLength={80}/></span></label>
+      <label>Lớp<span>{icon('book')}<input name="group" placeholder="Ví dụ: 4A" autoComplete="off" required maxLength={30}/></span></label>
+     </div>
+     <label>Em cần hỗ trợ gì?<span>{icon('locked')}<select name="topic">{['Đăng nhập','Quên mật khẩu','Quên mã PIN','Bài học','Báo lỗi','Vấn đề khác'].map(t=><option key={t}>{t}</option>)}</select>{icon('chevron')}</span></label>
+    </>}
+    <label>Tin nhắn<textarea rows={room?2:4} required value={text} onChange={e=>write(e.target.value)} disabled={busy} maxLength={500}
+      onKeyDown={e=>{
+       if(e.key!=='Enter'||e.shiftKey||e.nativeEvent.isComposing)return;
+       e.preventDefault();
+       if(text.trim()&&!busy)e.currentTarget.form?.requestSubmit();
+      }} placeholder={room?'Nhập tin nhắn…':'Viết điều em cần thầy cô hỗ trợ…'}/></label>
+    <div className="support-safe">{icon('shield')}<div><strong>Không gửi mật khẩu hoặc mã PIN.</strong> Nếu dùng máy chung, hãy kết thúc chat trước khi rời máy.</div></div>
+    <div className="support-footer">
+     {!room&&<small>{icon('clock')} Hội thoại tự xóa sau 24 giờ.</small>}
+     <button type="submit" disabled={busy||!text.trim()}>{icon('send')} {busy?'Đang gửi…':'Gửi tin nhắn'}</button>
+    </div>
    </>}
-   <small>{staff?'Xác minh danh tính trước khi hỗ trợ. Không yêu cầu mật khẩu hoặc PIN.':'Không gửi mật khẩu hoặc mã PIN. Nếu dùng máy chung, hãy kết thúc chat trước khi rời máy.'}</small>
-   <div className="guest-send"><input required value={text} onChange={e=>write(e.target.value)} disabled={busy} maxLength={500} autoComplete="off" aria-label="Tin nhắn" placeholder="Nhập tin nhắn…"/>
-    <button className="button primary" disabled={busy||!text.trim()}>Gửi</button></div>
   </form>}
   {room&&<button type="button" className="guest-back" disabled={busy} onClick={()=>{if(confirm('Kết thúc và xóa ngay toàn bộ hội thoại này?'))void submit({action:staff?'resolve':'end',id})}}>Kết thúc và xóa hội thoại</button>}
  </div>;
