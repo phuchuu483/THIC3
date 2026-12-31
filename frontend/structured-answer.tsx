@@ -67,7 +67,7 @@ function AnswerPicker({row,labels,value,onChange}:{
 
 export function binarySummary(q:Question,selected:number|null|undefined,correct:number|undefined){
  const spec=q.interaction;
- if(correct==null||!spec||!fixedColumns(spec))return null;
+ if(correct==null||spec?.kind!=='matrix')return null;
  const expected=decodeChoice(q,correct);
  const values=selected==null?[]:decodeChoice(q,selected);
  const total=spec.rows.length;
@@ -77,7 +77,7 @@ export function binarySummary(q:Question,selected:number|null|undefined,correct:
  return <span className={'binary-summary '+status}>{selected==null?'Chưa trả lời':'Đúng '+count+'/'+total+' ý'}</span>;
 }
 
-function BinaryMark({label,picked,right}:{label:string;picked:boolean;right:boolean}){
+function MatrixMark({label,picked,right}:{label:string;picked:boolean;right:boolean}){
  const mark=right?(picked?'hit':'answer'):picked?'miss':'unused';
  const description={hit:'Em chọn đúng',answer:'Đáp án đúng',miss:'Em chọn sai',unused:'Không chọn'}[mark];
  return <div className="br-option" role="img" aria-label={label+' · '+description}>
@@ -90,13 +90,13 @@ function BinaryMark({label,picked,right}:{label:string;picked:boolean;right:bool
  </div>;
 }
 
-function BinaryMatrix({spec,columns,values,expected,locked,change}:{
+function AnswerMatrix({spec,columns,values,expected,locked,change}:{
  spec:NonNullable<Question['interaction']>;columns:number[];values:number[];expected:number[];
  locked?:boolean;change:(row:number,value:number)=>void
 }){
  const review=locked&&expected.length===spec.rows.length;
  return <div className="br-wrap">
-  <table className={review?'br-table binary-review':'br-table'}>
+  <table style={columns.length>2?{minWidth:(13+columns.length*6.2)+"rem"}:undefined} className={review?'br-table binary-review':'br-table'}>
    <thead><tr><th scope="col">Nội dung</th>{columns.map(j=><th key={j} scope="col">{spec.labels[j]}</th>)}</tr></thead>
    <tbody>{spec.rows.map((row,i)=>{
     const picked=values[i],answer=expected[i];
@@ -107,7 +107,7 @@ function BinaryMatrix({spec,columns,values,expected,locked,change}:{
       {review&&!ok&&<div className="br-fix">{blank?'Em chưa chọn':<>Em chọn <b>{spec.labels[picked]}</b></>} → Đáp án đúng là <strong>{spec.labels[answer]}</strong></div>}
      </div></th>
      {columns.map(j=><td key={j}>{review?
-      <BinaryMark label={spec.labels[j]} right={j===answer} picked={j===picked}/>:
+      <MatrixMark label={spec.labels[j]} right={(blank||ok)&&j===answer} picked={j===picked}/>:
       <button type="button" className="matrix-radio" role="radio" aria-label={row+' — '+spec.labels[j]} aria-checked={picked===j} disabled={locked} onClick={()=>change(i,j)}>
        <span/><b className="br-label">{spec.labels[j]}</b>
       </button>}</td>)}
@@ -136,8 +136,8 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  const values=locked&&!preview?decode(selected):draft;
  const expected=decode(correct);
  const index=editing?encodeChoice(q,values):-1;
- const binary=fixedColumns(spec);
- const columns=binary??spec.labels.map((_,i)=>i);
+ const matrix=spec.kind==='matrix'&&!editing&&!preview;
+ const columns=fixedColumns(spec)??spec.labels.map((_,i)=>i);
  const wide=spec.kind==='matrix'&&columns.length>2;
  function change(row:number,value:number){
   const next=multi?(draft.includes(value)?draft.filter(v=>v!==value):[...draft,value].sort((a,b)=>a-b)):
@@ -152,20 +152,6 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  }
  const sparkAdvanced=/^IC3 Spark Level [23]$/i.test(state.course?.name??'')||/^GS6_SPARK_LV[23]_/i.test(q.source??'');
  const ad=q.image==='/assets/spark-level1-206.png';
- if(!editing&&sparkAdvanced&&!binary&&!q.image&&spec.labels.length===2&&spec.kind==='matrix')return <div className="lv-scene structured-answer">
-   <div className="lv-window lv-popup">
-     <div className="lv-tabs">Chọn một đáp án cho mỗi dòng<span className="lv-flex"/><small>{values.filter(v=>v>=0).length}/{spec.rows.length}</small></div>
-     {spec.rows.map((row,i)=><div className="lv-decision" key={row} role="group" aria-label={row}>
-       <span>{row}</span>
-       {columns.map(j=>{
-         const picked=values[i]===j;
-         const status=expected[i]==null?(picked?'picked':''):expected[i]===j?'correct':picked?'incorrect':'';
-         return <button key={j} type="button" className={'lv-target '+status} disabled={locked}
-           aria-pressed={picked} onClick={()=>change(i,j)}>{spec.labels[j]}{status==='correct'?' ✓':status==='incorrect'?' ×':''}</button>;
-       })}
-     </div>)}
-   </div>
- </div>;
  const cardMatch=(spec.puzzle??sparkAdvanced)&&spec.kind==='select'&&spec.distinct&&spec.labels.length===spec.rows.length;
  if(!editing&&(cardMatch||(spec.puzzle!==false&&isDevicePuzzle(q))))return <div className="structured-answer">
    <MatchingPuzzle level3={cardMatch&&!isDevicePuzzle(q)} rows={spec.rows} labels={spec.labels} values={values} expected={expected} locked={locked} save={save}/>
@@ -174,12 +160,14 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
    {!locked&&<small className="muted" aria-live="polite">Chọn 2 hình · {values.length}/2</small>}
    <PeripheralChoices labels={spec.labels} values={values} expected={expected} locked={locked} toggle={i=>change(0,i)}/>
  </div>;
- return <div className={'structured-answer'+(spec.kind==='select'?' matching-answer':binary?' matrix-answer binary-answer':wide?' matrix-answer matrix-wide':spec.kind==='matrix'?' matrix-answer':'')}>
+ const layout=spec.kind==='matrix'?' matrix-answer'+(matrix?' binary-answer':'')+(wide?' matrix-wide':''):
+  spec.kind==='select'?' matching-answer':'';
+ return <div className={'structured-answer'+layout}>
  {!editing&&(ad?<div className="lv-scene"><div className="lv-window lv-popup"><div className="lv-tabs">🎮　Get your Free Game!<span className="lv-flex"/>×</div>
      <div className="lv-ad" aria-hidden="true"><span>Your email address</span><span>Create a password</span><u>Get More Free Games!!!</u></div></div></div>:<QuestionImage q={q}/>)}
  {multi&&!locked&&<small className="muted" aria-live="polite">Chọn {spec.limit} đáp án · Đã chọn {values.length}/{spec.limit}</small>}
- {binary&&!editing&&!preview?
- <BinaryMatrix spec={spec} columns={binary} values={values} expected={expected} locked={locked} change={change}/>:
+ {matrix?
+ <AnswerMatrix spec={spec} columns={columns} values={values} expected={expected} locked={locked} change={change}/>:
  multi ? spec.labels.map((label,i)=><label className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
  disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>
  {expected.length>0 && (expected.includes(i) || values.includes(i)) ? <AnswerMark right={expected.includes(i)} chosen={values.includes(i)} label={label}/> : <span>{label}</span>}</label>):

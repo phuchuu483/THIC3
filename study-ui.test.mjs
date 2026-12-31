@@ -33,6 +33,24 @@ test('Chọn hình và biểu tượng chỉ hiện dấu chấm đúng sai sau 
  }
 });
 
+test('Bảng phân loại hai hoặc nhiều cột hiển thị kết quả từng dòng',async()=>{
+ const {StructuredAnswer,binarySummary}=await server.ssrLoadModule('/frontend/structured-answer.tsx');
+ for(const labels of [['Phần mềm','Phần cứng'],['Phần mềm','Phần cứng','Khác']]){
+  const q={id:1,options:['0,0','0,1'],interaction:{kind:'matrix',custom:true,labels,rows:['Email','Chuột']}};
+  const render=correct=>renderToStaticMarkup(createElement(StructuredAnswer,{q,selected:0,correct,locked:true}));
+  assert.doesNotMatch(render(undefined),/binary-review|br-fix|br-symbol/);
+  const review=render(1);
+  assert.match(review,/br-row br-right/);
+  assert.match(review,/br-row br-wrong/);
+  assert.match(review,/Em chọn <b>Phần mềm<\/b> → Đáp án đúng là <strong>Phần cứng<\/strong>/);
+  assert.equal(review.match(/br-symbol/g).length,labels.length*2);
+  assert.equal(review.match(/br-symbol br-hit/g).length,1);
+  assert.equal(review.match(/br-symbol br-miss/g).length,1);
+  assert.doesNotMatch(review,/br-symbol br-answer/);
+  assert.match(renderToStaticMarkup(binarySummary(q,0,1)),/Đúng 1\/2 ý/);
+ }
+});
+
 test('Xem từng ý Có/Không và Đúng/Sai chỉ sau khi có đáp án',async()=>{
  const {StructuredAnswer,binarySummary}=await server.ssrLoadModule('/frontend/structured-answer.tsx');
  for(const labels of [['Không','Có'],['Sai','Đúng']]){
@@ -45,10 +63,11 @@ test('Xem từng ý Có/Không và Đúng/Sai chỉ sau khi có đáp án',async
    const review=render({locked:true,correct:0});
    assert.equal((review.match(/br-row br-right/g)||[]).length,2);
    assert.equal((review.match(/br-row br-wrong/g)||[]).length,1);
-   assert.equal((review.match(/br-symbol br-unused/g)||[]).length,2);
+   assert.equal((review.match(/br-symbol br-unused/g)||[]).length,3);
    assert.doesNotMatch(review,/class="[^"]*\bempty\b/);
    assert.match(review,/br-symbol br-miss/);
-   assert.match(review,/br-symbol br-answer/);
+   assert.doesNotMatch(review,/br-symbol br-answer/);
+   assert.equal(render({locked:true,correct:0,selected:null}).match(/br-symbol br-answer/g).length,3);
    assert.ok(review.includes('Em chọn <b>'+labels[1]+'</b> → Đáp án đúng là <strong>'+labels[0]+'</strong>'));
    assert.match(badge(selected),/Đúng 2\/3 ý/);
    assert.match(badge(0),/Đúng 3\/3 ý/);
@@ -63,8 +82,8 @@ test('Xem từng ý Có/Không và Đúng/Sai chỉ sau khi có đáp án',async
     assert.equal((hidden.match(/role="radio"/g)||[]).length,6);
    }
    q.interaction.custom=true;
-   assert.equal(binarySummary(q,selected,0),null);
-   assert.doesNotMatch(render({locked:true,correct:0}),/binary-review/);
+   assert.match(badge(selected),/2\/3/);
+   assert.match(render({locked:true,correct:0}),/binary-review/);
   }
  }
 });
@@ -245,11 +264,9 @@ for(const level of [2,3])test('Spark LV'+level+' keeps Testing keys hidden for v
         assert.match(html,/level3-puzzle/);
       }else if(kind==='matrix'){
         matrices++;
-        if(['Có/Không','Đúng/Sai'].includes(labels.join('/'))){
-          assert.equal(html.match(/role="radio"/g)?.length,2*rows.length);
-          assert.match(html,/binary-answer/);
-          assert.ok(html.indexOf('>'+labels[0]+'</th>')<html.indexOf('>'+labels[1]+'</th>'));
-        }else assert.equal(html.match(/class="lv-decision"/g)?.length,rows.length);
+        assert.equal(html.match(/role="radio"/g)?.length,labels.length*rows.length);
+        assert.match(html,/binary-answer/);
+        assert.ok(html.indexOf('>'+labels[0]+'</th>')<html.indexOf('>'+labels[1]+'</th>'));
       }else if((level===2?[45,49,52,53,54]:[27,110]).includes(i+1)){
         diagrams++;
         assert.equal(html.match(/class="lv-target/g)?.length,labels.length);
