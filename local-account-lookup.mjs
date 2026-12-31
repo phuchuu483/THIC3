@@ -27,10 +27,18 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
   ON a.id=r.owner WHERE r.created>? ORDER BY r.created`,now()-900000)
   .filter(u=>u.proof===stamp(u));
  const invalid=()=>fail(400,'Em kiểm tra lại thông tin hoặc nhờ thầy cô giúp nhé.');
+ function clientScope(req){
+  if(!req.lumiStudentLan)return 'local';
+  const agent=req.lumiLookupAgent;
+  const station=agent&&get(`SELECT m.id FROM play_stations m JOIN station_agent a ON a.id=m.id
+   WHERE m.secret=? AND a.instance=? AND a.stamp>?`,agent.secret,agent.instance,now()-20000);
+  if(!station)fail(403,'Máy chưa xác thực. Em hãy kết nối lại Lumi Agent.');
+  return digest(JSON.stringify([station.id,agent.instance,agent.bridge,req.socket.remoteAddress]));
+ }
  function consume(req,account,ticket,password){
-  if(req.lumiStudentLan||!account||typeof ticket!=='string'||ticket.length!==64)return false;
+  if(!account||typeof ticket!=='string'||ticket.length!==64)return false;
   const entry=grants.get(account.id);
-  if(!entry||entry.ticket!==digest(ticket))return false;
+  if(!entry||entry.scope!==clientScope(req)||entry.ticket!==digest(ticket))return false;
   const current=get(roster+' AND u.id=?',account.id);
   if(now()>=entry.expires||!current||!hasPin(current)||stamp(current)!==entry.stamp){
    grants.delete(account.id);
@@ -45,7 +53,6 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
   return true;
  }
  async function handle(req,user,data,admin){
-  if(req.lumiStudentLan)fail(403,'Chỉ hỗ trợ trên máy local.');
   if(admin){
    function authorize(){
     if(req.lumiStudentLan||user?.role!=='admin'||!get(`SELECT 1 FROM sessions s JOIN users u ON u.id=s.user
@@ -91,6 +98,7 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
     return {pin};
    });
   }
+  const scope=clientScope(req);
   if(req.method==='GET')return {enabled:true};
   if(req.method!=='POST')fail(405,'Phương thức không hợp lệ.');
   const time=now(),address=req.socket.remoteAddress;
@@ -126,11 +134,12 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
    const ticket=randomBytes(32).toString('hex');
    const password=String(randomInt(10000000,100000000));
    const expires=now()+300000;
-   grants.set(u.id,{stamp:stamp(u),ticket:digest(ticket),proof:digest(ticket+password),expires,errors:0});
+   if(clientScope(req)!==scope)invalid();
+   grants.set(u.id,{scope,stamp:stamp(u),ticket:digest(ticket),proof:digest(ticket+password),expires,errors:0});
    result.temporary={ticket,password,expires};
   }
   // A first-time draft is NOT a credential. Only password-authenticated set-pin can save it.
   return result;
  }
- return {handle,consume};
+ return {handle,consume,clientScope};
 }

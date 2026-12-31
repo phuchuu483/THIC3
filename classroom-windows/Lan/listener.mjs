@@ -1,4 +1,5 @@
 import {createServer} from 'node:https';
+import {createHash} from 'node:crypto';
 import {readFileSync,existsSync,watchFile,createReadStream} from 'node:fs';
 import {pipeline} from 'node:stream';
 import {join} from 'node:path';
@@ -19,7 +20,12 @@ export function lanListener({key,cert,client,updates},serve){
   const bridge=req.headers['x-lumi-bridge']||'';
   delete req.headers['x-lumi-bridge'];
   if(bridge&&!/^[a-f0-9]{32}$/.test(bridge))return reject();
-  if(req.url!=='/version.json'&&!policy&&!enroll&&(Date.now()>=(until.get(ip)?.expires||0)||until.get(ip)?.bridge!==bridge))return reject();
+  const session=until.get(ip);
+  if(req.url!=='/version.json'&&!policy&&!enroll){
+   if(!session||Date.now()>=session.expires||session.bridge!==bridge)return reject();
+   // WebView requests use the authenticated local bridge, without the desktop token.
+   if(bridge&&session.agent)req.lumiLookupAgent=session.agent;
+  }
   if(req.url.startsWith('/agent-release/')){
    const file=/^\/agent-release\/(latest\.json|[A-F0-9]{64})$/.exec(req.url)?.[1];
    if(!updates||!bridge||!file||req.method!=='GET')return reject();
@@ -32,8 +38,15 @@ export function lanListener({key,cert,client,updates},serve){
    return;
   }
   if(policy){
-   if(!/^LumiDesktop [a-f0-9]{64}$/.test(req.headers.authorization||''))return reject();
-   res.once('finish',()=>{if(res.statusCode===200)until.set(ip,{expires:Date.now()+15000,bridge})});
+   const token=/^LumiDesktop ([a-f0-9]{64})$/.exec(req.headers.authorization||'')?.[1];
+   if(!token)return reject();
+   const instance=req.headers['x-lumi-instance'];
+   const agent=bridge&&/^[a-f0-9]{32}$/.test(instance||'')?
+    {secret:createHash('sha256').update(token).digest('hex'),instance,bridge}:null;
+   res.once('finish',()=>{
+    if(res.statusCode===200)until.set(ip,{expires:Date.now()+15000,bridge,agent});
+    else if(until.get(ip)===session&&session?.bridge===bridge)until.delete(ip);
+   });
   }
   req.lumiStudentLan=true;
   serve(req,res);

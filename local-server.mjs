@@ -2,7 +2,8 @@
 import {createServer} from 'node:http';
 import {existsSync,readFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import {onLocalApiReady} from './api.mjs';
 import {adminSync} from './storage/admin-sync.mjs';
@@ -11,26 +12,33 @@ import {reconciliation} from './storage/reconciliation.mjs';
 import {releaseManager} from './classroom-windows/Lan/releases.mjs';
 
 const file=path=>new URL(path,import.meta.url);
+const rosterFile=fileURLToPath(file('./data/lumi-school-local.sqlite'));
+if(!process.env.STUDY_DB && existsSync(rosterFile) && (process.env.HOST||'127.0.0.1')==='127.0.0.1' && Number(process.env.PORT||3000)===3000)
+ process.env.STUDY_DB=rosterFile;
 if(!process.env.STUDY_DB&&existsSync(file('./.env.sync'))){
  const {configuredDatabase}=await import('./storage/startup.mjs');
  const database=configuredDatabase(true);
  if(database)process.env.STUDY_DB=database;
 }
-if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
+const localRoster=resolve(process.env.STUDY_DB||'.')===rosterFile;
+if(localRoster){
+ if(!existsSync(rosterFile)||(process.env.HOST||'127.0.0.1')!=='127.0.0.1')throw Error('Expected local roster on loopback');
+ console.log('Lumi local roster: Production sync disabled');
+}else if(existsSync(file('./.env.guardian')))process.loadEnvFile(file('./.env.guardian'));
 let runtime;
 onLocalApiReady(api=>{runtime=api});
-// Shared by chay-local.cmd and the local Hybrid launcher. No cloud or LAN access.
+// Account lookup is restricted to local requests by the API.
 process.env.LUMI_LOCAL_LOOKUP??='1';
 const {handleRequest,localStorageContext}=await import('./server.mjs');
-const manageSync=adminSync(localStorageContext());
+const manageSync=adminSync(localStorageContext(),localRoster?()=>undefined:undefined);
 runtime.purchase=manageSync.purchase;
 const reviewData=reconciliation(localStorageContext());
 const {get,run,query,userOf,expireAll,transact}=runtime;
 const seed=readFileSync(file('./cloud/arcade.sql'),'utf8');
 transact(()=>run(seed));
-if(existsSync(file('./.env.alerts')))process.loadEnvFile(file('./.env.alerts'));
+if(!localRoster&&existsSync(file('./.env.alerts')))process.loadEnvFile(file('./.env.alerts'));
 const delivery={rows:query,write:(sql,...args)=>run(sql,...args).changes};
-runtime.queuePush=id=>void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
+if(!localRoster)runtime.queuePush=id=>void pushChat(delivery,process.env,id).catch(()=>console.warn('Push unavailable'));
 
 const types={html:'text/html',css:'text/css',js:'text/javascript'};
 const releases=releaseManager();
@@ -92,6 +100,7 @@ async function serve(req,res){
    return reply(403,{error:'Chỉ dành cho admin trên máy giáo viên.'});
   let body='';
   for await(const chunk of req){body+=chunk;if(body.length>4096)return reply(413,{error:'Yêu cầu quá lớn.'})}
+  if(localRoster&&route.endsWith('/reconcile'))return reply(409,{error:'Đang dùng dữ liệu học sinh local.'});
   const manage=route.endsWith('/reconcile')?reviewData:manageSync;
   try{return reply(200,await manage(JSON.parse(body),admin.id,()=>userOf(req)?.id===admin.id&&userOf(req)?.role==='admin'))}
   catch(e){return reply(e.publicMessage?e.status:503,{error:e.publicMessage||'Không thể đồng bộ. Kiểm tra kết nối và cấu hình máy chủ.'})}
@@ -172,6 +181,6 @@ server.listen(Number(process.env.PORT||3000),host,()=>console.log('Lumi: http://
 setInterval(()=>{
  try{
   expireAll();
-  void deliverExams(delivery,process.env).catch(()=>console.warn('Mail queue unavailable'));
+  if(!localRoster)void deliverExams(delivery,process.env).catch(()=>console.warn('Mail queue unavailable'));
  }catch(error){console.error(error)}
 },15000).unref();

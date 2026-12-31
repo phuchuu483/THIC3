@@ -1,4 +1,5 @@
-import {readFileSync,statSync} from 'node:fs';
+import {existsSync,readFileSync,statSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {parseEnv} from 'node:util';
 import {resolve} from 'node:path';
 import {transport} from './transport.mjs';
@@ -22,7 +23,9 @@ export function configuredDatabase(hybridOnly=false){
  return startupFile(env||{});
 }
 if(import.meta.main){
- const file=configuredDatabase();
+ // Match chay-local.cmd when Windows starts the classroom service first.
+ const roster=fileURLToPath(new URL('../data/lumi-school-local.sqlite',import.meta.url));
+ const file=existsSync(roster)?roster:configuredDatabase();
  if(file){
   process.env.STUDY_DB=file;
   process.env.HOST='127.0.0.1';

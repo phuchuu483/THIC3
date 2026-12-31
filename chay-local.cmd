@@ -1,5 +1,11 @@
 @echo off
 setlocal
+if exist "%~dp0data\lumi-school-local.sqlite" (
+  set "HOST=127.0.0.1"
+  set "PORT=3000"
+  set "LUMI_LOCAL_LOOKUP=1"
+  set "STUDY_DB=%~dp0data\lumi-school-local.sqlite"
+)
 set "STUDY_NODE="
 for /f "delims=" %%I in ('where.exe node.exe 2^>nul') do call :checkNode "%%I"
 call :checkNode "%ProgramFiles%\nodejs\node.exe"

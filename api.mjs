@@ -807,6 +807,8 @@ async function api(req,res,url,user,data) {
  if(path==='/api/station/enroll'&&method==='POST'&&req.lumiStudentLan)
   return transact(()=>enroll({get,run,fail},req.headers.authorization,data.name,req.socket.remoteAddress,now(),data));
  if (path==='/api/login' && method==='POST') {
+  if(req.lumiStudentLan&&['pin-status','set-pin','pin','lookup-login'].includes(data.action))
+   lookupAccounts?.clientScope(req);
   const address=req.socket.remoteAddress;
   const limit=failures.get(address);
   if (limit?.until>now() && limit.count>=10) fail(429,'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.');
