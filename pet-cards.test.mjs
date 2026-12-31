@@ -189,3 +189,25 @@ test('Chiêu giữ Minato thường đổi vị trí sau phi tiêu, KCM vẫn đ
   assert.equal(cast(1010,1).x,start.x);
  }
 });
+
+test('Minato thường và KCM cao ngang Obito, cùng đường chân khi đứng',async()=>{
+ const {ninja}=await loadShinobi()
+ const {default:sharp}=await import('sharp')
+ async function bounds(sheet,row,file){
+  const {data,info}=await sharp('public/assets/shinobi-'+file+'.webp').extract({left:0,top:0,width:160,height:160}).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+  const lines=[]
+  for(let i=3;i<data.length;i+=info.channels)if(data[i]>96)lines.push(Math.floor(i/info.channels/160))
+  let result
+  const c=new Proxy({drawImage:(_im,_sx,_sy,_sw,_sh,_x,y,w,h)=>{
+   assert.equal(w,h)
+   result=[y+h*lines[0]/160,y+h*(lines.at(-1)+1)/160]
+  }},{get:(obj,key)=>obj[key]??(()=>{})})
+  ninja(c,[{},{}],sheet,row,{x:0,y:0},1,100,0,0)
+  return result
+ }
+ const target=await bounds('Obito',0,'obito-0')
+ for(const row of [0,1]){
+  const actual=await bounds('Minato',row,row?'minato-kcm':'minato')
+  for(const i of [0,1])assert.ok(Math.abs(actual[i]-target[i])<.01)
+ }
+})
