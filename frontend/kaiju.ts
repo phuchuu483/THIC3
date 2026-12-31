@@ -183,6 +183,72 @@ function ultimate(c:C,dragon:boolean,row:number,mouths:number[],dx:number,dy:num
  }
 }
 
+const gold='#ffbd52',violet='#aa52ff',ice='#70faff'
+function eclipse(c:C,x:number,y:number,r:number,t:number){
+ if(r<=0)return
+ c.save();c.translate(x,y);c.rotate(-.42)
+ glow(c,0,0,r*2.2,violet)
+ c.fillStyle='#0d0621';c.beginPath();c.arc(0,0,r,0,2*PI);c.fill()
+ ring(c,0,0,r,gold)
+ ring(c,0,0,1.68*r,'#fff2ac',.19)
+ for(let i=0;i<14;i++){
+  const q=(t/670+i/14)%1,a=i*2.4+q*4,d=r*(1+3*(1-q))
+  glow(c,d*cos(a),d*sin(a)*.65,1+3*q,i%2?gold:ice)
+ }
+ c.restore()
+}
+
+function cosmicCast(c:C,slot:number,dx:number,dy:number,u:number,t:number,fade:number,reach:number){
+ if(slot===0){
+  // The gravity well collapses on the same frame as both fists land.
+  const lift=sin(PI*u)
+  if(u<1){
+   ring(c,dx,dy-60*lift,32+13*lift,violet,.34)
+   for(let i=0;i<9;i++){
+    const a=i*2*PI/9+t*.006
+    glow(c,dx+35*cos(a),dy-60*lift+9*sin(a),4,gold)
+   }
+  }else{
+   for(let i=0;i<3;i++)ring(c,dx,-4,10+clamp(2*fade-i*.21)*90,i===1?gold:violet,.2)
+   for(let i=-3;i<=3;i++){
+    const h=(45-8*Math.abs(i))*sin(clamp(fade*3)*PI)
+    if(h>0)beam(c,dx+6*i,-4,dx+15*i,-4-h,gold,t,3,false,false)
+   }
+  }
+ }else if(slot===1){
+  for(let i=-3;i<=3;i++){
+   const q=clamp((u-.11*Math.abs(i))/(1-.11*Math.abs(i)))
+   if(!q)continue
+   const x=dx+i*21+72*(1-q),y=dy-(166+41*sin(i*4))*(1-q)
+   if(q===1){glow(c,x,y,18,gold);continue}
+   c.fillStyle=violet;c.beginPath();c.moveTo(x-7,y-4);c.lineTo(x+24,y-60);c.lineTo(x+8,y+2);c.fill()
+   beam(c,x+12,y-29,x,y,gold,t,4,false,false)
+   glow(c,x,y,16,gold)
+   c.beginPath()
+   for(let j=0;j<7;j++){
+    const a=j*2*PI/7+t*.01,r=j%2?6:8
+    c.lineTo(x+cos(a)*r,y+sin(a)*r)
+   }
+   c.closePath();c.fillStyle='#402055';c.fill();c.strokeStyle=gold;c.lineWidth=2;c.stroke()
+  }
+ }else if(slot===2){
+  const x=lerp(41,dx,u),y=lerp(-34,dy,u)
+  beam(c,41,-34,x,y,violet,t,14,false,false)
+  beam(c,41,-34,x,y,gold,t,5,false,true)
+  glow(c,41,-34,12,ice)
+  eclipse(c,x,y,11+4*u,t)
+ }else{
+  // Expand to the furthest corner, without a full-screen white flash.
+  const r=lerp(14,reach,u*u)
+  glow(c,12,-56,19+9*sin(u*PI),gold)
+  for(let i=0;i<3;i++)ring(c,12,-56,r*(1-.14*i),[ice,gold,violet][i])
+  for(let i=0;i<30;i++){
+   const a=i*PI/15+t*.0003,d=r*(1-.11*(i%3))
+   beam(c,12+.8*d*cos(a),-56+.8*d*sin(a),12+d*cos(a),-56+d*sin(a),i%2?gold:violet,t,3,false,false)
+  }
+ }
+}
+
 // 0–5 are the original poses. 6–15 are the two action rows for each skin.
 // Each triple holds the wind-up, release and impact frames.
 const attacks=[
@@ -191,11 +257,12 @@ const attacks=[
  [[9,9,10],[9,11,11],[12,13,13]],
  [[9,11,13],[9,10,10],[2,3,3]],
  [[7,8,14],[13,12,12],[2,13,13]],
- [[10,9,9],[6,11,11],[12,3,3]]
+ [[10,9,9],[6,11,11],[12,3,3]],
+ [[7,8,9],[6,11,11],[2,3,3],[12,13,13]]
 ]
 // Coordinates relative to the feet in a 100-unit cell. The same anchors
 // drive approach distance and the flash, including mirrored strikes.
-const strikes=[[47,-33],[45,-42],[44,-46],[43,-47],[34,-29]]
+const strikes=[[47,-33],[45,-42],[44,-46],[43,-47],[34,-29],[18,-10]]
 const bites=[[45,-70],[42,-20],[43,-48]]
 const chargePoints=[
  [[-27,-34],[32,-38],[42,-59]],
@@ -203,13 +270,15 @@ const chargePoints=[
  [[38,-83],[16,-13],[6,-34]],
  [[26,-62],[-26,-46],[9,-50]],
  [[23,-22],[3,-81],[9,-50]],
- [[31,-37],[-26,-51],[10,-37]]
+ [[31,-37],[-26,-51],[10,-37]],
+ [[15,-12],[20,-30],[40,-86],[24,-40]]
 ]
-const strides=[[7,1,8,4],[6,7,8,10],[7,1,8,4],[7,8,4,1],[7,1,4,6],[7,1,8,4]]
+const strides=[[7,1,8,4],[6,7,8,10],[7,1,8,4],[7,8,4,1],[7,1,4,6],[7,1,8,4],[6,1,0,4]]
 
 export function paintKaiju(c:C,o:Params){
  const {fighter,row,art,frame,dir,size,time:t,pos,shot,morph=-1}=o
- const dragon=fighter.sheet==='Ghidorah',im=art[row],variant=row+(dragon?3:0)
+ const dragon=fighter.sheet==='Ghidorah',im=art[row]
+ const cosmic=!dragon&&row===3,variant=cosmic?6:row+(dragon?3:0)
  const slot=shot?.slot??-1,age=shot?.age??0
  const color=formSkill(fighter.sheet,row,slot<0?2:slot)!.color
  const power=clamp(age/release),flight=clamp((age-release)/(contact-release))
@@ -223,6 +292,8 @@ export function paintKaiju(c:C,o:Params){
  let pose=frame===31?15:hit?14:attack?attacks[variant][0][2]:moving?walk:!o.melee&&t%5400>4460?6:0
  if(shot){
   pose=fade>=.76?0:attacks[variant][slot][fire?flight>.7?2:1:0]
+  if(cosmic&&slot===0&&fire)pose=flight===1?10:flight>.42?9:8
+  if(cosmic&&fade>=.52&&fade<.76)pose=6
   if(fire&&slot===0&&variant===3)pose=11+Math.min(2,Math.floor(flight*3))
   if(fire&&variant===3&&slot===1)pose=flight<.28?7:flight<.57?8:10
   if(fire&&variant===4&&slot===0&&fade>.24)pose=9
@@ -231,7 +302,7 @@ export function paintKaiju(c:C,o:Params){
  if(o.kaijuPose!==undefined&&!shot){
   pose=o.kaijuPose
   // The evolved sheets use frame 13 for a kick or a roar, not a grab.
-  if(!dragon&&row!==0&&pose===13)pose=row===1?12:10
+  if(!dragon&&row!==0&&pose===13)pose=cosmic?5:row===1?12:10
  }
  // Charged Ghidorah raises its talons in frame 14. Use its crouch on hit.
  if(variant===4&&pose===14&&(!shot||slot!==0))pose=9
@@ -243,8 +314,8 @@ export function paintKaiju(c:C,o:Params){
  const rush=slot===0&&variant!==5?advance*(1-retreat):0
  const x=Math.max(0,dx-tipX)*rush
  const lift=dragon&&moving&&!shot?9+4*sin(t*.019):0
- const leap=variant===4?64:variant===1?24:0
- const y=Math.max(100-pos.y*100/size,Math.min(0,dy-tipY)*rush-lift-leap*sin(PI*flight)*(slot===0?1:0))
+ const leap=cosmic?72:variant===4?64:variant===1?24:0
+ const y=Math.max(100-pos.y*100/size,(cosmic?0:Math.min(0,dy-tipY)*rush)-lift-leap*sin(PI*flight)*(slot===0?1:0))
  c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
  c.lineJoin='round';c.lineCap='round'
  c.save();c.translate(x,y)
@@ -261,7 +332,11 @@ export function paintKaiju(c:C,o:Params){
  }else c.drawImage(im,pose%3*cell,Math.floor(pose/3)*cell,cell,cell,0,0,cell,cell)
  if(shot&&!fire&&fade===0){
   const [px,py]=chargePoints[variant][slot]
-  if(dragon&&slot===2&&row!==2){
+  if(cosmic){
+   const cx=128+px/factor,cy=256+py/factor
+   if(slot===2||slot===3)eclipse(c,cx,cy,34*power,t)
+   else glow(c,cx,cy,34*power,color)
+  }else if(dragon&&slot===2&&row!==2){
    for(const [i,[a,b]] of [[103,135],[161,105],[209,143]].entries())glow(c,a,b,power*(32+6*sin(t*.018+i)),color)
   }else if(!dragon&&slot===2&&row!==2){
    for(let i=0;i<11;i++){
@@ -279,7 +354,10 @@ export function paintKaiju(c:C,o:Params){
  if(frame===0&&!shot&&t&&variant===2)glow(c,0,-37,13+5*sin(t*.007),color)
  if(fire){
   c.save();c.globalAlpha*=1-clamp((fade-.26)*2)
-  if(slot===2)ultimate(c,dragon,row,mouths,dx,dy,flight,t,color,!!shot.clash)
+  if(cosmic){
+   const reach=slot===3&&c.canvas?.width?Math.hypot(c.canvas.width,c.canvas.height)/Math.hypot(c.getTransform().a,c.getTransform().b):Math.hypot(dx,dy)+80
+   cosmicCast(c,slot,dx,dy,flight,t,fade,reach)
+  }else if(slot===2)ultimate(c,dragon,row,mouths,dx,dy,flight,t,color,!!shot.clash)
   else if(slot===1){
    if(dragon)airAttack(c,row,dx,dy,flight,t,color)
    else groundAttack(c,row,dx,dy,flight,t,color)
@@ -312,7 +390,7 @@ export function paintKaiju(c:C,o:Params){
   }
   c.restore()
  }
- if(shot&&!shot.clash&&age>=contact)burst(c,dx,dy,slot===2?78:44,(age-contact)/470,color)
+ if(shot&&!shot.clash&&age>=contact&&!(cosmic&&slot===3))burst(c,dx,cosmic&&slot===0?-8:dy,slot===2?78:44,(age-contact)/470,color)
  c.restore()
  return {frame:pose,x:pos.x+dir*x*size/100,y:pos.y+y*size/100}
 }
