@@ -25,7 +25,10 @@ export const fighters=[
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
+const costumes=['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>[name,i+1]);
 const forms={
+ Nobita:costumes,
+ Doraemon:costumes,
  Hashirama:[['Tiên Nhân',1]],
  Minato:[['Kurama Chakra Mode',1]],
  Madara:[['Lục Đạo',1]],
@@ -52,7 +55,8 @@ export const skins=fighters.flatMap(p=>{
  return (forms[p.sheet]??[]).map(([name,row,number],index)=>{
   const id='skin-'+p.id.slice(4)+'-'+(number??index+1);
   const skin={id,owner:p.id,name,title:p.name+' · '+name,row,requires:[...requires]};
-  requires.push(id);
+  // Costumes are alternatives, not successive power levels.
+  if(p.team!=='friends')requires.push(id);
   return skin;
  });
 });
@@ -96,13 +100,15 @@ const obsoleteNotes=new Map([
  ['pet-cell','Perfect Kamehameha · Death Beam · Solar Flare · Bật cùng Goku hoặc Vegeta để giao đấu.'],
  ['pet-kurama','Bom Vĩ Thú · Kéo để quăng, nhấn giữ để ngắm và thả để bắn.']
 ]);
-const friendNote=p=>p.sheet==='Nobita'?'Chuột phải để nhận bảo bối từ Doraemon.':'Chuột phải để lấy bảo bối từ túi thần kỳ.';
+const friendNote='Mua riêng từng skin · Chuột phải để đổi skin đã có · Kéo và thả nhanh để ném · Xoay rồi thả hoặc bấm nhanh 3 lần để chọc giận.';
 function oldDuelNote(id,text){
- return id==='pet-nobita'&&text==='Máy bay giấy · Bật cùng Doraemon để giao đấu.'||
+ return id==='pet-nobita'&&text==='Chuột phải để nhận bảo bối từ Doraemon.'||
+        id==='pet-doraemon'&&text==='Chuột phải để lấy bảo bối từ túi thần kỳ.'||
+        id==='pet-nobita'&&text==='Máy bay giấy · Bật cùng Doraemon để giao đấu.'||
         id==='pet-doraemon'&&text==='Đèn pin thu nhỏ · Bật cùng Nobita để giao đấu.';
 }
 const catalog=fighters.map(p=>{
- if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote(p)];
+ if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote];
  if(p.sheet==='Minato'||p.sheet==='Tobirama')return [p.id,p.name,p.id,'Nhân vật',p.sheet==='Minato'?'Giữ để tụ Ōdama Rasengan · Mua Kurama Chakra Mode trong cửa hàng để đổi dạng.':'Giữ để gọi Thủy Long Đạn · Chuột phải để dùng Phi Lôi Thần Trảm.'];
  const rivals=opponentLists.get(p.id);
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];

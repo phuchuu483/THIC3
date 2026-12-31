@@ -294,10 +294,10 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
    &&(!term||searchKey(p.title+' '+(fighters.find(f=>f.id===characterOwner(p.id))?.name??'')).includes(term)));
  const regular=visibleProducts.filter(p=>discount?.product||!characterOwner(p.id));
  const owners=[...new Set(visibleProducts.map(p=>characterOwner(p.id)).filter((id):id is string=>!!id))];
- function controls(p:Product,infoOnly=false,showSkills=true){
+ function controls(p:Product,infoOnly=false){
     if(!d)return null;
     const skin=skins.find(s=>s.id===p.id),missing=roster.missing(p.id)
-    const description=showSkills?cardDescription(p):p.description
+    const description=cardDescription(p)
     const wearing=skin&&roster.equipped(skin.owner)?.id===p.id
     return <>
       {p.tier!==undefined&&<small className="store-tier" data-tier={p.tier}>{['Thường','Không phổ biến','Hiếm','Sử thi','Huyền thoại','Thần thoại'][p.tier]}</small>}
