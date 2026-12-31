@@ -11,11 +11,11 @@ const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 const smooth=(t:number)=>t*t*(3-2*t)
 const colors=['#fa9521','#ffc815','#fc381b','#1eafff','#932aff','#b73aff','#ffbb10','#ff850b','#28baff']
 export function loadNinja(sheet:string){
- const files=sheet==='Minato'?['minato','minato-kcm']:sheet==='Tobirama'?['tobirama','water-dragon']:null
+ const files=sheet==='Minato'?['minato','minato-kcm','minato-dive']:sheet==='Tobirama'?['tobirama','water-dragon']:null
  if(files)return Promise.all(files.map(async name=>{
   const im=new Image()
   im.src='/assets/shinobi-'+name+'.webp'
-  try{await im.decode()}catch(error){if(name!=='water-dragon')throw error}
+  try{await im.decode()}catch(error){if(name!=='water-dragon'&&name!=='minato-dive')throw error}
   return im
  }))
  return Promise.all([0,1,2,6,7].map(async row=>{
@@ -119,49 +119,69 @@ function kunai(c:C,x:number,y:number,angle:number,ink:string){
  c.lineTo(3,3);c.lineTo(5,8);c.closePath();c.fill();c.stroke();c.restore()
 }
 // The blade and the energy sphere are separate effects. Neither is a homing projectile.
+// Atlas source bounds and contact anchors in pixels. The cloak and the
+// shockwave extend beyond the body, so centering the cells would shift the hit.
+const diveFrames=[
+ [0,490,255,851],
+ [490,502,740,932],
+ [992,544,1254,944]
+] as const
+function drawDive(c:C,image:HTMLImageElement,state:ReturnType<typeof markedStrike>,t:number){
+ const {frame,impact,fall}=state
+ const [left,width,ax,ay]=diveFrames[frame]
+ const scale=.19
+ c.save()
+ if(frame===2){
+  c.globalAlpha*=1-smooth(sat((impact-.48)/.28))
+  if(t)c.translate(1.6*sin(t*.18)*sat(1-impact*4),0)
+ }else{
+  for(let i=-2;i<=2;i++){
+   const x=i*19,y=-42-(t*.35+i*37+148)%105
+   path(c,i%2?'#ffce42':'#77eeff',1.5,x,y,x,y-42*fall)
+  }
+ }
+ c.imageSmoothingEnabled=true
+ c.imageSmoothingQuality='high'
+ c.drawImage(image,left,0,width,1024,(left-ax)*scale,-ay*scale,width*scale,1024*scale)
+ if(frame!==2){
+  c.translate(0,-12);c.rotate(t*.023)
+  for(let i=0;i<3;i++){
+   c.rotate(tau/3);c.beginPath();c.arc(0,0,12,0,1.32)
+   c.strokeStyle='#bcffff';c.lineWidth=1.2;c.stroke()
+  }
+ }
+ c.restore()
+}
 function strikeEffects(c:C,state:ReturnType<typeof markedStrike>,ms:number,t:number,dx:number,dy:number,ground:number,ink:string){
- const {flight,bladeX,bladeY,fall,orbY,impact,airborne}=state
+ const {flight,bladeX,bladeY,impact}=state
  const gold='#ffbd23'
- if(ms<blinkTime+90){
+ if(ms<blinkTime){
   const angle=Math.atan2(dy+33,dx-24)
   const trail=flight*32
   path(c,gold,3,bladeX-trail*cos(angle),bladeY-trail*sin(angle),bladeX,bladeY)
   kunai(c,bladeX,bladeY,angle+tau*flight,gold)
  }
- if(ms<blinkTime+140){
+ if(ms<blinkTime){
   c.save();c.translate(dx,dy);c.rotate(t*.005);c.globalAlpha*=.4+.6*flight
   for(let i=0;i<3;i++){
    c.rotate(tau/3);path(c,gold,2,12,-7,17,0,12,7)
   }
   c.restore()
  }
- burst(c,dx,dy,47,(ms-blinkTime+55)/240,gold)
+ burst(c,dx,dy,47,(ms-blinkTime+88)/125,gold)
  burst(c,0,-48,56,(ms-blinkTime+50)/170,gold)
  burst(c,0,-48,43,(ms-returnTime+45)/165,gold)
- if(airborne&&impact<.32){
-  const swing=smooth(sat(fall*1.45))
-  const x=state.orbX,r=(40-16*swing)*(1-impact/.32)
-  if(fall>0&&fall<1){
-   const handX=state.centerX+(fall<.32?-12:fall<.86?31:10)
-   const handY=state.foot-(fall<.32?89:fall<.86?56:10)
-   path(c,'#62e8ff',4,handX,handY,x,orbY)
-   path(c,'#f2ffff',1.5,handX,handY,x,orbY)
-   for(let i=-2;i<=2;i++){
-    const offset=i*9
-    path(c,i%2?'#9ffaff':ink,2,x+offset,orbY-12,x+offset*.8,orbY-15-53*fall)
-   }
-  }
-  orb(c,x,orbY,r,ink,t)
- }
  if(ms>=impactTime&&impact<1){
-  c.save();c.translate(dx,ground-2);c.globalAlpha*=1-impact
-  const r=Math.sqrt(impact)*109
-  halo(c,0,-13,73,ink)
-  c.strokeStyle='#99faff';c.lineWidth=4;c.beginPath();c.ellipse(0,0,r,r*.15,0,0,tau);c.stroke()
-  for(let i=0;i<13;i++){
-   const q=i/12*2-1,up=(1-Math.abs(q)*.63)*(i%2?85:55)
-   const x=q*r,y=-4*up*impact*(1-impact)
-   path(c,i%2?'#edffff':ink,3,x*.83,y*.72,x,y)
+  c.save();c.translate(dx,ground);c.globalAlpha*=1-impact
+  halo(c,0,-9,43,ink)
+  // A short hit stop, followed by jets rising along both sides of the body.
+  const rise=1-(1-impact)**3
+  for(const sign of [-1,1])for(let i=0;i<6;i++){
+   const x=sign*(21+i*5),h=rise*(i%2?196:140)-i*4
+   if(h<=0)continue
+   path(c,i%2?'#2bdfff':'#ccffff',2.5,x,-h*.6,x+sign*3,-h)
+   const y=-4*impact*(1-impact)*(54+i*13)
+   disk(c,x*(.6+impact),y,1+i%3,'#514f61')
   }
   c.restore()
  }
@@ -251,9 +271,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  const hover=!melee&&f===1?11+4*sin(time*.004):0
  let x=dash?(dx-reach)*u*home:0,y=-hover
  if(plunge?.airborne){
-  const width=c.canvas.width/Math.abs(c.getTransform().a)
-  const center=pos.x+dir*plunge.centerX*size/100
-  x=(Math.max(size*.44,Math.min(width-size*.44,center))-pos.x)*dir*100/size
+  x=plunge.centerX
   y=plunge.centerY
  }
  if(code===2){
@@ -330,7 +348,18 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  }
  c.save()
  if(f===2&&!shot&&pose===0)c.scale(1,1+.018*sin(time*.005))
- sprite(c,art[row],pose);c.restore()
+ if(plunge?.airborne){
+  if(art[2]?.naturalWidth){
+   // Keep the trailing cloak facing inward near the screen boundary.
+   const matrix=c.getTransform()
+   if((matrix.a>0?c.canvas.width-matrix.e:matrix.e)<53*Math.abs(matrix.a))c.scale(-1,1)
+   drawDive(c,art[2],plunge,time)
+  }else{
+   c.save();c.rotate(Math.PI);sprite(c,art[row],wind[code],-12,120);c.restore()
+   orb(c,0,plunge.orbY-y,12,ink,time)
+  }
+ }else sprite(c,art[row],pose)
+ c.restore()
  if(f===4&&[18,19,20,23,30,31,32,0,1].includes(pose)){
   halo(c,pose===0?17:13,-64,shot?6:3,'#ab1aff')
  }
