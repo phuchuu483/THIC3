@@ -261,6 +261,26 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       assert.equal(chakra.products.find(p=>p.id==='skin-minato-1').owned,true);
       assert.equal((await buy('skin-minato-1')).balance,1000);
     });
+    await t.test('Nobita và Doraemon bán riêng từng skin, mua độc lập sau nhân vật gốc',async()=>{
+      const account={username:'friend-skins',fullName:'Kiểm thử trang phục',role:'user',password:newPassword,confirm:newPassword,grants:[],coins:5000};
+      await request(admin,'/admin/users',account);
+      const student=await login(account.username,account.password);
+      const buy=(id,status=200)=>request(student,'/student-rewards',{id,price:500},status);
+      let balance=5000;
+      for(const name of ['nobita','doraemon']){
+        const ids=[4,2,3,1].map(row=>'skin-'+name+'-'+row);
+        for(const id of ids)await buy(id,409);
+        const base=await buy('pet-'+name);
+        assert.equal(base.balance,balance-=500);
+        for(const id of ids)assert.equal(base.products.find(p=>p.id===id).owned,false);
+        for(const [i,id] of ids.entries()){
+          const wallet=await buy(id);
+          assert.equal(wallet.balance,balance-=500);
+          assert.deepEqual(ids.map(key=>wallet.products.find(p=>p.id===key).owned),ids.map((_,j)=>j<=i));
+          assert.equal((await buy(id)).balance,balance);
+        }
+      }
+    });
     await t.test('Điều kiện nhân vật, skin, duyệt quà và chốt Top',async()=>{
       const {db}=(await import('./server.mjs')).localStorageContext();
       const base={channel:'claim',event:'Ngày hội',start:0,end:0,limit:1,hidden:false,match:'all',course:0,

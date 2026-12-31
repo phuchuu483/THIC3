@@ -17,12 +17,12 @@ hooks.deregister();
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
  const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Namikaze Minato','Senju Tobirama','Doraemon'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
- assert.equal(skins.length,51);
+ assert.equal(skins.length,59);
  for(const f of fighters){
   let previous=petCardName(f.id);
   assert.equal(petCardRequirement(f.id,()=>false),undefined);
   for(const s of skins.filter(s=>s.owner===f.id)){
-   assert.equal(petCardRequirement(s.id,()=>false),previous);
+   assert.equal(petCardRequirement(s.id,()=>false),f.team==='friends'?f.name:previous);
    assert.equal(petCardRequirement(s.id,key=>s.requires.includes(key)),undefined);
    previous=f.sheet==='Buu'||s.name.endsWith(' Mode')||s.name.endsWith(' '+f.name)?s.name:f.name+' '+s.name;
    assert.equal(petCardName(s.id),previous);
