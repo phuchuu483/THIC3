@@ -1,5 +1,5 @@
 import {RecoveryAdmin} from './password-recovery';
-import {PinRequests} from './account-lookup';
+import {PinRequests,useLookup} from './account-lookup';
 import {appRoot,modalRoot,Login,StudentBrand,togglePassword,toggleSound} from './login';
 import {loadStyle,signedView,shopStyle} from './screen';
 import {requestJSON} from './api-response';
@@ -1947,9 +1947,9 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
             maxLength: 48,
             autoComplete: 'off',
           }))}
-          {field('shield',<label>
+          {!item?<NewAccountRole/>:field('shield',<label>
             Vai trò
-            <select name="role" defaultValue={item?.role}>
+            <select name="role" defaultValue={item.role}>
               <option value="user">Học sinh</option>
               <option value="admin">Quản trị viên</option>
             </select>
@@ -2026,6 +2026,22 @@ type BalancePermit = {
   expires: number;
   signature: string;
 };
+function NewAccountRole(){
+  const local=useLookup(api);
+  const [student,setStudent]=useState(true);
+  return <>
+    <label>Vai trò
+      <select name="role" onChange={e=>setStudent(e.target.value==='user')}>
+        <option value="user">Học sinh</option>
+        <option value="admin">Quản trị viên</option>
+      </select>
+    </label>
+    {local&&student&&<label>Lớp (không bắt buộc)
+      <input name="lookupRoom" placeholder="Ví dụ 3/1" pattern="[1-9]/[1-9]" maxLength={3} title="Nhập lớp theo mẫu 3/1"/>
+      <small className="muted">Dùng cho tra cứu tài khoản và tự động xếp lớp trong Cộng đồng.</small>
+    </label>}
+  </>;
+}
 function AccountReset({student}:{student:boolean}){
   const [preset,select]=useState<'default'|'one'|'custom'>();
   const custom=preset==='custom';

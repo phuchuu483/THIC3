@@ -29,7 +29,7 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
    if(live)store(Object.fromEntries(rows.map(r=>[r.owner,r.room])));
   }).catch(()=>{if(live)warn('Không tải được lớp tra cứu.')});
   return ()=>{live=false};
- },[local,api]);
+ },[local,api,data.users]);
  const {users}=data;
  const [filters,setFilters]=usePageState('users.filters',defaults);
  const [limit,setLimit]=usePageState('users.limit',state.limit);
@@ -66,7 +66,7 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
   </div>
   <div className="tile directory-panel">
    {!member&&problem&&<p role="alert">{problem}</p>}
-   {member&&<Popup title="Lớp tra cứu tài khoản" close={()=>{if(!saving)edit(null)}}>
+   {member&&<Popup title="Lớp học sinh" close={()=>{if(!saving)edit(null)}}>
     <p>{fullName(member)} · {member.username}</p>
     <form onSubmit={async e=>{
      e.preventDefault();e.stopPropagation();
@@ -80,7 +80,7 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
      finally{lock(false)}
     }}>
      <label>Lớp <input name="room" autoFocus defaultValue={classes[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
-     <p>Chỉ dùng trên máy này. Để trống rồi lưu nếu muốn ngừng tra cứu tài khoản này.</p>
+     <p>Lớp sẽ tự cập nhật trong Cộng đồng. Để trống rồi lưu để gỡ học sinh khỏi lớp và ngừng tra cứu theo lớp trên máy này.</p>
      {problem&&<p role="alert">{problem}</p>}
      <button disabled={saving} className="recovery-primary">Lưu lớp</button>
     </form>

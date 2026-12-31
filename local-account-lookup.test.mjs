@@ -50,6 +50,15 @@ test('local lookup, enrollment, teacher approval and PIN replacement',async t=>{
  await call(path,request);await call(path,request);
  const teacher=await call('/login',{username:'admin',password:demo.admin,action:'password'});
  const owner=db.prepare('SELECT id FROM users WHERE username=?').get(username).id;
+ const communityRoom=async id=>(await call('/community?admin=1',undefined,teacher.cookie)).people.find(p=>p.id===id)?.room;
+ assert.equal(await communityRoom(owner),'3/1');
+ const create={username:'class.demo',fullName:'Học sinh mẫu',role:'user',grants:[],password:demo[username],confirm:demo[username],lookupRoom:'5/4'};
+ await call('/admin/users',{...create,lookupRoom:'5/0'},teacher.cookie,400);
+ await call('/admin/users',{...create,role:'admin'},teacher.cookie,400);
+ const created=await call('/admin/users',create,teacher.cookie);
+ assert.equal(await communityRoom(created.id),'5/4');
+ await call(admin,{action:'assign',owner:created.id,username:create.username,previous:'5/4',room:''},teacher.cookie);
+ assert.equal(await communityRoom(created.id),'');
  const assign={action:'assign',owner,username,room:'4/1',previous:'3/1'};
  await call(admin,assign,student.cookie,403);
  await call(admin,{...assign,room:'0/2'},teacher.cookie,400);
@@ -66,7 +75,12 @@ test('local lookup, enrollment, teacher approval and PIN replacement',async t=>{
  assert.notEqual(pin,draft.pin);
  assert.equal((await call('/login',{username,action:'pin',pin:draft.pin})).step,'pin');
  assert.equal((await call('/login',{username,action:'pin',pin})).role,'user');
+ db.prepare("UPDATE club_people SET muted=1,status='study' WHERE id=?").run(owner);
+ db.prepare("INSERT INTO club_links(room,a,b,sender,state) VALUES('3/1',?,?,?,'pending')").run(owner,created.id,owner);
  await call(admin,assign,teacher.cookie);
+ assert.equal(await communityRoom(owner),'4/1');
+ assert.equal(db.prepare("SELECT count(*) n FROM club_people WHERE id=? AND muted=1 AND status='study'").get(owner).n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM club_links WHERE state='pending'").get().n,0);
  await call(admin,assign,teacher.cookie,409);
  await call(path,{...info,action:'check'},'',400);
  assert.equal((await call(path,{...info,room:'4/1',action:'check'})).existing,true);
@@ -76,6 +90,7 @@ test('local lookup, enrollment, teacher approval and PIN replacement',async t=>{
  INSERT INTO lookup_classes VALUES(last_insert_rowid(),'3/1')`);
  await call(path,draft,'',409);
  db.exec("UPDATE lookup_classes SET room='4/2' WHERE owner=(SELECT id FROM users WHERE username='other')");
+ assert.equal(db.prepare("SELECT room FROM club_people JOIN users USING(id) WHERE username='other'").get().room,'4/2');
  const firstTime={...info,room:'4/2'};
  await call(path,{...firstTime,action:'request'});
  const enrollment=(await call(admin,undefined,teacher.cookie))[0];

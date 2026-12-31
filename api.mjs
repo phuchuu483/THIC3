@@ -625,6 +625,9 @@ function accountNames(data) {
  return space<0?{last:'',first:name}:{last:name.slice(0,space),first:name.slice(space+1)};
 }
 async function userWrite(actor,data,id) {
+ const room=data.lookupRoom??'';
+ if(room!==''&&(id||!lookupAccounts||data.role!=='user'||typeof room!=='string'||!/^([1-9])\/[1-9]$/.test(room)))
+  fail(400,'Chỉ nhập lớp theo mẫu 3/1 khi tạo học sinh trên máy giáo viên.');
  const {first,last}=accountNames(data);
  const email=optionalEmail(data.email);
  const points=id?0:count(data.points??0,0,2147483647,'Điểm ban đầu');
@@ -667,6 +670,7 @@ async function userWrite(actor,data,id) {
   } else {
    id=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM users),0),COALESCE((SELECT highest_deleted FROM user_id_watermark),0))+1 AS id').id;
    run('INSERT INTO users(id,username,first,last,password,role,created,opening_coins,email) VALUES (?,?,?,?,?,?,?,?,?)',id,username,first,last,encoded,data.role,now(),coins,email);
+   if(room)run('INSERT INTO lookup_classes(owner,room) VALUES(?,?)',id,room);
    if(points)run('UPDATE point_balance SET amount=? WHERE owner=?',points,id);
   }
   for (const course of new Set(data.grants)) run('INSERT INTO grants VALUES (?,?)',id,course);

@@ -1,5 +1,6 @@
 import {randomBytes,randomInt} from 'node:crypto';
 import {defaultPassword} from './password-recovery.mjs';
+import {setupClassSync} from './local-class-sync.mjs';
 
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim().replace(/\s+/g,' ');
 
@@ -13,6 +14,7 @@ export function setupLookup(db){
    owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
    id TEXT NOT NULL UNIQUE, binding TEXT NOT NULL, created INTEGER NOT NULL);
  `);
+ setupClassSync(db);
 }
 
 export function localLookup({query,get,run,transact,fail,hash,matches,digest,pinBinding,writePin,now}){
