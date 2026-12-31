@@ -66,11 +66,7 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
   </div>
   <div className="tile directory-panel">
    {!member&&problem&&<p role="alert">{problem}</p>}
-<<<<<<< HEAD
-   {member&&<Popup title="Lớp học sinh" close={()=>{if(!saving)edit(null)}}>
-=======
    {member&&<Popup title={classes?.[member.id]?'Đổi lớp':'Thêm lớp'} close={()=>{if(!saving)edit(null)}}>
->>>>>>> 6df1d7089bdbab6d5a5abf4494315f4ef003f0fe
     <p>{fullName(member)} · {member.username}</p>
     <form onSubmit={async e=>{
      e.preventDefault();e.stopPropagation();
@@ -83,13 +79,8 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
      }catch(err){warn(err instanceof Error?err.message:'Không lưu được lớp.')}
      finally{lock(false)}
     }}>
-<<<<<<< HEAD
-     <label>Lớp <input name="room" autoFocus defaultValue={classes[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
-     <p>Lớp sẽ tự cập nhật trong Cộng đồng. Để trống rồi lưu để gỡ học sinh khỏi lớp và ngừng tra cứu theo lớp trên máy này.</p>
-=======
      <label>Lớp <input name="room" autoFocus defaultValue={classes?.[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
-     <p>Lớp dùng để tra cứu tài khoản trên máy này. Để trống rồi lưu để bỏ lớp.</p>
->>>>>>> 6df1d7089bdbab6d5a5abf4494315f4ef003f0fe
+     <p>Lớp sẽ tự cập nhật trong Cộng đồng. Để trống rồi lưu để gỡ học sinh khỏi lớp và ngừng tra cứu theo lớp trên máy này.</p>
      {problem&&<p role="alert">{problem}</p>}
      <button disabled={saving} className="recovery-primary">Lưu lớp</button>
     </form>
