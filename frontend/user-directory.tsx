@@ -19,7 +19,7 @@ const avatar=(u:AdminUser)=>u.avatar||(u.role==='admin'?'/assets/admin-profile-a
 
 export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards:(id:number)=>void;api:Api}){
  const local=useLookup(api);
- const [classes,store]=useState<Record<number,string>>({});
+ const [classes,store]=useState<Record<number,string>|null>(null);
  const [member,edit]=useState<AdminUser|null>(null);
  const [saving,lock]=useState(false),[problem,warn]=useState('');
  useEffect(()=>{
@@ -44,7 +44,7 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
  ] as const;
  const query=normalize(filters.search);
  const rows=users.filter(u=>(!role||role===u.role)&&(!status||status===(u.active?'open':'locked'))&&
-  (!query||normalize([fullName(u),u.username,roleName(u),u.role].join(' ')).includes(query)));
+  (!query||normalize([fullName(u),u.username,roleName(u),u.role,local&&u.role==='user'&&classes?.[u.id]?'Lớp '+classes[u.id]:''].join(' ')).includes(query)));
  rows.sort((a,b)=>{
   const byRole=Number(b.role==='admin')-Number(a.role==='admin');
   if(byRole||!sort)return byRole;
@@ -66,7 +66,11 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
   </div>
   <div className="tile directory-panel">
    {!member&&problem&&<p role="alert">{problem}</p>}
+<<<<<<< HEAD
    {member&&<Popup title="Lớp học sinh" close={()=>{if(!saving)edit(null)}}>
+=======
+   {member&&<Popup title={classes?.[member.id]?'Đổi lớp':'Thêm lớp'} close={()=>{if(!saving)edit(null)}}>
+>>>>>>> 6df1d7089bdbab6d5a5abf4494315f4ef003f0fe
     <p>{fullName(member)} · {member.username}</p>
     <form onSubmit={async e=>{
      e.preventDefault();e.stopPropagation();
@@ -74,13 +78,18 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
      const room=String(new FormData(e.currentTarget).get('room')??'').trim();
      lock(true);warn('');
      try{
-      await api('/admin/account-lookup','POST',{action:'assign',owner:member.id,username:member.username,previous:classes[member.id]??'',room});
+      await api('/admin/account-lookup','POST',{action:'assign',owner:member.id,username:member.username,previous:classes?.[member.id]??'',room});
       store(prev=>({...prev,[member.id]:room}));edit(null);
      }catch(err){warn(err instanceof Error?err.message:'Không lưu được lớp.')}
      finally{lock(false)}
     }}>
+<<<<<<< HEAD
      <label>Lớp <input name="room" autoFocus defaultValue={classes[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
      <p>Lớp sẽ tự cập nhật trong Cộng đồng. Để trống rồi lưu để gỡ học sinh khỏi lớp và ngừng tra cứu theo lớp trên máy này.</p>
+=======
+     <label>Lớp <input name="room" autoFocus defaultValue={classes?.[member.id]} placeholder="3/1" pattern="[1-9]/[1-9]" maxLength={3}/></label>
+     <p>Lớp dùng để tra cứu tài khoản trên máy này. Để trống rồi lưu để bỏ lớp.</p>
+>>>>>>> 6df1d7089bdbab6d5a5abf4494315f4ef003f0fe
      {problem&&<p role="alert">{problem}</p>}
      <button disabled={saving} className="recovery-primary">Lưu lớp</button>
     </form>
@@ -109,6 +118,7 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
       <th scope="col">Thao tác</th>
      </tr></thead>
      <tbody>{rows.slice(start,start+limit).map(u=>{
+      const room=classes?.[u.id];
       const own=u.id===state.user?.id;
       const hint=own?'Tài khoản đang đăng nhập':u.active?'Khóa tài khoản':'Mở khóa tài khoản';
       return <tr key={u.id}>
@@ -116,8 +126,14 @@ export function UserDirectory({data,openRewards,api}:{data:AdminData;openRewards
         title="Chỉnh sửa người dùng" aria-haspopup="dialog" aria-label={'Chỉnh sửa '+(fullName(u)||u.username)+' ('+u.username+')'}>
         <MemberAvatar owner={u.id} src={avatar(u)}/><span><strong>{fullName(u)||u.username}</strong><small>{u.username}</small></span>
        </button></td>
-       <td><span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span>
-        {local&&u.role==='user'&&<div><button type="button" className="pill" onClick={()=>{warn('');edit(u)}}>{classes[u.id]?'Lớp '+classes[u.id]:'Gán lớp'}</button></div>}
+       <td>{u.role==='admin'||!local||!classes
+        ? <span className="directory-role" data-role={u.role}>{icon(u.role==='admin'?'shield':'studentCap')}{roleName(u)}</span>
+        : <button type="button" className="directory-role directory-class" data-empty={!room}
+           aria-haspopup="dialog" title={room?'Đổi hoặc bỏ lớp':'Thêm lớp'}
+           aria-label={(room?'Lớp '+room+' · Đổi hoặc bỏ lớp':'Thêm lớp')+' cho '+(fullName(u)||u.username)}
+           onClick={()=>{warn('');edit(u)}}>
+           {icon(room?'studentCap':'plus')}{room?'Lớp '+room:'Thêm lớp'}
+          </button>}
        </td>
        <td><button className={'pill status-toggle '+(u.active?'green':'amber')} disabled={own} data-action="toggle-status" data-id={u.id} title={hint} aria-label={hint+' '+u.username}>
         {icon(u.active?'unlocked':'locked')}{u.active?'Mở':'Khóa'}

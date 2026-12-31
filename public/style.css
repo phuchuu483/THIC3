@@ -2250,6 +2250,15 @@ dialog.reward-popup {width:min(96vw,1120px);overflow-wrap:anywhere;}
 .directory-role,:is(.directory-table,.pg-row) .status-toggle,.directory-value {display:inline-flex;align-items:center;gap:.38em;white-space:nowrap;font-weight:650}
 .directory-role,:is(.directory-table,.pg-row) .status-toggle {padding:.4em .7em;border-radius:2em;font-size:.9em;justify-content:center;min-height:2.15em}
 .directory-role {background:#e2efff;color:#174e9a}
+.user-directory .directory-table button.directory-class {
+ background:#e7f2ff;color:#1656ac;border:1px solid #c4dfff;box-shadow:none;cursor:pointer;
+}
+.user-directory .directory-table button.directory-class[data-empty=true] {
+ background:#f5f3ff;color:#5435bc;border:1px dashed #9983ec;
+}
+.user-directory .directory-table button.directory-class:is(:hover,:focus-visible) {
+ outline:2px solid currentColor;outline-offset:2px;
+}
 .directory-role[data-role=admin] {background:#f1e4fe;color:#7023a2}
 .directory-value span {color:#f7ad10;font-size:1.45em;line-height:1}
 .directory-value img {object-fit:contain}
