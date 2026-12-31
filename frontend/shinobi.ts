@@ -360,6 +360,12 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
    c.save();c.rotate(Math.PI);sprite(c,art[row],wind[code],-12,120);c.restore()
    orb(c,0,plunge.orbY-y,12,ink,time)
   }
+ }else if(sheet==='Minato'){
+  // Match Obito's 151 visible pixels and 2px bottom margin in a 160px cell.
+  // Keep the same scale throughout the action so crouching still lowers the body.
+  const scale=151/(row===0?140:139)
+  const baseline=(10*scale-2)*100/160
+  sprite(c,art[row],pose,0,baseline,100*scale)
  }else sprite(c,art[row],pose)
  c.restore()
  if(f===4&&[18,19,20,23,30,31,32,0,1].includes(pose)){
@@ -576,7 +582,7 @@ export async function previewNinja(c:C,sheet:string,row:number,mode:string){
   const pose=moving?(phase<1150?6+Math.floor(phase/92)%6:phase<1320?2:phase<1710?4:5):sheet==='Sasuke'?(form===0?26:form===2?18:0):0
   const pos={x:skills?137:move?117+405*sat(phase/1900):320,y:320-(moving?96*sin(Math.PI*sat((phase-1320)/390)):0)}
   const large=skills&&slot===2&&((sheet==='Naruto'&&row===0)||sheet==='Minato')
-  ninja(c,art,sheet,form,pos,1,skills?(large?106:116):154,t,pose,
+  ninja(c,art,sheet,form,pos,1,skills?(large&&sheet!=='Minato'?106:116):154,t,pose,
    skills&&phase<end?{age:phase,slot,target:{x:505,y:large?185:245}}:undefined,morph)
   if(skills){
    c.fillStyle='#161932';c.textAlign='center';c.font='bold 21px sans-serif'
