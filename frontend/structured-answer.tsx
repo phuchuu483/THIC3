@@ -77,32 +77,43 @@ export function binarySummary(q:Question,selected:number|null|undefined,correct:
  return <span className={'binary-summary '+status}>{selected==null?'Chưa trả lời':'Đúng '+count+'/'+total+' ý'}</span>;
 }
 
-function BinaryReview({spec,columns,values,expected}:{
- spec:NonNullable<Question['interaction']>;columns:number[];values:number[];expected:number[]
+function BinaryMark({label,picked,right}:{label:string;picked:boolean;right:boolean}){
+ const mark=right?(picked?'hit':'answer'):picked?'miss':'unused';
+ const description={hit:'Em chọn đúng',answer:'Đáp án đúng',miss:'Em chọn sai',unused:'Không chọn'}[mark];
+ return <div className="br-option" role="img" aria-label={label+' · '+description}>
+  <svg aria-hidden="true" className={'br-symbol br-'+mark} width="22" height="22" viewBox="0 0 24 24">
+   <circle cx="12" cy="12" r="10.5" fill={picked?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8"/>
+   {mark!=='unused'&&<path d={right?'M6.8 12.1 10.4 15.7 17.4 8.5':'M8.3 8.3 15.7 15.7 M15.7 8.3 8.3 15.7'}
+    fill="none" stroke={picked?'white':'currentColor'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>}
+  </svg>
+  <span className="br-label">{label}</span>
+ </div>;
+}
+
+function BinaryMatrix({spec,columns,values,expected,locked,change}:{
+ spec:NonNullable<Question['interaction']>;columns:number[];values:number[];expected:number[];
+ locked?:boolean;change:(row:number,value:number)=>void
 }){
- return <div className="binary-review">
-  <div className="br-grid br-head" aria-hidden="true"><strong>Nội dung</strong>
-   {columns.map(j=><strong key={j}>{spec.labels[j]}</strong>)}
-  </div>
-  {spec.rows.map((row,i)=>{
-   const picked=values[i],answer=expected[i];
-   const blank=picked==null||picked<0,ok=picked===answer;
-   return <div key={i} className={'br-grid br-row '+(blank?'blank':ok?'right':'wrong')} role="group" aria-label={'Ý '+(i+1)}>
-    <div className="br-content">
-     <span className="br-icon" role="img" aria-label={blank?'Chưa chọn':ok?'Chọn đúng':'Chọn sai'}>{blank?'!':ok?'✓':'×'}</span>
-     <div>{row}
-      {!ok&&<div className="br-fix">{blank?'Em chưa chọn':<>Em chọn <b>{spec.labels[picked]}</b></>} → Đáp án đúng là <strong>{spec.labels[answer]}</strong></div>}
-     </div>
-    </div>
-    {columns.map(j=>{
-     const mark=j===answer?(ok?'hit':'answer'):j===picked?'miss':'empty';
-     return <div className="br-option" key={j} role="img" aria-label={spec.labels[j]+' · '+({hit:'Em chọn đúng',answer:'Đáp án đúng',miss:'Em chọn sai',empty:'Không chọn'})[mark]}>
-      <span className={'br-icon '+mark}>{mark==='empty'?'':mark==='miss'?'×':'✓'}</span>
-      <span className="br-label">{spec.labels[j]}</span>
-     </div>;
-    })}
-   </div>;
-  })}
+ const review=locked&&expected.length===spec.rows.length;
+ return <div className="br-wrap">
+  <table className={review?'br-table binary-review':'br-table'}>
+   <thead><tr><th scope="col">Nội dung</th>{columns.map(j=><th key={j} scope="col">{spec.labels[j]}</th>)}</tr></thead>
+   <tbody>{spec.rows.map((row,i)=>{
+    const picked=values[i],answer=expected[i];
+    const blank=picked==null||picked<0,ok=picked===answer;
+    return <tr key={i} className={review?'br-row '+(blank?'br-blank':ok?'br-right':'br-wrong'):'br-row'}>
+     <th scope="row"><div className="br-content">
+      <div>{row}</div>
+      {review&&!ok&&<div className="br-fix">{blank?'Em chưa chọn':<>Em chọn <b>{spec.labels[picked]}</b></>} → Đáp án đúng là <strong>{spec.labels[answer]}</strong></div>}
+     </div></th>
+     {columns.map(j=><td key={j}>{review?
+      <BinaryMark label={spec.labels[j]} right={j===answer} picked={j===picked}/>:
+      <button type="button" className="matrix-radio" role="radio" aria-label={row+' — '+spec.labels[j]} aria-checked={picked===j} disabled={locked} onClick={()=>change(i,j)}>
+       <span/><b className="br-label">{spec.labels[j]}</b>
+      </button>}</td>)}
+    </tr>;
+   })}</tbody>
+  </table>
  </div>;
 }
 
@@ -167,8 +178,8 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  {!editing&&(ad?<div className="lv-scene"><div className="lv-window lv-popup"><div className="lv-tabs">🎮　Get your Free Game!<span className="lv-flex"/>×</div>
      <div className="lv-ad" aria-hidden="true"><span>Your email address</span><span>Create a password</span><u>Get More Free Games!!!</u></div></div></div>:<QuestionImage q={q}/>)}
  {multi&&!locked&&<small className="muted" aria-live="polite">Chọn {spec.limit} đáp án · Đã chọn {values.length}/{spec.limit}</small>}
- {binary&&locked&&!editing&&!preview&&expected.length===spec.rows.length?
- <BinaryReview spec={spec} columns={binary} values={values} expected={expected}/>:
+ {binary&&!editing&&!preview?
+ <BinaryMatrix spec={spec} columns={binary} values={values} expected={expected} locked={locked} change={change}/>:
  multi ? spec.labels.map((label,i)=><label className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
  disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>
  {expected.length>0 && (expected.includes(i) || values.includes(i)) ? <AnswerMark right={expected.includes(i)} chosen={values.includes(i)} label={label}/> : <span>{label}</span>}</label>):

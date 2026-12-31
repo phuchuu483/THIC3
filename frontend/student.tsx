@@ -467,7 +467,7 @@ function ReviewOverview() {
   const list = state.home?.wrong ?? [];
   const total = list.reduce((sum, l) => sum + l.total, 0);
   return (
-    <section className="tile stage">
+    <section className="tile stage review-stage">
       <div className="stage-head">
         {button('Về trang môn học', 'home', { symbol: 'left' })}
         <div>
@@ -554,10 +554,10 @@ export function choices(
     </div>
   );
 }
-function feedbackBox(f: Feedback) {
+function feedbackBox(f: Feedback,summary:ReactNode) {
   return (
     <div className={'feedback ' + String(f.correct ? '' : 'incorrect')} role="status">
-      <b>{f.correct ? 'Trả lời đúng!' : 'Chưa đúng'}</b>
+      {summary??<b>{f.correct ? 'Trả lời đúng!' : 'Chưa đúng'}</b>}
       <p>{f.explanation ?? ''}</p>
       {sourceNote(f.source)}
     </div>
@@ -571,7 +571,7 @@ function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
     feedback = result?.feedback;
   if (!q)
     return (
-      <section className="tile stage">
+      <section className="tile stage review-stage">
         <h1>Đã hoàn tất lượt ôn</h1>
         <p>
           {r.results.filter((result) => result.feedback.correct).length} / {r.items.length} câu trả lời đúng
@@ -621,14 +621,14 @@ function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
     <section className="exercise">
       <header>
         <b>
-          Câu {r.position + 1} / {r.items.length} {binarySummary(q,result?.choice,feedback?.answer)}
+          Câu {r.position + 1} / {r.items.length}
         </b>
         {progress(r.position + 1, r.items.length)}
         {bookmark}
       </header>
       <h2>{q.body ?? ''}</h2>
       {choices(q, result?.choice, feedback, 'review-choice',false,onAnswer,r)}
-      {feedback ? feedbackBox(feedback) : ''}
+      {feedback ? feedbackBox(feedback,binarySummary(q,result?.choice,feedback.answer)) : ''}
       <div className="exercise-footer">
         {button('Câu trước', 'review-prev', { symbol: 'left', attrs: disabled(!r.position) })}
         {button('Câu tiếp theo', 'review-next', {
@@ -655,7 +655,7 @@ function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
     </section>
   );
   return (
-    <section className="tile stage">
+    <section className="tile stage review-stage">
       <div className="stage-head">
         {button('Về trang môn học', 'home', { symbol: 'left' })}
         <div>
@@ -694,7 +694,6 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
         {portTitle?<strong className="port-topic">{icon('book')}{portTitle}</strong>:<b>
           Câu {a.position + 1} / {a.size}
         </b>}
-        {binarySummary(q,chosen,feedback?.answer)}
         {!picker&&progress(a.position + 1, a.size)}
         {button(portTitle&&isMarked(a.position)?'Đã đánh dấu':'Đánh dấu', 'bookmark', {
           symbol: picker?'flag':'bookmark',
@@ -704,7 +703,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
       </header>
       <h2 tabIndex={-1}>{isDevicePuzzle(q)?'Kéo thẻ định nghĩa vào ô phù hợp hoặc chạm vào thẻ rồi chọn ô để ghép.':q.body ?? ''}</h2>
       {choices(q, chosen, feedback, 'choose', training && chosen !== null,onAnswer,a)}
-      {feedback ? feedbackBox(feedback) : ''}
+      {feedback ? feedbackBox(feedback,binarySummary(q,chosen,feedback.answer)) : ''}
       <div className="exercise-footer">
         {button(phone?null:'Câu trước', 'position', {
           symbol: 'left',

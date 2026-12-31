@@ -25,17 +25,22 @@ test('Xem từng ý Có/Không và Đúng/Sai chỉ sau khi có đáp án',async
    const render=props=>renderToStaticMarkup(createElement(StructuredAnswer,{q,selected,...props}));
    const badge=value=>renderToStaticMarkup(binarySummary(q,value,0));
    const review=render({locked:true,correct:0});
-   assert.equal((review.match(/br-row right/g)||[]).length,2);
-   assert.equal((review.match(/br-row wrong/g)||[]).length,1);
+   assert.equal((review.match(/br-row br-right/g)||[]).length,2);
+   assert.equal((review.match(/br-row br-wrong/g)||[]).length,1);
+   assert.equal((review.match(/br-symbol br-unused/g)||[]).length,2);
+   assert.doesNotMatch(review,/class="[^"]*\bempty\b/);
+   assert.match(review,/br-symbol br-miss/);
+   assert.match(review,/br-symbol br-answer/);
    assert.ok(review.includes('Em chọn <b>'+labels[1]+'</b> → Đáp án đúng là <strong>'+labels[0]+'</strong>'));
    assert.match(badge(selected),/Đúng 2\/3 ý/);
    assert.match(badge(0),/Đúng 3\/3 ý/);
    assert.match(badge(compact?7:2),/Đúng 0\/3 ý/);
    assert.match(badge(null),/Chưa trả lời/);
-   assert.equal((render({locked:true,correct:0,selected:null}).match(/br-row blank/g)||[]).length,3);
+   assert.equal((render({locked:true,correct:0,selected:null}).match(/br-row br-blank/g)||[]).length,3);
    assert.equal(binarySummary(q,selected,undefined),null);
    for(const locked of [false,true]){
     const hidden=render({locked});
+    assert.match(hidden,/class="br-table"/);
     assert.doesNotMatch(hidden,/binary-review|Đáp án đúng|br-fix/);
     assert.equal((hidden.match(/role="radio"/g)||[]).length,6);
    }
