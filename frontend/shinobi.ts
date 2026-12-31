@@ -1,3 +1,4 @@
+import {obito} from './obito'
 import {markedStrike,blinkTime,impactTime,returnTime} from './marked-strike'
 import {waterDragon} from './water-dragon'
 import {sageMotion} from './sage-assets'
@@ -11,7 +12,7 @@ const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 const smooth=(t:number)=>t*t*(3-2*t)
 const colors=['#fa9521','#ffc815','#fc381b','#1eafff','#932aff','#b73aff','#ffbb10','#ff850b','#28baff']
 export function loadNinja(sheet:string){
- const files=sheet==='Minato'?['minato','minato-kcm','minato-dive']:sheet==='Tobirama'?['tobirama','water-dragon']:null
+ const files=sheet==='Obito'?['obito-0','obito-1','obito-2']:sheet==='Minato'?['minato','minato-kcm','minato-dive']:sheet==='Tobirama'?['tobirama','water-dragon']:null
  if(files)return Promise.all(files.map(async name=>{
   const im=new Image()
   im.src='/assets/shinobi-'+name+'.webp'
@@ -257,6 +258,7 @@ function windClones(c:C,im:HTMLImageElement,age:number,time:number,orbY:number){
 
 export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Point,dir:number,size:number,
  time:number,pose:number,shot?:Cast,morph=-1,melee=false){
+ if(sheet==='Obito')return obito(c,art[row],row,pos,dir,size,time,pose,shot,morph,melee)
  const f=ninjaForm(sheet,row),code=shot?f*3+shot.slot:-1
  const ink=shot?ninjaMoves[code][1]:colors[f],age=shot?.age??0
  const charge=sat(age/release),flight=sat((age-release)/(contact-release)),after=sat((age-contact)/(end-contact))

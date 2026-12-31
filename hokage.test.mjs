@@ -6,7 +6,7 @@ import {fighters,canDuel,petSeed,skins,checkSkinPurchase} from './pixel-pets.mjs
 import {ninjaSkill} from './frontend/ninjaSkills.ts'
 import {MotionPath,volleySize} from './frontend/fighter-motion.ts'
 
-test('Hokage use distinct character IDs and have no PvP',()=>{
+test('Hai Hokage có ID riêng và không đấu với nhau',()=>{
  const duo=fighters.filter(p=>['Minato','Tobirama'].includes(p.sheet))
  assert.equal(duo.length,2)
  assert.equal(canDuel(...duo),false)
@@ -35,7 +35,7 @@ test('Hokage use the same ninja stage, three slots and spin gesture as Naruto',(
  for(const [sheet,row,file,expected] of cases){
   const pet=fighters.find(f=>f.sheet===sheet)
   assert.equal(pet.team,'ninja')
-  assert.ok(fighters.every(other=>!canDuel(pet,other)&&!canDuel(other,pet)))
+  assert.deepEqual(fighters.filter(other=>canDuel(pet,other)).map(q=>q.sheet),sheet==='Minato'?['Obito']:[])
   assert.deepEqual([0,1,2].map(slot=>ninjaSkill(sheet,row,slot).name),expected)
   assert.equal(volleySize(sheet,row),volleySize('Naruto',0))
   assert.ok(existsSync(new URL('./public/assets/shinobi-'+file+'.webp',import.meta.url)))
@@ -119,4 +119,28 @@ test('Phi tiêu chạm dấu trước dịch chuyển, cú đánh rơi đúng c�
   assert.equal(state(impactTime).orbY,floor-12)
   assert.equal(state(returnTime).airborne,false)
  }
+})
+
+test('Obito chỉ đấu với Minato, hai skin mua tuần tự và có chín chiêu',()=>{
+ const obito=fighters.find(p=>p.id==='pet-obito')
+ assert.deepEqual(fighters.filter(q=>canDuel(obito,q)).map(q=>q.sheet),['Minato'])
+ for(const q of fighters)assert.equal(canDuel(q,obito),canDuel(obito,q))
+ const forms=skins.filter(s=>s.owner===obito.id)
+ assert.deepEqual(forms.map(s=>s.requires),[['pet-obito'],['pet-obito','skin-obito-1']])
+ const owned=new Set(),fail=()=>{throw Error('locked')}
+ for(const s of forms){
+  const buy=()=>checkSkinPurchase(s.id,1,(_,user,key)=>owned.has(key),fail)
+  assert.throws(buy,/locked/)
+  owned.add('shop:'+s.requires.at(-1))
+  buy()
+ }
+ const moves=new Set()
+ for(const row of [0,1,2]){
+  assert.ok(existsSync('public/assets/shinobi-obito-'+row+'.webp'))
+  const id=row?'skin-obito-'+row:obito.id
+  assert.ok(existsSync('public/assets/'+id+'.webp'))
+  assert.ok(petSeed.includes('/assets/'+id+'.webp'))
+  for(const slot of [0,1,2])moves.add(ninjaSkill('Obito',row,slot).name)
+ }
+ assert.equal(moves.size,9)
 })
