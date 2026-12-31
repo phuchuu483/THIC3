@@ -1,4 +1,4 @@
-import {grapple,grappleDuration} from './kaiju'
+import {isCrystalPair,grapple,grappleDuration} from './kaiju'
 import {impactTime} from './marked-strike'
 import {restSheet} from './sage-assets'
 import {travelFrame} from './spirit-motion'
@@ -19,7 +19,7 @@ import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
 type Member={fighter:Fighter;reverting?:boolean;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
 type Props={cast:Member[];reduced:boolean;quality:number}
 type Point={x:number;y:number}
-type Shot={special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;clash?:boolean}
+type Shot={charged?:boolean;special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;clash?:boolean}
 type Press={path:MotionPath;duel:boolean;id:number;start:number;from:Point;aim:Point;drag:boolean;dx:number;dy:number}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
 
@@ -116,7 +116,7 @@ export function FighterStage(props:Props){
    p.dir=target.x>=p.x?1:-1
    // A short manual hold throws immediately. Automatic casts retain the full charge.
    if(p.sheet==='Minato'&&p.row===0&&slot===2&&heldMs!==undefined)heldMs=launch-1
-   p.shot={slot,start:clock-(heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75),target,hit:false}
+   p.shot={slot,charged:heldMs!==undefined&&heldMs>=launch,start:clock-(heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75),target,hit:false}
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
   const cosmic=(p:Pet)=>p.sheet==='Godzilla'&&p.row===3
@@ -377,6 +377,7 @@ export function FighterStage(props:Props){
     return slot
    }
    if(p.fighter.team==='founders')return last?2:p.row?1:0
+   if(isCrystalPair(p.sheet))return last?2:0
    if(p.fighter.team==='kaiju')return last?2:1
    if(shinobi)return finishers[index]
    if(p.sheet==='Goku'&&q.sheet==='Frieza'&&p.row===-1)return 2
@@ -566,11 +567,11 @@ export function FighterStage(props:Props){
       if(p.rage>=0)frame=clock-p.rage<140?46:[47,48,27][volleyCount(clock-p.rage)%3]
      }
     }
-    const aim=hold&&a&&(founders||shinobi)?holdTarget(p,a.aim):a?.aim
+    const aim=hold&&a&&(founders||shinobi||isCrystalPair(p.sheet))?holdTarget(p,a.aim):a?.aim
     if(hold&&(founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
-    const cast=hold&&a&&aim?{age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
+    const cast=hold&&a&&aim?{charged:t-a.start-340>=release,age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start,ground:H-6}:undefined
-    const grip=kaiju&&combo>=0&&clock-combo>=comboEnd?grapple(clock-combo-comboEnd,(round+leader)%3,p.sheet==='Ghidorah'):null
+    const grip=kaiju&&combo>=0&&clock-combo>=comboEnd?grapple(clock-combo-comboEnd,(round+leader)%3,p.sheet==='Ghidorah'||p.sheet==='Destoroyah'):null
     if(grip){
      x=W/2-p.dir*grip.offset*s
      y-=grip.height*s

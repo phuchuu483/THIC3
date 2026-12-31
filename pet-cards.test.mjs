@@ -15,7 +15,7 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
  assert.equal(skins.length,66);
  for(const f of fighters){
@@ -214,13 +214,13 @@ test('Minato thường và KCM cao ngang Obito, cùng đường chân khi đứn
 
 test('Kaiju chỉ đấu với nhau và mỗi dạng mở sau dạng trước',()=>{
  const pair=fighters.filter(f=>f.team==='kaiju')
- assert.deepEqual(pair.map(p=>p.sheet),['Godzilla','Ghidorah'])
+ assert.deepEqual(pair.map(p=>p.sheet),['Godzilla','Ghidorah','SpaceGodzilla','Destoroyah'])
  for(const [i,p] of pair.entries()){
-  assert.deepEqual(fighters.filter(q=>canDuel(p,q)),[pair[1-i]])
+  assert.deepEqual(fighters.filter(q=>canDuel(p,q)),[pair[i%2?i-1:i+1]])
   const forms=skins.filter(s=>s.owner===p.id)
-  assert.deepEqual(forms.map(s=>s.row),i?[1,2]:[1,2,3])
+  assert.deepEqual(forms.map(s=>s.row),i>=2?[]:i?[1,2]:[1,2,3])
   assert.deepEqual(forms.map(s=>s.requires),forms.map((_,j)=>[p.id,...forms.slice(0,j).map(s=>s.id)]))
-  assert.equal(missingSkinRequirement(forms[1].id,key=>key===p.id),forms[0].title)
+  if(forms.length>1)assert.equal(missingSkinRequirement(forms[1].id,key=>key===p.id),forms[0].title)
   for(const [row,item] of [p,...forms].entries()){
    assert.ok(petSeed.includes("'/assets/"+item.id+".webp','item','"+(row?'Skin nhân vật':'Nhân vật')+"',9999,500"))
    assert.equal(cardSkills(p,row).split(' · ').length,row===3?4:3)

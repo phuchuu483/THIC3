@@ -114,7 +114,7 @@ test('Kaiju giảm một nửa và chừa chỗ cho đối thủ trên màn hìn
 
 test('18 chiêu Kaiju có tên riêng và vẽ được ở cả hai hướng',()=>{
  const names=new Set()
- for(const pet of fighters.filter(f=>f.team==='kaiju'))for(const row of [0,1,2]){
+ for(const pet of fighters.filter(f=>['Godzilla','Ghidorah'].includes(f.sheet)))for(const row of [0,1,2]){
   assert.ok(existsSync('public/assets/duo-'+pet.sheet.toLowerCase()+'-'+row+'-actions.webp'))
   for(const slot of [0,1,2]){
    names.add(moveFor(pet,row,slot).name)
@@ -173,5 +173,28 @@ test('Cosmic Godzilla có bốn chiêu, đập sát đất và thu thế sau khi
   assert.ok(cast(0,910).info.y<260)
   assert.equal(cast(0,1210).info.y,311)
   assert.equal(cast(2,1210).calls.find(c=>c[0]==='drawImage')[1].id,3)
+ }
+})
+
+test('SpaceGodzilla và Destoroyah dùng đúng ba chiêu ở dạng gốc',()=>{
+ for(const [sheet,moves] of [
+  ['SpaceGodzilla',['Tia Corona','Địa tinh trồi dậy','Song tinh hội tụ']],
+  ['Destoroyah',['Vi oxy','Trảm sừng','Bộc phá lõi ngực']]
+ ]){
+  const pet=fighters.find(f=>f.sheet===sheet)
+  for(const file of [pet.id,'duo-'+sheet.toLowerCase()+'-0'])assert.ok(existsSync('public/assets/'+file+'.webp'))
+  for(const [slot,name] of moves.entries()){
+   assert.equal(moveFor(pet,0,slot).name,name)
+   for(const dir of [-1,1]){
+    for(const age of [0,340,609,610,980,1209,1210,1445,1989]){
+     const {calls,info}=draw(sheet,0,age,slot,dir)
+     if(age===609)assert.equal(info.frame,slot*3+1)
+     if(age===610)assert.equal(info.frame,slot*3+2)
+     if(age===1989)assert.equal(info.frame,0)
+     assert.ok(calls.flat().every(v=>typeof v!=='number'||Number.isFinite(v)))
+     assert.equal(calls.filter(c=>c[0]==='save').length,calls.filter(c=>c[0]==='restore').length)
+    }
+   }
+  }
  }
 })
