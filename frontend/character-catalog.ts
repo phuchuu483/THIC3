@@ -7,8 +7,9 @@ export function portrait(p:Fighter,skin?:string){
   return '/assets/'+image+'.webp'+(p.team==='friends'?'?v=closet2':p.team==='ninja'?'?v=shinobi36':p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
 }
 
-export const series=['Tất cả','Dragon Ball','Naruto','Bleach','Inuyasha','Doraemon']
+export const series=['Tất cả','Dragon Ball','Naruto','Bleach','Inuyasha','Doraemon','Kaiju']
 export function group(p:Fighter){
+  if(p.team==='kaiju')return 'Kaiju'
   if(p.team==='friends')return 'Doraemon'
   if(p.team==='yokai')return 'Inuyasha'
   if(p.sheet==='Ichigo')return 'Bleach'

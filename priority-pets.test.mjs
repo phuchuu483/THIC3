@@ -81,3 +81,21 @@ test('Hai lần gắp cơm có chuyển động tay, mở miệng và hạ đũa
   assert.ok(bowl.rice&&mouth.rice&&!lower.rice)
  }
 })
+
+test('Sáu dạng Kaiju dùng đúng ảnh di chuyển, tụ lực, tấn công và nhả tia hai hướng',()=>{
+ for(const sheet of ['Godzilla','Ghidorah'])for(const row of [0,1,2]){
+  const id=sheet.toLowerCase()
+  assert.ok(existsSync('public/assets/duo-'+id+'-'+row+'.webp'))
+  assert.ok(existsSync('public/assets/'+(row?'skin-'+id+'-'+row:'pet-'+id)+'.webp'))
+  for(const dir of [-1,1]){
+   assert.equal(draw(sheet,row,400,2,dir).info.frame,2)
+   assert.equal(draw(sheet,row,1000,0,dir).info.frame,5)
+   const fired=draw(sheet,row,1210,2,dir)
+   assert.equal(fired.info.frame,3)
+   const sprites=fired.calls.filter(([fn])=>fn==='drawImage')
+   assert.equal(sprites.length,sheet==='Ghidorah'?4:1)
+   assert.ok(sprites.every(([,im])=>im.id===row))
+   assert.ok(fired.calls.some(([fn])=>fn==='stroke'))
+  }
+ }
+})

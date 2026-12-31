@@ -22,12 +22,16 @@ export const fighters=[
  {id:'pet-obito',name:'Uchiha Obito',sheet:'Obito',team:'ninja',skill:'Kamui',color:'#a644ff'},
  {id:'pet-minato',name:'Namikaze Minato',sheet:'Minato',team:'ninja',skill:'Rasengan',color:'#16bffe'},
  {id:'pet-tobirama',name:'Senju Tobirama',sheet:'Tobirama',team:'ninja',skill:'Thủy Đoạn Ba',color:'#2279df'},
- {id:'pet-doraemon',name:'Doraemon',sheet:'Doraemon',team:'friends',skill:'Đèn pin thu nhỏ',color:'#149ffe'}
+ {id:'pet-doraemon',name:'Doraemon',sheet:'Doraemon',team:'friends',skill:'Đèn pin thu nhỏ',color:'#149ffe'},
+ {id:'pet-godzilla',name:'Godzilla',sheet:'Godzilla',team:'kaiju',skill:'Atomic Breath',color:'#00bcff'},
+ {id:'pet-ghidorah',name:'King Ghidorah',sheet:'Ghidorah',team:'kaiju',skill:'Gravity Beams',color:'#ffa800'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const costumes=['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>[name,i+1]);
 const forms={
+ Godzilla:[['Evolved Godzilla',1],['Burning Godzilla',2]],
+ Ghidorah:[['Supercharged Ghidorah',1],['Mecha King Ghidorah',2]],
  Nobita:costumes,
  Doraemon:costumes,
  Hashirama:[['Tiên Nhân',1]],
@@ -147,6 +151,7 @@ export function petCardRequirement(id,owns){
 export function petCardNote(id,text){
  const row=catalog.find(item=>item[0]===id);
  if(!row)return text;
+ if((id==='pet-godzilla'||id==='pet-ghidorah')&&text===row[4])return row[4].split(' · ').at(-1);
  if(id==='pet-obito'&&text===row[4])return 'Bật cùng Minato để giao đấu.';
  if(oldDuelNote(id,text)||row[4]===text&&(id==='pet-doraemon'||id==='pet-nobita'))return row[4];
  if(opponentLists.has(id)&&text===row[4])return text;

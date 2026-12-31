@@ -361,6 +361,7 @@ export function FighterStage(props:Props){
     return slot
    }
    if(p.fighter.team==='founders')return last?2:p.row?1:0
+   if(p.fighter.team==='kaiju')return last?2:1
    if(shinobi)return finishers[index]
    if(p.sheet==='Goku'&&q.sheet==='Frieza'&&p.row===-1)return 2
    if(p.sheet==='Goku'&&p.row===-1)return 0
@@ -533,7 +534,7 @@ export function FighterStage(props:Props){
     if(standard){
      if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
      else if(p.running){
-      const fly=p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
+      const fly=p.sheet==='Ghidorah'||p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&p.sheet!=='Godzilla'&&p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
       if(motion)y-=s*.39*motion.lift
       else if(fly&&!pair)y-=s*.48*unit(Math.min(p.x,W-p.x)/s-.55)
@@ -549,7 +550,7 @@ export function FighterStage(props:Props){
      }
     }
     const aim=hold&&a&&(founders||shinobi)?holdTarget(p,a.aim):a?.aim
-    if(hold&&(founders||shinobi)&&aim)p.dir=aim.x>=p.x?1:-1
+    if(hold&&(founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
     const cast=hold&&a&&aim?{age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start,ground:H-6}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,

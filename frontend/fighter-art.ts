@@ -1,3 +1,4 @@
+import {paintKaiju} from './kaiju'
 import {meal} from './meal'
 import {impact,wake,strip,shockwave,core} from './pet-effects'
 import {travel} from './friend-motion'
@@ -44,6 +45,7 @@ function image(name:string){
  return load
 }
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
+ if(f.team==='kaiju'){art[row]=await image(atlas(f.sheet,row));return}
  if(f.team==='friends'){
   const sheets=await Promise.all(['friends-closet','friends-actions','friends-motion','friends-air'].map(image))
   art.splice(0,art.length,...sheets)
@@ -66,6 +68,7 @@ export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
 }
 export const moveFor=(f:Fighter,row:number,slot:number)=>slot===3?formSkill(f.sheet,row,slot)!:skillFor(f,slot===2?'hold':slot?'far':'near',row)
 export function fighterSize(f:Fighter){
+ if(f.team==='kaiju')return 1.28
  return f.sheet==='Susanoo'?1.58:f.sheet==='Kurama'?1.22:1
 }
 function line(c:C,ink:string,width:number,...coords:number[]){
@@ -118,6 +121,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
 export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
 export type Params={fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
 export function paintFighter(c:C,o:Params){
+ if(o.fighter.team==='kaiju')return paintKaiju(c,o)
  if(o.fighter.team==='founders')return paintFounder(c,o)
  if(o.fighter.team==='friends')return paintFriend(c,o)
  const {fighter,art,row,pos,dir,size,time:t,quality,shot,morph=-1,hp=100}=o

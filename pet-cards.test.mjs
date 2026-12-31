@@ -15,9 +15,9 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
- assert.equal(skins.length,61);
+ assert.equal(skins.length,65);
  for(const f of fighters){
   let previous=petCardName(f.id);
   assert.equal(petCardRequirement(f.id,()=>false),undefined);
@@ -209,5 +209,21 @@ test('Minato thường và KCM cao ngang Obito, cùng đường chân khi đứn
  for(const row of [0,1]){
   const actual=await bounds('Minato',row,row?'minato-kcm':'minato')
   for(const i of [0,1])assert.ok(Math.abs(actual[i]-target[i])<.01)
+ }
+})
+
+test('Kaiju chỉ đấu với nhau và mỗi dạng mở sau dạng trước',()=>{
+ const pair=fighters.filter(f=>f.team==='kaiju')
+ assert.deepEqual(pair.map(p=>p.sheet),['Godzilla','Ghidorah'])
+ for(const [i,p] of pair.entries()){
+  assert.deepEqual(fighters.filter(q=>canDuel(p,q)),[pair[1-i]])
+  const forms=skins.filter(s=>s.owner===p.id)
+  assert.deepEqual(forms.map(s=>s.row),[1,2])
+  assert.deepEqual(forms.map(s=>s.requires),[[p.id],[p.id,forms[0].id]])
+  assert.equal(missingSkinRequirement(forms[1].id,key=>key===p.id),forms[0].title)
+  for(const [row,item] of [p,...forms].entries()){
+   assert.ok(petSeed.includes("'/assets/"+item.id+".webp','item','"+(row?'Skin nhân vật':'Nhân vật')+"',9999,500"))
+   assert.equal(cardSkills(p,row).split(' · ').length,3)
+  }
  }
 })

@@ -3,6 +3,16 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Godzilla:{
+  0:['#19caff',['Quật đuôi','tail'],['Xung năng nguyên tử','pulse'],['Atomic Breath','beam']],
+  1:['#ff2caa',['Đuôi gai tinh thể','tail'],['Xung năng tiến hóa','pulse'],['Tia nguyên tử xoắn','beam']],
+  2:['#ff590d',['Đuôi dung nham','tail'],['Xung nhiệt hạch','pulse'],['Hơi thở nhiệt hạch','beam']]
+ },
+ Ghidorah:{
+  0:['#ffac08',['Tam đầu công kích','claw'],['Lôi cầu','volley'],['Gravity Beams','beam']],
+  1:['#ffba00',['Tam đầu lôi kích','claw'],['Bão lôi cầu','volley'],['Sấm sét siêu tích điện','beam']],
+  2:['#ff2944',['Nanh thép','claw'],['Pháo năng lượng','volley'],['Laser tam trọng','beam']]
+ },
  Hashirama:{
   0:['#12b869',['Mộc Long','dragon'],['Mộc Thương','volley'],['Mộc Nhân','blast']],
   1:['#19e193',['Mộc Long Tiên Thuật','dragon'],['Thiên Thủ liên kích','volley','#ffc742'],['Chân Pháp Thiên Thủ','blast','#ffbc31']]
