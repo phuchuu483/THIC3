@@ -47,7 +47,12 @@ function image(name:string){
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
  if(f.team==='kaiju'){
   const name=atlas(f.sheet,row)
-  if(isCrystalPair(f.sheet)){art[row]=await image(name);return}
+  if(isCrystalPair(f.sheet)){
+   const [body,run]=await Promise.all([image(name),image('duo-'+f.sheet.toLowerCase()+'-run')])
+   art[20]=run
+   art[row]=body
+   return
+  }
   const [body,actions]=await Promise.all([image(name),image(name+'-actions')])
   art[20+row]=actions
   art[row]=body
