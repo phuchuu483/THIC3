@@ -24,7 +24,9 @@ export const fighters=[
  {id:'pet-tobirama',name:'Senju Tobirama',sheet:'Tobirama',team:'ninja',skill:'Thủy Đoạn Ba',color:'#2279df'},
  {id:'pet-doraemon',name:'Doraemon',sheet:'Doraemon',team:'friends',skill:'Đèn pin thu nhỏ',color:'#149ffe'},
  {id:'pet-godzilla',name:'Godzilla',sheet:'Godzilla',team:'kaiju',skill:'Atomic Breath',color:'#00bcff'},
- {id:'pet-ghidorah',name:'King Ghidorah',sheet:'Ghidorah',team:'kaiju',skill:'Gravity Beams',color:'#ffa800'}
+ {id:'pet-ghidorah',name:'King Ghidorah',sheet:'Ghidorah',team:'kaiju',skill:'Gravity Beams',color:'#ffa800'},
+ {id:'pet-spacegodzilla',name:'SpaceGodzilla',sheet:'SpaceGodzilla',team:'kaiju',skill:'Tia Corona',color:'#9b61ff'},
+ {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
@@ -86,6 +88,8 @@ export function checkSkinPurchase(id,owner,get,fail){
  if(missing)fail(409,'Cần sở hữu '+missing+' trước khi mua skin này.');
 }
 const opponentLists=new Map([
+ ['pet-spacegodzilla',['pet-destoroyah']],
+ ['pet-destoroyah',['pet-spacegodzilla']],
  ['pet-majin-buu',['pet-vegeto','pet-goku','pet-vegeta']],
  ['pet-broly',['pet-gogeta','pet-goku','pet-vegeta']]
 ]);

@@ -275,7 +275,125 @@ const chargePoints=[
 ]
 const strides=[[7,1,8,4],[6,7,8,10],[7,1,8,4],[7,8,4,1],[7,1,4,6],[7,1,8,4],[6,1,0,4]]
 
+export const isCrystalPair=(sheet:string)=>sheet==='SpaceGodzilla'||sheet==='Destoroyah'
+
+// Foot-relative coordinates in percent of the cell. Each move has separate
+// wind-up and release sockets. A detached projectile keeps its release socket.
+const sockets=[
+ [[[18,-67]],[[38,-47]],[[0,-76]],[[25,-4]],[[-21,-73],[15,-69]],[[-16,-77],[26,-71]]],
+ [[[15,-65]],[[37,-40]],[[-17,-82]],[[45,-32]],[[6,-34]],[[9,-41]]],
+]
+const coronaWidth=4.2
+function crystalSpikes(c:C,x:number,y:number,dx:number,u:number,ink:string){
+ const count=Math.max(1,Math.min(14,Math.ceil(Math.abs(dx-x)/18)))
+ const width=Math.min(8,Math.abs(dx-x)/count*.48)
+ beam(c,x,y,lerp(x,dx,u),-2,ink,0,2,false,false)
+ for(let i=1;i<=count;i++){
+  const h=clamp(u*count-i+1)*(i===count?52:14+9*Math.abs(sin(i*4)))
+  if(!h)continue
+  const a=lerp(x,dx,i/count)
+  c.fillStyle=ink;c.strokeStyle='#ddfaff';c.lineWidth=1
+  c.beginPath();c.moveTo(a-width,-2);c.lineTo(a-width*.8,-h*.67)
+  c.lineTo(a,-h);c.lineTo(a+width,-h*.56);c.lineTo(a+width,-2)
+  c.closePath();c.fill();c.stroke()
+  c.beginPath();c.moveTo(a,-h);c.lineTo(a-1,-2);c.stroke()
+ }
+}
+
+function paintCrystalPair(c:C,o:Params){
+ const {fighter,row,art,pos,size,dir,time:t,shot}=o
+ const red=fighter.sheet==='Destoroyah',slot=shot?.slot??0,age=shot?.age??0
+ const ink=formSkill(fighter.sheet,row,shot?slot:2)!.color
+ const u=clamp((age-release)/(contact-release)),power=clamp(age/release)
+ const fired=age>=release,detached=red&&slot!==2
+ const idle=!shot&&!o.melee&&o.frame<4
+ const walking=o.frame>=4&&o.frame<=9
+ const full=slot===2&&shot?.charged
+ const recovery=detached?980:contact+235
+ let pose=0
+ if(shot){
+  if(age>=recovery)pose=age<recovery+185&&slot?3*slot:0
+  else if(fired)pose=slot*3+2
+  else if(age>330||!slot)pose=slot*3+1
+  else pose=slot*3
+ }else if(o.kaijuPose!==undefined)pose=o.kaijuPose===15?3:8
+ else if(walking)pose=[9,0,10,0][Math.floor((o.distance??t/740)*6)%4]
+ else if([13,14,27].includes(o.frame))pose=8
+ else if(o.frame>=17)pose=3
+ else if(idle&&red&&sin(t*.003)<-.4)pose=11
+ c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
+ c.lineCap='round';c.lineJoin='round'
+ c.save()
+ if(o.kaijuSpin){c.translate(0,-42);c.rotate(o.kaijuSpin);c.translate(0,42)}
+ if(idle)c.scale(1,1+.016*sin(t*.004))
+ const tile=192
+ c.drawImage(art[row],pose%4*tile,Math.floor(pose/4)*tile,tile,tile,-50,-100,100,100)
+ if(idle){
+  const breath=.5+.5*sin(t*.004)
+  if(red)glow(c,11,-35,7+7*breath,ink)
+  else{
+   for(const x of [-19,26])glow(c,x,-67,6+7*breath,ink)
+   for(let i=0;i<4;i++){
+    const x=(i%2?1:-1)*(42+3*sin(t*.003+i)),y=-34-i*14+5*sin(i+t*.002)
+    c.fillStyle=i%2?ink:'#affaff';c.beginPath();c.moveTo(x,y-4)
+    c.lineTo(x+2,y);c.lineTo(x,y+4);c.lineTo(x-2,y);c.fill()
+   }
+  }
+ }
+ c.restore()
+ if(shot){
+  const dx=(shot.target.x-pos.x)*dir*100/size,dy=(shot.target.y-pos.y)*100/size
+  const points=sockets[Number(red)][slot*2+Number(fired)]
+  const ground=!red&&slot===1&&!shot.clash
+  if(!fired&&pose===slot*3+1){
+   for(const [x,y] of points){
+    glow(c,x,y,(full?22:14)*power,ink)
+    if(full){
+     ring(c,x,y,13+2*sin(t*.013),ink)
+     for(let i=0;i<6;i++){
+      const a=i*PI/3+t*.007
+      glow(c,x+cos(a)*18,y+sin(a)*18,3,ink)
+     }
+    }
+   }
+  }else if(fired&&age<contact+235){
+   c.save();c.globalAlpha*=1-clamp((age-contact)/235)
+   for(const [i,[x,y]] of points.entries()){
+    const tx=lerp(x,dx,u),ty=lerp(y,dy,u)
+    if(ground)crystalSpikes(c,x,y,dx,u,ink)
+    else if(detached){
+     if(u===1)continue
+     if(slot===0){glow(c,tx,ty,17,ink);ring(c,tx,ty,7,ink)}
+     else{
+      c.save();c.translate(tx,ty);c.rotate(Math.atan2(dy-y,dx-x))
+      arc(c,-22,0,22,-1.13,1.13,ink);c.restore()
+     }
+    }else if(!red&&slot===2){
+     c.beginPath();c.moveTo(x,y)
+     const bend=i?16:-24
+     for(let j=1;j<=28;j++){
+      const v=u*j/28
+      c.lineTo(lerp(x,dx,v),lerp(y,dy,v)+bend*sin(PI*v))
+     }
+     c.strokeStyle=ink;c.lineWidth=full?7:4;c.stroke()
+     c.strokeStyle='#fff';c.lineWidth=1.6;c.stroke()
+     glow(c,tx,ty+bend*sin(PI*u),9,ink)
+    }else{
+     const width=red?(full?13:9):coronaWidth
+     beam(c,x,y,tx,ty,ink,t,width,false,!red)
+     glow(c,x,y,2*width,ink);glow(c,tx,ty,2.4*width,ink)
+    }
+   }
+   c.restore()
+  }
+  if(!shot.clash&&age>=contact)burst(c,dx,ground?-6:dy,full?74:slot===2?60:38,(age-contact)/470,ink)
+ }
+ c.restore()
+ return {frame:pose,x:pos.x,y:pos.y}
+}
+
 export function paintKaiju(c:C,o:Params){
+ if(isCrystalPair(o.fighter.sheet))return paintCrystalPair(c,o)
  const {fighter,row,art,frame,dir,size,time:t,pos,shot,morph=-1}=o
  const dragon=fighter.sheet==='Ghidorah',im=art[row]
  const cosmic=!dragon&&row===3,variant=cosmic?6:row+(dragon?3:0)

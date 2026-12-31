@@ -3,6 +3,12 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ SpaceGodzilla:{
+  0:['#985eff',['Tia Corona','beam'],['Địa tinh trồi dậy','blast','#51cfff'],['Song tinh hội tụ','twin','#b986ff']],
+ },
+ Destoroyah:{
+  0:['#ff334d',['Vi oxy','blast','#e24aff'],['Trảm sừng','sword','#ffad24'],['Bộc phá lõi ngực','beam']],
+ },
  Godzilla:{
   0:['#19caff',['Quật đuôi','tail'],['Dậm chân địa chấn','pulse'],['Atomic Breath','beam']],
   1:['#ff2caa',['Vuốt xung kích','claw'],['Mưa gai tinh thể','volley'],['Spiral Heat Ray','beam']],

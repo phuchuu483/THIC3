@@ -1,5 +1,5 @@
 import {useState,useRef,useEffect} from 'react'
-import {fighters,skins,petCardName,type Fighter} from '../pixel-pets.mjs'
+import {canDuel,fighters,skins,petCardName,type Fighter} from '../pixel-pets.mjs'
 import {type useRoster} from './pet-roster'
 import {format,useWallet,type Product} from './rewards'
 import {icon} from './shared'
@@ -152,7 +152,7 @@ export function CharacterCollection({roster,close,control}:Props){
             <button disabled={busy} onClick={()=>void buy(item)}>{busy?'Đang xử lý…':'Xác nhận đổi '+format(item.price)+' xu'}</button>
            </>:<button disabled={busy} onClick={()=>{notify('');confirm(item)}}>Mua · {format(item.price)} xu</button>}
         </div>}
-        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.team==='kaiju'?'Bật cùng '+(fighter.sheet==='Godzilla'?'King Ghidorah':'Godzilla')+' để giao đấu · Giữ chuột để ngắm'+(ownedCount>1?' · Chuột phải để đổi dạng':''):fighter.sheet==='Obito'?'Bật cùng Minato để giao đấu · Bấm, bấm đúp hoặc giữ để ra chiêu'+(ownedCount>1?' · Chuột phải để đổi dạng':''):fighter.sheet==='Minato'?'Bật cùng Obito để giao đấu · Giữ để ngắm '+(products.get('skin-minato-1')?.owned?'· Chuột phải để đổi dạng':'· Mua Kurama Chakra Mode trong cửa hàng để đổi dạng'):fighter.sheet==='Tobirama'?'Bấm đúp hoặc chuột phải để chém · Giữ để gọi Thủy Long Đạn':fighter.team==='friends'?'Kéo để ném · Xoay rồi thả hoặc bấm nhanh 3 lần để chọc giận · '+(ownedCount>1?'Chuột phải để đổi skin':'Mua skin trong cửa hàng'):'')||''}</div>
+        <div role="status">{message||(required?'Cần có '+required:!item?.owned?reason:fighter.team==='kaiju'?'Bật cùng '+fighters.find(other=>canDuel(fighter,other))?.name+' để giao đấu · Giữ chuột để ngắm'+(ownedCount>1?' · Chuột phải để đổi dạng':''):fighter.sheet==='Obito'?'Bật cùng Minato để giao đấu · Bấm, bấm đúp hoặc giữ để ra chiêu'+(ownedCount>1?' · Chuột phải để đổi dạng':''):fighter.sheet==='Minato'?'Bật cùng Obito để giao đấu · Giữ để ngắm '+(products.get('skin-minato-1')?.owned?'· Chuột phải để đổi dạng':'· Mua Kurama Chakra Mode trong cửa hàng để đổi dạng'):fighter.sheet==='Tobirama'?'Bấm đúp hoặc chuột phải để chém · Giữ để gọi Thủy Long Đạn':fighter.team==='friends'?'Kéo để ném · Xoay rồi thả hoặc bấm nhanh 3 lần để chọc giận · '+(ownedCount>1?'Chuột phải để đổi skin':'Mua skin trong cửa hàng'):'')||''}</div>
       </div>}
     </div>
   </section>

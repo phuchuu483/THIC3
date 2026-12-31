@@ -1,4 +1,4 @@
-import {paintKaiju} from './kaiju'
+import {paintKaiju,isCrystalPair} from './kaiju'
 import {meal} from './meal'
 import {impact,wake,strip,shockwave,core} from './pet-effects'
 import {travel} from './friend-motion'
@@ -47,6 +47,7 @@ function image(name:string){
 export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
  if(f.team==='kaiju'){
   const name=atlas(f.sheet,row)
+  if(isCrystalPair(f.sheet)){art[row]=await image(name);return}
   const [body,actions]=await Promise.all([image(name),image(name+'-actions')])
   art[20+row]=actions
   art[row]=body
@@ -129,7 +130,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  if(sheet==='Gogeta'&&row===1&&!pose)gogetaIdle(c,im,-50,-97,100,time)
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
-export type Action={age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
+export type Action={charged?:boolean;age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
 export type Params={kaijuPose?:number;kaijuSpin?:number;kaijuBolt?:boolean;fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
 export function paintFighter(c:C,o:Params){
  if(o.fighter.team==='kaiju')return paintKaiju(c,o)
