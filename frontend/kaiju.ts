@@ -84,8 +84,10 @@ function groundAttack(c:C,row:number,dx:number,dy:number,u:number,t:number,color
  }else if(row===1){
   for(let i=-3;i<=3;i++){
    const q=clamp(u*1.35-Math.abs(i)*.11)
-   const x=lerp(-20+i*6,dx+i*4,q),y=lerp(-56,dy,q)-(55+i*11)*sin(q*PI)
-   c.save();c.translate(x,y);c.rotate(Math.atan2(dy+56-(55+i*11)*PI*cos(q*PI),dx+20))
+   if(!q)continue
+   const sx=-20+i*6,sy=-47-i*4
+   const x=lerp(sx,dx+i*4,q),y=lerp(sy,dy,q)-(55+i*11)*sin(q*PI)
+   c.save();c.translate(x,y);c.rotate(Math.atan2(dy-sy-(55+i*11)*PI*cos(q*PI),dx+i*4-sx))
    c.fillStyle=color;c.strokeStyle='#ffd5fc';c.lineWidth=1.5
    c.beginPath();c.moveTo(-24,0);c.lineTo(-4,-5);c.lineTo(13,0);c.lineTo(-4,5);c.closePath();c.fill();c.stroke();c.restore()
   }
@@ -118,15 +120,17 @@ function airAttack(c:C,row:number,dx:number,dy:number,u:number,t:number,color:st
   for(let i=-2;i<=2;i++){
    const x=lerp(dx,0,u)+i*35*(1-u)
    beam(c,x,-220,0,-57,color,t+i*9,3,true,false)
-   glow(c,0,-48,16+u*25,color)
   }
-  if(u>.65)beam(c,0,-48,dx,dy,color,t,6,true,false)
+  glow(c,0,-57,9+u*9,color)
+  if(u>.65)beam(c,0,-57,lerp(0,dx,(u-.65)/.35),lerp(-57,dy,(u-.65)/.35),color,t,6,true,false)
  }else{
   for(let i=-2;i<=2;i++){
    const q=clamp((u-Math.abs(i)*.105)*1.28)
    if(!q)continue
-   const h=68+i*24,x=lerp(-10+i*9,dx,q),y=lerp(-55,dy,q)-h*sin(PI*q)
-   c.save();c.translate(x,y);c.rotate(Math.atan2(dy+55-h*PI*cos(q*PI),dx+10-i*9))
+   // Launch from the two missile racks in the spread-wing pose.
+   const sx=i<0?-26:34,sy=-55+Math.abs(i)*6
+   const h=68+i*24,x=lerp(sx,dx,q),y=lerp(sy,dy,q)-h*sin(PI*q)
+   c.save();c.translate(x,y);c.rotate(Math.atan2(dy-sy-h*PI*cos(q*PI),dx-sx))
    beam(c,-7,0,-24,0,'#ff8a19',t,3,false,false)
    c.fillStyle='#454c69';c.fillRect(-8,-4,15,8);c.fillStyle='#e6edff';c.fillRect(-6,-3,12,3)
    c.fillStyle='#ff3049';c.beginPath();c.moveTo(6,-4);c.lineTo(14,0);c.lineTo(6,4);c.fill();c.restore()
@@ -134,10 +138,10 @@ function airAttack(c:C,row:number,dx:number,dy:number,u:number,t:number,color:st
  }
 }
 
-function ultimate(c:C,dragon:boolean,row:number,mouths:number[],dx:number,dy:number,u:number,t:number,ink:string){
+function ultimate(c:C,dragon:boolean,row:number,mouths:number[],dx:number,dy:number,u:number,t:number,ink:string,clash:boolean){
  if(!dragon&&row===2){
   const reach=Math.hypot(dx,dy+44)
-  glow(c,0,-44,48+u*46,ink)
+  c.save();c.globalAlpha*=.42;glow(c,0,-44,48+u*46,ink);c.restore()
   for(let i=0;i<3;i++){
    const r=clamp(u*1.4-i*.2)*Math.max(78,reach)
    ring(c,0,-44,r,i===0?'#ffec7c':ink)
@@ -160,9 +164,9 @@ function ultimate(c:C,dragon:boolean,row:number,mouths:number[],dx:number,dy:num
  }
  const x=lerp(43,dx,u),y=lerp(-42,dy,u)
  if(!dragon){
-  beam(c,41,row?-42:-41,x,y,ink,t,13,false,row===1)
+  beam(c,41,-42,x,y,ink,t,13,false,row===1)
   glow(c,41,-42,14,ink)
-  if(row===1&&u===1)beam(c,x,y,x+(dx-41)*3,y+(dy+42)*3,ink,t,8,false,true)
+  if(row===1&&u===1&&!clash)beam(c,x,y,x+(dx-41)*3,y+(dy+42)*3,ink,t,8,false,true)
   return
  }
  for(const [i,v] of mouths.entries()){
@@ -182,12 +186,24 @@ function ultimate(c:C,dragon:boolean,row:number,mouths:number[],dx:number,dy:num
 // 0–5 are the original poses. 6–15 are the two action rows for each skin.
 // Each triple holds the wind-up, release and impact frames.
 const attacks=[
- [[11,5,12],[9,9,10],[2,3,3]],
- [[11,9,12],[6,13,13],[2,3,3]],
+ [[11,5,12],[9,10,10],[2,3,3]],
+ [[11,9,12],[10,6,6],[2,3,3]],
  [[9,9,10],[9,11,11],[12,13,13]],
  [[9,11,13],[9,10,10],[2,3,3]],
- [[7,8,9],[6,12,12],[2,13,13]],
- [[9,9,10],[6,11,11],[12,3,3]]
+ [[7,8,14],[13,12,12],[2,13,13]],
+ [[10,9,9],[6,11,11],[12,3,3]]
+]
+// Coordinates relative to the feet in a 100-unit cell. The same anchors
+// drive approach distance and the flash, including mirrored strikes.
+const strikes=[[47,-33],[45,-42],[44,-46],[43,-47],[34,-29]]
+const bites=[[45,-70],[42,-20],[43,-48]]
+const chargePoints=[
+ [[-27,-34],[32,-38],[42,-59]],
+ [[18,-50],[-15,-38],[42,-59]],
+ [[38,-83],[16,-13],[6,-34]],
+ [[26,-62],[-26,-46],[9,-50]],
+ [[23,-22],[3,-81],[9,-50]],
+ [[31,-37],[-26,-51],[10,-37]]
 ]
 const strides=[[7,1,8,4],[6,7,8,10],[7,1,8,4],[7,8,4,1],[7,1,4,6],[7,1,8,4]]
 
@@ -207,16 +223,28 @@ export function paintKaiju(c:C,o:Params){
  let pose=frame===31?15:hit?14:attack?attacks[variant][0][2]:moving?walk:!o.melee&&t%5400>4460?6:0
  if(shot){
   pose=fade>=.76?0:attacks[variant][slot][fire?flight>.7?2:1:0]
-  if(dragon&&row===0&&slot===0&&fire)pose=11+Math.min(2,Math.floor(flight*3))
+  if(fire&&slot===0&&variant===3)pose=11+Math.min(2,Math.floor(flight*3))
+  if(fire&&variant===3&&slot===1)pose=flight<.28?7:flight<.57?8:10
+  if(fire&&variant===4&&slot===0&&fade>.24)pose=9
+  if(fire&&variant===5&&slot===0&&fade>.63)pose=10
  }
- if(o.kaijuPose!==undefined)pose=o.kaijuPose
+ if(o.kaijuPose!==undefined&&!shot){
+  pose=o.kaijuPose
+  // The evolved sheets use frame 13 for a kick or a roar, not a grab.
+  if(!dragon&&row!==0&&pose===13)pose=row===1?12:10
+ }
+ // Charged Ghidorah raises its talons in frame 14. Use its crouch on hit.
+ if(variant===4&&pose===14&&(!shot||slot!==0))pose=9
  const dx=shot?(shot.target.x-pos.x)*dir*100/size:0
  const dy=shot?(shot.target.y-pos.y)*100/size:0
- const rush=slot===0&&variant!==5?flight*(1-clamp((fade-.1)/.62)):0
- const x=Math.max(0,dx-45)*rush
+ const [tipX,tipY]=strikes[variant]??[0,0]
+ const advance=variant===3?clamp(flight*3):flight
+ const retreat=clamp((fade-.1)/.62)
+ const rush=slot===0&&variant!==5?advance*(1-retreat):0
+ const x=Math.max(0,dx-tipX)*rush
  const lift=dragon&&moving&&!shot?9+4*sin(t*.019):0
  const leap=variant===4?64:variant===1?24:0
- const y=Math.max(100-pos.y*100/size,(dy+35)*rush-lift-leap*sin(PI*flight)*(slot===0?1:0))
+ const y=Math.max(100-pos.y*100/size,Math.min(0,dy-tipY)*rush-lift-leap*sin(PI*flight)*(slot===0?1:0))
  c.save();c.translate(pos.x,pos.y);c.scale(dir*size/100,size/100)
  c.lineJoin='round';c.lineCap='round'
  c.save();c.translate(x,y)
@@ -232,15 +260,18 @@ export function paintKaiju(c:C,o:Params){
   c.drawImage(art[20+row],i%5*cell,Math.floor(i/5)*cell,cell,cell,0,0,cell,cell)
  }else c.drawImage(im,pose%3*cell,Math.floor(pose/3)*cell,cell,cell,0,0,cell,cell)
  if(shot&&!fire&&fade===0){
+  const [px,py]=chargePoints[variant][slot]
   if(dragon&&slot===2&&row!==2){
    for(const [i,[a,b]] of [[103,135],[161,105],[209,143]].entries())glow(c,a,b,power*(32+6*sin(t*.018+i)),color)
-  }else if(!dragon&&slot===2){
+  }else if(!dragon&&slot===2&&row!==2){
    for(let i=0;i<11;i++){
     const u=i/10
     glow(c,15+145*u,194-148*u+29*sin(u*PI*2),clamp(power*12-i)*(22+5*sin(t*.02-i)),color)
    }
-   glow(c,row===2?128:197,row===2?155:83,42*power,color)
-  }else glow(c,dragon?132:169,153,33*power,color)
+   glow(c,128+px/factor,256+py/factor,32*power,color)
+  }else{
+   glow(c,128+px/factor,256+py/factor,33*power,color)
+  }
  }
  c.restore()
  if(morph>=0)burst(c,0,-42,78,morph,color)
@@ -248,25 +279,36 @@ export function paintKaiju(c:C,o:Params){
  if(frame===0&&!shot&&t&&variant===2)glow(c,0,-37,13+5*sin(t*.007),color)
  if(fire){
   c.save();c.globalAlpha*=1-clamp((fade-.26)*2)
-  if(slot===2)ultimate(c,dragon,row,mouths,dx,dy,flight,t,color)
+  if(slot===2)ultimate(c,dragon,row,mouths,dx,dy,flight,t,color,!!shot.clash)
   else if(slot===1){
    if(dragon)airAttack(c,row,dx,dy,flight,t,color)
    else groundAttack(c,row,dx,dy,flight,t,color)
   }else if(variant===5){
-   const q=flight*(1-fade),ax=lerp(22,dx,q),ay=lerp(-38,dy,q)
-   const n=Math.max(1,Math.min(90,Math.ceil(Math.hypot(ax-22,ay+38)/6)))
+   const q=flight*(1-clamp((fade-.06)/.54))
+   const sx=37,sy=-35,ax=lerp(sx,dx,q),ay=lerp(sy,dy,q)
+   const n=Math.min(90,Math.ceil(Math.hypot(ax-sx,ay-sy)/6))
    for(let i=0;i<n;i++){
-    c.beginPath();c.ellipse(lerp(22,ax,i/n),lerp(-38,ay,i/n),5,2.5,Math.atan2(ay+38,ax-22),0,PI*2)
+    c.beginPath();c.ellipse(lerp(sx,ax,i/n),lerp(sy,ay,i/n),5,2.5,Math.atan2(ay-sy,ax-sx),0,PI*2)
     c.lineWidth=2;c.strokeStyle=i%2?'#454963':'#b9cee6';c.stroke()
    }
-   arc(c,ax,ay,9,-1,PI*1.3,color)
+   if(q>0)arc(c,ax,ay,9,-1,PI*1.3,color)
   }else{
    c.translate(x,y)
-   if(variant===0)arc(c,5,-24,38,-1.3,1,color)
-   if(variant===1)for(let i=0;i<3;i++)arc(c,9+i*6,-49,33,-1.1,.9,color)
-   if(variant===2)glow(c,40,-38,28,color)
-   if(variant===3)for(let i=0;i<3;i++)glow(c,40,-62+i*17,Math.max(0,16-38*Math.abs(flight-(i+1)/3)),color)
-   if(variant===4)beam(c,-6,-76,30,-11,color,t,5,true,false)
+   const swing=clamp((flight-.56)/.44)
+   c.globalAlpha*=1-clamp((fade-.04)*5)
+   if(variant===0){
+    const angle=lerp(.58,-.38,swing)
+    arc(c,4,-20,44,angle,angle+.69,color)
+   }
+   if(variant===1&&pose===12){
+    for(let i=-1;i<=1;i++)arc(c,tipX-32,tipY+5*i,32,-.95,swing*.95,color)
+   }
+   if(variant===2&&pose===10)glow(c,tipX,tipY,12+12*swing,color)
+   if(variant===3){
+    const [bx,by]=bites[pose-11]
+    glow(c,bx,by,16*clamp(1-Math.abs(flight*3-(pose-11)-.8)),color)
+   }
+   if(variant===4&&pose===14)beam(c,2,-47,tipX,tipY,color,t,5,true,false)
   }
   c.restore()
  }
