@@ -9,8 +9,8 @@ import { fmtTime, fmtPercent, icon } from './shared';
 import type { AdminCourse, AdminUser, AttemptDataUnion, Mode, ResultLesson } from './types';
 
 type ReadApi = <T>(path:string,method?:string,body?:unknown) => Promise<T>;
-type Row = {id:number;user:number;answered:number; percent:number|null; first:string; last:string; username:string; role:string; course:string; mode:Mode; lesson:number|null; ended:number|null; correct:number|null; size:number; started:number};
-type Student=Pick<Row,'id'|'user'|'first'|'last'|'username'|'role'|'started'>;
+type Row = {room?:string|null;id:number;user:number;answered:number; percent:number|null; first:string; last:string; username:string; role:string; course:string; mode:Mode; lesson:number|null; ended:number|null; correct:number|null; size:number; started:number};
+type Student=Pick<Row,'id'|'user'|'first'|'last'|'username'|'role'|'started'|'room'>;
 type Change=Student & {lesson:number|null;previous:number|null;previousId:number;course:string};
 type HistoryItem=Pick<Row,'id'|'user'|'course'|'lesson'|'mode'|'started'|'ended'|'size'> & {turn:number;reported:number|null;answered:number|null};
 const lessonName=(lesson:number|null)=>lesson===null?'Thi thử':'Bài '+lesson;
@@ -18,15 +18,17 @@ function since(start:number){
   const seconds=Math.max(0,Math.floor((Date.now()-start)/1000));
   return seconds<60?seconds+' giây trước':Math.floor(seconds/60)+' phút trước';
 }
-type Page = {changes:Change[];rows:Row[]; lessons:ResultLesson[]; counts:{total:number;done:number}; total:number; page:number; pageSize:number};
+type Page = {changes:Change[];rows:Row[]; lessons:(ResultLesson & {minSize:number;maxSize:number})[];
+  withClasses:boolean;facets:{mode:Mode;room:string|null;amount:number}[]; counts:{total:number;done:number}; total:number; page:number; pageSize:number};
 const dayFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'});
 const timeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const fmtDate=(stamp:number)=>dayFormat.format(stamp)+' '+timeFormat.format(stamp);
 const modes = { training:'Training', testing:'Testing', mock:'Thi thử' };
 
-const emptyFilters={search:'',owner:'',course:'',lesson:'',mode:'',status:'active',from:'',to:'',sort:'time',direction:'desc'};
+const classLabel=(student:Student)=>student.room===undefined?'':student.room?'Lớp '+student.room:'Chưa có lớp';
+const emptyFilters={room:'',search:'',owner:'',course:'',lesson:'',mode:'',status:'active',from:'',to:'',sort:'time',direction:'desc'};
 export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:AdminCourse[];users:AdminUser[]}) {
-  const [filters,setFilters] = usePageState('submission-manager.filters.v3',emptyFilters);
+  const [filters,setFilters] = usePageState('submission-manager.filters.v4',emptyFilters);
   const [dates,setDates]=useState(Boolean(filters.from||filters.to));
   const [exporting,setExporting]=useState(false);
   const [expanded,setExpanded]=useState(false);
@@ -63,9 +65,9 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   const [pin,setPin]=usePageState<Student|null>('submission-manager.pin',null);
   const [mobileDetail,setMobileDetail] = usePageState('submission-manager.mobileDetail',false);
   const [refresh,setRefresh] = useState(0);
-  const [auto,setAuto]=useState(true);
-  const [advanced,setAdvanced]=useState(false);
-  const row=pin??(loading?undefined:list?.rows[0]);
+  const fetching=useRef(false);
+
+  const row=pin?(list?.rows.find(r=>r.id===pin.id)??pin):(loading?undefined:list?.rows[0]);
   const highlighted=list?.rows.find(r=>r.id===row?.id)??list?.rows.find(r=>r.user===row?.user);
   const person=(item:Student)=>users.find(u=>u.id===item.user)?.avatar||(item.role==='admin'?'/assets/admin-profile-avatar.png':'/assets/hv-avatar.png');
   async function exportList(){
@@ -74,8 +76,8 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
     try{
       const result=await api<Row[]>('/admin/submissions?'+new URLSearchParams({...filters,export:'1'}));
       downloadResults([
-        ['Mã lượt','Họ và tên','Tài khoản','Môn học','Bài','Chế độ','Trạng thái','Bắt đầu (VN)','Nộp bài (VN)','Thời gian (s)','Số câu','Đã trả lời','Đúng','Sai','Trống','Điểm (%)'],
-        ...result.map(r=>[r.id,r.last+' '+r.first,r.username,r.course,r.lesson,modes[r.mode],r.ended?'Đã nộp':'Đang làm',fmtDate(r.started),
+        ['Mã lượt','Họ và tên','Tài khoản',...(list?.withClasses?['Lớp']:[]),'Môn học','Bài','Chế độ','Trạng thái','Bắt đầu (VN)','Nộp bài (VN)','Thời gian (s)','Số câu','Đã trả lời','Đúng','Sai','Trống','Điểm (%)'],
+        ...result.map(r=>[r.id,r.last+' '+r.first,r.username,...(list?.withClasses?[classLabel(r)]:[]),r.course,r.lesson,modes[r.mode],r.ended?'Đã nộp':'Đang làm',fmtDate(r.started),
           r.ended?fmtDate(r.ended):null,r.ended?Math.round((r.ended-r.started)/1000):null,r.size,r.answered,r.correct,
           r.correct===null?null:r.answered-r.correct,r.size-r.answered,r.percent])
       ]);
@@ -87,6 +89,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
     let live=true;
     if(invalid){setList(null);setLoading(false);setError('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.');return;}
     const timer=window.setTimeout(async()=>{
+      fetching.current=true;
       try {
         const query=new URLSearchParams({...filters,monitor:'1',page:String(page),limit:String(limit)});
         const result=await api<Page>('/admin/submissions?'+query);
@@ -98,18 +101,23 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
         }
       } catch(e) {
         if(live){setLoading(false);setList(null);setError(e instanceof Error?e.message:'Chưa tải được danh sách.');}
-      }
+      }finally{if(live)fetching.current=false;}
     },150);
-    return ()=>{live=false;clearTimeout(timer);};
+    return ()=>{live=false;fetching.current=false;clearTimeout(timer);};
   },[api,filters,page,limit,refresh]);
   useEffect(()=>{
-    if(!auto)return;
-    const sync=()=>{if(!document.hidden&&navigator.onLine!==false&&!loading&&!deleting)setRefresh(n=>n+1);};
-    const timer=window.setInterval(sync,10000);
+
+    const sync=()=>{if(!document.hidden&&navigator.onLine!==false&&!loading&&!deleting&&!fetching.current)setRefresh(n=>n+1);};
+    const timer=window.setInterval(sync,5000);
+    window.addEventListener('monitor-progress',sync);
+    window.addEventListener('online',sync);
     window.addEventListener('submissions-refresh',sync);
     document.addEventListener('visibilitychange',sync);
-    return ()=>{clearInterval(timer);window.removeEventListener('submissions-refresh',sync);document.removeEventListener('visibilitychange',sync);};
-  },[loading,deleting,auto]);
+    return ()=>{clearInterval(timer);
+      window.removeEventListener('monitor-progress',sync);
+      window.removeEventListener('online',sync);
+      window.removeEventListener('submissions-refresh',sync);document.removeEventListener('visibilitychange',sync);};
+  },[loading,deleting]);
   function filter(key:keyof typeof filters,value:string) {
     if(filters[key]===value)return;
     const next={...filters,[key]:value};
@@ -122,6 +130,15 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   }
   const owner=users.find(u=>String(u.id)===filters.owner);
   const counts=list?.counts;
+  const rooms=new Map<string,number>();
+  const modeTotals={training:0,testing:0,mock:0};
+  for(const {mode,room,amount} of list?.facets??[]){
+    const key=room||'none';
+    if(!filters.room||filters.room===key)modeTotals[mode]+=amount;
+    if(!filters.mode||filters.mode===mode)rooms.set(key,(rooms.get(key)??0)+amount);
+  }
+  if(filters.room&&!rooms.has(filters.room))rooms.set(filters.room,0);
+  const roomKeys=[...rooms.keys()].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
   const tabs=[
 
     {key:'active',label:'Đang làm',count:counts && counts.total-counts.done},
@@ -181,40 +198,57 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   return <section className={'submission-manager monitor'+(mobileDetail&&row?' show-detail':'')}>
     <section className="submission-controls tile" aria-label="Lọc bài làm">
       <div className="monitor-tools">
+        <label>{icon('search')}<input type="search" aria-label="Tìm kiếm bài làm" maxLength={200} placeholder="Tên, tài khoản, môn, bài…" value={filters.search}
+          onChange={e=>filter('search',e.target.value)}/></label>
         <select aria-label="Khóa học" value={filters.course} onChange={e=>filter('course',e.target.value)}>
           <option value="">Tất cả khóa học</option>
           {courses.map(c=><option key={c.id} value={c.id}>{c.majorName} · {c.name}</option>)}
         </select>
-        <label>{icon('search')}<input type="search" aria-label="Tìm kiếm bài làm" maxLength={200} placeholder="Tên, tài khoản, môn, bài…" value={filters.search}
-          onChange={e=>filter('search',e.target.value)}/></label>
-        <button className="button" aria-expanded={dates} onClick={()=>setDates(!dates)}>{icon('calendar')}Ngày{(filters.from||filters.to)&&' •'}</button>
-        <button className="icon-button" aria-label="Xóa bộ lọc" title="Xóa bộ lọc" onClick={()=>{
-          resetChecks();setFilters({...emptyFilters});changePage(0);setDates(false);setMessage('');
-        }}>{icon('resetFilter')}</button>
-        <button className="button" onClick={()=>setRefresh(n=>n+1)}>{icon('history')} Làm mới</button>
-        <button className="button" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>Bộ lọc{(filters.owner||filters.mode||filters.lesson||!filters.status)&&' •'} {icon('chevron')}</button>
-            <button className="button" title="Xuất tất cả lượt theo bộ lọc" disabled={exporting||!list?.total||loading||invalid} onClick={()=>void exportList()}>{icon('download')}{exporting?'Đang xuất…':'Xuất Excel'}</button>
-      </div>
-      {advanced&&<div className="monitor-extra">
-        <select aria-label="Người dùng" value={filters.owner} onChange={e=>filter('owner',e.target.value)}>
-          <option value="">Người dùng</option>
-          {users.map(u=><option key={u.id} value={u.id}>{u.last} {u.first} ({u.username})</option>)}
-        </select>
+        {(list?.withClasses||filters.room)&&<select aria-label="Lớp" value={filters.room} onChange={e=>filter('room',e.target.value)}>
+          <option value="">Tất cả lớp</option>
+          {roomKeys.map(k=><option key={k} value={k}>{k==='none'?'Chưa có lớp':'Lớp '+k} ({rooms.get(k)})</option>)}
+        </select>}
         <select aria-label="Bài" value={filters.lesson} onChange={e=>filter('lesson',e.target.value)}>
-          <option value="">Bài</option>
+          <option value="">Tất cả bài</option>
           {lessons.map(l=>{
             const key=l.id+'-'+(l.lesson??0);
-            return <option key={key} value={key}>{!filters.course&&l.course+' · '}{l.lesson?'Bài '+l.lesson:'Thi thử'}</option>;
+            return <option key={key} value={key}>{lessonName(l.lesson)} · {l.minSize===l.maxSize?l.minSize:l.minSize+'–'+l.maxSize} câu{!filters.course&&' · '+l.course}</option>;
           })}
         </select>
         <select aria-label="Chế độ" value={filters.mode} onChange={e=>filter('mode',e.target.value)}>
-          <option value="">Chế độ</option>
-          {Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+          <option value="">Tất cả chế độ</option>
+          {Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v} ({modeTotals[k as Mode]})</option>)}
         </select>
-        <select aria-label="Trạng thái" value={filters.status} onChange={e=>filter('status',e.target.value)}>
-          <option value="">Mọi trạng thái</option>
-          {tabs.map(t=><option key={t.key} value={t.key}>{t.label}</option>)}
+      </div>
+      <div className="monitor-commands">
+        <select aria-label="Người dùng" value={filters.owner} onChange={e=>filter('owner',e.target.value)}>
+          <option value="">Tất cả tài khoản</option>
+          {users.map(u=><option key={u.id} value={u.id}>{u.last} {u.first} ({u.username})</option>)}
         </select>
+        <button className="button" aria-expanded={dates} onClick={()=>setDates(!dates)}>{icon('calendar')}Ngày{(filters.from||filters.to)&&' •'}</button>
+        <button className="button" aria-label="Xóa bộ lọc" title="Xóa bộ lọc" onClick={()=>{
+          resetChecks();setFilters({...emptyFilters,status:filters.status});changePage(0);setDates(false);setMessage('');
+        }}>{icon('resetFilter')} Xóa bộ lọc</button>
+        <button className="button" onClick={()=>setRefresh(n=>n+1)}>{icon('history')} Làm mới</button>
+        <button className="button monitor-excel" title="Xuất tất cả lượt theo bộ lọc" disabled={exporting||!list?.total||loading||invalid} onClick={()=>void exportList()}>{icon('download')}{exporting?'Đang xuất…':'Xuất Excel'}</button>
+      </div>
+      {dates&&<div className="exam-dates">
+        <strong>Ngày bắt đầu làm bài (giờ Việt Nam)</strong>
+        <label>Từ <input type="date" value={filters.from} max={filters.to} onChange={e=>filter('from',e.target.value)}/></label>
+        <label>Đến <input type="date" value={filters.to} min={filters.from} onChange={e=>filter('to',e.target.value)}/></label>
+      </div>}
+    </section>
+    {message && <p role="status">{message}</p>}
+    {error && <p role="alert">{error}</p>}
+    <div className="submission-columns">
+      <div className="monitor-left">
+      <section className="submission-list tile">
+        <div className="exam-heading">
+          <nav className="monitor-tabs" aria-label="Trạng thái bài làm">
+            {tabs.map(tab=><button key={tab.key} aria-pressed={filters.status===tab.key} onClick={()=>filter('status',tab.key)}>
+              {tab.label} <b>{tab.count??'…'}</b>
+            </button>)}
+          </nav>
           <div className="exam-actions">
             <select aria-label="Sắp xếp theo" value={filters.sort} onChange={e=>filter('sort',e.target.value)}>
               <option value="time">Bắt đầu</option><option value="score">Điểm</option><option value="progress">Tiến độ</option>
@@ -232,24 +266,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
               </div>
             </details>
           </div>
-      </div>}
-      {dates&&<div className="exam-dates">
-        <strong>Ngày bắt đầu làm bài (giờ Việt Nam)</strong>
-        <label>Từ <input type="date" value={filters.from} max={filters.to} onChange={e=>filter('from',e.target.value)}/></label>
-        <label>Đến <input type="date" value={filters.to} min={filters.from} onChange={e=>filter('to',e.target.value)}/></label>
-      </div>}
-    </section>
-    {message && <p role="status">{message}</p>}
-    {error && <p role="alert">{error}</p>}
-    <div className="submission-columns">
-      <section className="submission-list tile">
-        <div className="exam-heading">
-          <nav className="monitor-tabs" aria-label="Trạng thái bài làm">
-            {tabs.map(tab=><button key={tab.key} aria-pressed={filters.status===tab.key} onClick={()=>filter('status',tab.key)}>
-              {tab.label} <b>{tab.count??'…'}</b>
-            </button>)}
-          </nav>
-          <label className="monitor-auto">Tự cập nhật <input type="checkbox" role="switch" checked={auto} onChange={()=>{setAuto(!auto);setRefresh(n=>n+1);}}/></label>
+
         </div>
         {loading||!list ? <p>{error?'Chưa có dữ liệu.':'Đang tải…'}</p> : !list.total ? <p className="online-empty">Không tìm thấy bài làm.</p> : <>
           {(selecting||checked.size>0)&&<div className="exam-selection">
@@ -273,12 +290,12 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
             <button className="exam-row" aria-pressed={highlighted?.id===item.id} onClick={()=>open(item)}>
               <span className="live-person">
                 <img loading="lazy" decoding="async" src={thumbnail(person(item))} alt=""/>
-                <span><strong>{item.last} {item.first}</strong><small>{item.username}</small></span>
+                <span><strong>{item.last} {item.first}</strong><small>{item.username}{classLabel(item)&&<b className="monitor-class">{classLabel(item)}</b>}</small></span>
               </span>
               <span><strong>{change&&<span className="monitor-prev">{lessonName(change.previous)} → </span>}{lessonName(item.lesson)}</strong><small>{item.course}</small></span>
               <span className={'monitor-mode '+item.mode}>{modes[item.mode]}</span>
               <span className="exam-progress">{item.answered}/{item.size} <b>{Math.round(100*item.answered/(item.size||1))}%</b><progress aria-label="Đã trả lời" value={item.answered} max={item.size}/></span>
-              <span className="exam-status">{fmtTime(Math.floor(((item.ended??Date.now())-item.started)/1000))}
+              <span className="monitor-time">{fmtTime(Math.floor(((item.ended??Date.now())-item.started)/1000))}
                 {item.ended!==null?<small>Điểm {fmtPercent(item.percent)}</small>:!filters.status&&<small>Đang làm</small>}</span>
             </button>
             <button className="icon-button" disabled={deleting||selecting} aria-label={'Xóa bài làm của '+item.username}
@@ -296,24 +313,26 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
           </div>
         </>}
       </section>
+        <section className="monitor-changes tile">
+          <h2>{icon('history')} Vừa chuyển bài</h2>
+          {!list?.changes?.length&&<div className="monitor-empty">{softIcon('folder')} Chưa có lượt chuyển bài trong giờ qua.</div>}
+          {list?.changes?.map(c=><button key={c.id} title={c.course+' · Xem bài trước'} onClick={()=>open({...c,id:c.previousId})}>
+            <img src={thumbnail(person(c))} alt=""/><span><strong>{c.last} {c.first}</strong><small>{c.username} {classLabel(c)}</small></span>
+            <span>{lessonName(c.previous)} → <b>{lessonName(c.lesson)}</b></span><small>{since(c.started)}</small>
+          </button>)}
+        </section>
+      </div>
       <div className="submission-detail">
         <section className="tile">
         <button className="button submission-back" onClick={()=>setMobileDetail(false)}>{icon('left')}Danh sách bài làm</button>
         <div className="exam-heading">
-          <h2>📌 Đang theo dõi</h2>
+          <h2><span aria-hidden="true">📌</span> Đang theo dõi</h2>
           {row&&<button className="icon-button" aria-label="Phóng to" title="Phóng to" onClick={()=>{setPin(row);setExpanded(true);}}>{icon('expand')}</button>}
         </div>
         {row?<StudentMonitor key={row.user} pin={setPin} row={row} api={api} refresh={refresh} avatar={person(row)} expanded={expanded}
           expand={()=>setExpanded(true)} close={()=>setExpanded(false)}/>:<p>Chọn một lượt làm để xem chi tiết.</p>}
         </section>
-        <section className="monitor-changes tile">
-          <h2>{icon('history')} Vừa chuyển bài</h2>
-          {!list?.changes?.length&&<small>Chưa có lượt chuyển bài trong giờ qua.</small>}
-          {list?.changes?.map(c=><button key={c.id} title={c.course+' · Xem bài trước'} onClick={()=>open({...c,id:c.previousId})}>
-            <img src={thumbnail(person(c))} alt=""/><span><strong>{c.last} {c.first}</strong><small>{c.username}</small></span>
-            <span>{lessonName(c.previous)} → <b>{lessonName(c.lesson)}</b></span><small>{since(c.started)}</small>
-          </button>)}
-        </section>
+
       </div>
     </div>
   </section>;
@@ -359,17 +378,17 @@ function StudentMonitor({row,pin,...props}:DetailProps & {row:Student;pin:(stude
     <div className="live-person monitor-person">
       <img src={thumbnail(props.avatar)} alt=""/>
       <div><strong>{row.last} {row.first}</strong>
-        <small>{active?(active.reported?'Đang làm ':'Chưa nộp ')+lessonName(active.lesson)+' · '+active.answered+'/'+active.size+' câu':row.username}</small>
-        {active&&<small>{active.course} · {modes[active.mode]}</small>}
+        <small>{row.username} {classLabel(row)&&<b className="monitor-class">{classLabel(row)}</b>}</small>
       </div>
+      {viewed&&<b className="monitor-state" data-done={!!viewed.ended}>{viewed.ended?'Đã nộp':'Chưa nộp'}</b>}
       {active&&active.id!==row.id&&<button className="button" onClick={()=>choose(active.id)}>{active.reported?'Xem trực tiếp':'Xem bài đang làm'}</button>}
     </div>
-    <label className="monitor-history">{icon('history')} Đang xem
-      <select value={row.id} onChange={e=>choose(Number(e.target.value))}>
+    <label className="monitor-history">{icon('history')}
+      <select aria-label="Đang xem" value={row.id} onChange={e=>choose(Number(e.target.value))}>
         {!viewed&&<option value={row.id}>Chọn lần làm</option>}
-        {history.map(h=><option key={h.id} value={h.id}>{lessonName(h.lesson)} · Lần {h.turn} · {modes[h.mode]} · {h.course} · {fmtDate(h.started)}</option>)}
+        {history.map(h=><option key={h.id} value={h.id}>{lessonName(h.lesson)} · Lần {h.turn} · {fmtDate(h.started)} · {h.course} · {modes[h.mode]}</option>)}
       </select>
-      {viewed&&<b>{viewed.ended?'Đã nộp':'Chưa nộp'}</b>}
+
     </label>
     {error&&<p role="alert">{error}</p>}
   </>;

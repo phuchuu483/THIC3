@@ -186,7 +186,16 @@ function listenToChat(res,user) {
  const pulse=setInterval(()=>res.write(': keep-alive\n\n'),25000);
  res.on('close',()=>{ clearInterval(pulse); chatListeners.delete(res); });
 }
+let progressTimer;
 function notifyChat(owner,change='changed') {
+ // Batch simultaneous answers from a classroom into one admin refresh.
+ if(change==='submission-progress'){
+  if(!progressTimer&&chatListeners.size)progressTimer=setTimeout(()=>{
+   progressTimer=undefined;
+   notifyChat(null,'monitor-progress');
+  },800).unref();
+  return;
+ }
  if(change==='submission')flushMail();
  for (const [res,key] of chatListeners) {
   const viewer=get('SELECT u.id,u.role FROM sessions s JOIN users u ON u.id=s.user WHERE s.key=? AND s.expires>? AND u.active=1',key,now());
