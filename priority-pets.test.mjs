@@ -140,3 +140,18 @@ test('Kaiju nhấc, quật, phóng điện và trở về tư thế nghỉ',()=>
  assert.equal(grapple(900,1,false).bolt,false)
  assert.equal(grapple(grappleDuration,1,true).bolt,false)
 })
+
+test('Kaiju đặt chân trước khi tạo sóng, hạ lưng phóng gai và giữ móc tới khi thu hết dây',()=>{
+ for(const dir of [-1,1]){
+  const sequence=(sheet,row,slot)=>[480,610,875,1210,1480,1830].map(t=>draw(sheet,row,t,slot,dir).info.frame)
+  assert.deepEqual(sequence('Godzilla',0,1),[9,10,10,10,10,0])
+  assert.deepEqual(sequence('Godzilla',1,1),[10,6,6,6,6,0])
+  assert.deepEqual(sequence('Ghidorah',2,0),[10,9,9,9,9,0])
+  assert.deepEqual(sequence('Ghidorah',1,0),[7,8,8,14,9,0])
+  assert.deepEqual(sequence('Ghidorah',0,0),[9,11,12,13,13,0])
+  for(const [sheet,row,reach] of [['Godzilla',0,47],['Godzilla',1,45],['Godzilla',2,44],['Ghidorah',0,43],['Ghidorah',1,34]]){
+   const {info}=draw(sheet,row,1210,0,dir)
+   assert.ok(Math.abs(info.x+dir*reach*1.07-(128+dir*320))<.001)
+  }
+ }
+})
