@@ -6,6 +6,7 @@ import {state,icon} from './shared';
 import type {Question,User} from './types';
 import type {Api} from './studio-model';
 import {choices} from './student';
+import {binarySummary} from './structured-answer';
 import {hasDeviceChoices} from './device-choices';
 
 const path='/exam-rooms',admin=path+'/admin';
@@ -56,7 +57,7 @@ function GradeReview({api,room}:{api:Api;room:MyRoom}){
   </section>
   <section className="er-panel exercise">
    <div className="er-bar">
-    <h2 aria-live="polite">Câu {index+1} / {room.total} <span data-grade={marks[index]}>{marks[index]}</span></h2>
+    <h2 aria-live="polite">Câu {index+1} / {room.total} {binarySummary(q,review.answers[index],q.answer)??<span data-grade={marks[index]}>{marks[index]}</span>}</h2>
     <div className="grade-arrows">
      <button aria-label="Câu trước" disabled={at<=0} onClick={()=>jump(visible[at-1])}>{icon('left')}</button>
      <button aria-label="Câu tiếp" disabled={at>=visible.length-1} onClick={()=>jump(visible[at+1])}>{icon('right')}</button>

@@ -15,6 +15,37 @@ globalThis.matchMedia=()=>({matches:true});
 const {state}=await server.ssrLoadModule('/frontend/shared.tsx');
 const {studyNavigation,StudyResult}=await server.ssrLoadModule('/frontend/study-ui.tsx');
 
+test('Xem từng ý Có/Không và Đúng/Sai chỉ sau khi có đáp án',async()=>{
+ const {StructuredAnswer,binarySummary}=await server.ssrLoadModule('/frontend/structured-answer.tsx');
+ for(const labels of [['Không','Có'],['Sai','Đúng']]){
+  for(const compact of [true,false]){
+   const q={id:8,options:compact?[]:['0,0,0','0,1,0','1,1,1'],interaction:{
+    kind:'matrix',compact,rows:['Một','Hai','Ba'],labels}};
+   const selected=compact?2:1;
+   const render=props=>renderToStaticMarkup(createElement(StructuredAnswer,{q,selected,...props}));
+   const badge=value=>renderToStaticMarkup(binarySummary(q,value,0));
+   const review=render({locked:true,correct:0});
+   assert.equal((review.match(/br-row right/g)||[]).length,2);
+   assert.equal((review.match(/br-row wrong/g)||[]).length,1);
+   assert.ok(review.includes('Em chọn <b>'+labels[1]+'</b> → Đáp án đúng là <strong>'+labels[0]+'</strong>'));
+   assert.match(badge(selected),/Đúng 2\/3 ý/);
+   assert.match(badge(0),/Đúng 3\/3 ý/);
+   assert.match(badge(compact?7:2),/Đúng 0\/3 ý/);
+   assert.match(badge(null),/Chưa trả lời/);
+   assert.equal((render({locked:true,correct:0,selected:null}).match(/br-row blank/g)||[]).length,3);
+   assert.equal(binarySummary(q,selected,undefined),null);
+   for(const locked of [false,true]){
+    const hidden=render({locked});
+    assert.doesNotMatch(hidden,/binary-review|Đáp án đúng|br-fix/);
+    assert.equal((hidden.match(/role="radio"/g)||[]).length,6);
+   }
+   q.interaction.custom=true;
+   assert.equal(binarySummary(q,selected,0),null);
+   assert.doesNotMatch(render({locked:true,correct:0}),/binary-review/);
+  }
+ }
+});
+
 test('IC3 opens on Home with a visible sidebar even on narrow displays',async()=>{
   assert.equal(state.page,'home');
   assert.equal(state.collapsed,false);

@@ -65,6 +65,47 @@ function AnswerPicker({row,labels,value,onChange}:{
  </div>;
 }
 
+export function binarySummary(q:Question,selected:number|null|undefined,correct:number|undefined){
+ const spec=q.interaction;
+ if(correct==null||!spec||!fixedColumns(spec))return null;
+ const expected=decodeChoice(q,correct);
+ const values=selected==null?[]:decodeChoice(q,selected);
+ const total=spec.rows.length;
+ if(!total||expected.length!==total)return null;
+ const count=expected.filter((v,i)=>values[i]===v).length;
+ const status=selected==null?'blank':count===total?'right':count?'partial':'wrong';
+ return <span className={'binary-summary '+status}>{selected==null?'Chưa trả lời':'Đúng '+count+'/'+total+' ý'}</span>;
+}
+
+function BinaryReview({spec,columns,values,expected}:{
+ spec:NonNullable<Question['interaction']>;columns:number[];values:number[];expected:number[]
+}){
+ return <div className="binary-review">
+  <div className="br-grid br-head" aria-hidden="true"><strong>Nội dung</strong>
+   {columns.map(j=><strong key={j}>{spec.labels[j]}</strong>)}
+  </div>
+  {spec.rows.map((row,i)=>{
+   const picked=values[i],answer=expected[i];
+   const blank=picked==null||picked<0,ok=picked===answer;
+   return <div key={i} className={'br-grid br-row '+(blank?'blank':ok?'right':'wrong')} role="group" aria-label={'Ý '+(i+1)}>
+    <div className="br-content">
+     <span className="br-icon" role="img" aria-label={blank?'Chưa chọn':ok?'Chọn đúng':'Chọn sai'}>{blank?'!':ok?'✓':'×'}</span>
+     <div>{row}
+      {!ok&&<div className="br-fix">{blank?'Em chưa chọn':<>Em chọn <b>{spec.labels[picked]}</b></>} → Đáp án đúng là <strong>{spec.labels[answer]}</strong></div>}
+     </div>
+    </div>
+    {columns.map(j=>{
+     const mark=j===answer?(ok?'hit':'answer'):j===picked?'miss':'empty';
+     return <div className="br-option" key={j} role="img" aria-label={spec.labels[j]+' · '+({hit:'Em chọn đúng',answer:'Đáp án đúng',miss:'Em chọn sai',empty:'Không chọn'})[mark]}>
+      <span className={'br-icon '+mark}>{mark==='empty'?'':mark==='miss'?'×':'✓'}</span>
+      <span className="br-label">{spec.labels[j]}</span>
+     </div>;
+    })}
+   </div>;
+  })}
+ </div>;
+}
+
 function AnswerMark({right,label,chosen}:{right:boolean;label:string;chosen:boolean}){
  const description=right?'Đúng':'Sai';
  return <span className={'answer-mark '+(right?'is-right':'is-wrong')} title={description}>
@@ -126,7 +167,9 @@ export function StructuredAnswer({q,selected,correct,locked,owner,onAnswer,editi
  {!editing&&(ad?<div className="lv-scene"><div className="lv-window lv-popup"><div className="lv-tabs">🎮　Get your Free Game!<span className="lv-flex"/>×</div>
      <div className="lv-ad" aria-hidden="true"><span>Your email address</span><span>Create a password</span><u>Get More Free Games!!!</u></div></div></div>:<QuestionImage q={q}/>)}
  {multi&&!locked&&<small className="muted" aria-live="polite">Chọn {spec.limit} đáp án · Đã chọn {values.length}/{spec.limit}</small>}
- {multi ? spec.labels.map((label,i)=><label className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
+ {binary&&locked&&!editing&&!preview&&expected.length===spec.rows.length?
+ <BinaryReview spec={spec} columns={binary} values={values} expected={expected}/>:
+ multi ? spec.labels.map((label,i)=><label className="multi-option" key={i}><input type="checkbox" aria-label={label} checked={values.includes(i)}
  disabled={locked || (!values.includes(i)&&values.length===spec.limit)} onChange={()=>change(0,i)}/>
  {expected.length>0 && (expected.includes(i) || values.includes(i)) ? <AnswerMark right={expected.includes(i)} chosen={values.includes(i)} label={label}/> : <span>{label}</span>}</label>):
  <table style={wide?{minWidth:(13+columns.length*6.2)+"rem"}:undefined}><thead><tr><th scope="col" style={wide?{width:"13rem"}:undefined}>Nội dung</th>{spec.kind==='matrix'?columns.map(j=><th key={j} scope="col">{spec.labels[j]}</th>):<th scope="col">Lựa chọn</th>}</tr></thead>

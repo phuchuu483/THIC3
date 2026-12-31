@@ -9684,6 +9684,43 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .binary-answer .matrix-radio[aria-checked=true] {background:#dcf8e7;color:#08623a}
 .binary-answer .matrix-radio:disabled {cursor:default}
 
+/* Revealed binary answers only. Keep the editable matrix unchanged. */
+.binary-review {container-type:inline-size;width:100%;min-width:0;color:#122449;line-height:1.45}
+.binary-review .br-grid {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,16%);border:1px solid #cdd9e4}
+.binary-review .br-grid+.br-grid {border-top:0}
+.br-grid:first-child {border-radius:15px 15px 0 0}
+.br-grid:last-child {border-radius:0 0 15px 15px}
+.br-head {background:#f4f8fc;text-align:center}
+.br-head>strong {padding:12px 4px}
+.br-grid>*+* {border-left:1px solid #cdd9e4}
+.binary-review .right {background:#e4faed;--mark:#118044}
+.binary-review .wrong {background:#fff0f1;--mark:#bf2433;color:#122449}
+.binary-review .blank {background:#fff7da;--mark:#915600}
+.br-content,.br-option {display:flex;align-items:center;gap:12px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.br-content {align-items:flex-start;text-align:left;font-weight:650}
+.br-option {justify-content:center;padding:10px 4px;font-weight:800}
+.br-icon {box-sizing:border-box;flex:none;display:inline-grid;place-items:center;border-radius:50%;width:1.55em;height:1.55em;background:var(--mark);color:white;font:900 1em/1 system-ui}
+.br-icon.hit {background:#118044}
+.br-icon.answer {background:white;color:#118044;border:2px solid}
+.br-icon.empty {background:white;border:2px solid #788594}
+.br-label {display:none}
+.br-fix {margin-top:6px;font-size:.95em;font-weight:500}
+.br-fix b {color:#ac1928}
+.br-fix strong {color:#076337;font-weight:850}
+.binary-summary {display:inline-block;border:1px solid;border-radius:12px;padding:5px 10px;font-size:15px;font-weight:800;line-height:1.35;white-space:nowrap;vertical-align:middle}
+.binary-summary.right {background:#dcfce7;color:#116441;border-color:#7ad8aa}
+.binary-summary.partial,.binary-summary.blank {background:#fff0c6;color:#793d00;border-color:#efc363}
+.binary-summary.wrong {background:#ffe2e5;color:#a21727;border-color:#f99da6}
+.er-grades .er-review h2:has(.binary-summary),.study-theme .layout .exercise header:has(.binary-summary) {flex-wrap:wrap}
+@container (max-width:600px){
+ .binary-review .br-head {display:none}
+ .binary-review .br-grid.br-row {grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #cdd9e4;border-radius:14px;gap:10px;padding:12px}
+ .br-row+.br-row {margin-top:10px}
+ .br-content {grid-column:1/-1;padding:0;gap:8px}
+ .br-option {border:1px solid #ccd7e2;border-radius:10px;background:white;gap:7px}
+ .br-label {display:inline}
+}
+
 /* IC3 course shelf, sharing the current study theme and the existing course artwork. */
 .course-shelf{
  container-type:inline-size;min-width:0;display:grid;gap:clamp(7px,1.2dvh,14px);

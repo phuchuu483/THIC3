@@ -19,7 +19,7 @@ function HonorOffer({course}:{course:HomeData['course']}){
 function MakeupOffer({course}:{course?:number}){
   return <MakeupCard progress={useWallet()?.data?.learning?.makeup} course={course}/>;
 }
-import {StructuredAnswer,answerText} from './structured-answer';
+import {StructuredAnswer,answerText,binarySummary} from './structured-answer';
 import type { HomeData, SubjectUI, Lesson, HistoryItem, Question, Feedback, AttemptDataUnion } from './types';
 import {Fragment,useContext,useLayoutEffect,useReducer,useRef,useState} from 'react';
 import {PhoneStudy} from './phone';
@@ -256,20 +256,21 @@ function Readback() {
     offset = indices.indexOf(index);
   const grade = (i: number) =>
     a.answers[i] === null ? 'Sai (bỏ trống)' : a.answers[i] === a.questions[i].answer ? 'Đúng' : 'Sai';
+  const summary=binarySummary(q,choice,q.answer);
   const question = (
     <section className="exercise">
       <header>
         <b>
-          Câu {index + 1} / {a.size}
+          Câu {index + 1} / {a.size} {summary}
         </b>
         {progress(index + 1, a.size)}
       </header>
       <h2>{q.body ?? ''}</h2>
       {choices(q, choice, { answer: q.answer }, 'read-only', true)}
-      <p>
+      {!summary&&<p>
         <strong className={choice === q.answer ? '' : 'wrong'}>{grade(index)}</strong> · Bạn chọn:{' '}
         {q.interaction ? answerText(q, choice) : choice === null ? '—' : letter(choice!)}{!q.interaction && <> · Đáp án đúng: {letter(q.answer)}</>}
-      </p>
+      </p>}
       <p>{q.explanation ?? ''}</p>
       {sourceNote(q.source)}
       <div className="exercise-footer">
@@ -620,7 +621,7 @@ function Review({onAnswer}:{onAnswer:(index:number|null)=>void}) {
     <section className="exercise">
       <header>
         <b>
-          Câu {r.position + 1} / {r.items.length}
+          Câu {r.position + 1} / {r.items.length} {binarySummary(q,result?.choice,feedback?.answer)}
         </b>
         {progress(r.position + 1, r.items.length)}
         {bookmark}
@@ -693,6 +694,7 @@ function attemptContent(a: AttemptDataUnion,api:Api,onAnswer:(index:number|null)
         {portTitle?<strong className="port-topic">{icon('book')}{portTitle}</strong>:<b>
           Câu {a.position + 1} / {a.size}
         </b>}
+        {binarySummary(q,chosen,feedback?.answer)}
         {!picker&&progress(a.position + 1, a.size)}
         {button(portTitle&&isMarked(a.position)?'Đã đánh dấu':'Đánh dấu', 'bookmark', {
           symbol: picker?'flag':'bookmark',
