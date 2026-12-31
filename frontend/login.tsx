@@ -10,6 +10,10 @@ import {state,actionIcon,icon} from './shared';
 export const appRoot=createRoot(document.querySelector<HTMLElement>('#app')!);
 const dialog=document.querySelector<HTMLDialogElement>('#dialog')!;
 export const modalRoot=createRoot(dialog);
+export function adminDestination(){
+  const id=new URL(location.href).searchParams.get('support');
+  return id&&/^[a-f0-9]{32}$/.test(id)?'/admin?support='+id:'/admin';
+}
 export function StudentBrand() {
   return <div className="student-brand"><img src="/assets/lumi-192.png" width="44" height="44" alt=""/><div><strong>Lumi</strong></div></div>;
 }
@@ -132,7 +136,7 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
         }
         return;
       }
-      if(result.role==='admin')return location.replace('/admin');
+      if(result.role==='admin')return location.replace(adminDestination());
       show(undefined);
       history.replaceState(null,'','/study');
       await boot();

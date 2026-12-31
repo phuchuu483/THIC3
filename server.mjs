@@ -5,7 +5,7 @@ import {existsSync,statSync} from 'node:fs';
 import {deliverExams,pushChat} from './admin-delivery.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import {supportPath,supportRequest,supportStore} from './support-chat.mjs';
+import {supportLogin,supportPath,supportRequest,supportStore} from './support-chat.mjs';
 import { randomBytes, scryptSync } from 'node:crypto';
 import {sendFile} from './storage/local.mjs';
 import {configuredMedia} from './storage/media.mjs';
@@ -238,7 +238,7 @@ export async function handleRequest(req,res,backend) {
   const route=url.pathname;
   if (route==='/admin'||route.startsWith('/admin/')) {
    const user=backend?await backend.user(req):userOf(req);
-   if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':'/'}); return res.end(); }
+   if (!user || user.role!=='admin') { res.writeHead(303,{Location:user?'/study':supportLogin(url)}); return res.end(); }
   }
   const staticPath=/^\/(?:chunks\/(?:admin|study|shop|interface|login)-[a-f0-9]{12}\.css|chunks\/[a-z0-9-]+-[a-zA-Z0-9_-]{8}\.js|assets\/course-ui-(?:book|search|copy|plus|other|filter)\.svg|ui-preview\.html|version\.json|app\.js|sw\.js|manifest\.webmanifest|style\.css|assets\/[A-Za-z0-9-]+\.(?:gif|jpe?g|webp|png|mp4|webm|ogg|wav|glb|woff2))$/.test(route)?route:null;
   if (!staticPath && !['/','/index.html','/admin','/study'].includes(route) && !route.startsWith('/admin/')) fail(404,'Không tìm thấy trang.');

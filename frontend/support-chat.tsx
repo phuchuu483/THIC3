@@ -85,25 +85,32 @@ export function SupportChat({id,back}:{id?:string;back?:()=>void}){
    setRoom(data.room);note('');
    if(body&&'action' in body&&body.action!=='read')write('');
    if(staff&&(!data.room||items.some(r=>r.id===id&&r.unread)))void refreshSupport();
-   if(!data.room&&body){done.current=true;back?.();note('Hội thoại đã kết thúc.');}
+   if(!data.room&&(body||room)){done.current=true;write('');back?.();note('Hội thoại đã kết thúc.');}
   }catch(e){
    if(current!==seq.current)return;
-   if((e as {status?:number}).status===410){setRoom(null);done.current=true;write('');void refreshSupport()}
+   if([401,403,410].includes((e as {status?:number}).status??0)){setRoom(null);done.current=true;write('');void refreshSupport()}
    note((e as Error).message);
   }
  }
  useEffect(()=>{
-  if(busy)return;
+  if(busy||room===null)return;
+  let loading=false;
   function poll(){
-   if(!document.hidden&&!done.current)void sync(staff?{action:'read',id}:undefined);
+   if(document.hidden||done.current||loading)return;
+   loading=true;
+   void sync(staff?{action:'read',id}:undefined).finally(()=>{loading=false});
   }
-  if(room===undefined)poll();
-  if(!room)return;
-  const timer=setInterval(poll,4500);
   document.addEventListener('visibilitychange',poll);
-  const expiry=setTimeout(()=>{seq.current++;setRoom(null);write('');note('Hội thoại đã hết hạn.');void refreshSupport()},Math.max(0,room.expires-Date.now()));
-  return ()=>{clearInterval(timer);clearTimeout(expiry);document.removeEventListener('visibilitychange',poll)};
- },[busy,room?.expires,id]);
+  if(room===undefined)poll();
+  if(!room)return ()=>document.removeEventListener('visibilitychange',poll);
+  const timer=setInterval(poll,4500);
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',poll)};
+ },[busy,room===null,room?.expires,id]);
+ useEffect(()=>{
+  if(!room)return;
+  const expiry=setTimeout(()=>{seq.current++;done.current=true;setRoom(null);write('');note('Hội thoại đã hết hạn.');void refreshSupport()},Math.max(0,room.expires-Date.now()));
+  return ()=>clearTimeout(expiry);
+ },[room?.expires]);
  useEffect(()=>{const el=log.current;if(el)el.scrollTop=el.scrollHeight},[room?.messages.length]);
  async function submit(body:object){
   if(busy)return;

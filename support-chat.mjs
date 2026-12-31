@@ -4,6 +4,10 @@ const day=86400000;
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const cookieName='lumi_guest';
 export const supportPath=path=>path==='/api/support'||path==='/api/admin/support';
+export function supportLogin(url){
+ const id=url.searchParams.get('support');
+ return /^[a-f0-9]{32}$/.test(id)?'/?support='+id:'/';
+}
 
 export async function supportRequest({path,method,cookie,ip,admin,secure,body={},dispatch,fail,notify}){
  const staff=path==='/api/admin/support';
@@ -75,4 +79,24 @@ export function supportStore(sql){
   return {data:{room},created:!row,alert:alert?room.id:null};
  }
  return {handle,clean,next};
+}
+
+// Re-arm the earliest deadline, including rate-limit records, after each alarm.
+export function scheduledSupport(storage,clock=Date.now){
+ const store=supportStore((sql,...args)=>storage.sql.exec(sql,...args).toArray());
+ async function schedule(){
+  const due=store.next();
+  if(due!=null)await storage.setAlarm(due);
+ }
+ return {
+  async handle(input){
+   const result=storage.transactionSync(()=>store.handle(input,clock()));
+   if(result.created)await schedule();
+   return result;
+  },
+  async alarm(){
+   storage.transactionSync(()=>store.clean(clock()));
+   await schedule();
+  }
+ };
 }

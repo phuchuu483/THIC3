@@ -1,5 +1,5 @@
 import {entryStyle,loadStyle,onLanding} from './screen';
-import {Login,appRoot} from './login';
+import {Login,appRoot,adminDestination} from './login';
 import {requestJSON} from './api-response';
 import {monthKey,state} from './shared';
 import {startUpdates} from './updates';
@@ -88,7 +88,7 @@ async function launch(){
   document.head.append(hint);
   const [session]=await Promise.all([api<Session>('/session'),entryStyle]);
   if(session.user){
-    location.replace(session.user.role==='admin'?'/admin':'/study');
+    location.replace(session.user.role==='admin'?adminDestination():'/study');
     return;
   }
   appRoot.render(<Login api={api} boot={workspace}/>);
