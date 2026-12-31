@@ -118,12 +118,14 @@ test('Chỉ Rasenshuriken dạng thường tăng kích thước 2,5 lần khi t�
  }
 });
 
-test('Rasenshuriken kết ấn, gọi đúng hai phân thân và thu phân thân sau khi ném',async()=>{
+async function loadShinobi(){
  const hook=registerHooks({resolve(name,ctx,next){
-  return next(['./ninjaSkills','./sage-assets','./water-dragon'].includes(name)?name+'.ts':name,ctx);
+  return next(['./ninjaSkills','./sage-assets','./water-dragon','./marked-strike'].includes(name)?name+'.ts':name,ctx);
  }});
- try{
-  const {ninja}=await import('./frontend/shinobi.ts');
+ try{return await import('./frontend/shinobi.ts')}finally{hook.deregister()}
+}
+test('Rasenshuriken kết ấn, gọi đúng hai phân thân và thu phân thân sau khi ném',async()=>{
+  const {ninja}=await loadShinobi();
   const sprites=[];
   const c=new Proxy({canvas:{width:390},getTransform:()=>({a:1}),createRadialGradient:()=>({addColorStop(){}}),
    drawImage:(_,x,y)=>sprites.push(y/160*6+x/160)}, {get:(obj,key)=>obj[key]??(()=>{})});
@@ -132,7 +134,6 @@ test('Rasenshuriken kết ấn, gọi đúng hai phân thân và thu phân thân
    ninja(c,[{}],'Naruto',0,{x:45,y:500},1,78,age,0,{age,slot:2,target:{x:300,y:100}});
    assert.deepEqual(sprites,poses);
   }
- }finally{hook.deregister()}
 });
 
 test('Hashirama và Madara có cặp riêng, mỗi dạng dùng đúng chiêu giữ và ảnh',async()=>{
@@ -171,3 +172,20 @@ test('Ảnh cửa hàng của Doraemon và Nobita dùng đúng bộ ảnh Trang 
   }
  }finally{hooks.deregister()}
 })
+
+test('Chiêu giữ Minato thường đổi vị trí sau phi tiêu, KCM vẫn đứng tụ Vĩ Thú Ngọc',async()=>{
+ const {ninja}=await loadShinobi();
+ const c=new Proxy({canvas:{width:780},getTransform:()=>({a:2}),createRadialGradient:()=>({addColorStop(){}})},
+  {get:(obj,key)=>obj[key]??(()=>{})});
+ for(const dir of [-1,1]){
+  const start={x:195,y:450},target={x:195+dir*155,y:200};
+  const cast=(age,row=0)=>ninja(c,[{},{}],'Minato',row,start,dir,78,age,0,{age,slot:2,target,ground:450});
+  assert.equal(cast(909).x,start.x);
+  const blink=cast(1010),hit=cast(1435);
+  assert.ok(Math.abs(blink.x-target.x)<32&&blink.y<260);
+  assert.equal(hit.x,blink.x);
+  assert.equal(hit.y,450);
+  assert.equal(cast(1870).x,start.x);
+  assert.equal(cast(1010,1).x,start.x);
+ }
+});

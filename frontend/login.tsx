@@ -71,6 +71,9 @@ function openModal(title:string,content:ReactNode){
     </header>{content}</div>);
   dialog.showModal();
 }
+function contactTeacher(){
+  openModal('Liên hệ giáo viên',<SupportChat/>);
+}
 export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
   const [,refresh]=useState(0);
   const [recovery,setRecovery]=useState(()=>savedRecovery()!==null);
@@ -211,12 +214,12 @@ export function Login({api,boot}:{api:Api;boot:()=>Promise<void>}) {
       <button className="sky-submit" type="submit" disabled={busy}>{resetPin?'Đặt lại mã PIN':'Đăng nhập'} {icon('right')}</button>
       <div className="sky-contact">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v5q0 5-9 5"/><rect x="2" y="12" width="5" height="7" rx="2"/><rect x="17" y="12" width="5" height="7" rx="2"/></svg>
-        Cần hỗ trợ? <button type="button" onClick={()=>openModal('Liên hệ giáo viên',<SupportChat/>)}>Liên hệ giáo viên</button>
+        Cần hỗ trợ? <button type="button" onClick={contactTeacher}>Liên hệ giáo viên</button>
       </div>
     </form>
     {popup&&<PinDialog setup={popup==='setup'} username={field('username').value.trim()} problem={problem}
       busy={busy} submit={submitLogin} password={passwordMode} recover={recover}/>}
-    {recovery&&<RecoveryStudent api={api} username={form.current?field('username').value.trim():''}
+    {recovery&&<RecoveryStudent api={api} contactTeacher={contactTeacher} username={form.current?field('username').value.trim():''}
       close={username=>{
         setRecovery(false);
         if(username){field('username').value=username;passwordMode('Đã đổi mật khẩu. Em hãy đăng nhập bằng mật khẩu mới.');}

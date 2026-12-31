@@ -1,9 +1,10 @@
+import {markedStrike,blinkTime,impactTime,returnTime} from './marked-strike'
 import {waterDragon} from './water-dragon'
 import {sageMotion} from './sage-assets'
 import {orbRadius,contact,end,ninjaForm,ninjaMoves,release} from './ninjaSkills'
 type C=CanvasRenderingContext2D
 type Point={x:number;y:number}
-type Cast={age:number;slot:number;target:Point;clash?:boolean}
+type Cast={age:number;slot:number;target:Point;clash?:boolean;ground?:number}
 const tau=Math.PI*2, sin=Math.sin, cos=Math.cos
 const sat=(v:number)=>Math.max(0,Math.min(1,v))
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t
@@ -106,13 +107,64 @@ export function burst(c:C,x:number,y:number,r:number,t:number,color:string){
 function markedKunai(c:C,dx:number,dy:number,flight:number,ink:string){
  const u=smooth(sat(flight/.58))
  const x=mix(30,dx,u),y=mix(-49,dy,u)-34*sin(u*Math.PI)
- c.save();c.translate(x,y);c.rotate(Math.atan2(dy+49,dx-30)+tau*u)
+ kunai(c,x,y,Math.atan2(dy+49,dx-30)+tau*u,ink)
+}
+function kunai(c:C,x:number,y:number,angle:number,ink:string){
+ c.save();c.translate(x,y);c.rotate(angle)
  halo(c,0,0,20,ink)
  path(c,'#242338',6,-17,0,0,0)
  path(c,'#f6af36',3,-17,0,0,0)
  c.fillStyle='#e9f7ff';c.strokeStyle='#15253c';c.lineWidth=1.4
  c.beginPath();c.moveTo(-4,0);c.lineTo(5,-8);c.lineTo(3,-3);c.lineTo(17,0)
  c.lineTo(3,3);c.lineTo(5,8);c.closePath();c.fill();c.stroke();c.restore()
+}
+// The blade and the energy sphere are separate effects. Neither is a homing projectile.
+function strikeEffects(c:C,state:ReturnType<typeof markedStrike>,ms:number,t:number,dx:number,dy:number,ground:number,ink:string){
+ const {flight,bladeX,bladeY,fall,orbY,impact,airborne}=state
+ const gold='#ffbd23'
+ if(ms<blinkTime+90){
+  const angle=Math.atan2(dy+33,dx-24)
+  const trail=flight*32
+  path(c,gold,3,bladeX-trail*cos(angle),bladeY-trail*sin(angle),bladeX,bladeY)
+  kunai(c,bladeX,bladeY,angle+tau*flight,gold)
+ }
+ if(ms<blinkTime+140){
+  c.save();c.translate(dx,dy);c.rotate(t*.005);c.globalAlpha*=.4+.6*flight
+  for(let i=0;i<3;i++){
+   c.rotate(tau/3);path(c,gold,2,12,-7,17,0,12,7)
+  }
+  c.restore()
+ }
+ burst(c,dx,dy,47,(ms-blinkTime+55)/240,gold)
+ burst(c,0,-48,56,(ms-blinkTime+50)/170,gold)
+ burst(c,0,-48,43,(ms-returnTime+45)/165,gold)
+ if(airborne&&impact<.32){
+  const swing=smooth(sat(fall*1.45))
+  const x=state.orbX,r=(40-16*swing)*(1-impact/.32)
+  if(fall>0&&fall<1){
+   const handX=state.centerX+(fall<.32?-12:fall<.86?31:10)
+   const handY=state.foot-(fall<.32?89:fall<.86?56:10)
+   path(c,'#62e8ff',4,handX,handY,x,orbY)
+   path(c,'#f2ffff',1.5,handX,handY,x,orbY)
+   for(let i=-2;i<=2;i++){
+    const offset=i*9
+    path(c,i%2?'#9ffaff':ink,2,x+offset,orbY-12,x+offset*.8,orbY-15-53*fall)
+   }
+  }
+  orb(c,x,orbY,r,ink,t)
+ }
+ if(ms>=impactTime&&impact<1){
+  c.save();c.translate(dx,ground-2);c.globalAlpha*=1-impact
+  const r=Math.sqrt(impact)*109
+  halo(c,0,-13,73,ink)
+  c.strokeStyle='#99faff';c.lineWidth=4;c.beginPath();c.ellipse(0,0,r,r*.15,0,0,tau);c.stroke()
+  for(let i=0;i<13;i++){
+   const q=i/12*2-1,up=(1-Math.abs(q)*.63)*(i%2?85:55)
+   const x=q*r,y=-4*up*impact*(1-impact)
+   path(c,i%2?'#edffff':ink,3,x*.83,y*.72,x,y)
+  }
+  c.restore()
+ }
 }
 function chakraFan(c:C,power:number,t:number){
  if(power<=0)return
@@ -190,12 +242,20 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  const charge=sat(age/release),flight=sat((age-release)/(contact-release)),after=sat((age-contact)/(end-contact))
  const u=smooth(flight),home=1-smooth(shot?.clash?sat((age-contact-100)/315):sat((after-.25)/.68)),power=charge*home
  const dx=shot?(shot.target.x-pos.x)*dir*100/size:0,dy=shot?(shot.target.y-pos.y)*100/size:0
+ const ms=age-release,ground=((shot?.ground??pos.y)-pos.y)*100/size
+ const plunge=code===20?markedStrike(ms,dx,dy,-pos.y*100/size,ground):null
  const windPower=smooth(sat((age-255)/(release-255)))
  const orbY=-104-42*windPower
  const warp=code===19||code===22||code===25
  const dash=[0,6,8,9,12,18,21].includes(code),reach=code===12?45:hand[f]+6
  const hover=!melee&&f===1?11+4*sin(time*.004):0
  let x=dash?(dx-reach)*u*home:0,y=-hover
+ if(plunge?.airborne){
+  const width=c.canvas.width/Math.abs(c.getTransform().a)
+  const center=pos.x+dir*plunge.centerX*size/100
+  x=(Math.max(size*.44,Math.min(width-size*.44,center))-pos.x)*dir*100/size
+  y=plunge.centerY
+ }
  if(code===2){
   // Keep both clones on screen even if the cast starts at the edge.
   const width=c.canvas.width/c.getTransform().a
@@ -214,6 +274,11 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
   if(code===2&&age<release)pose=age<75?19:age<270?18:21
   if((code===18||code===21)&&age>=release-80&&age<release)pose=20
   if((code===20||code===23)&&age<175)pose=18
+  if(plunge&&ms>=0){
+   if(ms<blinkTime)pose=wind[code]
+   else if(plunge.airborne)pose=plunge.fall<.32?wind[code]:plunge.fall<.86?strike[code]:5
+   else pose=0
+  }
   if(warp&&age>=release&&flight<.56)pose=23
   if(code===12&&age>=release&&after<.55)pose=[25,26,27,28][Math.min(3,Math.floor((age-release)/192))]
   if(code===6&&age>=release&&after<.53)pose=[24,25,12,14,13,26][Math.min(5,Math.floor((age-release)/165))]
@@ -287,7 +352,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
  c.restore()
  if(morph>=0)burst(c,0,-48,95,morph,colors[f])
  if(shot){
-  c.save();c.globalAlpha*=1-sat((after-.12)*3)
+  c.save();if(!plunge)c.globalAlpha*=1-sat((after-.12)*3)
   const top=raised[f]
   const swing=code===11?0:smooth(sat((age-release+45)/105))
   const startX=mix(top[0],hand[f],swing),startY=mix(top[1]-10,-51,swing)
@@ -325,21 +390,26 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
     }
     break
    }
-   case 20:case 23:{
+   case 20:{
+    if(ms<blinkTime){
+     const growth=smooth(sat((age-175)/(release-175)))
+     orb(c,raised[f][0],-96-37*growth,40*growth,ink,time)
+    }
+    if(ms>=0&&plunge)strikeEffects(c,plunge,ms,time,dx,dy,ground,ink)
+    break
+   }
+   case 23:{
     // The orb stays above the raised palm until release, even on a long hold.
     const growth=smooth(sat((age-175)/(release-175)))
     const xx=mix(raised[f][0],dx,u),yy=mix(-96-37*growth,dy,u)
-    const r=(code===20?40:36)*growth
+    const r=36*growth
     if(!growth)break
-    if(code===20)orb(c,xx,yy,r,ink,time)
-    else{
-     halo(c,xx,yy,r*1.55,'#bb43ff');disk(c,xx,yy,r,'#211037')
-     for(let j=0;j<12;j++){
-      const a=time*.009+j*tau/12
-      disk(c,xx+cos(a)*r*.96,yy+sin(a)*r*.96,r*.09,j%2?'#e575ff':'#55baff')
-     }
-     disk(c,xx-9,yy-10,r*.26,'#663595')
+    halo(c,xx,yy,r*1.55,'#bb43ff');disk(c,xx,yy,r,'#211037')
+    for(let j=0;j<12;j++){
+     const a=time*.009+j*tau/12
+     disk(c,xx+cos(a)*r*.96,yy+sin(a)*r*.96,r*.09,j%2?'#e575ff':'#55baff')
     }
+    disk(c,xx-9,yy-10,r*.26,'#663595')
     break
    }
    case 24:{
@@ -442,7 +512,7 @@ export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Poi
    }
   }
   c.restore()
-  if(!shot.clash&&(code!==26||!art[1]?.naturalWidth))burst(c,dx,dy,shot.slot===2?89:56,(age-contact)/530,ink)
+  if(!plunge&&!shot.clash&&(code!==26||!art[1]?.naturalWidth))burst(c,dx,dy,shot.slot===2?89:56,(age-contact)/530,ink)
   if(code===8&&after>0&&after<.8){
    c.save();c.globalAlpha=1-after/.8;guardian(c,art[4],3,dx,dy+62,142);c.restore()
   }

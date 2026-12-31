@@ -135,7 +135,7 @@ export function RecoveryAdmin({api}:{api:Api}){
  </Popup>;
 }
 
-export function RecoveryStudent({api,username,close}:{api:Api;username:string;close:(name?:string)=>void}){
+export function RecoveryStudent({api,username,close,contactTeacher}:{api:Api;username:string;close:(name?:string)=>void;contactTeacher:()=>void}){
  const [ticket,setTicket]=useState(savedRecovery),[result,setResult]=useState<Result>();
  const [key,setKey]=useState<string|null>(),[busy,lock]=useState(false),[error,warn]=useState('');
  const [note,tell]=useState(''),[hidden,hide]=useState(false);
@@ -218,7 +218,9 @@ export function RecoveryStudent({api,username,close}:{api:Api;username:string;cl
    </>}
    {result?.state==='denied'&&<p>Quản trị viên đã từ chối yêu cầu của em. Mật khẩu và mã PIN vẫn giữ nguyên. Hãy liên hệ thầy cô nếu cần hỗ trợ.</p>}
    {result?.state==='expired'&&<p>Hãy gửi lại yêu cầu nếu em vẫn cần cấp lại mật khẩu.</p>}
-   {error&&<p role="alert">{error}</p>}
+   {error&&<p role="alert">{!ticket?error.split(/(liên hệ giáo viên)/i).map((part,i)=>i%2?
+    <button key={i} type="button" className="recovery-contact" disabled={busy}
+     onClick={()=>{dismiss();contactTeacher()}}>{part}</button>:part):error}</p>}
    <button type="button" disabled={busy} onClick={dismiss}>{pending?'Thu gọn':'Quay lại đăng nhập'}</button>
   </form>
  </Popup>;

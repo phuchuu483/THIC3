@@ -6388,6 +6388,7 @@ dialog.recovery-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 28px))
 .recovery-dialog [role=alert]{color:#a82725}
 dialog.recovery-dialog button,button.recovery-reminder{flex:1;min-height:44px;padding:9px 14px;border-radius:12px;border:none;background:#edf4ff;color:#164b9c;font:inherit;font-weight:800;cursor:pointer}
 dialog.recovery-dialog button.recovery-primary,button.recovery-reminder{background:#065be5;color:white}
+dialog.recovery-dialog button.recovery-contact{display:inline;min-height:0;padding:0;background:none;color:#064ebc;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 dialog.recovery-dialog button:disabled{opacity:.65;cursor:wait}
 button.recovery-reminder{position:fixed;inset:auto 16px 18px auto;z-index:200;max-width:calc(100vw - 32px);box-shadow:0 5px 18px #15377533}
 .sky-login .sky-card [role=status]{color:#764608;font-size:.92em}

@@ -93,11 +93,14 @@ export function FighterStage(props:Props){
    return (other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-S*.52})
   }
   function holdTarget(p:Pet,aim:Point){
+   if(p.sheet==='Minato'&&p.row===0)return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H-6)}
    return Math.hypot(aim.x-p.x,aim.y-p.y+size(p)*.45)<S*.55?defaultTarget(p):aim
   }
   function fire(p:Pet,slot:number,aim?:Point,heldMs?:number){
    const target=aim??defaultTarget(p)
    p.dir=target.x>=p.x?1:-1
+   // A short manual hold throws immediately. Automatic casts retain the full charge.
+   if(p.sheet==='Minato'&&p.row===0&&slot===2&&heldMs!==undefined)heldMs=launch-1
    p.shot={slot,start:clock-(heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75),target,hit:false}
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
@@ -134,6 +137,9 @@ export function FighterStage(props:Props){
     const duel=pair&&pets.every(q=>q.hp>0&&!q.press&&!q.flight&&q.rage<0&&clock-q.change>=1000)
     const path=new MotionPath()
     path.add(e.clientX,e.clientY,e.timeStamp)
+    if(p.sheet==='Minato'&&p.row===0&&p.shot?.slot===2){
+     p.x=p.visibleX;p.y=p.visibleY
+    }
     p.flight=null;p.daze=-1
     if(duel){
      for(const q of pets){q.x=q.visibleX;q.y=q.visibleY;q.shot=null;delete q.button.dataset.skill}
@@ -539,7 +545,7 @@ export function FighterStage(props:Props){
     const aim=hold&&a&&(founders||shinobi)?holdTarget(p,a.aim):a?.aim
     if(hold&&(founders||shinobi)&&aim)p.dir=aim.x>=p.x?1:-1
     const cast=hold&&a&&aim?{age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
-     shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start}:undefined
+     shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start,ground:H-6}:undefined
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
       frame,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
       rest:resting,restAge}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
@@ -547,6 +553,10 @@ export function FighterStage(props:Props){
     if(hold&&aim){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2
      c.beginPath();c.arc(aim.x,aim.y,10,0,Math.PI*2);c.stroke()
+     if(p.sheet==='Minato'&&p.row===0){
+      c.save();c.strokeStyle='#ffbd23';c.lineWidth=2
+      c.beginPath();c.ellipse(aim.x,H-9,s*.34,4,0,0,Math.PI*2);c.stroke();c.restore()
+     }
     }
    }else{
     if(changing)frame=phase<.25?28:phase<.5?29:phase<.82?30:31
