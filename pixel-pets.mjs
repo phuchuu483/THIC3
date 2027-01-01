@@ -172,6 +172,12 @@ const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-
 const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
 export function orderedPetProducts(products){
  products=products.map(p=>{
+  if(p.id==='pet-zzz'||p.id==='skin-zzz-1'){
+   const oldTitle=p.id==='pet-zzz'?'zzz':'zzz · Shadow Car';
+   const row=catalog.find(item=>item[0]===p.id);
+   const oldNote=p.id==='pet-zzz'?'Giữ rồi thả để bắn móc · Mua Shadow Car để gọi xe bằng chuột phải.':'Bậc 1 · Mở sau zzz.';
+   if(p.title===oldTitle||p.description===oldNote)return {...p,title:p.title===oldTitle?row[1]:p.title,description:p.description===oldNote?row[4]:p.description};
+  }
   if(oldDuelNote(p.id,p.description)||obsoleteNotes.has(p.id)&&p.description===obsoleteNotes.get(p.id))return {...p,description:catalog.find(row=>row[0]===p.id)[4]};
   if(p.id==="skin-sasuke-1"&&p.title==="Sasuke · Ấn chú cấp 2")return {...p,title:"Sasuke · Rinne Sharingan"};
   if(p.id==="skin-sasuke-2"&&p.description==="Bậc 2 · Mở sau Sasuke · Ấn chú cấp 2.")return {...p,description:"Bậc 2 · Mở sau Sasuke · Rinne Sharingan."};

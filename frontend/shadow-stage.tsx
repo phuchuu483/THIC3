@@ -1,7 +1,8 @@
 import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {MotionPath,bounce,clamp,type Flight,type Point} from './fighter-motion'
-import {durations,nameOf,shadowArt} from './shadow-art'
+import {castMs,castTime,changeMs,changeTime,chargeMs,moveRate} from './shadow-timing'
+import {nameOf,shadowArt} from './shadow-art'
 import {dizzy} from './fighter-gestures'
 
 type Member={row:number;lane:number;forms:number[];cycle:(shown?:number)=>boolean}
@@ -18,7 +19,7 @@ export function ShadowStage(props:Props){
   const el=root.current!,b=el.querySelector('button')!,canvas=el.querySelector('canvas')!,c=canvas.getContext('2d')!
   const abort=new AbortController(),opts={signal:abort.signal}
   let art:Awaited<ReturnType<typeof shadowArt>>,width=0,height=0,size=0,scale=0,floor=0
-  let raf=0,last=0,clock=0,next=2300,stop=0,distance=0,rest=0,stun=0
+  let raf=0,last=0,clock=0,next=2200,stop=0,distance=0,rest=0,stun=0
   let row=latest.current.member.row,dir=latest.current.member.lane?-1:1
   const pos={x:0,y:0},visible={x:0,y:0}
   let shot:Shot|null=null,press:Press|null=null,morph:Morph|null=null,flight:Flight|null=null
@@ -117,7 +118,7 @@ export function ShadowStage(props:Props){
     else if(!row&&!v&&drop>1){glide=drop;dir=pos.x<width/2?1:-1}
     else if(v||drop>1)flight={v:v??{x:0,y:0},time:0,bounces:0}
    }else if(elapsed>=hold){
-    tap=-1000;fire(2,{x:e.clientX,y:e.clientY},Math.min(row?1660:380,elapsed-hold))
+    tap=-1000;fire(2,{x:e.clientX,y:e.clientY},chargeMs(row,elapsed-hold))
    }else click()
   },opts)
   function draw(now:number){
@@ -132,9 +133,9 @@ export function ShadowStage(props:Props){
    if(reduced&&targetRow===row&&!press&&!shot&&!flight&&!morph&&b.dataset.form===String(row)&&b.dataset.unlocked===String(ownsCar())&&b.dataset.action==='idle')return
    if(morph&&!ownsCar()){morph=null;cancel()}
    if(!morph&&targetRow!==row){row=targetRow;cancel();pos.x=bound(pos.x)}
-   if(morph&&clock-morph.start>=3000){
+   if(morph&&clock-morph.start>=changeMs){
     const endX=pos.x+dir*scale*morph.travel*(row?-1:1)
-    row=targetRow;morph=null;pos.x=bound(endX);next=clock+1100
+    row=targetRow;morph=null;pos.x=bound(endX);next=clock+550
    }
    if(glide){
     pos.y=Math.min(floor,pos.y+dt*size*(glide>size?.002:.0035))
@@ -152,7 +153,7 @@ export function ShadowStage(props:Props){
      }
      stop=ride?(dir>0?width-radius():radius()):bound(pos.x+dir*Math.min(width*.65,size*(row?6:4)))
     }
-    const step=Math.min(Math.abs(stop-pos.x),size*(row?.0035:.00165)*dt)
+    const step=Math.min(Math.abs(stop-pos.x),size*moveRate[row]*dt)
     pos.x=bound(pos.x+dir*step);distance+=step/size
     if(Math.abs(stop-pos.x)<1||pos.x===radius()||pos.x===width-radius()){
      moving=false
@@ -161,19 +162,19 @@ export function ShadowStage(props:Props){
     }
    }
    const held=press&&!press.drag?now-press.start-hold:-1
-   const active=held>=0?{slot:2,target:press!.aim,start:clock-Math.min(held,row?1660:380)}:shot
+   const active=held>=0?{slot:2,target:press!.aim,start:clock-chargeMs(row,held)}:shot
    let x=pos.x,y=pos.y
    c.clearRect(0,0,width,height);c.save();c.translate(x,y);c.scale(scale*dir,scale)
    const t=clock/1000
    if(morph){
-    const offset=art.transform((clock-morph.start)/1000,!!row,morph.travel,morph.drop,width/scale+250)
+    const offset=art.transform(changeTime(clock-morph.start),!!row,morph.travel,morph.drop,width/scale+250)
     x+=dir*offset*scale
    }else if(active){
-    const age=(clock-active.start)/1000,aim=active.target
+    const elapsed=clock-active.start,age=castTime(row,active.slot,elapsed),aim=active.target
     const result=art.cast(row,active.slot,age,Math.abs(aim.x-pos.x)/scale,(aim.y-pos.y)/scale,held>=0)
     x=bound(pos.x+result.x*dir*scale);y=pos.y+result.y*scale
-    if(shot&&age>=durations[row][shot.slot]){
-     pos.x=x;pos.y=floor;reset();next=clock+2400
+    if(shot&&elapsed>=castMs[row][shot.slot]){
+     pos.x=x;pos.y=floor;reset();next=clock+1700
     }
    }else{
     const air=(floor-y)/size
@@ -190,6 +191,7 @@ export function ShadowStage(props:Props){
    b.dataset.unlocked=String(ownsCar())
    const title=(row?'Batmobile':'Batman')+' · '+[0,1,2,3,4].map((s)=>['Bấm','Bấm đúp','Giữ','Bấm 3 lần','Xoay rồi thả'][s]+' '+nameOf(row,s)).join(' · ')+(ownsCar()?' · Chuột phải để '+(row?'xuống xe':'gọi xe'):' · Mua Batmobile trong cửa hàng')
    b.title=title
+   b.setAttribute('aria-label',row?'Batmobile':'Batman')
    }
    b.dataset.form=String(row)
    const w=radius()*1.95

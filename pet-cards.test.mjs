@@ -230,6 +230,7 @@ test('Kaiju chỉ đấu với nhau và mỗi dạng mở sau dạng trước',(
  }
 })
 
+<<<<<<< HEAD
 test('Đổi tên mặc định một lần, giữ giá, tồn kho và nội dung tùy chỉnh',()=>{
  const db=new DatabaseSync(':memory:')
  try{
@@ -251,6 +252,8 @@ test('Đổi tên mặc định một lần, giữ giá, tồn kho và nội dun
  }finally{db.close()}
 })
 
+=======
+>>>>>>> c9a32fa3c46127a12a639fdb35fade563c0df079
 test('Batman hoạt động độc lập, Batmobile mở sau Batman và có năm thao tác riêng',()=>{
  const z=fighters.find(f=>f.id==='pet-zzz')
  assert.ok(z)
