@@ -22,6 +22,7 @@ export function cardSkills(p:Fighter,row:number){
   const names=new Set(modes.map(mode=>skillFor(p,mode,row).name))
   const extra=formSkill(p.sheet,row,3)
   if(extra)names.add(extra.name+' (bấm 3 lần)')
+  if(p.sheet==='Zzz')names.add((row?'Death Drift':'Blade Storm')+' (xoay rồi thả)')
   return [...names].join(' · ')
 }
 const skillsById=new Map<string,string>()

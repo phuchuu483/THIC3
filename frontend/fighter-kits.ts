@@ -3,6 +3,10 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Zzz:{
+  0:['#79d7ff',['Shadow Strike','rush'],['Shadow Blade','volley'],['Grappling Hook','lasso'],['Shadow Assault','rift']],
+  1:['#49c9ff',['Turbo Ram','rush'],['Homing Missile','meteor'],['Electromagnetic Cannon','beam'],['Machine Gun','volley']]
+ },
  SpaceGodzilla:{
   0:['#985eff',['Tia Corona','beam'],['Địa tinh trồi dậy','blast','#51cfff'],['Song tinh hội tụ','twin','#b986ff']],
  },

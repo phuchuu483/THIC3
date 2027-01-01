@@ -26,12 +26,14 @@ export const fighters=[
  {id:'pet-godzilla',name:'Godzilla',sheet:'Godzilla',team:'kaiju',skill:'Atomic Breath',color:'#00bcff'},
  {id:'pet-ghidorah',name:'King Ghidorah',sheet:'Ghidorah',team:'kaiju',skill:'Gravity Beams',color:'#ffa800'},
  {id:'pet-spacegodzilla',name:'SpaceGodzilla',sheet:'SpaceGodzilla',team:'kaiju',skill:'Tia Corona',color:'#9b61ff'},
- {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'}
+ {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'},
+ {id:'pet-zzz',name:'zzz',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const costumes=['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>[name,i+1]);
 const forms={
+ Zzz:[['Shadow Car',1]],
  Godzilla:[['Evolved Godzilla',1],['Burning Godzilla',2],['Cosmic Godzilla',3]],
  Ghidorah:[['Supercharged Ghidorah',1],['Mecha King Ghidorah',2]],
  Nobita:costumes,
@@ -119,6 +121,7 @@ function oldDuelNote(id,text){
         id==='pet-doraemon'&&text==='Đèn pin thu nhỏ · Bật cùng Nobita để giao đấu.';
 }
 const catalog=fighters.map(p=>{
+ if(p.sheet==='Zzz')return [p.id,p.name,p.id,'Nhân vật','Giữ rồi thả để bắn móc · Mua Shadow Car để gọi xe bằng chuột phải.'];
  if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote];
  if(p.sheet==='Minato'||p.sheet==='Tobirama')return [p.id,p.name,p.id,'Nhân vật',p.sheet==='Minato'?'Giữ để tụ Ōdama Rasengan · Mua Kurama Chakra Mode trong cửa hàng để đổi dạng.':'Giữ để gọi Thủy Long Đạn · Chuột phải để dùng Phi Lôi Thần Trảm.'];
  const rivals=opponentLists.get(p.id);
