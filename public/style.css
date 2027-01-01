@@ -9065,14 +9065,15 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 body.admin-theme .submission-manager.monitor .tile {background:#fff;border:1px solid #e0e7fa;border-radius:18px;box-shadow:0 5px 16px #32588713}
 .monitor-left {min-width:0;display:grid;gap:.85em;grid-template-columns:minmax(0,1fr)}
 .monitor-tabs,.monitor-history,.monitor-person,.monitor-commands {display:flex;align-items:center;flex-wrap:wrap;gap:.65em}
-.monitor-tools {display:grid;grid-template-columns:1.35fr 1.15fr .82fr 1.32fr .9fr;gap:.65em}
-.monitor-tools:not(:has([aria-label="Lớp"])) {grid-template-columns:1.35fr 1.15fr 1.32fr .9fr}
-.monitor-tools label {position:relative;min-width:0}
-.monitor-tools label svg {position:absolute;left:.8em;top:50%;transform:translateY(-50%)}
-.monitor .monitor-tools input[type=search] {width:100%;padding-left:2.6em}
+.monitor-tools {display:grid;grid-template-columns:1.15fr .82fr 1.32fr .9fr;gap:.65em}
+.monitor-tools:not(:has([aria-label="Lớp"])) {grid-template-columns:1.15fr 1.32fr .9fr}
+.monitor-commands label {position:relative;min-width:0}
+.monitor-commands label svg {position:absolute;left:.8em;top:50%;transform:translateY(-50%)}
+.monitor .monitor-commands input[type=search] {width:100%;padding-left:2.6em}
 .monitor .monitor-tools select {width:100%;min-width:0}
-.monitor-commands {margin-top:.65em}
-.monitor-commands select {flex:1 1 12em;max-width:100%}
+.monitor-tools {margin-top:.65em}
+.monitor-commands label {flex:1 1 14em}
+.monitor .submission-delete select {max-width:100%;width:100%}
 body.admin-theme .monitor .button.monitor-excel {background:#effdf6;color:#087045;border:1px solid #82cfaa}
 .monitor .monitor-time {text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 .monitor .monitor-class {color:#274ea3;background:#e6efff;border-radius:.65em;padding:.1em .4em;display:inline-block;margin-left:.4em}
@@ -9086,12 +9087,12 @@ body.admin-theme .monitor .button.monitor-excel {background:#effdf6;color:#08704
 @media(max-width:940px),(min-width:1051px) and (max-width:1170px){
  .monitor.show-detail .monitor-left {display:none}
  .monitor .monitor-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
- .monitor-tools label {grid-column:1/-1}
+ .monitor-commands label {grid-column:1/-1}
  .monitor-tools:not(:has([aria-label="Lớp"])) select:first-of-type {grid-column:1/-1}
 }
 @media(max-width:740px){
  .monitor-commands {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- .monitor-commands select {grid-column:1/-1;width:100%}
+ .monitor-commands label {grid-column:1/-1;width:100%}
  .monitor .monitor-commands .button {padding-inline:.2em;font-size:.88em}
  .monitor .exam-heading .exam-actions {font-size:.86em;gap:.2em}
 }
@@ -9110,8 +9111,21 @@ body.admin-theme .monitor .button.monitor-excel {background:#effdf6;color:#08704
 .monitor-person>div {flex:1 1 10em;min-width:0}
 .monitor .monitor-person small:first-of-type,.monitor-person .button,.monitor-changes b {color:#12632c;font-weight:700}
 .monitor-person .button {border:1px solid #218143;background:#effff6}
-.monitor-history {margin:1em 0;padding-top:1em;border-top:1px solid #dde3f1;font-weight:700}
-.monitor .monitor-history select {flex:1 1 9em;min-width:0;max-width:100%;border:1px solid var(--violet);color:#36176b}
+.monitor-history {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:.75em 0;font-weight:700;gap:.55em .75em}
+.monitor-history label {min-width:0;display:grid;gap:.24em;font-size:.94em}
+.monitor .monitor-history select {min-width:0;width:100%;color:#181e42}
+.monitor .monitor-history select:focus-visible {outline:2px solid #6946de}
+.monitor .attempt-points {display:inline-block;padding:.22em .45em;border-radius:.6em;font-weight:800;white-space:nowrap;line-height:1.4}
+.monitor .monitor-time .attempt-points {display:table;margin:.22em auto 0;font-size:.83em}
+.monitor .attempt-points[data-tone=low] {background:#ffe0e3;color:#b20d2b}
+.monitor .attempt-points[data-tone=medium] {background:#ffefaa;color:#794800}
+.monitor .attempt-points[data-tone=high] {background:#d1f8de;color:#096335}
+.monitor .attempt-points[data-tone=perfect] {background:#5934d6;color:#fff}
+@container(max-width:445px){
+ .monitor-history label {font-size:.89em}
+ .monitor .monitor-history select {padding-inline:.35em 1.5em;font-size:.95em}
+ .monitor .submission-subject {flex-wrap:wrap}
+}
 .monitor .submission-subject strong {margin-left:auto}
 .monitor .submission-detail .exam-open {width:100%}
 .monitor-changes {margin-top:1em}
@@ -9121,7 +9135,7 @@ body.admin-theme .monitor .button.monitor-excel {background:#effdf6;color:#08704
 .monitor-changes img {width:2.4em;height:2.4em;border-radius:50%}
 .monitor-changes b {background:#dcfbdc;padding:.22em .4em;border-radius:.6em}
 @container (min-width:516px){
- .monitor .submission-grid {grid-template-columns:1.35em minmax(0,1.5fr) minmax(0,1fr) 5.6em minmax(5.7em,1fr) 5.2em 2em;gap:.38em}
+ .monitor .submission-grid {grid-template-columns:1.35em minmax(0,1.5fr) minmax(0,1fr) 5.6em minmax(5em,1fr) 7.3em 2em;gap:.38em}
  .monitor .exam-row {grid-column:2/7}
  .monitor .exam-row small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }

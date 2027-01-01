@@ -1,3 +1,4 @@
+import {points,scoreTone} from './submission-score';
 import {thumbnail} from './thumbnails';
 import {softIcon} from './admin-icons';
 import {usePageState} from './reload-position';
@@ -5,14 +6,14 @@ import {StructuredAnswer,answerText} from './structured-answer';
 import {DeviceChoices,hasDeviceChoices,QuestionImage} from './device-choices';
 import {downloadResults} from './submission-export';
 import { useEffect, useRef, useState } from 'react';
-import { fmtTime, fmtPercent, icon } from './shared';
+import { fmtTime, icon } from './shared';
 import type { AdminCourse, AdminUser, AttemptDataUnion, Mode, ResultLesson } from './types';
 
 type ReadApi = <T>(path:string,method?:string,body?:unknown) => Promise<T>;
 type Row = {room?:string|null;id:number;user:number;answered:number; percent:number|null; first:string; last:string; username:string; role:string; course:string; mode:Mode; lesson:number|null; ended:number|null; correct:number|null; size:number; started:number};
 type Student=Pick<Row,'id'|'user'|'first'|'last'|'username'|'role'|'started'|'room'>;
 type Change=Student & {lesson:number|null;previous:number|null;previousId:number;course:string};
-type HistoryItem=Pick<Row,'id'|'user'|'course'|'lesson'|'mode'|'started'|'ended'|'size'> & {turn:number;reported:number|null;answered:number|null};
+type HistoryItem=Pick<Row,'id'|'user'|'course'|'lesson'|'mode'|'started'|'ended'|'size'> & {courseId:number;turn:number;reported:number|null;answered:number|null};
 const lessonName=(lesson:number|null)=>lesson===null?'Thi thử':'Bài '+lesson;
 function since(start:number){
   const seconds=Math.max(0,Math.floor((Date.now()-start)/1000));
@@ -26,9 +27,14 @@ const fmtDate=(stamp:number)=>dayFormat.format(stamp)+' '+timeFormat.format(stam
 const modes = { training:'Training', testing:'Testing', mock:'Thi thử' };
 
 const classLabel=(student:Student)=>student.room===undefined?'':student.room?'Lớp '+student.room:'Chưa có lớp';
-const emptyFilters={room:'',search:'',owner:'',course:'',lesson:'',mode:'',status:'active',from:'',to:'',sort:'time',direction:'desc'};
+function Score({course,correct,size}:{course:string;correct:number;size:number}){
+  const value=points(correct);
+  return <strong className="attempt-points" data-tone={scoreTone(course,value)}>Điểm {value}/{points(size)}</strong>;
+}
+
+const emptyFilters={room:'',search:'',course:'',lesson:'',mode:'',status:'active',from:'',to:'',sort:'time',direction:'desc'};
 export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:AdminCourse[];users:AdminUser[]}) {
-  const [filters,setFilters] = usePageState('submission-manager.filters.v4',emptyFilters);
+  const [filters,setFilters] = usePageState('submission-manager.filters.v5',emptyFilters);
   const [dates,setDates]=useState(Boolean(filters.from||filters.to));
   const [exporting,setExporting]=useState(false);
   const [expanded,setExpanded]=useState(false);
@@ -76,10 +82,10 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
     try{
       const result=await api<Row[]>('/admin/submissions?'+new URLSearchParams({...filters,export:'1'}));
       downloadResults([
-        ['Mã lượt','Họ và tên','Tài khoản',...(list?.withClasses?['Lớp']:[]),'Môn học','Bài','Chế độ','Trạng thái','Bắt đầu (VN)','Nộp bài (VN)','Thời gian (s)','Số câu','Đã trả lời','Đúng','Sai','Trống','Điểm (%)'],
+        ['Mã lượt','Họ và tên','Tài khoản',...(list?.withClasses?['Lớp']:[]),'Môn học','Bài','Chế độ','Trạng thái','Bắt đầu (VN)','Nộp bài (VN)','Thời gian (s)','Số câu','Đã trả lời','Đúng','Sai','Trống','Điểm','Điểm tối đa'],
         ...result.map(r=>[r.id,r.last+' '+r.first,r.username,...(list?.withClasses?[classLabel(r)]:[]),r.course,r.lesson,modes[r.mode],r.ended?'Đã nộp':'Đang làm',fmtDate(r.started),
           r.ended?fmtDate(r.ended):null,r.ended?Math.round((r.ended-r.started)/1000):null,r.size,r.answered,r.correct,
-          r.correct===null?null:r.answered-r.correct,r.size-r.answered,r.percent])
+          r.correct===null?null:r.answered-r.correct,r.size-r.answered,r.correct===null?null:points(r.correct),points(r.size)])
       ]);
       setMessage('Đã xuất '+result.length+' lượt theo bộ lọc.');
     }catch(e){setError(e instanceof Error?e.message:'Không xuất được Excel.');}
@@ -128,7 +134,8 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
     changePage(0);
     setMessage('');
   }
-  const owner=users.find(u=>String(u.id)===filters.owner);
+  const [deleteTarget,setDeleteTarget]=useState('');
+  const owner=users.find(u=>String(u.id)===deleteTarget);
   const counts=list?.counts;
   const rooms=new Map<string,number>();
   const modeTotals={training:0,testing:0,mock:0};
@@ -197,9 +204,17 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   const open=(item:Student)=>{setPin(item);setMobileDetail(true);};
   return <section className={'submission-manager monitor'+(mobileDetail&&row?' show-detail':'')}>
     <section className="submission-controls tile" aria-label="Lọc bài làm">
-      <div className="monitor-tools">
+      <div className="monitor-commands">
         <label>{icon('search')}<input type="search" aria-label="Tìm kiếm bài làm" maxLength={200} placeholder="Tên, tài khoản, môn, bài…" value={filters.search}
           onChange={e=>filter('search',e.target.value)}/></label>
+        <button className="button" aria-expanded={dates} onClick={()=>setDates(!dates)}>{icon('calendar')}Ngày{(filters.from||filters.to)&&' •'}</button>
+        <button className="button" aria-label="Xóa bộ lọc" title="Xóa bộ lọc" onClick={()=>{
+          resetChecks();setFilters({...emptyFilters,status:filters.status});changePage(0);setDates(false);setMessage('');
+        }}>{icon('resetFilter')} Xóa bộ lọc</button>
+        <button className="button" onClick={()=>setRefresh(n=>n+1)}>{icon('history')} Làm mới</button>
+        <button className="button monitor-excel" title="Xuất tất cả lượt theo bộ lọc" disabled={exporting||!list?.total||loading||invalid} onClick={()=>void exportList()}>{icon('download')}{exporting?'Đang xuất…':'Xuất Excel'}</button>
+      </div>
+      <div className="monitor-tools">
         <select aria-label="Khóa học" value={filters.course} onChange={e=>filter('course',e.target.value)}>
           <option value="">Tất cả khóa học</option>
           {courses.map(c=><option key={c.id} value={c.id}>{c.majorName} · {c.name}</option>)}
@@ -219,18 +234,6 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
           <option value="">Tất cả chế độ</option>
           {Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v} ({modeTotals[k as Mode]})</option>)}
         </select>
-      </div>
-      <div className="monitor-commands">
-        <select aria-label="Người dùng" value={filters.owner} onChange={e=>filter('owner',e.target.value)}>
-          <option value="">Tất cả tài khoản</option>
-          {users.map(u=><option key={u.id} value={u.id}>{u.last} {u.first} ({u.username})</option>)}
-        </select>
-        <button className="button" aria-expanded={dates} onClick={()=>setDates(!dates)}>{icon('calendar')}Ngày{(filters.from||filters.to)&&' •'}</button>
-        <button className="button" aria-label="Xóa bộ lọc" title="Xóa bộ lọc" onClick={()=>{
-          resetChecks();setFilters({...emptyFilters,status:filters.status});changePage(0);setDates(false);setMessage('');
-        }}>{icon('resetFilter')} Xóa bộ lọc</button>
-        <button className="button" onClick={()=>setRefresh(n=>n+1)}>{icon('history')} Làm mới</button>
-        <button className="button monitor-excel" title="Xuất tất cả lượt theo bộ lọc" disabled={exporting||!list?.total||loading||invalid} onClick={()=>void exportList()}>{icon('download')}{exporting?'Đang xuất…':'Xuất Excel'}</button>
       </div>
       {dates&&<div className="exam-dates">
         <strong>Ngày bắt đầu làm bài (giờ Việt Nam)</strong>
@@ -255,12 +258,16 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
             </select>
             <button className="icon-button" title={filters.direction==='desc'?'Giảm dần':'Tăng dần'} aria-label="Đảo thứ tự" onClick={()=>filter('direction',filters.direction==='desc'?'asc':'desc')}>{filters.direction==='desc'?'↓':'↑'}</button>
 
-            <details className="submission-delete">
+            <details className="submission-delete" onToggle={e=>{if(!e.currentTarget.open)setDeleteTarget('')}}>
               <summary>{icon('trash')} Xóa nhiều {icon('chevron')}</summary>
-              <div onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}>
+              <div onClick={e=>{if((e.target as Element).closest('button'))e.currentTarget.closest('details')?.removeAttribute('open')}}>
                 <button disabled={!checked.size||deleting||selecting} onClick={()=>void remove('checked')}>Xóa đã chọn ({checked.size})</button>
+                <select aria-label="Chọn học sinh để xóa lịch sử" value={deleteTarget} onChange={e=>setDeleteTarget(e.target.value)}>
+                  <option value="">Chọn người dùng để xóa lịch sử</option>
+                  {users.map(u=><option key={u.id} value={u.id}>{u.last} {u.first} (#{u.id})</option>)}
+                </select>
                 <button disabled={!owner||deleting||selecting||invalid} onClick={()=>void remove('owner')}>
-                  {owner?'Xóa mọi bài của '+ownerName:'Chọn người dùng để xóa lịch sử riêng'}
+                  {owner?'Xóa mọi bài của '+ownerName:'Xóa lịch sử riêng'}
                 </button>
                 <button disabled={deleting||selecting||invalid} onClick={()=>void remove('all')}>Xóa tất cả bài làm của mọi tài khoản</button>
               </div>
@@ -290,13 +297,13 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
             <button className="exam-row" aria-pressed={highlighted?.id===item.id} onClick={()=>open(item)}>
               <span className="live-person">
                 <img loading="lazy" decoding="async" src={thumbnail(person(item))} alt=""/>
-                <span><strong>{item.last} {item.first}</strong><small>{item.username}{classLabel(item)&&<b className="monitor-class">{classLabel(item)}</b>}</small></span>
+                <span><strong>{item.last} {item.first}</strong><small>{classLabel(item)&&<b className="monitor-class">{classLabel(item)}</b>}</small></span>
               </span>
               <span><strong>{change&&<span className="monitor-prev">{lessonName(change.previous)} → </span>}{lessonName(item.lesson)}</strong><small>{item.course}</small></span>
               <span className={'monitor-mode '+item.mode}>{modes[item.mode]}</span>
               <span className="exam-progress">{item.answered}/{item.size} <b>{Math.round(100*item.answered/(item.size||1))}%</b><progress aria-label="Đã trả lời" value={item.answered} max={item.size}/></span>
               <span className="monitor-time">{fmtTime(Math.floor(((item.ended??Date.now())-item.started)/1000))}
-                {item.ended!==null?<small>Điểm {fmtPercent(item.percent)}</small>:!filters.status&&<small>Đang làm</small>}</span>
+                {item.ended!==null&&item.correct!==null?<Score course={item.course} correct={item.correct} size={item.size}/>:!filters.status&&<small>Đang làm</small>}</span>
             </button>
             <button className="icon-button" disabled={deleting||selecting} aria-label={'Xóa bài làm của '+item.username}
               title="Xóa lượt làm" onClick={()=>void remove('one',item)}>{icon('trash')}</button>
@@ -317,7 +324,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
           <h2>{icon('history')} Vừa chuyển bài</h2>
           {!list?.changes?.length&&<div className="monitor-empty">{softIcon('folder')} Chưa có lượt chuyển bài trong giờ qua.</div>}
           {list?.changes?.map(c=><button key={c.id} title={c.course+' · Xem bài trước'} onClick={()=>open({...c,id:c.previousId})}>
-            <img src={thumbnail(person(c))} alt=""/><span><strong>{c.last} {c.first}</strong><small>{c.username} {classLabel(c)}</small></span>
+            <img src={thumbnail(person(c))} alt=""/><span><strong>{c.last} {c.first}</strong><small>{classLabel(c)}</small></span>
             <span>{lessonName(c.previous)} → <b>{lessonName(c.lesson)}</b></span><small>{since(c.started)}</small>
           </button>)}
         </section>
@@ -329,7 +336,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
           <h2><span aria-hidden="true">📌</span> Đang theo dõi</h2>
           {row&&<button className="icon-button" aria-label="Phóng to" title="Phóng to" onClick={()=>{setPin(row);setExpanded(true);}}>{icon('expand')}</button>}
         </div>
-        {row?<StudentMonitor key={row.user} pin={setPin} row={row} api={api} refresh={refresh} avatar={person(row)} expanded={expanded}
+        {row?<StudentMonitor key={row.user} defaultFirst={!pin&&filters.status==='done'} pin={setPin} row={row} api={api} refresh={refresh} avatar={person(row)} expanded={expanded}
           expand={()=>setExpanded(true)} close={()=>setExpanded(false)}/>:<p>Chọn một lượt làm để xem chi tiết.</p>}
         </section>
 
@@ -358,7 +365,7 @@ function Timer({data}:{data:AttemptDataUnion}){
 }
 
 type DetailProps={api:ReadApi;refresh:number;avatar:string;expanded:boolean;expand:()=>void;close:()=>void};
-function StudentMonitor({row,pin,...props}:DetailProps & {row:Student;pin:(student:Student)=>void}){
+function StudentMonitor({row,pin,defaultFirst,...props}:DetailProps & {defaultFirst:boolean;row:Student;pin:(student:Student)=>void}){
   const {api,refresh}=props;
   const [history,setHistory]=useState<HistoryItem[]|null>(null);
   const [error,setError]=useState('');
@@ -370,29 +377,53 @@ function StudentMonitor({row,pin,...props}:DetailProps & {row:Student;pin:(stude
     }).catch(e=>{if(valid)setError(e.message);});
     return ()=>{valid=false;};
   },[api,user,refresh,row.id]);
+  const selected=history?.find(h=>h.id===row.id);
+  const courseHistory=history?.filter(h=>h.courseId===selected?.courseId)??[];
+  const byLesson=courseHistory.filter(h=>h.lesson===selected?.lesson);
+  const attempts=byLesson.filter(h=>h.mode===selected?.mode).sort((a,b)=>a.turn-b.turn);
+  const viewed=defaultFirst&&attempts[0]?.ended?attempts[0]:selected;
+  useEffect(()=>{
+    if(defaultFirst&&viewed&&viewed.id!==row.id)pin({...row,id:viewed.id});
+  },[defaultFirst,viewed,row,pin]);
   if(!history)return <p role="status">{error||'Đang tải lịch sử…'}</p>;
   const active=history.filter(h=>h.ended===null).sort((a,b)=>(b.reported??0)-(a.reported??0))[0];
-  const viewed=history.find(h=>h.id===row.id);
+  const lessonOptions=[...new Set(courseHistory.map(h=>h.lesson))].sort((a,b)=>(a??Infinity)-(b??Infinity));
+  const modeOptions=[...new Set(byLesson.map(h=>h.mode))];
   const choose=(id:number)=>pin({...row,id});
   const controls=<>
     <div className="live-person monitor-person">
       <img src={thumbnail(props.avatar)} alt=""/>
       <div><strong>{row.last} {row.first}</strong>
-        <small>{row.username} {classLabel(row)&&<b className="monitor-class">{classLabel(row)}</b>}</small>
+        <small>{classLabel(row)&&<b className="monitor-class">{classLabel(row)}</b>}</small>
       </div>
       {viewed&&<b className="monitor-state" data-done={!!viewed.ended}>{viewed.ended?'Đã nộp':'Chưa nộp'}</b>}
       {active&&active.id!==row.id&&<button className="button" onClick={()=>choose(active.id)}>{active.reported?'Xem trực tiếp':'Xem bài đang làm'}</button>}
     </div>
-    <label className="monitor-history">{icon('history')}
-      <select aria-label="Đang xem" value={row.id} onChange={e=>choose(Number(e.target.value))}>
-        {!viewed&&<option value={row.id}>Chọn lần làm</option>}
-        {history.map(h=><option key={h.id} value={h.id}>{lessonName(h.lesson)} · Lần {h.turn} · {fmtDate(h.started)} · {h.course} · {modes[h.mode]}</option>)}
-      </select>
-
-    </label>
+    {viewed&&<div className="monitor-history">
+      <label>Bài<select value={viewed.lesson??'mock'} onChange={e=>{
+        const items=courseHistory.filter(h=>String(h.lesson??'mock')===e.target.value);
+        const first=items.find(h=>h.mode===viewed.mode&&h.turn===1)??items.find(h=>h.turn===1);
+        if(first)choose(first.id);
+      }}>
+        {lessonOptions.map(n=><option key={n??'mock'} value={n??'mock'}>{lessonName(n)}</option>)}
+      </select></label>
+      <label>Chế độ<select value={viewed.mode} onChange={e=>{
+        const first=byLesson.find(h=>h.mode===e.target.value&&h.turn===1);
+        if(first)choose(first.id);
+      }}>
+        {modeOptions.map(m=><option key={m} value={m}>{modes[m]}</option>)}
+      </select></label>
+      <label>Lần làm bài<select value={viewed.id} onChange={e=>choose(Number(e.target.value))}>
+        {attempts.map(h=><option key={h.id} value={h.id}>Lần {h.turn}</option>)}
+      </select></label>
+      <label>Thời gian<select value={viewed.id} onChange={e=>choose(Number(e.target.value))}>
+        {attempts.map(h=><option key={h.id} value={h.id}>{fmtDate(h.started)}</option>)}
+      </select></label>
+    </div>}
     {error&&<p role="alert">{error}</p>}
   </>;
-  if(!viewed)return <>{controls}<p>Không tìm thấy lượt làm này.</p></>;
+  if(!viewed)return <>{controls}<p>Không tìm thấy lượt làm này.</p>
+    {history.length>0&&<button className="button" onClick={()=>choose(history[0].id)}>Xem lượt gần nhất</button>}</>;
   return <SubmissionDetail key={viewed.id} {...props} row={viewed} controls={controls}
     expand={()=>{pin(row);props.expand();}}/>;
 }
@@ -423,7 +454,7 @@ function SubmissionDetail({row,api,refresh,controls,expanded,expand,close}:Detai
     {controls}
     <div className="submission-subject">
       {icon('book')}<div><b>{row.course}</b><small>{modes[row.mode]} · {lessonName(row.lesson)} · Lần {row.turn}</small></div>
-      {done&&<strong>Điểm {fmtPercent(data.percent)}</strong>}
+      {done&&<Score course={row.course} correct={data.correct} size={data.size}/>}
     </div>
     {expanded&&<Timer data={data}/>}
     <div className="submission-score">
