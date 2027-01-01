@@ -1506,7 +1506,7 @@ async function api(req,res,url,user,data) {
     const direction=url.searchParams.get('direction')==='asc'?'ASC':'DESC';
     const progress='(SELECT COUNT(*) FROM json_each(a.answers) WHERE value IS NOT NULL)';
     const order=sort==='progress'?'1.0*answered/NULLIF(json_array_length(a.questions),0) '+direction:
-     sort==='score'?'(a.percent IS NULL) ASC,a.percent '+direction:
+     sort==='score'?'(a.correct IS NULL) ASC,a.correct '+direction:
      sort==='time'?'a.started '+direction:(status==='done'?'a.ended':'a.started')+' DESC';
     const sql=`SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,a.correct,a.percent,json_array_length(a.questions) AS size
       ${submissions?', '+progress+' AS answered':''}${withClasses?', lc.room AS room':''}
@@ -1517,7 +1517,7 @@ async function api(req,res,url,user,data) {
      return query(`SELECT a.id,a.user,a.course AS courseId,c.name AS course,a.lesson,a.mode,a.started,a.ended,
        json_array_length(a.questions) AS size,
        CASE WHEN a.ended IS NULL THEN ${progress} ELSE NULL END AS answered,
-       ROW_NUMBER() OVER (PARTITION BY a.course,a.lesson ORDER BY a.started,a.id) AS turn,
+       ROW_NUMBER() OVER (PARTITION BY a.course,a.lesson,a.mode ORDER BY a.started,a.id) AS turn,
        t.reported
        FROM attempts a JOIN courses c ON c.id=a.course
        LEFT JOIN (SELECT t.attempt,MAX(t.reported) AS reported FROM live_study_tabs t
