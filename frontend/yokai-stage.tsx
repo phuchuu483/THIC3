@@ -1,3 +1,4 @@
+import {ShadowStage} from './shadow-stage'
 import {isCrystalPair,grapple,grappleDuration} from './kaiju'
 import {impactTime} from './marked-strike'
 import {restSheet} from './sage-assets'
@@ -24,6 +25,10 @@ type Press={path:MotionPath;duel:boolean;id:number;start:number;from:Point;aim:P
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
 
 export function FighterStage(props:Props){
+ if(props.cast.length===1&&props.cast[0].fighter.sheet==='Zzz')return <ShadowStage member={props.cast[0]} reduced={props.reduced} quality={props.quality}/>
+ return <StandardStage {...props}/>
+}
+function StandardStage(props:Props){
  const root=useRef<HTMLDivElement>(null),latest=useRef(props)
  latest.current=props
  useEffect(()=>{
