@@ -188,7 +188,7 @@ export function ShadowStage(props:Props){
    b.hidden=false;b.dataset.action=morph?'transform':flight?'bounce':glide?'glide':press?.drag?'drag':held>=0?'charge':shot?'cast':moving?'run':'idle'
    if(b.dataset.form!==String(row)||b.dataset.unlocked!==String(ownsCar())){
    b.dataset.unlocked=String(ownsCar())
-   const title=(row?'Shadow Car':'zzz')+' · '+[0,1,2,3,4].map((s)=>['Bấm','Bấm đúp','Giữ','Bấm 3 lần','Xoay rồi thả'][s]+' '+nameOf(row,s)).join(' · ')+(ownsCar()?' · Chuột phải để '+(row?'xuống xe':'gọi xe'):' · Mua Shadow Car trong cửa hàng')
+   const title=(row?'Batmobile':'Batman')+' · '+[0,1,2,3,4].map((s)=>['Bấm','Bấm đúp','Giữ','Bấm 3 lần','Xoay rồi thả'][s]+' '+nameOf(row,s)).join(' · ')+(ownsCar()?' · Chuột phải để '+(row?'xuống xe':'gọi xe'):' · Mua Batmobile trong cửa hàng')
    b.title=title
    }
    b.dataset.form=String(row)
@@ -200,8 +200,8 @@ export function ShadowStage(props:Props){
   const observer=new ResizeObserver(layout)
   const nav=document.querySelector('.ph-nav')
   if(nav)observer.observe(nav)
-  shadowArt(c).then(paint=>{if(!abort.signal.aborted){art=paint;raf=requestAnimationFrame(draw)}}).catch(error=>console.warn('Không tải được zzz',error))
+  shadowArt(c).then(paint=>{if(!abort.signal.aborted){art=paint;raf=requestAnimationFrame(draw)}}).catch(error=>console.warn('Không tải được Batman',error))
   return ()=>{abort.abort();observer.disconnect();cancelAnimationFrame(raf)}
  },[quality,reduced,props.member.lane])
- return createPortal(<div ref={root} className="kurama-stage" data-team="solo"><canvas className="kurama-fx" aria-hidden="true"/><button type="button" hidden className="kurama-grip" aria-label="zzz" data-pet="pet-zzz"/></div>,document.body)
+ return createPortal(<div ref={root} className="kurama-stage" data-team="solo"><canvas className="kurama-fx" aria-hidden="true"/><button type="button" hidden className="kurama-grip" aria-label="Batman" data-pet="pet-zzz"/></div>,document.body)
 }

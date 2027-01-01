@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
 import {canDuel,fighters,skins,petSeed,petCardName,petCardRequirement,missingSkinRequirement} from './pixel-pets.mjs';
 
 // Resolve the same extensionless local TypeScript imports as Vite.
@@ -15,7 +17,7 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','zzz'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
  assert.equal(skins.length,67);
  for(const f of fighters){
@@ -24,7 +26,7 @@ test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()
   for(const s of skins.filter(s=>s.owner===f.id)){
    assert.equal(petCardRequirement(s.id,()=>false),f.team==='friends'?f.name:previous);
    assert.equal(petCardRequirement(s.id,key=>s.requires.includes(key)),undefined);
-   previous=f.sheet==='Buu'||s.name.endsWith(' Mode')||s.name.endsWith(' '+f.name)?s.name:f.name+' '+s.name;
+   previous=f.sheet==='Buu'||f.sheet==='Zzz'||s.name.endsWith(' Mode')||s.name.endsWith(' '+f.name)?s.name:f.name+' '+s.name;
    assert.equal(petCardName(s.id),previous);
   }
  }
@@ -228,14 +230,35 @@ test('Kaiju chỉ đấu với nhau và mỗi dạng mở sau dạng trước',(
  }
 })
 
-test('zzz hoạt động độc lập, Shadow Car mở sau zzz và có năm thao tác riêng',()=>{
+test('Đổi tên mặc định một lần, giữ giá, tồn kho và nội dung tùy chỉnh',()=>{
+ const db=new DatabaseSync(':memory:')
+ try{
+  for(const file of ['shop-products','shop-settings'])db.exec(readFileSync(new URL('./cloud/'+file+'.sql',import.meta.url),'utf8'))
+  db.exec(petSeed)
+  db.exec(`UPDATE shop_products SET title='zzz',description='Tùy chỉnh',stock=8,original=750 WHERE id='pet-zzz';
+    UPDATE shop_products SET title='zzz · Shadow Car',description='Bậc 1 · Mở sau zzz.' WHERE id='skin-zzz-1';`)
+  const read=()=>db.prepare("SELECT title,description,stock,original,version FROM shop_products WHERE id IN ('pet-zzz','skin-zzz-1') ORDER BY id").all()
+  db.exec(petSeed)
+  const rows=read()
+  assert.deepEqual(rows.map(r=>r.title),['Batman','Batmobile'])
+  assert.deepEqual([rows[0].description,rows[0].stock,rows[0].original],['Tùy chỉnh',8,750])
+  assert.equal(rows[1].description,'Bậc 1 · Mở sau Batman.')
+  db.exec(petSeed)
+  assert.deepEqual(read(),rows)
+  db.exec("UPDATE shop_products SET title='Tên riêng' WHERE id='pet-zzz'")
+  db.exec(petSeed)
+  assert.equal(read()[0].title,'Tên riêng')
+ }finally{db.close()}
+})
+
+test('Batman hoạt động độc lập, Batmobile mở sau Batman và có năm thao tác riêng',()=>{
  const z=fighters.find(f=>f.id==='pet-zzz')
  assert.ok(z)
  assert.deepEqual(fighters.filter(p=>canDuel(p,z)||canDuel(z,p)),[])
  const car=skins.find(s=>s.owner===z.id)
  assert.equal(car.id,'skin-zzz-1')
  assert.deepEqual(car.requires,[z.id])
- assert.equal(missingSkinRequirement(car.id,()=>false),'zzz')
+ assert.equal(missingSkinRequirement(car.id,()=>false),'Batman')
  assert.equal(missingSkinRequirement(car.id,key=>key===z.id),undefined)
  for(const [i,item] of [z,car].entries()){
   assert.ok(petSeed.includes("'/assets/"+item.id+".webp','item','"+(i?'Skin nhân vật':'Nhân vật')+"',9999,500"))

@@ -27,13 +27,13 @@ export const fighters=[
  {id:'pet-ghidorah',name:'King Ghidorah',sheet:'Ghidorah',team:'kaiju',skill:'Gravity Beams',color:'#ffa800'},
  {id:'pet-spacegodzilla',name:'SpaceGodzilla',sheet:'SpaceGodzilla',team:'kaiju',skill:'Tia Corona',color:'#9b61ff'},
  {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'},
- {id:'pet-zzz',name:'zzz',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'}
+ {id:'pet-zzz',name:'Batman',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const costumes=['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>[name,i+1]);
 const forms={
- Zzz:[['Shadow Car',1]],
+ Zzz:[['Batmobile',1]],
  Godzilla:[['Evolved Godzilla',1],['Burning Godzilla',2],['Cosmic Godzilla',3]],
  Ghidorah:[['Supercharged Ghidorah',1],['Mecha King Ghidorah',2]],
  Nobita:costumes,
@@ -64,7 +64,7 @@ export const skins=fighters.flatMap(p=>{
  const requires=[p.id];
  return (forms[p.sheet]??[]).map(([name,row,number],index)=>{
   const id='skin-'+p.id.slice(4)+'-'+(number??index+1);
-  const skin={id,owner:p.id,name,title:p.name+' · '+name,row,requires:[...requires]};
+  const skin={id,owner:p.id,name,title:p.sheet==='Zzz'?name:p.name+' · '+name,row,requires:[...requires]};
   // Costumes are alternatives, not successive power levels.
   if(p.team!=='friends')requires.push(id);
   return skin;
@@ -121,7 +121,7 @@ function oldDuelNote(id,text){
         id==='pet-doraemon'&&text==='Đèn pin thu nhỏ · Bật cùng Nobita để giao đấu.';
 }
 const catalog=fighters.map(p=>{
- if(p.sheet==='Zzz')return [p.id,p.name,p.id,'Nhân vật','Giữ rồi thả để bắn móc · Mua Shadow Car để gọi xe bằng chuột phải.'];
+ if(p.sheet==='Zzz')return [p.id,p.name,p.id,'Nhân vật','Giữ rồi thả để bắn móc · Mua Batmobile để gọi xe bằng chuột phải.'];
  if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote];
  if(p.sheet==='Minato'||p.sheet==='Tobirama')return [p.id,p.name,p.id,'Nhân vật',p.sheet==='Minato'?'Giữ để tụ Ōdama Rasengan · Mua Kurama Chakra Mode trong cửa hàng để đổi dạng.':'Giữ để gọi Thủy Long Đạn · Chuột phải để dùng Phi Lôi Thần Trảm.'];
  const rivals=opponentLists.get(p.id);
@@ -205,4 +205,12 @@ export function orderedPetProducts(products){
 export const petSeed='INSERT OR IGNORE INTO shop_products (id,title,image,kind,category,stock,original,description) VALUES '+
  catalog.map(([id,name,image,category,description])=>
   "('"+id+"','"+name+"','/assets/"+image+".webp','item','"+category+"',9999,500,'"+description+"')"
- ).join(', ');
+ ).join(', ')+`
+ ON CONFLICT(id) DO UPDATE SET title=excluded.title,
+ description=CASE WHEN shop_products.description IN (
+   'Giữ rồi thả để bắn móc · Mua Shadow Car để gọi xe bằng chuột phải.',
+   'Bậc 1 · Mở sau zzz.'
+ ) THEN excluded.description ELSE shop_products.description END,
+ version=shop_products.version+1
+ WHERE (shop_products.id='pet-zzz' AND shop_products.title='zzz')
+    OR (shop_products.id='skin-zzz-1' AND shop_products.title='zzz · Shadow Car')`;

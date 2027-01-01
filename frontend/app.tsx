@@ -367,7 +367,6 @@ function AccountMenu({phone=false}:{phone?:boolean}){
       <div><signed.StudentAvatar/><strong>{titleName()}<small>{title||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small></strong></div>
       <button data-action="personal-profile">{icon('user')} Hồ sơ</button>
       <signed.GradebookLink/>
-      <button disabled={!state.course} onClick={()=>void openChat(undefined,true).catch(e=>flash(errorMessage(e),true))}>{icon('book')} Ghi chú của em</button>
       <button onClick={()=>document.querySelector<HTMLDialogElement>('.wh-settings .settings-dialog')?.showModal()}>{icon('gear')} Cài đặt</button>
       <button data-action="logout">{icon('logout')} Đăng xuất</button>
     </div>
