@@ -15,7 +15,7 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','zzz'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
  assert.equal(skins.length,67);
  for(const f of fighters){
@@ -228,14 +228,14 @@ test('Kaiju chỉ đấu với nhau và mỗi dạng mở sau dạng trước',(
  }
 })
 
-test('zzz hoạt động độc lập, Shadow Car mở sau zzz và có năm thao tác riêng',()=>{
+test('Batman hoạt động độc lập, Batmobile mở sau Batman và có năm thao tác riêng',()=>{
  const z=fighters.find(f=>f.id==='pet-zzz')
  assert.ok(z)
  assert.deepEqual(fighters.filter(p=>canDuel(p,z)||canDuel(z,p)),[])
  const car=skins.find(s=>s.owner===z.id)
  assert.equal(car.id,'skin-zzz-1')
  assert.deepEqual(car.requires,[z.id])
- assert.equal(missingSkinRequirement(car.id,()=>false),'zzz')
+ assert.equal(missingSkinRequirement(car.id,()=>false),'Batman')
  assert.equal(missingSkinRequirement(car.id,key=>key===z.id),undefined)
  for(const [i,item] of [z,car].entries()){
   assert.ok(petSeed.includes("'/assets/"+item.id+".webp','item','"+(i?'Skin nhân vật':'Nhân vật')+"',9999,500"))

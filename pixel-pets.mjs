@@ -27,13 +27,13 @@ export const fighters=[
  {id:'pet-ghidorah',name:'King Ghidorah',sheet:'Ghidorah',team:'kaiju',skill:'Gravity Beams',color:'#ffa800'},
  {id:'pet-spacegodzilla',name:'SpaceGodzilla',sheet:'SpaceGodzilla',team:'kaiju',skill:'Tia Corona',color:'#9b61ff'},
  {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'},
- {id:'pet-zzz',name:'zzz',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'}
+ {id:'pet-zzz',name:'Batman',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
 const costumes=['Pháp sư','Cao bồi','Siêu nhân','Phi hành gia'].map((name,i)=>[name,i+1]);
 const forms={
- Zzz:[['Shadow Car',1]],
+ Zzz:[['Batmobile',1]],
  Godzilla:[['Evolved Godzilla',1],['Burning Godzilla',2],['Cosmic Godzilla',3]],
  Ghidorah:[['Supercharged Ghidorah',1],['Mecha King Ghidorah',2]],
  Nobita:costumes,
@@ -121,7 +121,7 @@ function oldDuelNote(id,text){
         id==='pet-doraemon'&&text==='Đèn pin thu nhỏ · Bật cùng Nobita để giao đấu.';
 }
 const catalog=fighters.map(p=>{
- if(p.sheet==='Zzz')return [p.id,p.name,p.id,'Nhân vật','Giữ rồi thả để bắn móc · Mua Shadow Car để gọi xe bằng chuột phải.'];
+ if(p.sheet==='Zzz')return [p.id,p.name,p.id,'Nhân vật','Giữ rồi thả để bắn móc · Mua Batmobile để gọi xe bằng chuột phải.'];
  if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote];
  if(p.sheet==='Minato'||p.sheet==='Tobirama')return [p.id,p.name,p.id,'Nhân vật',p.sheet==='Minato'?'Giữ để tụ Ōdama Rasengan · Mua Kurama Chakra Mode trong cửa hàng để đổi dạng.':'Giữ để gọi Thủy Long Đạn · Chuột phải để dùng Phi Lôi Thần Trảm.'];
  const rivals=opponentLists.get(p.id);
@@ -172,6 +172,12 @@ const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-
 const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
 export function orderedPetProducts(products){
  products=products.map(p=>{
+  if(p.id==='pet-zzz'||p.id==='skin-zzz-1'){
+   const oldTitle=p.id==='pet-zzz'?'zzz':'zzz · Shadow Car';
+   const row=catalog.find(item=>item[0]===p.id);
+   const oldNote=p.id==='pet-zzz'?'Giữ rồi thả để bắn móc · Mua Shadow Car để gọi xe bằng chuột phải.':'Bậc 1 · Mở sau zzz.';
+   if(p.title===oldTitle||p.description===oldNote)return {...p,title:p.title===oldTitle?row[1]:p.title,description:p.description===oldNote?row[4]:p.description};
+  }
   if(oldDuelNote(p.id,p.description)||obsoleteNotes.has(p.id)&&p.description===obsoleteNotes.get(p.id))return {...p,description:catalog.find(row=>row[0]===p.id)[4]};
   if(p.id==="skin-sasuke-1"&&p.title==="Sasuke · Ấn chú cấp 2")return {...p,title:"Sasuke · Rinne Sharingan"};
   if(p.id==="skin-sasuke-2"&&p.description==="Bậc 2 · Mở sau Sasuke · Ấn chú cấp 2.")return {...p,description:"Bậc 2 · Mở sau Sasuke · Rinne Sharingan."};

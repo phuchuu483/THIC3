@@ -1,10 +1,10 @@
+import {changeMs,changeTime,moveRate,previewCast} from './shadow-timing'
 import {formSkill} from './fighter-kits'
 type C=CanvasRenderingContext2D
 type Pose=Partial<Record<'walk'|'jump'|'squat'|'hit'|'kick'|'wrist'|'hook'|'cape'|'spin'|'dir'|'size',number>>
 type Car=Partial<Record<'open'|'angle'|'speed'|'roll'|'lit'|'gun'|'pods'|'low'|'spray'|'aim',number>>
 const cells:Record<string,[number,number,number,number,number,number,number,number]>={"boot":[0,0,140,112,-40,-70,100,80],"fist":[144,0,119,106,-42,-38,85,76],"body":[267,0,223,196,162,190,159,140],"guard":[494,0,140,112,128,178,100,80],"head":[638,0,308,322,130,0,220,230],"cloak":[0,326,504,314,10,167,360,224],"v0":[508,326,386,242,0,0,508,319],"v1":[898,326,292,241,0,0,384,317],"v2":[0,644,398,231,0,0,524,304],"v3":[402,644,382,258,0,0,503,340],"v4":[788,644,299,260,0,0,393,342],"v5":[0,908,408,320,0,0,537,421]}
 const {PI,cos,sin,abs,min,max}=Math,TAU=2*PI
-export const durations=[[2.4,2.4,2.4,3,4],[2.3,2.9,3.3,2.6,3.6]]
 export const nameOf=(row:number,slot:number)=>slot===4?(row?'Death Drift':'Blade Storm'):formSkill('Zzz',row,slot)!.name
 // Local coordinates are measured from the feet, with a 230-unit standing height.
 export async function shadowArt(c:C){
@@ -234,17 +234,20 @@ export async function shadowPreview(c:C,row:number,mode:string){
   const t=ms/1000
   c.clearRect(0,0,640,360);c.save();c.lineJoin=c.lineCap='round'
   if(mode==='Biến hình'){
-   const rev=t%6>=3
-   c.translate(rev?410:190,310);c.scale(.68,.68);paint.transform(t%3,rev,324)
+   const rev=Math.floor(ms/changeMs)%2===1
+   c.translate(rev?410:190,310);c.scale(.68,.68);paint.transform(changeTime(ms%changeMs),rev,324)
   }else if(mode==='Di chuyển'){
-   const x=145+350*(1-abs(t%4/2-1))
-   c.translate(x,305);c.scale(t%4<2?.57:-.57,.57)
-   if(row)paint.car(0,0,t,{roll:t*4,speed:.4})
-   else paint.hero(0,0,t,{walk:sin(t*11),cape:.68})
+   const distance=ms*moveRate[row]*230*.57
+   const x=145+350-abs(distance%700-350)
+   c.translate(x,305);c.scale(distance%700<350?.57:-.57,.57)
+   if(row)paint.car(0,0,t,{roll:distance/(72*.57),speed:.4})
+   else paint.hero(0,0,t,{walk:sin(ms*moveRate[row]*6),cape:.68})
   }else{
-   const slot=Math.floor(t/4)%5
+   const {slot,time,idle}=previewCast(row,ms)
    c.translate(slot===4?320:150,301);c.scale(.56,.56)
-   paint.cast(row,slot,min(t%4,durations[row][slot]-.001),600,-124)
+   if(!idle)paint.cast(row,slot,time,600,-124)
+   else if(row)paint.car(0,0,t)
+   else paint.hero(0,0,t)
    c.restore();c.save();c.font='bold 20px sans-serif';c.fillStyle='#232d53';c.textAlign='center'
    c.fillText(nameOf(row,slot),320,345)
   }
