@@ -59,21 +59,14 @@ function* read(url,user,fail,chatRoute,pending,withClasses){
    const day=86400000, offset=7*3600000;
    const today=Math.floor((now()+offset)/day);
    const daily=yield* query(`SELECT CAST((ended+?)/? AS INTEGER) AS day,COUNT(*) AS total
-<<<<<<< HEAD
     FROM attempts a JOIN courses c ON c.id=a.course JOIN majors m ON m.id=c.major AND m.active=1 WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
-   const recent=yield* query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent
-    FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
-    WHERE a.ended IS NOT NULL AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0) ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
-=======
-    FROM attempts WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
    const recent=yield* query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent,
     a.lesson,a.mode,json_array_length(a.questions) AS size,
     (SELECT COUNT(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered,
     ${withClasses?'lc.room':'NULL'} AS room
     FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
     ${withClasses?'LEFT JOIN lookup_classes lc ON lc.owner=a.user':''}
-    WHERE a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
->>>>>>> 0d1c7072e70187689a219707295ee53f246be23b
+    WHERE a.ended IS NOT NULL AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0) ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
    return {today,daily,recent};
   }
  if(pending)return yield* get('SELECT COUNT(*) AS pending FROM training_notes t JOIN courses c ON c.id=t.course JOIN majors m ON m.id=c.major WHERE reply IS NULL AND m.active=1');
