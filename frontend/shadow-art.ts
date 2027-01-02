@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {changeMs,changeTime,moveRate,previewCast} from './shadow-timing'
 import {formSkill} from './fighter-kits'
 type C=CanvasRenderingContext2D
@@ -235,17 +236,17 @@ export async function shadowPreview(c:C,row:number,mode:string){
   c.clearRect(0,0,640,360);c.save();c.lineJoin=c.lineCap='round'
   if(mode==='Biến hình'){
    const rev=Math.floor(ms/changeMs)%2===1
-   c.translate(rev?410:190,310);c.scale(.68,.68);paint.transform(changeTime(ms%changeMs),rev,324)
+   c.translate(rev?410:190,310);c.scale(.68*petScale,.68*petScale);paint.transform(changeTime(ms%changeMs),rev,324/petScale)
   }else if(mode==='Di chuyển'){
    const distance=ms*moveRate[row]*230*.57
    const x=145+350-abs(distance%700-350)
-   c.translate(x,305);c.scale(distance%700<350?.57:-.57,.57)
-   if(row)paint.car(0,0,t,{roll:distance/(72*.57),speed:.4})
+   c.translate(x,305);c.scale((distance%700<350?.57:-.57)*petScale,.57*petScale)
+   if(row)paint.car(0,0,t,{roll:distance/(72*.57*petScale),speed:.4})
    else paint.hero(0,0,t,{walk:sin(ms*moveRate[row]*6),cape:.68})
   }else{
    const {slot,time,idle}=previewCast(row,ms)
-   c.translate(slot===4?320:150,301);c.scale(.56,.56)
-   if(!idle)paint.cast(row,slot,time,600,-124)
+   c.translate(slot===4?320:150,301);c.scale(.56*petScale,.56*petScale)
+   if(!idle)paint.cast(row,slot,time,600/petScale,-124/petScale)
    else if(row)paint.car(0,0,t)
    else paint.hero(0,0,t)
    c.restore();c.save();c.font='bold 20px sans-serif';c.fillStyle='#232d53';c.textAlign='center'

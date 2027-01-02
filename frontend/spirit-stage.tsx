@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {effect,clamp,nextEffect,palettes} from './spirit-effects'
@@ -43,10 +44,11 @@ export async function previewSpirit(c:C,s:string,e:number,mode:string){
   const distance=183*(1-Math.cos(ms/1050))
   const travel=366*Math.floor(ms/(1050*Math.PI))+(Math.sin(ms/1050)<0?366-distance:distance)
   c.translate(skills?119:137+distance,279-(wings(s,e)?36*Math.sin(ms/560):0))
-  c.scale(!skills&&Math.sin(ms/1050)<0?-1.9:1.9,1.9)
+  const zoom=1.9*petScale
+  c.scale(!skills&&Math.sin(ms/1050)<0?-zoom:zoom,zoom)
   const stride=strideScale(s)
   const phase=skills?ms/156:travel/(190*stride)
-  paintSpirit(c,img,s,e,ms,phase,Math.floor(ms/3400)%3,skills?ms%3400:-1,196,0,'move')
+  paintSpirit(c,img,s,e,ms,phase,Math.floor(ms/3400)%3,skills?ms%3400:-1,196/petScale,0,'move')
   c.restore()
  }
 }
@@ -68,7 +70,7 @@ export function SpiritStage({species:s,row:e,lane,reduced}:Props){
    const rect=document.querySelector('.ph-nav')?.getBoundingClientRect()
    const old=w
    w=innerWidth;h=(rect?.height&&rect.top>0?rect.top:innerHeight)-6
-   size=Math.min(w<720?78:104,w/3,h/3)
+   size=petScale*Math.min(w<720?78:104,w/3,h/3)
    x=old?x*w/old:w*(lane ? .76 : .24)
    if(!old||(!drag&&!fall&&!fly))y=floor()
    bounds()

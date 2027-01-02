@@ -104,12 +104,12 @@ test('Sáu dạng Kaiju dùng đúng ảnh di chuyển, tụ lực, tấn công 
 
 test('Kaiju giảm một nửa và chừa chỗ cho đối thủ trên màn hình nhỏ',()=>{
  for(const pet of fighters.filter(f=>f.team==='kaiju')){
-  assert.equal(stageSize(pet,104,1440,800,true),104*1.28*3/2)
-  assert.equal(stageSize(pet,78,390,800,false),78*1.28*3/2)
-  assert.ok(stageSize(pet,78,390,800,true)===390*.21)
-  assert.ok(stageSize(pet,78,740,300,true)<145)
+  assert.equal(stageSize(pet,104,1440,800,true),104*1.28*3/2*1.15)
+  assert.equal(stageSize(pet,78,390,800,false),78*1.28*3/2*1.15)
+  assert.ok(stageSize(pet,78,390,800,true)===390*.21*1.15)
+  assert.ok(stageSize(pet,78,740,300,true)<145*1.15)
  }
- assert.equal(stageSize(fighters.find(f=>f.sheet==='Goku'),104,1440,800,true),104)
+ assert.equal(stageSize(fighters.find(f=>f.sheet==='Goku'),104,1440,800,true),104*1.15)
 })
 
 test('18 chiêu Kaiju có tên riêng và vẽ được ở cả hai hướng',()=>{

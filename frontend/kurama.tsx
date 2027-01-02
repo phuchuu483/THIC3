@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {gogetaCast,gogetaIdle} from './gogeta'
 import {friezaCast} from './frieza'
 import {energyBow} from './indora'
@@ -419,7 +420,7 @@ function mountPet(canvas:HTMLCanvasElement,fighter:Fighter|undefined,lane:number
     if(W&&airborne())startX*=innerWidth/W
     const ratio=W?x/W:lane ? .85:.28
     W=innerWidth
-    size=Math.min(innerWidth<720?78:104,W/3,innerHeight/4)
+    size=petScale*Math.min(innerWidth<720?78:104,W/3,innerHeight/4)
     H=Math.ceil(Math.min(innerHeight-bottom,size*3.2))
     top=innerHeight-bottom-H
     ground=H-5-Math.round(size*.86*lane)

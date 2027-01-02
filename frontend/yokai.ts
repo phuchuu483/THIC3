@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {arts,formIndex} from './yokaiSkills'
 
 type C=CanvasRenderingContext2D
@@ -244,7 +245,7 @@ export async function previewYokai(c:C,sheet:string,row:number,mode:string){
   const elapsed=Math.max(0,time),t=elapsed%2800,slot=Math.floor(elapsed/2800)%3
   const changing=mode==='Biến hình',running=mode==='Di chuyển'
   const current=changing&&t<850?0:row,form=formIndex(sheet,current)
-  const s=mode==='Kỹ năng'?113:changing&&sheet==='Sesshomaru'&&row===1?105:150,dir=running&&t>1400?-1:1
+  const s=petScale*(mode==='Kỹ năng'?113:changing&&sheet==='Sesshomaru'&&row===1?105:150),dir=running&&t>1400?-1:1
   const x=running?160+320*(1-Math.abs(1-t/1400)):changing?320:142
   c.clearRect(0,0,640,360)
   if(!running&&!changing){

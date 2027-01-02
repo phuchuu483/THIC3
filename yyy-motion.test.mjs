@@ -12,7 +12,7 @@ const {outputFiles}=buildSync({stdin:{contents:`
  external:['react','react-dom','react/jsx-runtime'],write:false})
 
 function setup(w,h){
- const s=w<720?78:104,header=60
+ const s=(w<720?78:104)*1.15,header=60
  const canvas={style:{}},listeners={},button={style:{},dataset:{},addEventListener(type,fn){listeners[type]=fn},setPointerCapture(){}}
  const root={querySelector:tag=>tag==='canvas'?canvas:button}
  let frames=[],clock=0,depth=0,draws=0

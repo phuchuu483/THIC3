@@ -10913,8 +10913,9 @@ dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1510px,calc(100vw - 36px));
 .pc .pc-columns button:focus-visible,.pc .pc-filter button:focus-visible{outline:3px solid #0f6be7;outline-offset:2px}
 .pc .pc-library label:focus-within{border-color:var(--blue)}
 .pc .pc-banner{position:relative;border-radius:19px;isolation:isolate;overflow:hidden;background:linear-gradient(105deg,#002568b8,transparent 51%),url(/assets/collection-sky.webp) center/cover}
-.pc .cm-preview{position:relative;height:calc(var(--pc-art) + 54px);display:flex;align-items:center;justify-content:center;padding-bottom:48px}
-.pc .cm-preview img{position:absolute;left:62%;bottom:15%;transform:translateX(-50%);height:84%;width:54%;object-fit:contain;filter:drop-shadow(0 0 3px #fffbd9) drop-shadow(0 0 11px #ffbc16)}
+.pc .cm-preview{--preview-height:calc(var(--pc-art) + 54px);position:relative;height:var(--preview-height);display:flex;align-items:center;justify-content:center;padding-bottom:48px}
+.pc .cm-preview:has(img){height:calc(var(--preview-height) * 1.15)}
+.pc .cm-preview img{position:absolute;left:62%;bottom:15%;transform:translateX(-50%);height:84%;width:62.1%;object-fit:contain;filter:drop-shadow(0 0 3px #fffbd9) drop-shadow(0 0 11px #ffbc16)}
 .pc .cm-preview:has(img)::before{content:"";position:absolute;inset:0 9% 12% 31%;background:radial-gradient(ellipse closest-side,#fff7cb 10%,#ffde6099 55%,transparent)}
 .pc .cm-preview canvas{width:100%;height:100%;object-fit:contain;max-width:none}
 .pc .cm-preview>div{position:absolute;bottom:10px;inset-inline:3%;gap:2%;flex-wrap:nowrap}
@@ -10958,7 +10959,7 @@ dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1510px,calc(100vw - 36px));
  .pc .pc-cards img{height:8dvh}
 }
 @container(max-width:850px){
- .pc .cm-preview{height:clamp(245px,39dvh,390px)}
+ .pc .cm-preview{--preview-height:clamp(245px,39dvh,390px)}
  .pc .pc-filter button{padding:7px 10px}
  .pc .pc-list{gap:4px}
  .pc .pc-list[data-many=true]{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -10975,8 +10976,8 @@ dialog.settings-dialog.lumi-prefs:has(.pc){width:min(1510px,calc(100vw - 36px));
  .pc .pc-filter button{font-size:12px;padding:6px 8px}
  .pc .pc-filter button:not(:first-child)::before{display:none}
  .pc .pc-title small{font-size:11px}
- .pc .cm-preview{height:clamp(255px,77cqw,355px)}
- .pc .cm-preview img{bottom:18%;height:81%;width:61%;left:65%}
+ .pc .cm-preview{--preview-height:clamp(255px,77cqw,355px)}
+ .pc .cm-preview img{bottom:18%;height:81%;width:70.15%;left:64.9%}
  .pc .cm-preview button.button{flex:1;padding:4px 1px;font-size:11px}
  .pc .pc-caption{font-size:clamp(17px,5.5cqw,26px)}
  .pc .pc-hint{font-size:11px}

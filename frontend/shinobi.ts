@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {obito} from './obito'
 import {itachi} from './itachi'
 import {markedStrike,blinkTime,impactTime,returnTime} from './marked-strike'
@@ -590,7 +591,7 @@ export async function previewNinja(c:C,sheet:string,row:number,mode:string){
   const pose=moving?(phase<1150?6+Math.floor(phase/92)%6:phase<1320?2:phase<1710?4:5):sheet==='Sasuke'?(form===0?26:form===2?18:0):0
   const pos={x:skills?137:move?117+405*sat(phase/1900):320,y:320-(moving?96*sin(Math.PI*sat((phase-1320)/390)):0)}
   const large=skills&&slot===2&&((sheet==='Naruto'&&row===0)||sheet==='Minato')
-  ninja(c,art,sheet,form,pos,1,skills?(large&&sheet!=='Minato'?106:116):154,t,pose,
+  ninja(c,art,sheet,form,pos,1,petScale*(skills?(large&&sheet!=='Minato'?106:116):154),t,pose,
    skills&&phase<end?{age:phase,slot,target:{x:505,y:large?185:245},landed:phase>=contact}:undefined,morph,false,0,row)
   if(skills){
    c.fillStyle='#161932';c.textAlign='center';c.font='bold 21px sans-serif'

@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {YyyStage} from './yyy-stage'
 import {ShadowStage} from './shadow-stage'
 import {isCrystalPair,grapple,grappleDuration} from './kaiju'
@@ -39,7 +40,7 @@ function StandardStage(props:Props){
   const node=root.current!,canvas=node.querySelector('canvas')!,c=canvas.getContext('2d')!
   const abort=new AbortController(),options={signal:abort.signal}
   const {cast,reduced}=latest.current,pair=cast.length===2
-  let W=0,H=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
+  let W=0,H=0,baseSize=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
   const founders=cast[0].fighter.team==='founders'
   const shinobi=cast[0].fighter.team==='ninja'
   const kaiju=cast[0].fighter.team==='kaiju'
@@ -77,7 +78,7 @@ function StandardStage(props:Props){
   let finish:{victim:Pet;attacker:Pet;start:number;landed:boolean}|null=null
   const floor=(p:Pet)=>H-6-(pair?0:p.lane*S*.9)
   const form=(p:Pet)=>formIndex(p.sheet,p.row)
-  const size=(p:Pet)=>standard?stageSize(p.fighter,S,W,floor(p),pair):shinobi?S:S*scaleFor(form(p))
+  const size=(p:Pet)=>standard?stageSize(p.fighter,baseSize,W,floor(p),pair):shinobi?S:S*scaleFor(form(p))
   const clashHeight=()=>H-6-(kaiju?size(pets[0])*.43:S*.58)
   const clashX=()=>{
    if(!kaiju||duelStart<0)return W/2
@@ -91,7 +92,8 @@ function StandardStage(props:Props){
    W=innerWidth
    const nav=document.querySelector('.ph-nav')?.getBoundingClientRect()
    H=nav?.height&&nav.top>0?nav.top:innerHeight
-   S=Math.min(W<720?78:104,W/(pair?4.7:3),H/3)
+   baseSize=Math.min(W<720?78:104,W/(pair?4.7:3),H/3)
+   S=baseSize*petScale
    const dpr=Math.min(devicePixelRatio||1,[1,1.25,1.6][props.quality])
    canvas.width=W*dpr;canvas.height=H*dpr
    canvas.style.width=W+'px';canvas.style.height=H+'px'

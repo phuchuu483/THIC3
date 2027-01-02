@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {MotionPath,bounce,volleyCount,volleyAngle,furyTime,type Flight} from './fighter-motion'
 import {dizzy,fury} from './fighter-gestures'
 import {travel} from './friend-motion'
@@ -40,7 +41,7 @@ export function FriendStage(props:Props){
    w=innerWidth
    const nav=document.querySelector('.ph-nav')?.getBoundingClientRect()
    h=nav?.height&&nav.top>0?nav.top:innerHeight
-   s=Math.min(w<720?82:112,w/3.8,h/3)
+   s=petScale*Math.min(w<720?82:112,w/3.8,h/3)
    const d=Math.min(devicePixelRatio||1,[1,1.4,2][quality]??1)
    canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px'
    c.setTransform(d,0,0,d,0,0)

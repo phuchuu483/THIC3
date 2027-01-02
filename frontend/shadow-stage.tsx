@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {MotionPath,bounce,clamp,type Flight,type Point} from './fighter-motion'
@@ -33,7 +34,7 @@ export function ShadowStage(props:Props){
    width=innerWidth
    const nav=document.querySelector('.ph-nav')?.getBoundingClientRect()
    height=nav?.height&&nav.top>0?nav.top:innerHeight
-   size=Math.min(width<720?78:104,width/4.3,height/3.7)
+   size=petScale*Math.min(width<720?78:104,width/4.3,height/3.7)
    floor=height-6-size*latest.current.member.lane*.9;scale=size/230
    const dpr=Math.min(devicePixelRatio||1,[1,1.25,1.6][quality])
    canvas.width=width*dpr;canvas.height=height*dpr

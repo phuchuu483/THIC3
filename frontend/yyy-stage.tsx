@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {MotionPath,bounce,clamp,type Flight,type Point} from './fighter-motion'
@@ -37,7 +38,7 @@ export function YyyStage({member,quality,reduced}:{member:Member;quality:number;
    const nav=document.querySelector('.ph-nav')?.getBoundingClientRect()
    w=innerWidth;h=nav?.height&&nav.top>0?nav.top:innerHeight
    top=Math.min(header(),h*.5)
-   s=Math.min(w<720?78:104,w/4.3,(h-top)/3.4)
+   s=petScale*Math.min(w<720?78:104,w/4.3,(h-top)/3.4)
    floor=h-6-s*latest.current.lane*.9
    const dpr=Math.min(devicePixelRatio||1,[1,1.25,1.6][quality])
    canvas.width=w*dpr;canvas.height=h*dpr

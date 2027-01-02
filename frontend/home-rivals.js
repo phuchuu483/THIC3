@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {gogetaImpact,gogetaIdle,gogetaAura,gogetaCast,gogetaSkill,gogetaTrail} from './gogeta'
 import {aura,awaken} from './ichigo'
 import {friezaCast,friezaAura,friezaSkill,friezaAwaken} from './frieza'
@@ -81,7 +82,7 @@ export async function mountRivals(root, enabled, signal, overControl, team = 'cl
         const bottom=bar?.height && bar.top>top ? Math.min(innerHeight,bar.top) : innerHeight;
         H = Math.max(1, bottom-top);
         if(flight && (W!==previousWidth || floorY()!==previousFloor))endFlight();
-        S = Math.min(innerWidth < 720 ? 75 : 102, W / 3, Math.max(40, H / 5));
+        S = petScale * Math.min(innerWidth < 720 ? 75 : 102, W / 3, Math.max(40, H / 5));
         const scale = Math.min(devicePixelRatio || 1, 1.5);
         canvas.width = W * scale;
         canvas.height = H * scale;

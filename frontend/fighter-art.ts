@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {paintKaiju,isCrystalPair} from './kaiju'
 import {paintConan,conanEnd,aptxDuration} from './conan'
 import {meal} from './meal'
@@ -93,7 +94,8 @@ export function fighterSize(f:Fighter){
 // Leave room for a stride, knockback, and the second fighter on narrow stages.
 export function stageSize(f:Fighter,baseSize:number,width:number,floor:number,pair:boolean){
  const desired=baseSize*fighterSize(f)
- return f.team==='kaiju'?Math.max(1,Math.min(desired,width*(pair ? .21:.41),(floor-10)/2.28)):desired
+ const fitted=f.team==='kaiju'?Math.max(1,Math.min(desired,width*(pair ? .21:.41),(floor-10)/2.28)):desired
+ return fitted*petScale
 }
 function line(c:C,ink:string,width:number,...coords:number[]){
  c.beginPath();c.moveTo(coords[0],coords[1])
@@ -556,7 +558,7 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
  return (time:number)=>{
   if(fighter.team==='friends'&&mode==='Đổi đồ'){
    const cat=fighter.sheet==='Doraemon',age=time%(swapTime+900)
-   c.clearRect(0,0,640,360);c.save();c.translate(cat?320:224,320);c.scale(1.86,1.86)
+   c.clearRect(0,0,640,360);c.save();c.translate(cat?320:224,320);c.scale(1.86*petScale,1.86*petScale)
    dress(c,art,cat,(row+4)%5,row,age)
    c.restore();return
   }
@@ -568,7 +570,7 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
    const point=travel(fly?105:535,fly?535:105,phase,fly?122:0)
    c.clearRect(0,0,640,360)
    paintFriend(c,{fighter,art,row,pos:{x:point.x,y:315-point.lift},dir:fly?1:-1,
-    size:148,quality:2,time,frame:fly?10:4})
+    size:148*petScale,quality:2,time,frame:fly?10:4})
    return
   }
   const reverse=(fighter.sheet==='Conan'||(fighter.sheet==='Kurama'||fighter.team==='founders')&&row===1)&&mode==='Biến hình'&&Math.floor(time/2600)%2===1
@@ -582,7 +584,7 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
    ?travelFrame(fighter.sheet==='Kurama',age%1300/360,(1300-age%1300)/360):undefined
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
-  const size=fighter.team==='kaiju'?(cast?116:138):(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter)
+  const size=petScale*(fighter.team==='kaiju'?(cast?116:138):(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter))
   paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size,from:reverse?row:aptx?1:0,to:reverse?(aptx?1:0):row,
    quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<castDuration?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){

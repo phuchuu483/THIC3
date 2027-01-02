@@ -1,3 +1,4 @@
+import {petScale} from './pet-scale.js'
 import {clamp,type Point} from './fighter-motion'
 import {colors,durations,ease,mix,tau,thread,web} from './yyy-effects'
 import {castTime,swingPoint,type Bounds} from './yyy-motion'
@@ -313,7 +314,7 @@ export async function yyyArt(c:Brush){
 
 export async function yyyPreview(c:Brush,row:number,mode:string){
  const art=await yyyArt(c)
- const bounds={w:640,s:116,top:8,floor:348}
+ const bounds={w:640,s:116*petScale,top:8,floor:348}
  const path:Travel[]=[]
  if(mode==='Di chuyển'){
   const pos=point(1.64*bounds.s,bounds.floor)
@@ -326,11 +327,11 @@ export async function yyyPreview(c:Brush,row:number,mode:string){
   }
  }
  return (time:number)=>{
-  const t=time%2400,p=point(148,315),s=148
+  const t=time%2400,p=point(148,315),s=148*petScale
   c.clearRect(0,0,640,360)
   if(mode==='Biến hình'){
    const reverse=Math.floor(time/2400)%2
-   art.morph(reverse?row:0,reverse?0:row,Math.min(1,t/1000),point(320,310),1,220)
+   art.morph(reverse?row:0,reverse?0:row,Math.min(1,t/1000),point(320,310),1,220*petScale)
   }else if(mode==='Di chuyển'){
    const end=path[path.length-1],at=time%(end.start+end.ms)
    const part=path.find(a=>at<a.start+a.ms)??end
