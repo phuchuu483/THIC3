@@ -18,6 +18,7 @@ import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,techniq
 
 import {ninja,loadNinja,clash} from './shinobi'
 import {itachiTiming} from './itachi'
+import {beltReady,conanEnd} from './conan'
 import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
 type Member={fighter:Fighter;reverting?:boolean;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
 type Props={cast:Member[];reduced:boolean;quality:number}
@@ -118,10 +119,12 @@ function StandardStage(props:Props){
    return (other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-(kaiju?size(p)*.43:S*.52)})
   }
   function holdTarget(p:Pet,aim:Point){
+   if(p.sheet==='Conan')return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H)}
    if(p.sheet==='Minato'&&p.row===0)return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H-6)}
    return Math.hypot(aim.x-p.x,aim.y-p.y+size(p)*.45)<S*.55?defaultTarget(p):aim
   }
   function fire(p:Pet,slot:number,aim?:Point,heldMs?:number){
+   if(p.sheet==='Conan'&&p.row===0&&slot===2&&heldMs!==undefined)heldMs=Math.min(heldMs,beltReady)
    const target=aim??defaultTarget(p)
    p.dir=target.x>=p.x?1:-1
    // A short manual hold throws immediately. Automatic casts retain the full charge.
@@ -243,7 +246,8 @@ function StandardStage(props:Props){
    if(p.dir!==Math.sign(dist))p.distance=0
    p.dir=Math.sign(dist);p.running=true
    const ramp=founders ? .45+.55*unit(Math.min(p.distance,Math.abs(dist)/S)/.34):1
-   const step=Math.min(Math.abs(dist),dt*S*ramp*(form(p)===1? .0034:.0023))
+   const speed=p.sheet==='Conan'&&p.row===1 ? .0045 : form(p)===1 ? .0034 : .0023
+   const step=Math.min(Math.abs(dist),dt*S*ramp*speed)
    p.x+=p.dir*step;p.step+=step/(S*.24)
    p.distance+=step/S;p.remaining=(Math.abs(dist)-step)/S
    return true
@@ -328,7 +332,7 @@ function StandardStage(props:Props){
        }
       }
      }
-     const duration=p.sheet==='Itachi'?itachiTiming(p.row,shot.slot)[2]:shinobi||standard?end:castEnd
+     const duration=p.sheet==='Conan'?conanEnd(p.row,shot.slot):p.sheet==='Itachi'?itachiTiming(p.row,shot.slot)[2]:shinobi||standard?end:castEnd
      if(elapsed>duration){p.shot=null;delete p.button.dataset.skill}
     }
    }
@@ -565,7 +569,7 @@ function StandardStage(props:Props){
     if(standard){
      if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
      else if(p.running){
-      const fly=p.sheet==='Ghidorah'||p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&!isCrystalPair(p.sheet)&&p.sheet!=='Godzilla'&&p.sheet!=='Kurama'&&p.slot%skillCount(p.sheet,p.row)===2
+      const fly=p.sheet==='Ghidorah'||p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&!isCrystalPair(p.sheet)&&p.sheet!=='Godzilla'&&p.sheet!=='Kurama'&&p.sheet!=='Conan'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
       if(motion)y-=s*.39*motion.lift
       else if(fly&&!pair)y-=s*(kaiju ? .2:.48)*unit(Math.min(p.x,W-p.x)/s-.55)
@@ -580,9 +584,10 @@ function StandardStage(props:Props){
       if(p.rage>=0)frame=clock-p.rage<140?46:[47,48,27][volleyCount(clock-p.rage)%3]
      }
     }
-    const aim=hold&&a&&(founders||shinobi||isCrystalPair(p.sheet))?holdTarget(p,a.aim):a?.aim
-    if(hold&&(founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
-    const cast=hold&&a&&aim?{charged:t-a.start-340>=release,age:Math.min(release-1,t-a.start-340),target:aim,slot:2}:
+    const aim=hold&&a&&(p.sheet==='Conan'||founders||shinobi||isCrystalPair(p.sheet))?holdTarget(p,a.aim):a?.aim
+    if(hold&&(p.sheet==='Conan'||founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
+    const chargeLimit=p.sheet==='Conan'&&p.row===0?beltReady:release-1
+    const cast=hold&&a&&aim?{charged:t-a.start-340>=release,age:Math.min(chargeLimit,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start,ground:H-6}:undefined
     const grip=kaiju&&combo>=0&&clock-combo>=comboEnd?grapple(clock-combo-comboEnd,(round+leader)%3,p.sheet==='Ghidorah'||p.sheet==='Destoroyah'):null
     if(grip){
@@ -602,7 +607,7 @@ function StandardStage(props:Props){
      x=clamp(x,s*.5,W-s*.5)
      y=Math.max(y,s+8)
     }
-    const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
+    const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,from:p.from,to:p.to,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
       frame,kaijuPose:grip?.pose,kaijuSpin:grip?.spin,kaijuBolt:grip?.bolt,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
       rest:resting,restAge}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0,p.from,p.to,p.running?p.distance:0)
     x=drawn.x;y=drawn.y;frame=drawn.frame

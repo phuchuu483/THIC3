@@ -1,0 +1,11 @@
+Nhân vật,Dạng,Cảnh,Tiêu chí,Kết quả,Bằng chứng hoặc lỗi,Cách sửa,Thử lại
+Conan,Cả ba,Tạo hình,32 ô có alpha và không chạm mép,Đạt,test.cjs,,
+Conan,Cả ba,Chuyển dạng,Hai chiều và cả hai tốc độ,Đạt mô phỏng,12 vòng,,
+Conan,Cả ba,Chiêu,Trúng hụt và ngắt,Đạt mô phỏng,9 chiêu,,
+Conan,Cả ba,Giữ,Chờ thả sau 8 giây,Đạt mô phỏng,Conan giữ bóng ở đai tại 210 ms. Hai dạng còn lại dừng ở 609 ms,,
+Conan,Cả ba,Hiển thị,390 và 960 px,Đạt,Chrome,,
+Conan,Cả ba,Thao tác cảm ứng,Điện thoại thật,Chưa thử,,,
+Conan,Cả ba,Đấu cặp,Chưa có đối thủ được giao,Không áp dụng,,,
+Conan,Cả ba,Trang chủ và cửa hàng,Chưa tích hợp,Không áp dụng,,,
+
+Conan,Cơ bản,Cú sút tăng lực,Đai lưng và điểm thả,Đạt mô phỏng,20 điểm thả hai hướng và kiểm tra khung hình Chrome,Khóa vị trí khi thả,Đạt

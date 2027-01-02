@@ -1,0 +1,11 @@
+Nhân vật,Dạng,Thao tác,Tên chiêu,Tư thế nạp,Điểm phát,Phóng ms,Quỹ đạo,Chạm ms,Hồi thế ms,Nối khi trúng,Khi hụt,Khi ngắt,Hiệu ứng,Đã thử
+Conan,Cơ bản,Bấm,Kim gây mê,Đưa tay lên,Đồng hồ,260,Thẳng,590,1040,Bia ngủ,Thu tay,Hủy kim,Bọt ngủ,Mô phỏng
+Conan,Cơ bản,Bấm đúp,Nơ đổi giọng,Chạm nơ,Nơ,350,Ba vòng loe,810,1280,Tính một lần,Vòng tan,Hủy âm,Sóng âm,Mô phỏng
+Conan,Cơ bản,Giữ thả,Cú sút tăng lực,Tạo bóng và giữ tại đai lưng,Đai lưng → nảy lên chân → sút,610,Cung tới điểm thả chuột,1210,1990,Hạ chân,Bóng tan,Hủy bóng,Vệt cam,Mô phỏng
+Conan,Ván điện,Bấm,Lướt truy đuổi,Hạ gối,Mũi ván,180,Ngang,630,1300,Phanh và rút,Trượt qua,Dừng,Vệt gió,Mô phỏng
+Conan,Ván điện,Bấm đúp,Bật ván xoay,Nén gối,Mũi ván,310,Cung nhảy,840,1550,Tiếp đất,Hạ ván,Dừng,Nghiêng ván,Mô phỏng
+Conan,Ván điện,Giữ thả,Xung lực bánh xe,Hạ thấp,Động cơ,610,Thẳng,1210,1990,Giảm tốc,Tan điện,Hủy nạp,Điện xanh,Mô phỏng
+Shinichi,Học sinh,Bấm,Chỉ điểm,Suy nghĩ,Ngón trỏ,240,Thẳng,500,990,Đánh dấu,Thu tay,Xóa dấu,Tia xanh,Mô phỏng
+Shinichi,Học sinh,Bấm đúp,Đường bóng cong,Lấy đà,Giày,410,Cung cao,930,1460,Hạ chân,Bóng tan,Hủy bóng,Vệt xanh,Mô phỏng
+Shinichi,Học sinh,Giữ thả,Sự thật duy nhất,Suy luận,Ngón trỏ,610,Hội tụ,1210,1990,Chốt đáp án,Manh mối tan,Hủy ngắm,Điểm sáng,Mô phỏng
+

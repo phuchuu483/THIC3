@@ -3,6 +3,11 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Conan:{
+  0:['#277dc3',['Kim gây mê','bow'],['Nơ đổi giọng','rings','#d83737'],['Cú sút tăng lực','blast','#ff973c']],
+  1:['#25bbee',['Lướt truy đuổi','rush'],['Bật ván xoay','meteor'],['Xung lực bánh xe','beam']],
+  2:['#3278cf',['Chỉ điểm','flash'],['Đường bóng cong','blast'],['Sự thật duy nhất','beam']]
+ },
  Yyy:{
   0:['#ecf8ff',['Web Combo','rush'],['Web Shooter','bind'],['Web Catapult','lasso'],['Web Barrage','volley']],
   1:['#403e70',['Symbiote Combo','claw'],['Dark Web','bind'],['Tendril Slam','blast'],['Shadow Barrage','volley']],
