@@ -78,9 +78,12 @@ function assess(scores,plan){
  const auto=average===null?null:perfect?'S':average>=80?'A':average>=60?'B':'C';
  return {average,auto};
 }
-export function pupilGrades({query,get,transact},student){
- return transact(()=>query(`SELECT c.id,c.name,c.size,l.room FROM grants g JOIN courses c ON c.id=g.course JOIN majors m ON m.id=c.major AND m.active=1
-  LEFT JOIN lookup_classes l ON l.owner=g.user WHERE g.user=? ORDER BY c.name`,student)
+export function pupilGrades({query,get,transact},student,role='user'){
+ // Admins can study without a course grant. Scores and reviews still use the session owner.
+ return transact(()=>(role==='admin'
+  ?query('SELECT c.id,c.name,c.size,NULL room FROM courses c JOIN majors m ON m.id=c.major WHERE c.active=1 AND m.active=1 ORDER BY c.name')
+  :query(`SELECT c.id,c.name,c.size,l.room FROM grants g JOIN courses c ON c.id=g.course JOIN majors m ON m.id=c.major AND m.active=1
+  LEFT JOIN lookup_classes l ON l.owner=g.user WHERE g.user=? ORDER BY c.name`,student))
   .filter(c=>/IC3.*Spark.*Level\s*[123]\b/i.test(c.name)).map(({id,name,size,room})=>{
    const plan=lessonPlan(query,id,size);
    const scores=latestScores(query,id,student).map(({lesson,correct,total,ended,id:attempt})=>{

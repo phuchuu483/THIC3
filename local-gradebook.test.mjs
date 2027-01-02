@@ -27,7 +27,9 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
   assert.equal(r.status,status,body.error);
   return body.courses?.find(c=>c.id===course);
  }
- await mine(teacher.cookie,403);
+ const personal=await mine(teacher.cookie);
+ assert.deepEqual(personal.scores,[]);
+ assert.equal(personal.room,null);
  for(let i=1;i<=6;i++)db.prepare("INSERT INTO questions(course,slot,body,options,answer,explanation) VALUES(?,?,'Q','[]',0,'')").run(course,i);
  assert.equal((await mine()).auto,null);
  const path='admin/testing-grades';
@@ -42,16 +44,25 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  await post(path,{action:'save',course,student,...manualD},kid.cookie,403);
  await call('save',{revision:null,attempts:[],grade:'E',comment:''},400);
  assert.equal((await list()).mode,'auto');
- const attempt=(mode,lesson,answers,swap=false)=>{
+ const attempt=(mode,lesson,answers,swap=false,owner=student)=>{
   const qs=answers.map((_,i)=>({id:i+1,lesson,body:'Q'+i,options:swap?['B','A']:['A','B'],answer:swap?1:0}));
   return db.prepare(`INSERT INTO attempts(user,course,lesson,signature,mode,questions,answers,marks,position,started,ended,correct,percent)
-   VALUES(?,?,?,'test',?,?,?,'[]',0,1,2,?,0)`).run(student,course,lesson,mode,JSON.stringify(qs),JSON.stringify(answers),answers.filter(v=>v===qs[0].answer).length).lastInsertRowid;
+   VALUES(?,?,?,'test',?,?,?,'[]',0,1,2,?,0)`).run(owner,course,lesson,mode,JSON.stringify(qs),JSON.stringify(answers),answers.filter(v=>v===qs[0].answer).length).lastInsertRowid;
  };
+ attempt('testing',1,[0,0,0,0],false,teacher.body.id);
+ attempt('testing',1,[0,0,0,1],false,teacher.body.id);
+ attempt('training',1,[0,0,0,0],false,teacher.body.id);
+ assert.equal((await mine(teacher.cookie)).average,75);
+ assert.deepEqual((await mine()).scores,[]);
  await call('save',manualD);
  assert.equal((await list()).effective,'D');
  assert.equal((await mine()).auto,null);
  assert.equal((await mine()).effective,'D');
  const initial=attempt('testing',1,[1,1,1,null]);
+ const adminReport=await mine(teacher.cookie);
+ assert.equal(adminReport.average,75);
+ assert.equal(adminReport.review,null);
+ assert.equal(adminReport.scores.length,1);
  assert.equal((await list()).effective,'D');
  await call('save',{revision:(await list()).revision,attempts:[initial],grade:null,comment:''});
  assert.equal((await mine()).effective,'C');

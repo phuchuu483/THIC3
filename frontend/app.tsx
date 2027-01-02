@@ -346,7 +346,7 @@ function CourseProfileCard({ic3,showWallet}:{ic3:boolean;showWallet:boolean}) {
   </section>;
 }
 
-function AccountMenu({phone=false}:{phone?:boolean}){
+function AccountMenu({phone=false,openGrades}:{phone?:boolean;openGrades:()=>void}){
   const title=signed.useMemberTitle(state.user?.id);
   const menu=useRef<HTMLDivElement>(null);
   useEffect(()=>{
@@ -366,7 +366,9 @@ function AccountMenu({phone=false}:{phone?:boolean}){
     <div id="lumi-account" popover="auto" ref={menu} onClick={e=>{if((e.target as Element).closest('button'))menu.current?.hidePopover()}}>
       <div><signed.StudentAvatar/><strong>{titleName()}<small>{title||(state.user?.role==='admin'?'Quản trị viên':'Học sinh')}</small></strong></div>
       <button data-action="personal-profile">{icon('user')} Hồ sơ</button>
-      <signed.GradebookLink/>
+      {state.user?.role==='admin'&&state.user.localGrades
+        ?<button onClick={openGrades}>{icon('clipboard')} Bảng điểm</button>
+        :<signed.GradebookLink/>}
       <button onClick={()=>document.querySelector<HTMLDialogElement>('.wh-settings .settings-dialog')?.showModal()}>{icon('gear')} Cài đặt</button>
       <button data-action="logout">{icon('logout')} Đăng xuất</button>
     </div>
@@ -973,6 +975,8 @@ function CourseHeader({ic3}:{ic3:boolean}){
   </div>;
 }
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
+  const [gradesOpen,setGradesOpen]=useState(false);
+  const openGrades=()=>setGradesOpen(true);
   const [pinCount,setPinCount]=useState<number|null>(null);
   const viewRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab,openGames]);
@@ -1054,7 +1058,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {insights}
           <UserNoticeBell key={state.user?.id}/>
           <CourseSettings compact/>
-          <AccountMenu phone/>
+          <AccountMenu phone openGrades={openGrades}/>
         </header>}
         {!phone&&!focus&&<header className="topbar">
           {actionIcon(state.collapsed ? 'Hiện sidebar' : 'Ẩn sidebar', 'menu', 'sidebar', {
@@ -1066,7 +1070,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
               <div className="admin-banner-title">
                 {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='stations'?<h1>Phòng máy</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:inCourseManager()?<h1>Quản lý môn học</h1> : state.adminTab === 'grades' ? <h1>Bảng điểm học sinh</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
               </div>
-              <signed.AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
+              <signed.AdminHeaderTools openGrades={openGrades} api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
           ) : (
             <div className="clock-controls">
@@ -1077,7 +1081,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
               </div>
               <UserNoticeBell key={state.user?.id} />
               {!dashboard&&<CourseSettings compact/>}
-              <AccountMenu/>
+              <AccountMenu openGrades={openGrades}/>
             </div>
           )}
         </header>}
@@ -1106,6 +1110,8 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
       {phone&&!port&&!focus&&<ChatLauncher admin={false} floating/>}
       {!phone&&(state.admin||!dashboard||state.page!=='attempt')&&<ChatLauncher key={String(state.user?.id) + ':' + state.admin} admin={state.admin} floating={dashboard&&!state.admin} />}
     </div>
+      {gradesOpen&&state.user?.role==='admin'&&state.user.localGrades&&
+        <signed.PersonalGrades key={state.user.id} api={api} first={state.user.first} initial={course?.id} close={()=>setGradesOpen(false)}/>}
     </PhoneStudy.Provider>
   );
 }
