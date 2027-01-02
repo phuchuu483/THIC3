@@ -1,3 +1,4 @@
+import {SelectedSpirit} from './selected-spirit'
 import {useState,useRef,useEffect} from 'react'
 import {canDuel,fighters,skins,petCardName,type Fighter} from '../pixel-pets.mjs'
 import {type useRoster} from './pet-roster'
@@ -33,11 +34,20 @@ export function CharacterCollection({roster,close,control}:Props){
   const [preview,show]=useState('')
   const [pending,confirm]=useState<Product|null>(null)
   const [busy,wait]=useState(false)
+  const [limit,setLimit]=useState(0)
+  const notice=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(!limit)return
+    if(active.length<2){setLimit(0);return}
+    notice.current?.scrollIntoView({block:'nearest'})
+    const timer=window.setTimeout(()=>setLimit(0),5000)
+    return ()=>window.clearTimeout(timer)
+  },[limit,active.length])
   const [message,notify]=useState('')
   // The settings dialog stays mounted when closed. Stop its animation and discard any pending confirmation.
   useEffect(()=>{
     const dialog=panel.current?.closest('dialog')
-    const stop=()=>{restart(n=>n+1);confirm(null);notify('')}
+    const stop=()=>{setLimit(0);restart(n=>n+1);confirm(null);notify('')}
     dialog?.addEventListener('close',stop)
     return ()=>dialog?.removeEventListener('close',stop)
   },[!!wallet?.data])
@@ -51,7 +61,7 @@ export function CharacterCollection({roster,close,control}:Props){
     setPage(0);select('');pick('')
   }
   function pick(id:string){
-    show(id);notify('');confirm(null)
+    show(id);notify('');confirm(null);setLimit(0)
   }
   async function buy(item:Product){
     if(!wallet||busy)return
@@ -78,13 +88,13 @@ export function CharacterCollection({roster,close,control}:Props){
   const reason=saleStatus(item,data.balance)
   const ownedCount=options.filter(s=>products.get(s.id)?.owned).length
   function chooseCharacter(p:Fighter){
+    if(owned.includes(p)&&!active.includes(p)&&active.length>=2){
+      setLimit(n=>n+1)
+      return
+    }
     select(p.id)
     pick('')
     if(!owned.includes(p))return
-    if(!active.includes(p)&&active.length>=2){
-      notify('Đã chọn '+active.map(a=>a.name).join(' và ')+'. Hãy bỏ chọn một nhân vật trước.')
-      return
-    }
     toggle(p.id)
   }
   function chooseForm(key:string){
@@ -94,16 +104,23 @@ export function CharacterCollection({roster,close,control}:Props){
   return <section ref={panel} className="prefs-pets pc">
     <div className="prefs-heading">
       <h3>Bộ sưu tập nhân vật</h3>
-      {active.length>0&&<div className="pc-selected" role="group" aria-label="Nhân vật đang chọn">
+      <div className="pc-selected" role="group" aria-label="Nhân vật đang chọn">
         {active.map(p=><button type="button" key={p.id} className="pc-chip"
           aria-label={'Bỏ chọn '+p.name} title={'Bỏ chọn '+p.name}
-          onClick={()=>{toggle(p.id);notify('')}}>
-          <span className="pc-face"><img decoding="async" src={portrait(p,equipped(p.id)?.id)} alt=""/></span>
+          onClick={()=>{setLimit(0);toggle(p.id);notify('')}}>
+          <span className={p.spirit?'pc-face pc-spirit':'pc-face'}>
+            {p.spirit?<SelectedSpirit key={roster.row(p)} species={p.spirit} row={roster.row(p)} src={portrait(p,equipped(p.id)?.id)}/>:
+              <img decoding="async" src={portrait(p,equipped(p.id)?.id)} alt=""/>}
+          </span>
           <strong>{p.name}</strong>
         </button>)}
-      </div>}
+        <strong className="pc-count" aria-live="polite" aria-atomic="true">Đã chọn {active.length}/2</strong>
+      </div>
       <button type="button" data-action="rewards-shop" onClick={close}>{icon('store')} Cửa hàng</button>
     </div>
+    {limit>0&&active.length===2&&<div className="pc-limit" key={limit} ref={notice} role="alert">
+      Bạn đã chọn đủ 2 nhân vật. Nhấn vào ảnh nhân vật đang chọn để bỏ chọn rồi thêm nhân vật khác.
+    </div>}
     {control}
     <div className="pc-filter" role="group" aria-label="Lọc theo phim">
       {series.map(name=><button key={name} aria-pressed={name===filter} onClick={()=>{reset();setFilter(name);search('')}}>{name}</button>)}
