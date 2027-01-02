@@ -17,9 +17,9 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman','yyy'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
- assert.equal(skins.length,67);
+ assert.equal(skins.length,70);
  for(const f of fighters){
   let previous=petCardName(f.id);
   assert.equal(petCardRequirement(f.id,()=>false),undefined);
@@ -230,7 +230,6 @@ test('Kaiju chỉ đấu với nhau và mỗi dạng mở sau dạng trước',(
  }
 })
 
-<<<<<<< HEAD
 test('Đổi tên mặc định một lần, giữ giá, tồn kho và nội dung tùy chỉnh',()=>{
  const db=new DatabaseSync(':memory:')
  try{
@@ -252,8 +251,6 @@ test('Đổi tên mặc định một lần, giữ giá, tồn kho và nội dun
  }finally{db.close()}
 })
 
-=======
->>>>>>> c9a32fa3c46127a12a639fdb35fade563c0df079
 test('Batman hoạt động độc lập, Batmobile mở sau Batman và có năm thao tác riêng',()=>{
  const z=fighters.find(f=>f.id==='pet-zzz')
  assert.ok(z)
@@ -268,4 +265,31 @@ test('Batman hoạt động độc lập, Batmobile mở sau Batman và có năm
   assert.equal(cardSkills(z,i).split(' · ').length,5)
   assert.match(cardSkills(z,i),i?/Death Drift/:/Blade Storm/)
  }
+})
+
+test('yyy hoạt động độc lập, ba skin nối tiếp, 500 xu mỗi món và bốn chiêu mỗi dạng',()=>{
+ const y=fighters.find(f=>f.id==='pet-yyy')
+ assert.ok(y)
+ assert.equal(fighters.some(f=>canDuel(y,f)||canDuel(f,y)),false)
+ const forms=skins.filter(s=>s.owner===y.id)
+ assert.deepEqual(forms.map(s=>s.name),['Black Symbiote','Iron Spider','Cosmic Spider'])
+ const db=new DatabaseSync(':memory:')
+ try{
+  for(const file of ['shop-products','shop-settings'])db.exec(readFileSync(new URL('./cloud/'+file+'.sql',import.meta.url),'utf8'))
+  db.exec(petSeed)
+  db.exec(petSeed)
+  const ids=[y.id,...forms.map(s=>s.id)]
+  for(const [row,id] of ids.entries()){
+   const product=db.prepare('SELECT original,image FROM shop_products WHERE id=?').get(id)
+   assert.equal(product.original,500)
+   assert.equal(product.image,'/assets/'+id+'.webp')
+   assert.equal(readFileSync('public'+product.image).toString('ascii',8,12),'WEBP')
+   assert.equal(cardSkills(y,row).split(' · ').length,4)
+   if(row){
+    assert.deepEqual(forms[row-1].requires,ids.slice(0,row))
+    assert.equal(missingSkinRequirement(id,()=>true),undefined)
+    for(const lost of ids.slice(0,row))assert.ok(missingSkinRequirement(id,key=>key!==lost))
+   }
+  }
+ }finally{db.close()}
 })

@@ -3,6 +3,12 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Yyy:{
+  0:['#ecf8ff',['Web Combo','rush'],['Web Shooter','bind'],['Web Catapult','lasso'],['Web Barrage','volley']],
+  1:['#403e70',['Symbiote Combo','claw'],['Dark Web','bind'],['Tendril Slam','blast'],['Shadow Barrage','volley']],
+  2:['#ffcc52',['Iron Combo','claw'],['Iron Web','bind'],['Iron Dive','meteor'],['Iron Barrage','volley']],
+  3:['#cda2ff',['Cosmic Combo','rush'],['Star Web','bind'],['Cosmic Portal','rift'],['Star Barrage','volley']]
+ },
  Zzz:{
   0:['#79d7ff',['Shadow Strike','rush'],['Shadow Blade','volley'],['Grappling Hook','lasso'],['Shadow Assault','rift']],
   1:['#49c9ff',['Turbo Ram','rush'],['Homing Missile','meteor'],['Electromagnetic Cannon','beam'],['Machine Gun','volley']]

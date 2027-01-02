@@ -31,5 +31,5 @@ test('Chuyển tên mặc định cũ, giữ mã và tên riêng',()=>{
  const custom={id:'pet-zzz',title:'Hiệp sĩ'}
  assert.deepEqual(orderedPetProducts([custom]),[custom])
  assert.deepEqual(orderedPetProducts([{id:'skin-zzz-1',title:'zzz · Shadow Car',description:'Bậc 1 · Mở sau zzz.'}]),
-  [{id:'skin-zzz-1',title:'Batman · Batmobile',description:'Bậc 1 · Mở sau Batman.'}])
+  [{id:'skin-zzz-1',title:'Batmobile',description:'Bậc 1 · Mở sau Batman.'}])
 })
