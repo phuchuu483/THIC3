@@ -93,7 +93,7 @@ function stream(c:C,e:number,t:number,span:number,ground:number){
  }
 }
 // All coordinates are relative to the species' emission point in a 100-unit pet.
-export function effect(c:C,e:number,mode:number,age:number,span:number,ground:number,fly:boolean){
+export function effect(c:C,e:number,mode:number,age:number,span:number,ground:number,fly:boolean,origins?:Map<number,DOMMatrix>){
  const t=age-400
  if(t>2700)return
  c.save();c.lineCap='round';c.lineJoin='round'
@@ -108,7 +108,11 @@ export function effect(c:C,e:number,mode:number,age:number,span:number,ground:nu
  }else for(const delay of mode===2?burstTimes:[0]){
   const p=(t-delay)/(mode===2?785:1080)
   if(p<0||p>=1)continue
-  c.save();c.globalAlpha*=clamp((1-p)*5)
+  // Lock a projectile to its world-space launch transform, even during recoil.
+  if(origins&&!origins.has(delay))origins.set(delay,c.getTransform())
+  c.save()
+  if(origins)c.setTransform(origins.get(delay)!)
+  c.globalAlpha*=clamp((1-p)*5)
   c.translate(span*p,(fly?span*p*.32:0)-Math.sin(Math.PI*p)*(mode===2?12+12*Math.sin(delay/190):24))
   shot(c,e,t-delay,mode===2);c.restore()
  }
