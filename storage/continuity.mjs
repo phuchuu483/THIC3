@@ -9,7 +9,7 @@ const progress=a=>[a.answers,a.marks,a.position];
 const where='user=? AND course=? AND mode=? AND started=?';
 const live=` FROM attempts a JOIN users u ON a.user=u.id JOIN courses c ON a.course=c.id
  JOIN grants g ON g.user=u.id AND g.course=c.id
- WHERE a.ended IS NULL AND u.active=1 AND u.role='user' AND c.active=1 AND (a.deadline IS NULL OR a.deadline>?)`;
+ WHERE a.mode IN ('training','testing') AND a.ended IS NULL AND u.active=1 AND u.role='user' AND c.active=1 AND (a.deadline IS NULL OR a.deadline>?)`;
 const selectHeader='SELECT '+header.split(',').map(n=>'a.'+n).join(',')+',u.username,u.created,c.name courseName';
 const lookup='SELECT '+columns+',ended,id FROM attempts WHERE '+where;
 const insert='INSERT INTO attempts('+columns+') VALUES('+columns.split(',').map(()=>'?').join(',')+')';

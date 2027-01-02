@@ -4117,12 +4117,10 @@ dialog[data-type="question-preview"]::backdrop{backdrop-filter:blur(4px)}
 .wh-home .extras:has(.ocean-tool){align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .wh-home .ocean-tool{padding:12px;display:block}
 .wh-home .ocean-tool.ocean-review{--glass:linear-gradient(120deg,#ffede9f5,#fff7e4ce)}
-.wh-home .ocean-tool.ocean-exam{--glass:linear-gradient(120deg,#f6edfff5,#d6d9ffdc)}
 .ocean-tool summary{list-style:none;display:flex;align-items:center;gap:.65em;cursor:pointer;color:#0a2957;font-size:clamp(16px,1.4cqw,23px)}
 .ocean-tool summary::-webkit-details-marker{display:none}
 .ocean-tool summary>span{flex:none;width:clamp(48px,5cqw,84px);aspect-ratio:1;background:url(/assets/opt-port-icons-web-6d5e426b07da.webp) 50% 0/300% auto no-repeat}
 .ocean-review summary>span{background:url(/assets/opt-hv-book-original-dbd2e8a583a8.webp) center/contain no-repeat}
-.ocean-exam summary>span{background:url(/assets/opt-hv-clock-original-ec5158fb4f11.webp) center/contain no-repeat}
 .ocean-tool summary small{display:block;font-size:.8em;font-weight:600;margin-top:3px}
 .ocean-tool summary:after{content:"→";margin-left:auto;display:grid;place-items:center;flex:none;border-radius:50%;background:#065dda;color:white;width:1.7em;height:1.7em}
 .ocean-tool[open] summary{margin-bottom:12px}
@@ -5027,7 +5025,6 @@ body.admin-theme #main-content .gc-list tbody tr[data-current=true]{background:#
 [data-festival] .ic3-rewards .card-head h2:before{--slot:100% 50%;margin-right:.35em}
 [data-festival] .ic3-home [data-utility=lessons]{--slot:0% 75%}
 [data-festival] .ic3-home [data-utility=review]{--slot:75% 75%}
-[data-festival] .ic3-home [data-utility=exam]{--slot:100% 75%}
 [data-festival] .ic3-home [data-utility] h2:before{width:clamp(60px,7cqw,110px);margin-right:.4em}
 .layout[data-festival] .ic3-home [data-utility] .button.soft{background:var(--fest-tile,#572061);color:#ffe9fb;border:1px solid var(--fest-light,#ce7ceb)}
 
@@ -8688,7 +8685,6 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .noel-mistakes i i{background:linear-gradient(#ef372e,#b5040e)}
 .study-theme .layout[data-festival=christmas] .extras .utility .button{min-height:40px;margin:0;border:0;border-radius:12px;box-shadow:none;background:#eff6ee;color:#063f29}
 .study-theme .layout[data-festival=christmas] .extras .utility .button.primary{background:#006047;color:white;margin-top:auto}
-.study-theme .layout[data-festival=christmas] .extras [data-utility=exam] .button.primary{background:var(--xmas-red)}
 .noel-shelf{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.45fr);border-radius:20px;overflow:hidden;background:linear-gradient(110deg,#005039ed,#002d24f5),url(/assets/noel-village.webp) center/cover;color:white}
 .noel-shelf>section{display:grid;align-content:center;gap:12px;min-width:0;padding:clamp(14px,1.6cqw,26px)}
 .noel-shelf>section:only-child{grid-column:1/-1}

@@ -28,16 +28,16 @@ test('Chỉ xét bài đã nộp đúng môn và người học, phân loại th
  assert.equal(read(new Map([[9,7]])).topics[0].skill,7);
 });
 
-test('Cần ít nhất một lượt Thi thử, lấy 5 lượt mới nhất mỗi chế độ theo thời gian và ID',t=>{
+test('Chỉ dự đoán từ 3 lượt Testing, 30 câu, lấy 5 lượt mới nhất theo thời gian và ID',t=>{
  const {add,read}=setup(t);
- for(let i=0;i<5;i++)add('testing',100,5);
- add('testing',0,1);
+ add('mock',100,6);
+ add('testing',0,1);add('testing',100,5);
  assert.equal(read().estimate,null);
- add('mock',0);
- assert.ok(read().estimate<90);
- for(let i=0;i<5;i++)add('mock',80);
+ add('testing',80,5);
+ assert.equal(read().estimate,60);
+ for(let i=0;i<4;i++)add('testing',100,5);
  const result=read();
- assert.equal(result.total,100);
- assert.equal(result.estimate,90);
- assert.equal(result.passed,5);
+ assert.equal(result.total,50);
+ assert.equal(result.estimate,96);
+ assert.equal(result.passed,4);
 });

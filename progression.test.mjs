@@ -104,9 +104,10 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  assert.equal((await trail()).paid,true);
  assert.equal((await play('testing',0,2)).points,288);
  assert.equal(db.prepare("SELECT count(*) n FROM student_rewards WHERE owner=? AND entry LIKE 'weekly:%:trail2' AND amount=5").get(owner).n,1);
- const mock=await play('mock');
- assert.equal(mock.points,600);
- assert.equal(mock.xp,600);
+ const prior=await wallet();
+ await call(user,'attempts',{course,mode:'mock',size:50},400);
+ assert.deepEqual((await wallet()).experience,prior.experience);
+ assert.equal((await wallet()).points,prior.points);
  const current=await wallet();
  const exchanged=await call(user,'student-rewards',{action:'exchange',points:100,requestId:randomUUID()});
  assert.deepEqual(exchanged.experience,current.experience);

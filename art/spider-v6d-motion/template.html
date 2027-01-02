@@ -1,0 +1,16 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumi · Spider-Man V6d</title>
+<style>body{background:#fffaf0;color:#183e39;text-align:center;font:16px system-ui;margin:3vh auto;width:min(96%,800px)}h2{font-size:21px}button{border:0;border-radius:20px;padding:10px 14px;background:#dfebe5;color:inherit;font:inherit;margin:3px;cursor:pointer}button.active{background:#145f51;color:white}main{margin:14px auto;width:min(95%,58vh);overflow:hidden;border-radius:24px}svg{display:block;width:100%;height:auto}input{accent-color:#145f51;width:min(90%,440px);display:block;margin:14px auto}</style>
+<h2>Lumi · Spider-Man V6d</h2><nav></nav><main></main><input type="range" min="0" max="999" value="0" aria-label="Vị trí"><button id="play">Tạm dừng</button><button id="slow">1×</button><button id="mirror">Đổi hướng</button><script>
+/*MODEL*/
+const scene=document.querySelector('main'),seek=document.querySelector('input'),get=id=>document.getElementById(id)
+let mode=0,rate=1,paused=false,pos=0,last=performance.now(),dir=1
+const tabs=['Chạy','Leo tường','Bám một tay','Treo ngược','Leo → treo'].map((name,i)=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{mode=i;pos=0;tabs.forEach(el=>el.classList.toggle('active',el===b));draw()};document.querySelector('nav').append(b);return b})
+function draw(){const src=mode===4?chain(pos):frame(mode,pos);scene.innerHTML=src.replace(/width="(\d+)" height="(\d+)"/,'viewBox="0 0 $1 $2"');seek.value=pos*1000}
+get('play').onclick=()=>{paused=!paused;get('play').textContent=paused?'Phát':'Tạm dừng'}
+get('slow').onclick=()=>{rate=rate===1?.5:1;get('slow').textContent=rate===1?'1×':'0,5×'}
+get('mirror').onclick=()=>scene.style.transform='scaleX('+(dir*=-1)+')'
+seek.oninput=()=>{pos=seek.value/1000;draw()}
+function tick(now){if(!paused){pos=(pos+(now-last)*rate/[800,1280,2240,3200,4400][mode])%1;draw()}last=now;requestAnimationFrame(tick)}
+tabs[0].click();if(matchMedia('(prefers-reduced-motion: reduce)').matches)get('play').click();requestAnimationFrame(tick)
+</script></html>

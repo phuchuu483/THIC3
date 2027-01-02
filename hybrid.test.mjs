@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -17,7 +18,7 @@ function fixture(t){
   t.after(()=>db.close());
   db.exec(`CREATE TABLE majors(id INTEGER PRIMARY KEY,name UNIQUE);
   CREATE TABLE courses(id INTEGER PRIMARY KEY,name,size,active,major);
-  CREATE TABLE course_timing(course INTEGER PRIMARY KEY,mock_minutes,testing_minutes);
+  CREATE TABLE course_timing(course INTEGER PRIMARY KEY,testing_minutes);
   CREATE TABLE users(id INTEGER PRIMARY KEY,username UNIQUE,first,last,email,password,created,active,chat_allowed,role,seen);
   CREATE TABLE sessions(user);
   CREATE TABLE grants(user,course,PRIMARY KEY(user,course));
@@ -33,7 +34,7 @@ function fixture(t){
  cloud.exec(readFileSync(new URL('./storage/hybrid.sql',import.meta.url),'utf8'));
  cloud.exec(`INSERT INTO majors VALUES(1,'IT');
  INSERT INTO courses VALUES(2,'Spark',30,1,1);
- INSERT INTO course_timing VALUES(2,60,45);
+ INSERT INTO course_timing VALUES(2,45);
  INSERT INTO users VALUES(1,'admin','','',NULL,'secret',1,1,1,'admin',0),(2,'student','Test','Mock',NULL,'hash',10,1,1,'user',0);
  INSERT INTO grants VALUES(2,2);
  WITH RECURSIVE nums(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM nums WHERE n<105)
@@ -102,9 +103,12 @@ test('Hybrid scheduler without wallets, room publication, lost ACK and retry',as
  local.exec(`UPDATE lumi_hybrid SET since=1;
  INSERT INTO exam_rooms(id,title,course,subject,lesson,opens,starts,ends,total) VALUES(1,'Sample',2,'Spark',1,1,10,30,30);
  INSERT INTO exam_seats(room,student,name,questions,answers,joined,submitted,correct) VALUES(1,2,'Test','[]','[]',11,20,27);
- INSERT INTO attempts(user,course,mode,questions,answers,marks,position,started,correct)
- VALUES(2,2,'mock','[{"id":1,"body":"Test","options":["A","B"],"answer":0}]','[0]','[]',0,10,1);
- UPDATE attempts SET ended=20;`);
+ `);
+ const rows=Array.from({length:30},(_,i)=>({id:i+1,body:'Test',options:['A','B'],answer:0}));
+ const sig=createHash('sha256').update(JSON.stringify(rows.map(q=>q.id))).digest('hex');
+ local.prepare(`INSERT INTO attempts(user,course,mode,lesson,signature,questions,answers,marks,position,started,correct)
+ VALUES(2,2,'testing',1,?,?,?,'[]',0,10,30)`).run(sig,JSON.stringify(rows),JSON.stringify(rows.map(()=>0)));
+ local.exec('UPDATE attempts SET ended=20');
  assert.equal((await run()).last.sent,1);
  assert.equal(cloud.prepare('SELECT percent FROM attempts').get().percent,100);
  assert.equal(cloud.prepare('SELECT * FROM lumi_room_scores').get(),undefined);

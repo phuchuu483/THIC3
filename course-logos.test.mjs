@@ -43,7 +43,7 @@ test('Logo theo ID giữ nguyên sau đổi tên, sao chép, thêm môn và mở
   try{
     await start();
     const [original]=await request('courses');
-    const base={major:original.major,name:'IC3 Spark Level 2',size:20,testingSeconds:90,mockMinutes:60};
+    const base={major:original.major,name:'IC3 Spark Level 2',size:20,testingSeconds:90};
     const {id}=await request('admin/courses',base);
     const key=suggestedLogo(base.name);
     const route='admin/courses/'+id;

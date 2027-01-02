@@ -44,10 +44,10 @@ test('Postgres preserves balances, identity watermark, scoring, indexes and casc
  correct INTEGER,questions TEXT,ended INTEGER,mode TEXT);
  CREATE INDEX recent ON attempts(user,id DESC) WHERE ended IS NOT NULL;
  CREATE INDEX custom ON attempts(lower(mode));
- CREATE VIEW attempt_points AS SELECT id,user,correct * CASE WHEN correct=json_array_length(questions) THEN 20 ELSE 10 END AS points FROM attempts WHERE ended IS NOT NULL AND mode IN ('testing','mock');
+ CREATE VIEW attempt_points AS SELECT id,user,correct * CASE WHEN correct=json_array_length(questions) THEN 20 ELSE 10 END AS points FROM attempts WHERE ended IS NOT NULL AND mode='testing';
  INSERT INTO users(id,config) VALUES(3,'{}'),(100,'{}');
  DELETE FROM users WHERE id=100;
- INSERT INTO attempts VALUES(1,3,2,'[1,2]',1,'testing'),(2,3,1,'[1,2]',1,'mock'),(3,3,2,'[1,2]',1,'training');`);
+ INSERT INTO attempts VALUES(1,3,2,'[1,2]',1,'testing'),(2,3,1,'[1,2]',1,'testing'),(3,3,2,'[1,2]',1,'training');`);
  const result=await migrate(db,pg,'lumi_stage_rules');
  assert.equal(result.views,1);
  assert.equal(result.indexes,1);

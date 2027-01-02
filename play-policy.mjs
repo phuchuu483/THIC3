@@ -50,7 +50,7 @@ export function offers({get,query},cfg,owner,time,dayStart,room,trial){
   get("SELECT count(*) n FROM attempts WHERE user=? AND mode IN ('training','testing') AND ended BETWEEN ? AND ? AND percent>=? AND (?='all' OR mode=?)",owner,dayStart,time,cfg.score,cfg.mode,cfg.mode).n;
  const spent=cfg.progressive?get('SELECT coalesce(sum(t.units),0) n FROM play_sessions s JOIN play_tickets t ON t.id=s.id WHERE s.owner=? AND s.started>=?',owner,dayStart).n:0;
  const passed=Math.max(0,pass-spent);
- const bonus=cfg.discount&&get("SELECT 1 FROM attempts WHERE user=? AND mode IN ('training','testing') AND ended BETWEEN ? AND ? AND mode='testing' AND percent>=?",owner,dayStart,time,cfg.threshold)?cfg.discount:0;
+ const bonus=cfg.discount&&get("SELECT 1 FROM attempts WHERE user=? AND ended BETWEEN ? AND ? AND mode='testing' AND percent>=?",owner,dayStart,time,cfg.threshold)?cfg.discount:0;
  const voucher=perks.find(p=>p.kind==='discount'&&p.value>bonus);
  const discount=slot.free?100:voucher?.value??bonus;
  const prices=cfg.prices.map(p=>Math.ceil(p*(100-discount)/100));

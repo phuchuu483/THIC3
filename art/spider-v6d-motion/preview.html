@@ -1,0 +1,168 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumi · Spider-Man V6d</title>
+<style>body{background:#fffaf0;color:#183e39;text-align:center;font:16px system-ui;margin:3vh auto;width:min(96%,800px)}h2{font-size:21px}button{border:0;border-radius:20px;padding:10px 14px;background:#dfebe5;color:inherit;font:inherit;margin:3px;cursor:pointer}button.active{background:#145f51;color:white}main{margin:14px auto;width:min(95%,58vh);overflow:hidden;border-radius:24px}svg{display:block;width:100%;height:auto}input{accent-color:#145f51;width:min(90%,440px);display:block;margin:14px auto}</style>
+<h2>Lumi · Spider-Man V6d</h2><nav></nav><main></main><input type="range" min="0" max="999" value="0" aria-label="Vị trí"><button id="play">Tạm dừng</button><button id="slow">1×</button><button id="mirror">Đổi hướng</button><script>
+const defs="<defs>\n <linearGradient id=\"r\" x2=\".48\" y2=\"1\"><stop stop-color=\"#ff6442\"/><stop offset=\".43\" stop-color=\"#fa2f2c\"/><stop offset=\"1\" stop-color=\"#ce1231\"/></linearGradient>\n <linearGradient id=\"b\" x2=\".32\" y2=\"1\"><stop stop-color=\"#3989ee\"/><stop offset=\".6\" stop-color=\"#2258be\"/><stop offset=\"1\" stop-color=\"#133783\"/></linearGradient>\n <linearGradient id=\"lens\" x2=\"0\" y2=\"1\"><stop stop-color=\"#fff\"/><stop offset=\".68\" stop-color=\"#fcfeff\"/><stop offset=\"1\" stop-color=\"#d2ebff\"/></linearGradient>\n <path id=\"hood\" d=\"M105 126C102 53 150 14 226 14C313 14 361 62 357 138Q356 174 336 200C323 219 325 232 301 244Q275 259 239 251C202 244 170 240 140 210Q103 178 105 126Z\"/>\n <clipPath id=\"mask\"><use xlink:href=\"#hood\"/></clipPath>\n <g id=\"glove\">\n  <path d=\"M-37 12Q-43 -6 -34 -23C-32 -30 -25 -35 -17 -33Q-10 -41 2 -37Q13 -38 19 -30Q31 -28 31 -18L35 -7C42 -2 42 8 35 14L27 23Q23 36 12 36Q-9 43 -26 30Z\" fill=\"url(#r)\" stroke=\"#100f20\" stroke-width=\"6\"/>\n  <path d=\"M-36 5Q-23 23 -8 15L6 8L21 4L30 -16L35 -6Q42 8 28 15Q23 32 12 33L-9 35L-27 25Z\" fill=\"#9d1231\"/>\n  <path d=\"M-24 23Q-6 28 2 17L12 7L24 12Q26 28 13 32Q-3 39 -24 23\" fill=\"#610f2b\"/>\n  <path d=\"M-15 -31L-9 -17M3 -33L8 -19M19 -26L21 -13M-28 -6Q-22 -13 -12 -12Q-6 -17 4 -14Q10 -19 19 -13\" fill=\"none\" stroke=\"#541124\" stroke-width=\"3\"/>\n  <path d=\"M31 15Q24 15 17 9L8 13C-8 18 -14 1 -1 -5L15 -11Q26 -15 35 -6\" fill=\"url(#r)\" stroke=\"#250f1f\" stroke-width=\"4\"/>\n  <path d=\"M-32 -12L-25 -16L-25 -24M-22 -11L-16 0L-24 17M-9 -11L-6 -3M-16 0L-31 4M8 -6L13 8M23 -9L28 12\" fill=\"none\" stroke=\"#79112d\" stroke-width=\"2\"/>\n  <path d=\"M-31 -17Q-28 -29 -19 -28L-15 -23L-23 -23ZM-13 -29Q-9 -36 0 -32L0 -27ZM-1 -2L14 -7L7 -1Z\" fill=\"#ff9980\"/>\n </g>\n</defs>",mask="<g stroke=\"none\" clip-path=\"url(#mask)\">\n<use xlink:href=\"#hood\" fill=\"url(#r)\"/>\n<path d=\"M99 84Q128 173 199 193Q278 212 360 143L367 222L318 268L169 254L93 187Z\" fill=\"#b81532\"/>\n<path d=\"M110 158Q147 212 233 226Q288 240 321 216Q306 266 258 260L152 235Z\" fill=\"#780f2d\"/>\n<path d=\"M215 167L302 172L283 218L268 206L208 207Z\" fill=\"#e01c2e\"/>\n<path d=\"M115 113Q126 19 242 25Q156 36 124 116Z\" fill=\"#ff9979\"/>\n<path d=\"M160 57Q180 34 214 33L200 37Q173 50 160 57Z\" fill=\"#ffe2b9\"/>\n<path d=\"M277 172Q211 99 107 103M277 172Q210 31 145 38M277 172Q257 32 210 11M277 172Q292 43 270 17M277 172Q324 86 319 47M277 172Q342 124 358 93M277 172L360 164M277 172L332 207M277 172L304 249M277 172L260 256M277 172L186 243M277 172L126 200M277 172L100 144M124 63Q138 69 179 58Q206 71 235 55Q250 67 282 57Q300 66 319 59L345 63M154 106Q174 113 209 83Q228 96 250 85Q268 96 282 90Q297 105 311 93Q328 105 347 86M109 124Q130 141 154 106M157 151Q177 158 201 135Q218 138 240 115Q255 125 265 121Q272 128 280 124Q289 132 297 126Q311 140 322 134L352 134M115 170Q146 189 157 151M177 190Q206 208 225 211Q246 217 268 222Q289 226 295 215Q305 215 320 202L345 192M171 232Q181 235 196 231Q224 241 260 244Q281 248 300 237M245 191Q255 198 271 199Q284 202 286 196Q299 201 308 192\" fill=\"none\" stroke=\"#701329\" stroke-width=\"2.55\"/>\n</g>\n<use xlink:href=\"#hood\" fill=\"none\" stroke=\"#0d0c1c\" stroke-width=\"8\"/>\n<path d=\"M152 98C189 132 233 133 270 159C258 191 226 208 192 187Q158 165 152 98Z\" fill=\"#101022\" stroke=\"#0c0b17\" stroke-width=\"5\"/>\n<path d=\"M166 123Q208 151 259 164C238 198 180 194 166 123Z\" fill=\"url(#lens)\"/>\n<path d=\"M173 134Q196 183 250 166Q202 200 173 134Z\" fill=\"#a3cff8\"/>\n<path d=\"M187 141L231 159L207 154Z\" fill=\"#fff\"/>\n<path d=\"M290 160Q332 121 344 95Q357 166 327 183Q302 196 290 160Z\" fill=\"#101022\" stroke=\"#0c0b17\" stroke-width=\"5\"/>\n<path d=\"M301 163Q326 141 339 121Q343 167 319 175Q308 178 301 163Z\" fill=\"url(#lens)\"/>\n<path d=\"M305 163Q332 163 338 133Q333 189 305 163Z\" fill=\"#a3cff8\"/>\n<path d=\"M159 112Q189 136 213 140M339 109L327 127\" fill=\"none\" stroke=\"#514358\" stroke-width=\"2.8\"/>\n",spider="<g transform=\"translate(234 269) rotate(6) scale(1.34 1.55)\" fill=\"#fff\" stroke=\"none\" paint-order=\"stroke\">\n<path d=\"M0 -16L5 -10L3 -4Q11 5 0 31Q-10 9 -4 -4L-5 -10Z\"/>\n<path id=\"legs\" d=\"M-2 -4L-20 -21L-41 -12L-21 -16L-7 -4L-26 -10L-36 -1L-25 -5L-3 2L-27 1L-31 16L-23 6L-6 6L-15 14L-11 33L-10 15L-2 9Z\"/>\n<use xlink:href=\"#legs\" transform=\"scale(-.91 1)\"/>\n</g>";
+const ink='#0c0e20',blue='url(#b)',red='url(#r)',dark='#102457',wine='#86102c',ice='#7bb3ff',light='#ff927d',silk='#76132a'
+const p=(d,c='none',w=0,s=ink)=>'<path d="'+d+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+w+'"/>'
+const l=(d,s=ink,w=2)=>p(d,'none',w,s)
+const at=(x,y,s,a=0,k=1,h=k)=>'<g transform="translate('+x+' '+y+') rotate('+a+') scale('+k+' '+h+')">'+s+'</g>'
+const svg=(w,h,s)=>'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'" stroke-linejoin="round" stroke-linecap="round">'+defs+s+'</svg>'
+const head=at(-230,-133,mask)
+const torso=p('M-53 -97Q-31 -115 22 -109L59 -99Q85 -89 74 -57L57 -25L58 7Q17 28 -54 11L-59 -25L-82 -63Q-90 -88 -53 -97Z',blue,7)+
+p('M-72 -85Q-28 -114 48 -101Q82 -91 75 -68L54 -51L40 -9L12 0L-14 -11L-38 -51L-67 -57Z',red,3)+
+p('M-77 -78Q-34 -61 8 -70Q47 -68 72 -80L57 -103L-52 -105Z',wine)+
+p('M-39 -50L-26 -24L-47 -39L-30 -16L-55 -24L-17 -4L-56 -6L-60 -28L-77 -63ZM65 -50L44 -8L58 -14Z',dark)+
+p('M-18 -31L14 -19L47 -32L39 -9L17 -1L-9 -9Z',wine)+
+p('M-56 -12L13 -5L57 -14L58 5Q11 23 -55 7Z',red,3)+
+l('M-44 -84L14 -50L-4 -6M14 -88L14 12M43 -85L14 -50L36 -8M69 -76L14 -50L54 -35M-39 -10L-39 9M-16 -7L-16 11M38 -9L38 8M-25 -34L14 -26L46 -33',silk,1.7)+
+p('M-60 -49L-40 -39L-57 -43ZM-46 -9L5 -2L-34 -3Z',ice)+
+at(13,-50,at(-234,-269,spider),-6,.86,.9)
+const shoulder=p('M-30 12Q-36 -22 -6 -29Q19 -34 30 -11L21 6L-5 4L-24 17Z',red,5)+p('M-26 -3Q-19 -27 6 -23L-10 -18Z',light)+l('M-20 -18L-9 -10L0 -27M-10 -10L-4 2M-10 -10L12 -12L20 -4',silk,1.7)
+function link(a,b,r,t,gauntlet=false){
+ const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)
+ const shape='M0 -'+r+'Q'+d*.6+' -'+(r+3)+' '+d+' -'+t+'A'+t+' '+t+' 0 0 1 '+d+' '+t+'Q'+d*.42+' '+(r+2)+' 0 '+r+'A'+r+' '+r+' 0 0 1 0 -'+r+'Z'
+ let s=p(shape,gauntlet?red:blue,6)+p('M-12 4Q'+d*.4+' '+r*.51+' '+d+' 0L'+d+' '+(t-1)+'L0 '+(r-1)+'Z',gauntlet?wine:dark)+p('M-9 -9Q0 -'+r+' '+(d*.75)+' -'+(t*.63)+'L4 -'+(r*.52)+'Z',gauntlet?light:ice)
+ if(gauntlet)s+=l('M0 -6H'+d+'M0 7H'+d+'M8 -17Q16 0 8 17M22 -17Q30 0 22 17',silk,1.6)+at(d-17,0,p('M-6 -19L6 -18L6 18L-6 19Q1 0 -6 -19Z','#f8ffff',2))
+ return at(...a,s,Math.atan2(dy,dx)*180/Math.PI)
+}
+function leg(hip,knee,ankle,angle,flip,footSide=flip){
+ const vector=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])
+ const thigh=vector(hip,knee),shin=vector(knee,ankle)
+ const bend=Math.atan2(Math.sin(shin-thigh),Math.cos(shin-thigh))
+ const offset=(origin,r,normal,t)=>[origin[0]+r*Math.cos(t)-normal*Math.sin(t),origin[1]+r*Math.sin(t)+normal*Math.cos(t)]
+ const h=(r,n)=>offset(hip,r,n,thigh)
+ const k=(r,n)=>offset(knee,r,n,thigh+bend/2)
+ const low=(r,n)=>offset(knee,r,n,shin)
+ const a=(r,n)=>offset(ankle,r,n,shin)
+ const q=(r,n)=>offset(knee,r,n,thigh)
+ const profile=side=>{
+  const inside=side*bend>0
+  const width=inside?16+3*(1-Math.cos(bend)):20
+  return [h(0,side*23),h(17,side*26),q(-18,side*20),k(0,side*width),
+    low(11,side*21),a(-23,side*19),a(-15,side*17)]
+ }
+ const [b,c,d,e,f,g,j]=profile(-1),[B,C,D,E,F,G,J]=profile(1)
+ // Round both sides through the knee without drawing a seam.
+ const mid=(u,v)=>u.map((x,i)=>x*.52+v[i]*.48)
+ // The cuff follows the calf. The toes rotate around the ankle.
+ const footAngle=angle*Math.PI/180
+ const toe=(x,y)=>offset(ankle,x*footSide,y,footAngle)
+ const cuff=(r,n)=>a(r,-footSide*n)
+ const front='C'+cuff(-4,15)+' '+toe(15,2)+' '+toe(24,4)+'Q'+toe(42,7)+' '+toe(42,19)+'L'+toe(39,24)+'L'+toe(-19,24)+'Q'+toe(-20,17)+' '+toe(-19,10)+'Q'+cuff(0,-14)+' '+cuff(-15,-17)
+ const reverse='Q'+cuff(0,-14)+' '+toe(-19,10)+'Q'+toe(-23,19)+' '+toe(-19,24)+'L'+toe(39,24)+'L'+toe(42,19)+'Q'+toe(42,7)+' '+toe(24,4)+'C'+toe(15,2)+' '+cuff(-4,15)+' '+cuff(-15,17)
+ const seam='Q'+cuff(-9,0)+' '+cuff(-15,17)
+ const shoe='M'+cuff(-15,-17)+seam+front+'Z'
+ const details=p(shoe,red)+p('M'+cuff(-14,-16)+'L'+toe(-4,6)+'L'+toe(16,6)+'L'+toe(4,11)+'L'+toe(12,18)+'L'+toe(-23,20)+'Z',wine)+
+ at(...ankle,p('M-23 16Q5 19 44 16V26H-23Z',ink)+l('M-14 20H25','#56536c',2)+p('M15 6Q27 4 36 13L24 9Z',light),angle,footSide,1)+
+ l('M'+cuff(-15,-17)+seam,ink,3)+l('M'+cuff(-13,-6)+'L'+toe(-6,5)+'L'+toe(-11,16)+'M'+cuff(-13,6)+'L'+toe(6,5)+'L'+toe(12,16)+'M'+toe(20,3)+'L'+toe(28,17)+'M'+cuff(-5,-18)+'Q'+toe(-3,9)+' '+toe(18,1),silk,1.6)
+ const outline='M'+b+'C'+c+' '+d+' '+mid(e,d)+'Q'+e+' '+mid(e,f)+'C'+f+' '+g+' '+j+(footSide===1?front:reverse)+'C'+G+' '+F+' '+mid(E,F)+'Q'+E+' '+mid(E,D)+'C'+D+' '+C+' '+B+'Q'+h(-38,0)+' '+b+'Z'
+ const id=flip===1?'frontLeg':'backLeg'
+ const shade='M'+h(-6,21)+'Q'+q(-13,5)+' '+k(0,8)+'Q'+low(20,6)+' '+a(4,-3)+'L'+a(14,32)+'L'+k(0,52)+'L'+h(-8,42)+'Z'
+ const gleam='M'+h(2,-18)+'Q'+h(19,-27)+' '+q(-6,-11)+'L'+h(17,-13)+'Z'
+ const crease='M'+k(0,-19)+'Q'+low(1,-11)+' '+low(7,-7)
+ return '<clipPath id="'+id+'">'+p(outline,'white')+'</clipPath>'+p(outline,blue)+
+ '<g clip-path="url(#'+id+')">'+p(shade,dark)+p(gleam,ice)+l(crease,'#142e68',2)+
+ p('M'+low(8,-17)+'Q'+low(14,-18)+' '+a(-15,-10)+'L'+low(12,-10)+'Z','#4986e7')+details+'</g>'+
+ l(outline,ink,6)
+}
+// Back of the closed glove, with the thumb tucked along the inner edge.
+const fist=p('M-21 19Q-30 10 -31 -6L-30 -18Q-29 -26 -20 -26Q-15 -34 -6 -31Q2 -37 10 -30Q21 -31 25 -21L28 -9Q35 -3 30 7L21 20Q18 27 14 30Q-4 35 -19 28Z',red,6)+
+ p('M-28 -10Q-20 7 -9 11Q11 13 24 -9L29 -3L26 8L15 26Q0 33 -17 26Z',wine)+
+ p('M-17 21Q1 26 18 16L13 27Q0 31 -16 26Z','#640d28')+
+ l('M-20 -26L-17 -16M-6 -31L-5 -19M10 -30L10 -19M27 -10Q20 -7 22 6L17 13',ink,2.6)+
+ l('M-29 -9Q-22 -15 -16 -13Q-11 -19 -4 -15Q2 -20 11 -14Q18 -18 25 -11M-25 5Q-14 1 -10 -3Q-2 2 4 -4Q11 0 21 -4M-16 -13L-10 -3L-6 12L-10 27M-4 -15L4 -4L6 12L8 27M11 -14L15 -1L14 12M-20 16L-6 12L6 12L16 8',silk,2)+
+ p('M-26 -17Q-25 -24 -20 -23L-19 -19ZM-16 -21Q-14 -28 -8 -27L-8 -23ZM-2 -23Q1 -31 7 -26L6 -23ZM-23 -7L-15 -10L-19 -3Z',light)
+function arm(a,e,f,flip,angle,open=false){
+ let s=link(a,e,23,19)+at(...a,shoulder,flip*12,flip*.88,.9)+link(e,f,19,16,true)
+ const hand=fist
+ const wrist=Math.atan2(f[0]-e[0],e[1]-f[1])*180/Math.PI
+ return s+at(...f,hand,open?angle:wrist,flip*(open?1.2:.79),open?1.2:.79)
+}
+const sin=t=>Math.sin(2*Math.PI*t),cos=t=>Math.cos(2*Math.PI*t)
+const clamp=t=>Math.min(1,Math.max(0,t)),smooth=t=>.5-.5*cos(clamp(t)*.5)
+function keys(t,k){
+ const i=k.findIndex(r=>r[0]>t),a=k[i-1],b=k[i],u=smooth((t-a[0])/(b[0]-a[0]))
+ return a.slice(1).map((x,j)=>x+(b[j+1]-x)*u)
+}
+const hand=p('M-25 8Q-23 -4 -17 -10L-20 -29Q-18 -37 -12 -31L-5 -15L-7 -42Q-3 -49 1 -42L5 -17L7 -46Q12 -52 15 -45L14 -17L18 -36Q23 -41 24 -33L23 4Q20 18 3 21L-15 18Z',red,5)+p('M-20 6Q-1 12 20 -12L20 5Q15 19 -9 16Z',wine)+l('M-16 -7L-4 0L6 -12L15 -6L20 -13M-4 0L-9 14M-4 0L15 7',silk,2)+p('M-17 -5L-9 -3L-15 1Z',light)
+function limb(root,d,side){
+ const [x,y,X,Y,type]=d
+ if(!type)return arm(root,[x,y],[X,Y],side,0)
+ return link(root,[x,y],20,17)+at(...root,shoulder,side*12,side*.88,.9)+link([x,y],[X-8,Y+5],18,15,true)+at(X,Y,hand)
+}
+const line=d=>l(d,'#43637b',8)+l(d,'#fff',4)
+function body(x,y,a,L,R,A,B,tilt,wall=false){
+ const r=a*Math.PI/180,o=(u,v)=>[x+u*Math.cos(r)-v*Math.sin(r),y+u*Math.sin(r)+v*Math.cos(r)]
+ const boot=(d,s)=>leg(o(s*(wall?16:25),0),d.slice(0,2),d.slice(2,4),d[4],s,d[5]??1)
+ const near=limb(o(wall?-31:-49,-66),A,1),far=limb(o(46,-71),B,-1)
+ return far+at(x,y,p('M-52 -3Q-44 35 0 37Q46 37 51 -5Z',dark,6),a,.81,.85)+boot(R,1)+boot(L,-1)+at(x,y,torso,a,.81,.94)+at(...o(8,-165),head,tilt,.704,.718)+near
+}
+function run(t){
+ const y=309+12*sin(2*t+.09)
+ function stride(u){
+ const d=keys(u,[[0,261,371,286,406,-16],[.16,246,377,219,406,0],[.32,206,373,152,403,23],[.5,180,362,115,339,112],[.64,220,355,155,319,109],[.82,284,323,256,381,22],[1,261,371,286,406,-16]])
+ if(u<.32)d[2]=286-419*u
+ return d
+ }
+ const swing=u=>keys(u,[[0,158,293,110,255],[.23,172,303,194,348],[.5,263,292,337,242],[.75,208,309,228,350],[1,158,293,110,264]])
+ const v=(t+.5)%1
+ return '<ellipse cx="228" cy="434" rx="'+(125+12*sin(2*t))+'" ry="9" fill="#b0d0c7"/>'+body(212,y,15+2*sin(2*t),stride(t),stride(v),swing(t),swing(v),9+2*sin(2*t))
+}
+function climb(t){
+ const v=(t+.5)%1
+ const reach=u=>{let h=u<.5?u*2:2*u-2*smooth(2*u-1),lift=u<.5?0:sin(u-.5)**2
+ return [310-26*lift,214+64*h,364-42*lift,135+108*h,1]}
+ const step=u=>{let h=u<.5?u*2:2*u-2*smooth(2*u-1),lift=u<.5?0:sin(u-.5)**2
+ return [314-43*lift,227+88*h-40*lift,364-38*lift,299+108*h,-90+21*lift]}
+ return body(237+7*cos(2*t),302+6*sin(2*t),6,step(v),step(t),reach(t),reach(v),-10,true)
+}
+function cling(t){
+ const [x,y,r,g]=keys(t,[[0,180,333,4,0],[.18,240,284,0,1],[.26,269,307,-1,1],[.44,246,322,-17,1],[.6,249,316,-14,1],[.8,246,321,-16,1],[.88,265,310,-6,1],[1,180,333,4,0]])
+ const X=273+91*g
+ return body(x,y,r,[x-61,y+13,x-94,y+74,12,-1],[X-53,253+34*(1-g),X,366,-90],[x-88,y-40,x-128,y-77],[X-61,205+32*(1-g),X,148+68*(1-g),1],r*.65,true)
+}
+function hang(t){
+ const [y,rot]=keys(t,[[0,135,0],[.09,136,0],[.37,187,-5],[.47,158,3],[.57,174,1],[.68,168,-2],[.78,171,0],[1,135,0]])
+ const x=230-(y-22)*Math.tan(rot*Math.PI/180),dy=6*sin(2*t)
+ const d='M230 22L'+x+' '+y
+ return at(x,y,body(0,0,0,[-110,31,-22,83+dy,-89,1],[110,31,22,83+dy,89,-1],[-87,-29,-19,-1],[87,-29,19,-1],2*sin(t))+line('M0 0V'+((y-16)/.91)),180+rot,.91)
+}
+function frame(i,t){
+ let bg=p('M0 0H460V460H0Z','#e6f4ef')
+ if(i===0){bg+=p('M0 433H460V460H0Z','#d1e8df');for(let j=0;j<7;j++)bg+=l('M'+(j*105-105-(4*t%1)*105)+' 446h45','#a0c9c0',4)}
+ if(i===1||i===2){bg+=p('M390 0H460V460H390Z','#c4ded9')+l('M390 0V460','#78aaa6',5)
+ for(let j=-1;j<6;j++)bg+=l('M394 '+(108*j+(i===1?t*216%108:0))+'H460','#f7fffc',5)}
+ return svg(460,460,bg+[run,climb,cling,hang][i](t)+(i===3?p('M0 0H460V24H0Z','#6fa49b')+p('M208 20H252L242 29H218Z','#315958'):''))
+}
+function chain(t){
+ const u=smooth((t-.32)/.23),v=smooth((t-.55)/.19)
+ const phase=Math.min(1,t/.32)
+ const x=244-132*u,y=420-108*phase-126*u+121*v+10*sin(5*t)*v
+ let hero
+ if(t<.32)hero=at(0,y-302,climb(phase))
+ else{
+ const mix=(a,b)=>a.map((n,i)=>n+(b[i]-n)*u)
+ const L=mix([314,315,364,407,-90], [134,333,222,385,-89])
+ const R=mix([314,227,364,299,-90],[354,333,266,385,89])
+ const A=mix([310,214,364,135],[157,273,225,301])
+ const B=mix([310,278,364,243],[331,273,263,301])
+ if(u<.14){A.push(1);B.push(1)}
+ hero=at(x,y,at(-244,-302,body(244,302,6*(1-u),L,R,A,B,-10*(1-u),u<.5)),-180*u)
+ }
+ const theta=-Math.PI*u,dx=120*(1-u),dy=-167+166*u
+ const thread=t>.315?line('M112 22L'+(x+dx*Math.cos(theta)-dy*Math.sin(theta))+' '+(y+dx*Math.sin(theta)+dy*Math.cos(theta))):''
+ return svg(680,640,p('M0 0H680V640H0Z','#e6f4ef')+at(200,0,p('M390 0H480V640H390Z','#c4ded9')+l('M390 0V640','#78aaa6',5)+(u<.8?thread+hero:hero+thread))+p('M0 0H680V24H0Z','#6fa49b'))
+}
+
+const scene=document.querySelector('main'),seek=document.querySelector('input'),get=id=>document.getElementById(id)
+let mode=0,rate=1,paused=false,pos=0,last=performance.now(),dir=1
+const tabs=['Chạy','Leo tường','Bám một tay','Treo ngược','Leo → treo'].map((name,i)=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{mode=i;pos=0;tabs.forEach(el=>el.classList.toggle('active',el===b));draw()};document.querySelector('nav').append(b);return b})
+function draw(){const src=mode===4?chain(pos):frame(mode,pos);scene.innerHTML=src.replace(/width="(\d+)" height="(\d+)"/,'viewBox="0 0 $1 $2"');seek.value=pos*1000}
+get('play').onclick=()=>{paused=!paused;get('play').textContent=paused?'Phát':'Tạm dừng'}
+get('slow').onclick=()=>{rate=rate===1?.5:1;get('slow').textContent=rate===1?'1×':'0,5×'}
+get('mirror').onclick=()=>scene.style.transform='scaleX('+(dir*=-1)+')'
+seek.oninput=()=>{pos=seek.value/1000;draw()}
+function tick(now){if(!paused){pos=(pos+(now-last)*rate/[800,1280,2240,3200,4400][mode])%1;draw()}last=now;requestAnimationFrame(tick)}
+tabs[0].click();if(matchMedia('(prefers-reduced-motion: reduce)').matches)get('play').click();requestAnimationFrame(tick)
+</script></html>

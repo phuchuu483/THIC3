@@ -6,7 +6,7 @@ const rules={
  UPDATE coin_balance SET amount=amount+NEW.amount WHERE owner=NEW.owner;
  UPDATE rank_coins SET amount=amount+NEW.amount WHERE owner=NEW.owner AND NEW.amount>0;
  UPDATE point_balance SET amount=amount-10*NEW.amount WHERE owner=NEW.owner AND NEW.entry ILIKE 'exchange:%';`],
- wallet_exam_points:['6ca706a1312a0a605093af5e824c28a407b86270ab7baca09131d4e4ea71efa1','UPDATE OF ended ON attempts',`
+ wallet_exam_points:['3c2935416c2aefe613d1d69ff5eda14d6a2277423fc470c23e21d971aff675ae','UPDATE OF ended ON attempts',`
  IF OLD.ended IS NULL AND NEW.ended IS NOT NULL AND NEW.mode='testing' THEN
   UPDATE point_balance SET amount=amount+(SELECT points FROM attempt_points WHERE id=NEW.id) WHERE owner=NEW."user";
   UPDATE rank_points SET amount=amount+(SELECT points FROM attempt_points WHERE id=NEW.id) WHERE owner=NEW."user";

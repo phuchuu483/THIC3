@@ -2468,7 +2468,8 @@ async function resumeStudy(saved:ReloadPosition){
   }
   if(!state.course)return false;
   if(saved.page==='history'||saved.page==='readback'){
-    await loadHistory(saved.lesson??0,saved);
+    if(!saved.lesson)return false;
+    await loadHistory(saved.lesson,saved);
     const selected=state.selected;
     if(selected && selected.id===saved.selected && selected.started===saved.started && saved.page==='readback'){
       const a=await api<AttemptDataUnion>('/attempts/'+selected.id);
@@ -3040,7 +3041,7 @@ function prepareRead(event: SyntheticEvent) {
   if (!(event.target instanceof HTMLElement || event.target instanceof SVGElement)) return;
   const el = event.target.closest<HTMLButtonElement>('[data-action]');
   if (!el || el.disabled || !state.course || state.busy) return;
-  const { action, lesson, mode, id } = el.dataset;
+  const { action, lesson, id } = el.dataset;
   if(document.hidden||!state.user||state.admin||navigator.onLine===false)return;
   const connection=(navigator as Navigator & {connection?:{saveData:boolean;effectiveType:string}}).connection;
   if(connection?.saveData||connection?.effectiveType?.endsWith('2g'))return;

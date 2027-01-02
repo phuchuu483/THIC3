@@ -48,14 +48,14 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  await req(admin,'/admin/users/'+id,{...account,email:'edit@example.org'},200,'PUT');
  assert.equal((await req(admin,'/admin/data')).users.find(u=>u.id===id).email,'edit@example.org');
  await req(user,'/admin/alerts',undefined,403);
- for(const [owner,mode] of [[user,'training'],[user,'testing'],[user,'mock'],[admin,'testing']]){
+ for(const [owner,mode] of [[user,'training'],[user,'testing'],[user,'testing'],[admin,'testing']]){
   const a=await req(owner,'/attempts',{course,mode,lesson:1});
   const submit='/attempts/'+a.id+'/submit';
   await req(owner,submit,{});await req(owner,submit,{});
  }
  const feed=await req(admin,'/admin/alerts');
  assert.equal(feed.unread,2);assert.equal(feed.pending,2);
- assert.deepEqual(feed.items.map(a=>a.mode).sort(),['mock','testing']);
+ assert.deepEqual(feed.items.map(a=>a.mode).sort(),['testing','testing']);
  await req(admin,'/admin/alerts/read',{id:feed.items[0].id});
  assert.equal((await req(admin,'/admin/alerts')).unread,1);
  const sent=[];
@@ -81,7 +81,7 @@ test('Email tùy chọn, quyền admin, kết quả và gửi thử qua transpor
  await req(admin,'/admin/devices',{...sub,endpoint:'https://invalid.example/'},400);
  await req(admin,'/admin/devices',sub);
  assert.equal(db.prepare('SELECT count(*) n FROM exam_push').get().n,0);
- for(const mode of ['testing','training','mock']){
+ for(const mode of ['testing','training','testing']){
   const a=await req(user,'/attempts',{course,mode,lesson:1});
   await req(user,'/attempts/'+a.id+'/submit',{});
   await req(user,'/attempts/'+a.id+'/submit',{});

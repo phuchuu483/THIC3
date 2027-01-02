@@ -70,9 +70,9 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
       {...specs[4],solution:[1,1]},{...specs[4],solution:[0,3]},
       {...specs[2],rows:Array(27).fill('A'),solution:Array(27).fill(0)}
     ])await request(admin,path,payload(invalid,1),400);
-    for(const mode of ['training','testing','mock']){
+    for(const mode of ['training','testing']){
       let prior=ids.map((id,i)=>({id,options:specs[i].labels}));
-      for(let round=0;round<(mode==='mock'?1:3);round++){
+      for(let round=0;round<3;round++){
         const start=()=>request(admin,'/attempts',{course,mode,lesson:1});
         const a=await start();
         assert.equal(a.questions.length,specs.length);
@@ -86,10 +86,10 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
           if(mode==='training')assert.equal(q.id,ids[index]);
           if(mode==='testing')assert.notEqual(q.id,prior[index].id);
           if(spec.kind==='matrix'&&!spec.custom)assert.deepEqual(visible,spec.labels);
-          else if(mode!=='mock')assert.ok(visible.every((v,j)=>v!==before[j]));
+          else assert.ok(visible.every((v,j)=>v!==before[j]));
           const rows=q.interaction?.rows??[];
           const beforeRows=prev.interaction?.rows??spec.rows;
-          if(mode!=='mock'&&rows.length>1)assert.ok(rows.every((v,j)=>v!==beforeRows[j]));
+          if(rows.length>1)assert.ok(rows.every((v,j)=>v!==beforeRows[j]));
           const ordered=rows.length?rows.map(row=>spec.solution[spec.rows.indexOf(row)]):spec.solution;
           const positions=ordered.map(n=>visible.indexOf(spec.labels[n]));
           if(q.interaction?.kind==='multi')positions.sort((a,b)=>a-b);
@@ -114,7 +114,7 @@ test('Tạo, sửa và chấm các kiểu câu hỏi', async () => {
         prior=a.questions;
       }
     }
-    for(const mode of ['training','testing','mock']){
+    for(const mode of ['training','testing']){
       const a=await request(admin,'/attempts',{course,mode,lesson:1});
       const url='/attempts/'+a.id;
       const index=a.questions.findLastIndex(q=>q.interaction?.kind==='matrix');

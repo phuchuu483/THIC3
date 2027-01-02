@@ -20,7 +20,7 @@ export function packet(row){
 export const outgoing=`SELECT o.seq,o.event,a.user,s.username,s.created,a.course,s.courseName,
  a.lesson,a.signature,a.mode,a.questions,a.answers,a.marks,a.position,a.started,a.deadline,a.ended,a.correct
  FROM lumi_outbox o JOIN attempts a ON a.id=o.attempt JOIN users u ON u.id=a.user JOIN lumi_origin s ON s.seq=o.seq
- WHERE u.role='user' AND a.ended IS NOT NULL AND `;
+ WHERE u.role='user' AND a.mode IN ('training','testing') AND a.ended IS NOT NULL AND `;
 function validate(p){
  check(idOK(p?.event)&&integer(p.seq)&&p.seq>0&&typeof p.payload==='string'&&hash(p.payload)===p.digest);
  const a=JSON.parse(p.payload),questions=JSON.parse(a.questions),answers=JSON.parse(a.answers);
@@ -49,11 +49,12 @@ export function receiveArgs(p){
 }
 // A new history entry is already closed. Never replay the settlement, mail or outbox triggers.
 export function classify(a,account,rows){
+ if(!['training','testing'].includes(a.mode))return 'questions';
  if(!account||account.username!==a.username||account.created!==a.created||account.name!==a.courseName)return 'identity';
  const questions=JSON.parse(a.questions);
  const selected=new Set(questions.map(q=>q.id));
  if(selected.size!==questions.length||rows.length!==questions.length)return 'questions';
- if((!integer(a.lesson)||!a.lesson||hash(JSON.stringify(rows.map(r=>r.id)))!==a.signature))return 'questions';
+ if(!integer(a.lesson)||!a.lesson||hash(JSON.stringify(rows.map(r=>r.id)))!==a.signature)return 'questions';
  const byId=new Map(rows.map(r=>[r.id,r]));
  for(const q of questions){
   const r=byId.get(q.id);
@@ -79,6 +80,7 @@ export function reconcileLocal(db){
  const jobs=db.prepare(pending).all();
  for(const job of jobs){
   const a=JSON.parse(job.payload);
+  if(!['training','testing'].includes(a.mode)){db.prepare(decide).run('questions',job.event);continue;}
   const [[user,...params],[sql,...args]]=checks(a);
   db.exec('BEGIN IMMEDIATE');
   try{
