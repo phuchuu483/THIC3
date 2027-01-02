@@ -30,12 +30,12 @@ function matchesRead(url){
  if(!pending&&!thread&&!['/api/admin/activity','/api/admin/dashboard','/api/notices','/api/admin/chats','/api/chat/unread','/api/admin/chat-unread','/api/chat','/api/ranking'].includes(path))return null;
  return {thread,pending};
 }
-export function readPlan(url,user,fail){
+export function readPlan(url,user,fail,withClasses=false){
  const match=matchesRead(url);
  if(!match)return;
  const {thread,pending}=match;
  if(url.pathname.startsWith('/api/admin/') && user.role!=='admin')fail(403,'Trang này dành cho Admin.');
- return read(url,user,fail,thread,pending);
+ return read(url,user,fail,thread,pending,withClasses);
 }
 
 export function localRead(plan,query){
@@ -46,7 +46,7 @@ export function localRead(plan,query){
 function* get(...args){return (yield args)[0]}
 function* query(...args){return yield args}
 
-function* read(url,user,fail,chatRoute,pending){
+function* read(url,user,fail,chatRoute,pending,withClasses){
  const path=url.pathname, now=Date.now;
  if(path==='/api/admin/activity'){
   const users=yield* query('SELECT id,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users',now()-90_000,now());
@@ -59,10 +59,21 @@ function* read(url,user,fail,chatRoute,pending){
    const day=86400000, offset=7*3600000;
    const today=Math.floor((now()+offset)/day);
    const daily=yield* query(`SELECT CAST((ended+?)/? AS INTEGER) AS day,COUNT(*) AS total
+<<<<<<< HEAD
     FROM attempts a JOIN courses c ON c.id=a.course JOIN majors m ON m.id=c.major AND m.active=1 WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
    const recent=yield* query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent
     FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
     WHERE a.ended IS NOT NULL AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0) ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
+=======
+    FROM attempts WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
+   const recent=yield* query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent,
+    a.lesson,a.mode,json_array_length(a.questions) AS size,
+    (SELECT COUNT(*) FROM json_each(a.answers) WHERE value IS NOT NULL) AS answered,
+    ${withClasses?'lc.room':'NULL'} AS room
+    FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
+    ${withClasses?'LEFT JOIN lookup_classes lc ON lc.owner=a.user':''}
+    WHERE a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
+>>>>>>> 0d1c7072e70187689a219707295ee53f246be23b
    return {today,daily,recent};
   }
  if(pending)return yield* get('SELECT COUNT(*) AS pending FROM training_notes t JOIN courses c ON c.id=t.course JOIN majors m ON m.id=c.major WHERE reply IS NULL AND m.active=1');

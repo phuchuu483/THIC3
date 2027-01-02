@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {directRead,rankingQuery} from './cloud/reads.mjs';
+import {directRead,rankingQuery,localRead,readPlan} from './cloud/reads.mjs';
 import {changes,eventSQL} from './cloud/events.mjs';
 import {communityTables} from './community.mjs';
 import {fail} from './api.mjs';
@@ -14,6 +14,7 @@ function fixture(t){
   CREATE TABLE sessions(key,user,expires);
   CREATE TABLE chat_messages(id INTEGER PRIMARY KEY,owner,sender,body,reply,sent);
   CREATE TABLE chat_unread(viewer,message);
+<<<<<<< HEAD
   CREATE TABLE user_notices(id INTEGER PRIMARY KEY,recipient,seen,revision,body,history_id,training_note);
   CREATE TABLE training_notes(owner,reply,replied,id,course);
   CREATE TABLE attempts(ended,id,user,course,percent,mode DEFAULT 'testing');
@@ -21,6 +22,12 @@ function fixture(t){
   CREATE TABLE attempt_points(id,points);
   CREATE TABLE majors(id INTEGER PRIMARY KEY,active); INSERT INTO majors VALUES(1,1);
   CREATE TABLE courses(id INTEGER PRIMARY KEY,active,name,major DEFAULT 1);
+=======
+  CREATE TABLE user_notices(id INTEGER PRIMARY KEY,recipient,seen,revision);
+  CREATE TABLE training_notes(owner,reply,replied);
+  CREATE TABLE attempts(ended,id,user,course,percent,lesson,mode,questions,answers);
+  CREATE TABLE courses(id INTEGER PRIMARY KEY,active,name);
+>>>>>>> 0d1c7072e70187689a219707295ee53f246be23b
   CREATE TABLE grants(user INTEGER,course INTEGER);
   CREATE TABLE rank_points(owner,amount);
   CREATE TABLE rank_coins(owner,amount);
@@ -104,10 +111,21 @@ test('Dashboard is private and counters use one authenticated D1 query',async t=
  assert.equal((await read('session')).presence.online,1);
  assert.equal(sql.length-before,1);
  await assert.rejects(read('admin/chat-unread'),{status:403});
+<<<<<<< HEAD
  db.prepare('INSERT INTO attempts(ended,id,user,course,percent) VALUES(?,1,2,1,95)').run(Date.now());
+=======
+ db.prepare(`INSERT INTO attempts VALUES(?,1,2,1,95,4,'testing','[1,2,3]','[0,null,1]')`).run(Date.now());
+>>>>>>> 0d1c7072e70187689a219707295ee53f246be23b
  const stats=await read('admin/dashboard','admin');
  assert.equal(stats.daily[0].total,1);
- assert.equal(stats.recent[0].course,'IC3');
+ const {course,lesson,mode,answered,size,room}=stats.recent[0];
+ assert.deepEqual([course,lesson,mode,answered,size,room],['IC3',4,'testing',2,3,null]);
+ db.exec("CREATE TABLE lookup_classes(owner PRIMARY KEY,room); INSERT INTO lookup_classes VALUES(2,'4/1')");
+ const dashboard=()=>localRead(readPlan(new URL('https://test/api/admin/dashboard'),{role:'admin'},fail,true),
+  (sql,...args)=>db.prepare(sql).all(...args));
+ assert.equal(dashboard().recent[0].room,'4/1');
+ db.exec('DELETE FROM lookup_classes');
+ assert.equal(dashboard().recent[0].room,null);
  for(const path of ['chat/unread','notices','admin/chat-unread','admin/training-notes?count=1']){
   const n=sql.length;
   await read(path,path.startsWith('admin/')?'admin':'me');

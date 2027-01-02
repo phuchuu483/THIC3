@@ -6,13 +6,13 @@ import {currentBuild} from './updates';
 import {softIcon} from './admin-icons';
 import {useEffect, useState} from 'react';
 import {fmtPercent, fullName, state} from './shared';
-import type {AdminData, Thread} from './types';
+import type {AdminData, Mode, Thread} from './types';
 import type {RewardApi} from './user-rewards';
 
 type Overview = {
   today:number;
   daily:{day:number;total:number}[];
-  recent:{id:number;first:string;last:string;username:string;course:string;percent:number|null;ended:number}[];
+  recent:{id:number;first:string;last:string;username:string;course:string;room:string|null;lesson:number|null;mode:Mode;answered:number;size:number;percent:number|null;ended:number}[];
 };
 const zone = 'Asia/Ho_Chi_Minh';
 const time = new Intl.DateTimeFormat('vi-VN',{timeZone:zone,hour:'2-digit',minute:'2-digit'});
@@ -170,15 +170,23 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
         <button data-action="admin-tab" data-tab="submissions">Xem tất cả ›</button>
       </div>
       {!overview||activity.failed ? activity.placeholder : !overview.recent.length ? <p className="dash-empty">Chưa có bài nào được nộp.</p> :
-        <div className="dash-list">
-          <div className="dash-row"><span>Người nộp</span><span>Môn học</span><span>Điểm</span><span>Thời gian nộp</span></div>
+        <div className="dash-list" role="table" aria-label="Bài làm gần đây">
+          <div className="dash-row" role="row">
+            {['Người nộp','Lớp','Môn học','Bài','Chế độ','Tiến độ','Điểm','Thời gian nộp'].map(label=>
+              <span role="columnheader" key={label}>{label}</span>)}
+          </div>
           {overview.recent.map(row=>{
             const name=fullName(row)||row.username;
-            return <div className="dash-row" key={row.id}>
-              <strong title={name}><i>{name.slice(0,1)}</i><span>{name}</span></strong>
-              <span title={row.course}>{row.course}</span>
-              <b>{row.percent==null?'—':fmtPercent(row.percent)}</b>
-              <time>{date.format(row.ended)} {time.format(row.ended)}</time>
+            return <div className="dash-row" role="row" key={row.id}>
+              <strong role="cell" title={name}>{name}</strong>
+              <span role="cell" aria-label={row.room?'Lớp '+row.room:'Chưa có thông tin lớp'}>{row.room||'—'}</span>
+              <span role="cell" title={row.course}>{row.course}</span>
+              <span role="cell">{row.lesson==null?'—':'Bài '+row.lesson}</span>
+              <span role="cell" className={'monitor-mode '+row.mode}>{row.mode==='training'?'Training':row.mode==='testing'?'Testing':'—'}</span>
+              <span role="cell" className="dash-progress">{row.size>0?<>{row.answered}/{row.size}
+                <progress aria-label="Số câu đã trả lời" value={row.answered} max={row.size}/></>:'—'}</span>
+              <b role="cell">{row.percent==null?'—':fmtPercent(row.percent)}</b>
+              <time role="cell">{date.format(row.ended)} {time.format(row.ended)}</time>
             </div>;
           })}
         </div>}
