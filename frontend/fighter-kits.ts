@@ -3,6 +3,12 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Byakuya:{
+  0:['#97dfff',['Kiếm trảm','sword'],['Thuấn bộ liên trảm','rush'],['Byakurai','beam']],
+  1:['#fa84c5',['Phi hoa','volley'],['Lốc anh đào','rings'],['Bão kiếm hoa','blast']],
+  2:['#ed51a7',['Sóng hoa kiếm','sword'],['Gōkei','bind'],['Senkei','sword']],
+  3:['#c8eeff',['Bạch kiếm trảm','sword'],['Thiên dực liên kích','twin'],['Bạch Đế Kiếm','nova']]
+ },
  Kid:{
   0:['#3e6ddd',['Át cơ','bow'],['Ảo ảnh tam bài','split'],['Pháo bài ánh trăng','blast','#ffd471']],
   1:['#49c8ef',['Phi bài lượn','twin'],['Cú bổ nhào','meteor'],['Mưa sao bạc','volley']]
