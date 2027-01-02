@@ -119,6 +119,8 @@ const opponentLists=new Map([
 ]);
 export function canDuel(a,b){
  if(a.spirit||b.spirit)return false;
+ if(a.sheet==='Byakuya'||b.sheet==='Byakuya')
+  return (a.sheet==='Byakuya'?b:a).sheet==='Ichigo';
  if(a.sheet==='Itachi'||b.sheet==='Itachi'){
   const rival=a.sheet==='Itachi'?b:a;
   return rival.team==='ninja'&&(rival.sheet==='Naruto'||rival.sheet==='Sasuke');

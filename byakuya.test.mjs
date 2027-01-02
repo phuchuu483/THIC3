@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-import {fighters,skins,missingSkinRequirement} from './pixel-pets.mjs'
+import {fighters,skins,missingSkinRequirement,canDuel} from './pixel-pets.mjs'
 import {bankaiPhase,byakuyaMorph,paintByakuya} from './frontend/byakuya.ts'
 import {formSkill,skillCount} from './frontend/fighter-kits.ts'
 
@@ -67,4 +67,15 @@ test('Byakuya có 12 chiêu, 16 tư thế và giữ cân bằng canvas ở cả 
  }
  assert.equal(names.size,12)
  assert.equal(frames.size,16)
+})
+
+test('Byakuya và Ichigo chỉ đấu với nhau, không phụ thuộc thứ tự chọn',()=>{
+ const ichigo=fighters.find(p=>p.sheet==='Ichigo')
+ assert.ok(ichigo)
+ for(const other of fighters){
+  assert.equal(canDuel(fighter,other),other===ichigo)
+  assert.equal(canDuel(other,fighter),other===ichigo)
+  assert.equal(canDuel(ichigo,other),other===fighter)
+  assert.equal(canDuel(other,ichigo),other===fighter)
+ }
 })

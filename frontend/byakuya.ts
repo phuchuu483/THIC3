@@ -40,6 +40,11 @@ export function paintByakuya(c:C,o:Params&{from?:number;to?:number}){
  else if(cast){
   const cut=(row===0||row===3)&&slot!==2
   frame=age>1670?0:cut?(age<610?8:9):row===3?11:age<400?1:10
+ }else if(o.melee){
+  if(o.frame===28)frame=14
+  else if(o.frame===13||o.frame===14)frame=9
+  else if(o.frame>=4&&o.frame<=7)frame=o.frame
+  else frame=o.frame===1?8:0
  }else if(o.frame===30||o.frame===31)frame=o.frame===30?15:14
  else if(o.frame===27||o.frame===2)frame=10
  else if(o.frame===9&&!move)frame=14
@@ -48,7 +53,7 @@ export function paintByakuya(c:C,o:Params&{from?:number;to?:number}){
  else if(row===1)frame=1
  else if(row===2)frame=3
 
- const aerial=frame!==14&&frame!==15
+ const aerial=!o.melee&&frame!==14&&frame!==15
  const lift=aerial&&time?wing*(21+5*sin(t*3)+(moving?45+19*sin(t*2):0)):0
  const tx=shot?(shot.target.x-pos.x)*dir/scale:0
  const ty=shot?(shot.target.y-pos.y)/scale+lift:0
@@ -180,7 +185,7 @@ export function paintByakuya(c:C,o:Params&{from?:number;to?:number}){
    else if(frame===11)sword(14,-57,-1.08,111,5,ice)
    else if(frame===12)sword(-47,-72,.61,80,4,ice)
    else if(frame===13)sword(-56,-48,1.36,90,4,ice)
-   else if(moving){
+   else if(frame>=4&&frame<=7){
     const grip=[[ -37,-63],[-14,-60],[-35,-62],[51,-68]][frame-4]
     sword(grip[0],grip[1],frame===7?-1.3:1.37,66,4,ice)
    }

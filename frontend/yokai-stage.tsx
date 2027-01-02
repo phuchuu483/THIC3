@@ -431,8 +431,8 @@ function StandardStage(props:Props){
     const approaching=pets.map((p,i)=>move(p,W/2+(i?gap:-gap),dt))
     if(approaching.some(Boolean))return
     pets[0].dir=1;pets[1].dir=-1
-    if(!round&&cast[0].fighter.team!=='solo')for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
-    lastStrike=-1;combo=clock+Math.max(0,...pets.map(p=>1000-clock+p.change))+approachTime;beat=0
+    if(!round&&(cast[0].fighter.team!=='solo'||pets.some(p=>p.sheet==='Byakuya')))for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
+    lastStrike=-1;combo=clock+Math.max(0,...pets.map(p=>changeTime(p)-clock+p.change))+approachTime;beat=0
     return
    }
    if(beat===0){
