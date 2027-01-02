@@ -65,7 +65,7 @@ export function Insights({api,course,revision,onReview}:{api:Api;course:number;r
    {message&&<p role="status">{message}</p>}
    <div className="pg-flex pg-between"><strong>Kết quả theo chủ đề</strong><small>Tỷ lệ đúng ↑</small></div>
    <ul>{d.topics.slice(0,all?undefined:3).map(t=><li key={t.skill+':'+t.lesson}>
-    <div className="pg-topic"><span>{t.skill===2?<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>:icon(symbols[t.skill])}</span>
+    <div className="pg-topic"><span data-skill={t.skill}>{t.skill===2?<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>:icon(symbols[t.skill])}</span>
      <b>{name(t)}</b><i aria-hidden="true"><i style={{width:rate(t)+'%',background:rate(t)>=d.threshold?'var(--mint)':undefined}}/></i><b>{percent(rate(t))}</b>
     </div>
     {all&&<small>Đúng {t.correct}/{t.total} · Bỏ trống {t.blank} · {t.total<3?'Chưa đủ 3 câu':rate(t)<d.threshold?'Cần ôn':'Đạt mốc'}</small>}
