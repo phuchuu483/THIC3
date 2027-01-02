@@ -120,6 +120,9 @@ function GradeReview({api,room,nav}:{api:Api;room:MyRoom;nav:React.ReactNode}){
  </div>}</>
 }
 
+const examTime=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'});
+const examDay=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'});
+
 function Gradebook({api,rooms,close,onReview}:{onReview:ReviewTopic;api:Api;rooms:MyRoom[];close:()=>void}){
  const [testing,toggle]=useState(!!state.user?.pupilGrades);
  const [selected,pick]=useState(()=>rooms.find(published)?.id??rooms[0]?.id);
@@ -142,15 +145,38 @@ function Gradebook({api,rooms,close,onReview}:{onReview:ReviewTopic;api:Api;room
    <button onClick={close}>Đóng {icon('cross')}</button>
   </header>
   <dialog ref={picker} className="grade-picker" aria-label="Xem bài thi khác" onCancel={e=>e.stopPropagation()}>
-   <div className="er-bar"><h2>Xem bài thi khác</h2><button aria-label="Đóng danh sách" onClick={()=>picker.current?.close()}>{icon('cross')}</button></div>
-   <label>Lọc theo môn học<select value={subject} onChange={e=>filter(e.target.value)}>
-    <option value="">Tất cả môn học</option>
-    {[...new Set(rooms.map(x=>x.subject))].map(s=><option key={s}>{s}</option>)}
-   </select></label>
-   {list.map(x=><button className="paper-item" key={x.id} aria-current={room?.id===x.id} onClick={()=>{apply(subject);pick(x.id);picker.current?.close()}}>
-    <span><b>{x.title}</b><small>{x.subject} · {sourceName(x)} · {date(x.starts)}</small></span>
-    <strong>{resultText(x)}{published(x)&&' · '+percent(x.correct!,x.total)+'%'}</strong>
-   </button>)}
+   <div className="paper-head">
+    <img src="/assets/exam-picker.webp" alt=""/>
+    <div><h2>Xem bài thi khác</h2><p>Chọn một bài thi để xem kết quả.</p></div>
+    <button type="button" aria-label="Đóng danh sách" onClick={()=>picker.current?.close()}>{icon('cross')}</button>
+   </div>
+   <label className="paper-filter"><span>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+     <path d="M3 7h9m6 0h3M3 17h3m6 0h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/>
+    </svg>Lọc theo môn học</span>
+    <select value={subject} onChange={e=>filter(e.target.value)}>
+     <option value="">Tất cả môn học</option>
+     {[...new Set(rooms.map(x=>x.subject))].map(s=><option key={s}>{s}</option>)}
+    </select>
+   </label>
+   <div className="paper-labels" aria-hidden="true"><span>Bài thi</span><span>Thời gian thi</span><span>Kết quả</span></div>
+   {list.map(x=>{
+    const current=room?.id===x.id;
+    const visible=published(x);
+    const passed=visible&&Math.round(x.correct!*1000/x.total)>=x.passScore;
+    return <button type="button" className="paper-item" key={x.id} aria-current={current} onClick={()=>{apply(subject);pick(x.id);picker.current?.close()}}>
+     <span className="paper-name">{icon('clipboard')}<span>
+      <b>{x.title}</b>{current&&<span className="paper-current">{icon('check')} Đang xem</span>}
+      <small>{x.subject}</small><small>{sourceName(x)}</small>
+     </span></span>
+     <span className="paper-time">{icon('clock')}<span><b>{examTime.format(x.starts)}</b><small>{examDay.format(x.starts)}</small></span></span>
+     <span className="paper-score">
+      {visible&&<strong data-passed={passed}>{percent(x.correct!,x.total)}%</strong>}
+      <small>{resultText(x)}</small>
+     </span>
+     {icon('right')}
+    </button>
+   })}
   </dialog>
   {testing?<PupilGrades onReview={(...args)=>{close();onReview(...args)}} api={api} first={state.user?.first||""} initial={state.course?.id}/>:!room?<p>Chưa có ca thi nào kết thúc.</p>:
    <GradeReview key={room.id} api={api} room={room} nav={<div className="grade-arrows">
