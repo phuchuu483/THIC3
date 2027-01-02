@@ -35,8 +35,10 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  await post(path,{course,action:'list'},kid.cookie,403);
  const list=async()=>(await call('list')).people[0];
  assert.equal((await list()).auto,null);
- assert.equal((await list()).effective,'B');
- assert.equal((await mine()).effective,'B');
+ assert.equal((await list()).effective,null);
+ assert.equal((await mine()).effective,null);
+ const manualE={revision:null,attempts:[],grade:'E',comment:''};
+ await post(path,{action:'save',course,student,...manualE},kid.cookie,403);
  await call('save',{revision:null,attempts:[],grade:'X',comment:''},400);
  assert.equal((await list()).mode,'auto');
  const attempt=(mode,lesson,answers,swap=false)=>{
@@ -44,10 +46,16 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
   return db.prepare(`INSERT INTO attempts(user,course,lesson,signature,mode,questions,answers,marks,position,started,ended,correct,percent)
    VALUES(?,?,?,'test',?,?,?,'[]',0,1,2,?,0)`).run(student,course,lesson,mode,JSON.stringify(qs),JSON.stringify(answers),answers.filter(v=>v===qs[0].answer).length).lastInsertRowid;
  };
+ await call('save',manualE);
+ assert.equal((await list()).effective,'E');
+ assert.equal((await mine()).auto,null);
+ assert.equal((await mine()).effective,'E');
  const initial=attempt('testing',1,[1,1,1,null]);
+ assert.equal((await list()).effective,'E');
+ await call('save',{revision:(await list()).revision,attempts:[initial],grade:null,comment:''});
  assert.equal((await mine()).effective,'D');
  assert.equal((await list()).effective,'D');
- await call('save',{revision:null,attempts:[initial],grade:'S',comment:'Test'});
+ await call('save',{revision:(await list()).revision,attempts:[initial],grade:'S',comment:'Test'});
  const revision=(await list()).revision;
  const first=attempt('testing',1,[0,1,1,1],true);
  attempt('training',1,[1,1,1,1]);
@@ -74,7 +82,7 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  assert.equal(row.auto,'B');assert.equal(row.grade,'A');
  await call('save',{...note,revision:row.revision,grade:null});
  assert.equal((await list()).grade,null);
- assert.equal((await call('detail')).history.length,3);
+ assert.equal((await call('detail')).history.length,5);
  assert.equal((await mine()).review.grade,null);
  attempt('testing',1,[0,0,0,0]);
  assert.equal((await mine()).auto,'S');
@@ -91,6 +99,16 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  assert.equal((await mine()).auto,'B');
  db.prepare("DELETE FROM attempts WHERE course=? AND lesson=2").run(course);
  assert.equal((await mine()).auto,'A');
+ await call('save',{...manualE,revision:(await list()).revision,attempts:(await list()).scores.map(s=>s.id)});
+ assert.equal((await list()).effective,'E');
+ assert.equal((await mine()).review.grade,'E');
+ assert.equal((await call('detail')).history[0].grade,'E');
+ attempt('testing',2,[0,0]);
+ assert.equal((await mine()).effective,'E');
+ assert.equal((await list()).auto,'S');
+ await call('save',{revision:(await list()).revision,attempts:(await list()).scores.map(s=>s.id),grade:null,comment:''});
+ assert.equal((await list()).effective,'S');
+ assert.equal((await mine()).mode,'auto');
  db.prepare("DELETE FROM grants WHERE user=? AND course=?").run(student,course);
  assert.equal(await mine(),undefined);
 });
