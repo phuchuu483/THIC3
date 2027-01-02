@@ -120,6 +120,7 @@ test('Trang quản trị, chọn khóa và trang học dùng cùng biểu tượ
     }
     const directory=render(CourseDirectory,{data:{courses:[course],majors:[{id:1,name:course.majorName}]}});
     assert.doesNotMatch(directory+cards,/Thi thử/i);
+    assert.doesNotMatch(directory+cards,/>ID:?\s*\d/);
     assert.match(directory,/Testing/);
     for(const action of ['toggle-status','course-questions','copy-course','edit-item','delete-item'])
       assert.ok(directory.includes('data-action="'+action+'"'));

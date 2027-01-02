@@ -66,7 +66,7 @@ export function CourseDirectory({data}:{data:AdminData}){
         </th>)}<th>Thao tác</th></tr></thead>
         <tbody>{list.slice(start,start+size).map(c=><tr key={c.id}>
           <td><button className="cd-name" data-action="course-questions" data-id={c.id} title="Mở danh sách câu hỏi">
-            <CourseLogo course={c}/><span>{c.name}<small>ID: {c.id}</small></span></button></td>
+            <CourseLogo course={c}/><span>{c.name}</span></button></td>
           <td><span className="cd-chip" data-warehouse={/logistics?|kho vận/i.test(industry(c))}>{industry(c)}</span></td>
           <td>{c.size} câu</td><td>{icon('clock')} {c.testing_seconds??90} giây/câu</td>
           <td><button className="cd-status" data-action="toggle-status" data-id={c.id} data-open={!!c.active} title={c.active?'Bấm để khóa':'Bấm để mở'}

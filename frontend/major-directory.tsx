@@ -19,7 +19,7 @@ function Cover({name,banner,major}:{name:string;banner?:string|null;major?:Major
   return <div className="md-cover" data-kind={kind}>
     <img alt="" src={custom?banner:'/assets/'+fallback} data-custom={!!custom} onError={()=>setFailed(banner||'')}/>
     <div><strong>{display(name)||'Tên ngành'}</strong>
-      {major&&<span><small>ID {major.id}</small><small>{major.total} môn học</small></span>}</div>
+      {major&&<span><small>{major.total} môn học</small></span>}</div>
   </div>;
 }
 
@@ -98,8 +98,8 @@ export function MajorDirectory({data}:{data:AdminData}){
           </div>
           <div className="md-bottom">{open(m)}{actions(m)}</div>
         </article>)}</div>:
-        <div className="md-list"><table><thead><tr><th>ID</th><th>Tên ngành</th><th>Số môn học</th><th>Thao tác</th></tr></thead>
-          <tbody>{rows.map(m=><tr key={m.id}><td>{m.id}</td><td>{display(m.name)}</td><td>{m.total}</td><td><div className="md-bottom">{open(m)}{add(m)}{actions(m)}</div></td></tr>)}</tbody>
+        <div className="md-list"><table><thead><tr><th>Tên ngành</th><th>Số môn học</th><th>Thao tác</th></tr></thead>
+          <tbody>{rows.map(m=><tr key={m.id}><td>{display(m.name)}</td><td>{m.total}</td><td><div className="md-bottom">{open(m)}{add(m)}{actions(m)}</div></td></tr>)}</tbody>
         </table></div>}
       <footer><span>Hiển thị {list.length?start+1:0}–{Math.min(start+size,list.length)} trong {list.length} ngành</span>
         <select aria-label="Số ngành mỗi trang" value={size} onChange={e=>{state.tablePage=0;limit(Number(e.target.value))}}>

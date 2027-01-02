@@ -10,20 +10,6 @@ import {fmtPercent,icon,state} from './shared';
 import type {HomeData,Lesson} from './types';
 
 export const sparkTopics=['Kiến thức máy tính','Công dân số và ứng dụng','Dữ liệu và an toàn trên Internet','Giao tiếp và cộng tác'];
-export const summaries=[
-  ['Bàn phím và chuột đưa thông tin vào máy tính. Màn hình và loa giúp em nhận kết quả.',
-   'Khi máy chạy chậm, hãy lưu tệp đang làm rồi đóng những ứng dụng không cần thiết.',
-   'Thử phân loại tai nghe, máy in và micro thành thiết bị nhập hoặc xuất.'],
-  ['Dấu chân số là những thông tin em để lại khi dùng Internet, chẳng hạn như bình luận và ảnh đã đăng.',
-   'Hãy xin phép trước khi đăng ảnh của bạn. Khi dùng tài liệu của người khác, ghi rõ tác giả và nguồn.',
-   'Trước khi chia sẻ một bức ảnh lớp, em cần hỏi ý kiến ai?'],
-  ['Đặt tên tệp dễ nhận biết và lưu vào thư mục theo chủ đề để tìm lại nhanh hơn.',
-   'Giữ một bản sao dự phòng cho tài liệu quan trọng. Chỉ chia sẻ quyền chỉnh sửa khi người nhận cần sửa tệp.',
-   'Hãy tạo thư mục cho một môn học và đặt tên cho hai phiên bản của cùng một bài làm.'],
-  ['Chọn cách liên lạc phù hợp. Tin nhắn tiện cho trao đổi nhanh, còn email phù hợp khi cần gửi tài liệu kèm lời giải thích.',
-   'Khi làm việc nhóm, hãy phân công rõ ràng và dùng nhận xét để góp ý trước khi thay đổi bài của bạn.',
-   'Viết một tiêu đề email để nhóm biết em đang gửi bản trình bày nào.']
-];
 const illustrations=['computer','security','folder','laptop'] as const;
 const sparkArt=[...illustrations,'clipboard','medal','book','clock'] as const;
 
@@ -54,7 +40,6 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
   const [selected,select]=usePageState('roadmap.lesson',
     saved&&saved.user===state.user?.id&&saved.course===course.id?saved.lesson:undefined);
   const [query,search]=usePageState('roadmap.query','');
-  const reader=useRef<HTMLDialogElement>(null);
   const detail=useRef<HTMLElement>(null);
   const path=useRef<HTMLElement>(null);
   const sparkPractice=/^IC3 Spark Level [123]$/i.test(course.name);
@@ -69,7 +54,6 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
   const total=lessons.length;
   const time=(course.testing_seconds??90)*(current?.count??0);
   const duration=[time>=60?Math.floor(time/60)+' phút':'',time%60?time%60+' giây':''].filter(Boolean).join(' ');
-  const summary=current&&spark?summaries[current.number-1]:undefined;
   function choose(l:Lesson){
     select(l.number);
     if(state.user)state.roadmapSelection={user:state.user.id,course:course.id,lesson:l.number};
@@ -78,15 +62,6 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       detail.current.scrollIntoView({block:'start'});
     }
   }
-  const lessonReader=current&&(<dialog ref={reader} className="settings-dialog road-reader" aria-labelledby="reader-title">
-            <div><header><h2 id="reader-title">{label(current)}</h2><button aria-label="Đóng bài học" onClick={()=>reader.current?.close()}>{icon('cross')}</button></header>
-              <section>
-                {summary?<><h3>Kiến thức cần nhớ</h3><p>{summary[0]}</p><p>{summary[1]}</p><h3>Thử sức</h3><p>{summary[2]}</p></>:
-                  <><h3>{course.name}</h3><p>{current.count} câu hỏi · {current.completed?'Đã hoàn thành':'Chưa hoàn thành'}</p></>}
-                {flags.training!==false&&<button className="button" data-action="lesson-notes" data-lesson={current.number} onClick={()=>reader.current?.close()}>{icon('edit')} Ghi chú bài học</button>}
-              </section>
-            </div>
-          </dialog>);
   const christmas=skin(home.ui?.theme?.scene)==='christmas';
   const shelf=!!coursePicker&&!skin(home.ui?.theme?.scene);
   if(phone)return <div className="ph-study study-hub">
@@ -116,7 +91,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
         </button>
         <div className="ph-meter"><progress aria-label={'Tiến độ bài '+l.number} value={pct} max="100"/>{fmtPercent(pct)}</div>
         {open&&<div className="ph-actions">
-          <button onClick={()=>reader.current?.showModal()}>{icon('book')}Ghi chú</button>
+          {flags.training!==false&&<button data-action="lesson-notes" data-lesson={l.number}>{icon('book')}Ghi chú</button>}
           {modes.map(mode=><button key={mode} disabled={!!l.lockedBy} data-action="start" data-mode={mode} data-lesson={l.number}>
             {mode==='training'?<>{icon('task')}Training</>:<>{icon('clipboard')}Testing</>}
           </button>)}
@@ -125,7 +100,6 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       </article>;
     })}
     {!visible.length&&<p>{total?'Không tìm thấy bài phù hợp.':'Khóa học này chưa có bài học đang mở.'}</p>}
-    {lessonReader}
   </div>;
   return <div className="study-hub" data-noel-road={christmas||undefined} data-shelf={shelf||undefined}>
     {christmas?<header className="snow-course">
@@ -174,9 +148,9 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
           </div>
         </div>}
         {current&&<>
-          <button className="road-action" onClick={()=>reader.current?.showModal()}>
+          {flags.training!==false&&<button className="road-action" data-action="lesson-notes" data-lesson={current.number}>
             <Ic3Art name="book"/><b>Ghi chú</b><span>{current.completed?'Xem lại':'Xem ghi chú'} {icon('right')}</span>
-          </button>
+          </button>}
           {modes.map(mode=>{
             const training=mode==='training';
             const session=ongoing.find(a=>a.lesson===current.number&&a.mode===mode);
@@ -194,7 +168,6 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
             {shelf?<Ic3Art name="clock"/>:<span className="road-symbol">{icon('history')}</span>}<b>Lịch sử làm bài<small>{current.tested?'Cao nhất '+fmtPercent(current.best):'Testing'}</small></b><span>Xem chi tiết {icon('right')}</span>
           </button>
           {sparkPractice&&flags.testing!==false&&<div className="road-goal"><Ic3Art name="medal"/>{current.lockedBy?'Đạt trên 70% Testing ở Bài '+current.lockedBy+' để học tiếp.':(hasNext?'Đạt trên 70% Testing để mở bài tiếp theo. ':'')+'Đạt từ 90% Testing để hoàn thành bài học.'}</div>}
-          {lessonReader}
         </>}
       </section>
     </div>

@@ -145,6 +145,8 @@ test('Spark levels share the roadmap and show actual progress on short final les
     const locked=renderToStaticMarkup(createElement(Ic3Roadmap,{home:{...home,lessons:[{...lessons[1],lockedBy:1}]}}));
     assert.equal(locked.match(/<button[^>]*disabled[^>]*data-action="start"/g)?.length,2);
     assert.match(locked,/Đạt trên 70% Testing ở Bài 1/);
+    assert.ok(html.includes('data-action="lesson-notes" data-lesson="'+total+'"'));
+    assert.doesNotMatch(html,/road-reader/);
     for(const text of ['roadmap spark-road','Tiến độ Testing','75%',bank+' câu hỏi','Đã hoàn thành 0/'+total+' bài',
       'Câu '+lessons.at(-1).firstSlot+'–'+bank,'4/'+lessons.at(-1).count+' câu đã làm','Ghi chú','Training','Testing',
       'Lịch sử làm bài','Đạt từ 90% Testing để hoàn thành bài học.'])assert.ok(html.includes(text),text);
@@ -167,6 +169,7 @@ test('Christmas IC3 shows a course banner, real lesson totals and actions withou
   assert.match(html,/4\/9 câu đã làm/);
   assert.match(html,/Tiếp tục/);
   assert.doesNotMatch(html,/Đổi khóa học/);
+  assert.doesNotMatch(render(6,{training:false}),/data-action="lesson-notes"/);
   assert.doesNotMatch(render(6,{testing:false}),/data-mode="testing"/);
   assert.doesNotMatch(render(7),/Đổi khóa học/);
 });

@@ -1,0 +1,5 @@
+Nhân vật,Dạng,Thao tác,Tên chiêu,Tư thế nạp,Điểm phát,Phóng ms,Quỹ đạo,Chạm ms,Hồi thế ms,Nối khi trúng,Khi hụt,Khi ngắt,Hiệu ứng,Đã thử
+Itachi,Akatsuki,Bấm,Shuriken,Thủ rồi mở tay 2 → 20,Tay ô 21,180,Cung thấp khóa khi rời tay,480,760,Về thủ,Thu tay,Hủy đạn,Thép xoay,Mô phỏng
+Itachi,Akatsuki,Bấm đúp,Hỏa Độn,Kết ấn 18 → 19,Miệng,390,Thẳng đến vị trí đã khóa,860,1280,Về thủ,Tắt lửa,Hủy lửa,Cầu lửa cam,Mô phỏng
+Itachi,Akatsuki,Giữ rồi thả,Amaterasu,Kết ấn 18 → 19,Mắt ngắm và lửa tại đích,610,Khóa điểm thả và không bay,1210,1990,Hạ tay,Cháy tại điểm cũ,Xóa dấu ngắm,Hắc viêm,Mô phỏng và ảnh Chrome
+Itachi,Akatsuki,Bấm ba lần,Liên kích,Hạ thấp ô 3,Chân đẩy và nắm đấm,140,Áp sát tối đa 206 px rồi rút,560 / 830 / 1130,1870,Thêm tối đa hai đòn,Rút sau 140 ms,Dừng nối và nghỉ 900 ms,Vòng va chạm,Mô phỏng

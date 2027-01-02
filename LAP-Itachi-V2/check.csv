@@ -1,0 +1,11 @@
+Nhân vật,Dạng,Cảnh,Tiêu chí,Kết quả,Bằng chứng hoặc lỗi,Cách sửa,Thử lại
+Itachi,Akatsuki,Tạo hình,Không cắt viền,Đạt,24 ô chạy có alpha không chạm mép ở ngưỡng 32,,
+Itachi,Akatsuki,Chạy,3 vòng ở 1× và 0.5×,Đạt trong mô phỏng,2 hướng với bước thời gian 10 và 5 ms,Dựng lại khớp chân,Chưa xem liên tục bằng mắt trên thiết bị thật
+Itachi,Akatsuki,Đổi hướng,Dừng và quay,Chưa thử,Đổi hướng thủ công tức thì,,
+Itachi,Akatsuki,Bấm và bấm đúp,Đúng chiêu,Đạt trong mô phỏng,test.cjs,,
+Itachi,Akatsuki,Giữ,Không tự phóng,Đạt trong mô phỏng,Giữ 4000 ms dừng ở 609 ms,,
+Itachi,Akatsuki,Liên kích,Trúng hụt và nghỉ,Đạt trong mô phỏng,Tối đa 3 lần,,
+Itachi,Akatsuki,Ngắt chiêu,Hủy trước phóng,Đạt trong mô phỏng,Chưa thử mất con trỏ trên cảm ứng,,
+Itachi,Akatsuki,Sân tập,Không tràn ngang,Đạt,Chrome 390 và 960 px,,
+Itachi,Akatsuki,Giảm chuyển động,Tạm dừng khi mở,Chưa thử,Đã có điều kiện prefers-reduced-motion,,
+Itachi,Akatsuki,Đấu cặp và web,Ngoài phạm vi,Không áp dụng,Chỉ dùng bia trong bản độc lập,,

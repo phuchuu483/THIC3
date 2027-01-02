@@ -3545,8 +3545,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .md-cover>div{width:61%;overflow-wrap:anywhere}
 .md-cover strong{font-size:clamp(21px,2.1cqw,34px);line-height:1.2;text-shadow:0 1px 3px white}
 .md-cover span{margin-top:12px;flex-wrap:wrap}
-.md-cover small{background:#fffef6ed;border:1px solid #173b2633;padding:4px 9px;border-radius:8px;font-weight:650;color:var(--ink)}
-.md-cover small+small{background:#e7f6cd}
+.md-cover small{background:#e7f6cd;border:1px solid #173b2633;padding:4px 9px;border-radius:8px;font-weight:650;color:var(--ink)}
 .logo-picker .md-cover{border-radius:12px;min-height:140px}
 .md-subjects,.md-grid .md-bottom{margin:0 clamp(12px,1.4cqw,20px)}
 .md-subjects{flex:1;display:flex;flex-direction:column;padding-bottom:12px;gap:4px}
@@ -3563,15 +3562,14 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .md-grid .md-bottom{border-top:1px solid var(--line);padding:12px 0}
 .md-list .md-add{padding:6px}
 .md-list{overflow-x:auto}
-.md-list td:nth-child(2){white-space:normal;overflow-wrap:anywhere;font-weight:700}
-.md-list td:first-child,.md-list th:first-child{width:7%}
+.md-list td:first-child{white-space:normal;overflow-wrap:anywhere;font-weight:700}
 .md-list td:last-child{width:43%}
 @container(max-width:940px){
- .md-list td:nth-child(3):before{content:'Số môn học'}
+ .md-panel .md-list td:nth-child(2):before{content:'Số môn học';display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+ .md-panel .md-list td:last-child:before{content:none}
  .md-list td:last-child{grid-column:1/-1;width:auto}
  .md-list td:first-child{grid-column:auto;width:auto}
- .md-list td:first-child:before{content:'ID '}
- .md-panel .md-list tbody tr{grid-template-columns:auto minmax(0,1fr) auto}
+ .md-panel .md-list tbody tr{grid-template-columns:minmax(0,1fr) auto}
  .md-list td:nth-child(2){grid-column:auto}
  .md-panel .md-list thead{display:none}
  .md-panel header h2{width:100%}

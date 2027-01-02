@@ -1,0 +1,16 @@
+﻿Nhân vật,Dạng,Cảnh,Tiêu chí,Kết quả,Bằng chứng hoặc lỗi,Cách sửa,Thử lại
+Itachi,Akatsuki,Tạo hình,"Hai hướng trên nền sáng và tối, không cắt viền",Chưa thử,36 ô có alpha và không chạm biên. Đã xem nền sáng hướng phải ở 80 px.,,
+Itachi,Akatsuki,Chạy,"Ba vòng ở 1× và 0,5×, kiểm tra chân trụ",Chưa thử,Một số dáng chạy gần giống nhau.,,
+Itachi,Akatsuki,Đổi hướng,"Chạy → dừng → quay → chạy, không nhảy tâm",Chưa thử,Một số dáng chạy gần giống nhau.,,
+Itachi,Akatsuki,Đổi dạng,"Hai chiều, không sót đạo cụ",Chưa thử,,,
+Itachi,Akatsuki,Bấm,Điểm phát khớp tư thế,Chưa thử,,,
+Itachi,Akatsuki,Bấm đúp,Đúng chiêu và số phát,Chưa thử,,,
+Itachi,Akatsuki,Giữ,"Thả sớm và nạp đầy, gần xa hai phía, góc cao",Chưa thử,,,
+Itachi,Akatsuki,Chọc giận,Không lẫn với chiêu bấm đúp,Chưa thử,,,
+Itachi,Akatsuki,Xoay và quăng,Choáng và hồi phục đúng,Chưa thử,,,
+Itachi,Akatsuki,Ngắt thao tác,"Mất con trỏ, chuyển trang, tải ảnh chậm",Chưa thử,,,
+Itachi,Akatsuki,Đấu cặp,"Thử hai vai, nhấc một bên nếu hỗ trợ",Chưa thử,,,
+Itachi,Akatsuki,Cửa hàng,"Chưa sở hữu, có nhân vật cơ bản, có skin, nhận quà",Chưa thử,,,
+Itachi,Akatsuki,Trang chủ,"390 và 960 px, hai mép, sidebar và footer",Chưa thử,,,
+Itachi,Akatsuki,Giảm chuyển động,Dùng được khi giảm hiệu ứng,Chưa thử,,,
+

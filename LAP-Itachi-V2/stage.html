@@ -1,0 +1,177 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Itachi • Lumi Art Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(12px,3vw,32px);max-width:980px;background:#f8f5ea;color:#153d34;font:16px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header,footer{justify-content:space-between}h1{margin:0;font-size:clamp(26px,5vw,42px);letter-spacing:-1.5px}small{letter-spacing:3px;font-weight:700;color:#976049}button{color:inherit;background:#fffdf6;border:1px solid #bdcaba;border-radius:12px;padding:10px 14px;font:600 14px system-ui;cursor:pointer}button:hover,button[aria-pressed=true],#hold{color:white;background:#185347}canvas{display:block;width:100%;border-radius:20px;margin:16px 0 8px;touch-action:none;cursor:crosshair}nav{margin:12px 0}#hold{touch-action:none;user-select:none}footer{font-size:14px}details{padding:12px 0;border-top:1px solid #c8d3c9}summary{cursor:pointer;font-weight:700}p{margin:6px 0}#status{font-weight:700}button:focus-visible{outline:3px solid #cb5e43}
+</style>
+<header><div><small>LUMI ART PRO　 /　 02</small><h1>Itachi Uchiha</h1></div><button id="auto">Tự đấu với bia</button></header>
+<canvas width="1280" height="600" aria-label="Sân tập Itachi. Kéo bia để di chuyển."></canvas>
+<footer><span id="status"></span><span id="info"></span></footer>
+<nav><button data-a="run">Chạy</button><button data-a="jump">Nhảy</button><button data-a="star">① Shuriken</button><button data-a="fire">② Hỏa Độn</button><button id="hold">③ Giữ · Amaterasu</button><button data-a="combo">Liên kích</button><button data-a="hurt">Ngắt đòn</button></nav>
+<nav><button id="speed">1×</button><button id="pause">Tạm dừng</button><button id="step">+20 ms</button><button id="flip">Đổi hướng</button><button id="dark">Nền tối</button><button id="near">Bia gần</button><button id="far">Bia xa</button></nav>
+<details open><summary>Điều khiển</summary><p>Kéo bia tròn để né đòn. Bấm trên sân để ném, bấm đúp để phun lửa, giữ và rê để ngắm hắc viêm. Bấm ba lần nhanh để liên kích. Dùng nút Chạy để xem vòng chân tại chỗ với mặt đất trôi. Bấm lần nữa để dừng và chạy về vị trí đầu.</p><p>Phím 1, 2, giữ 3, 4 để ra chiêu. Mũi tên di chuyển bia. Esc ngắt đòn. Khi tạm dừng, dùng +20 ms để xem từng bước.</p></details>
+<details><summary>Nhịp chiêu và khoảng phản công</summary><p>Shuriken rời tay ở 180 ms, trúng ở 480 ms. Hỏa Độn rời miệng ở 390 ms, chạm ở 860 ms. Cả hai khóa vị trí lúc phóng.</p><p>Amaterasu khóa điểm khi thả, bùng tại đích ở 1210 ms. Giữ lâu sẽ dừng đồng hồ trước 610 ms. Né vòng đỏ sau khi thả để phản công.</p><p>Liên kích chỉ nối khi đòn trước trúng. Tối đa ba đòn rồi nghỉ 900 ms. Tự đấu chọn chiêu theo cự ly và hồi chiêu, bia đứng yên trừ khi bạn kéo.</p></details>
+<script>
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),g=cv.getContext('2d'),base=new Image,run=new Image
+base.src='base.webp';run.src='run.webp'
+const names={idle:'Chờ',run:'Chạy',stop:'Giảm tốc',jump:'Nhảy',star:'Shuriken',fire:'Hỏa Độn',black:'Amaterasu',combo:'Liên kích',hurt:'Trúng đòn'}
+const timing={star:[180,480,760],fire:[390,860,1280],black:[610,1210,1990]}
+let time=0,rate=1,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,dark=false,mirror=false,auto=false,aim={x:470,y:176},a,hits=0,rest=0,ready={},next=0,result='',holding=false
+const clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
+function start(k,bot=false){
+ if(!bot)auto=false
+ if(a?.k==='run'&&['run','idle'].includes(k)){
+   const distance=Math.max(0,a.t-180)*.325
+   a={k:'stop',t:0,n:0,x:110+Math.min(distance,210),scroll:Math.max(0,distance-210),then:k==='run'?'idle':k}
+   return
+ }
+ if(k==='combo'&&(time<rest||a?.k==='combo')){result='Đang hồi liên kích';return}
+ if(a?.k==='combo')rest=time+900
+ holding=k==='black'&&!bot
+ a={k,t:0,n:0,x:110,mark:k==='black'&&bot?{...aim}:null}
+ if(k!=='idle')result=''
+}
+start('idle')
+function release(){if(holding){holding=false;a.mark={...aim}}}
+function finish(){if(a.k==='combo')rest=time+900;next=time+420;start('idle',true)}
+function hit(ok){if(ok){hits++;a.flash=a.t;result='Trúng × '+a.n}else result='Hụt'}
+function tick(dt){
+ time+=dt
+ if(auto&&a.k==='idle'&&time>=next){
+ let k=(aim.x<270?['combo','star','fire']:aim.x>430?['black','star','fire']:['fire','star','black']).find(k=>time>=(ready[k]||0)&&(k!=='combo'||time>=rest))
+ if(k){start(k,true);ready[k]=time+({star:1800,fire:2900,black:4900,combo:2600})[k]}
+ }
+ let k=a.k
+ a.t=holding?Math.min(609,a.t+dt):a.t+dt
+ let t=a.t
+ if(k==='stop'){
+   if(t>=420+(a.x-110)/.325)start(a.then,true)
+   return
+ }
+ if(timing[k]){
+ let [launch,contact,end]=timing[k]
+ if(t>=launch&&!a.fired){a.fired=true;a.mark??={...aim}}
+ if(t>=contact&&!a.n){a.n++;hit(Math.hypot(aim.x-a.mark.x,aim.y-a.mark.y)<(k==='star'?30:48))}
+ if(t>=end)finish()
+ }else if(k==='combo'){
+ if(t>=140&&!a.goal)a.goal=clamp(aim.x-50,110,316)
+ if(a.goal)a.x=110+(a.goal-110)*clamp((t-140)/420,0,1)
+ while(!a.miss&&a.n<3&&t>=[560,830,1130][a.n]){
+ let ok=Math.hypot(aim.x-a.x-50,aim.y-[166,171,153][a.n])<46
+ a.n++;hit(ok);if(!ok)a.miss=[560,830,1130][a.n-1]
+ }
+ let back=(a.miss||1130)+140
+ if(t>back)a.x=110+(a.goal-110)*clamp(1-(t-back)/520,0,1)
+ if(t>back+600)finish()
+ }else if(k==='hurt'&&t>=880||k==='jump'&&t>=1040)finish()
+}
+function circle(x,y,r,color,stroke=0){g.beginPath();g.arc(x,y,r,0,7);if(stroke){g.lineWidth=stroke;g.strokeStyle=color;g.stroke()}else{g.fillStyle=color;g.fill()}}
+function sprite(id,x,y,left=false){
+ let sheet=id>=36?run:base,i=id%36
+ g.save();g.translate(x,y);if(left)g.scale(-1,1)
+ g.drawImage(sheet,i%6*160,Math.floor(i/6)*160,160,160,-80,-155,160,160);g.restore()
+}
+function flames(x,y,r,black=false){
+ g.save();g.translate(x,y);g.scale(r,r)
+ for(let i=0;i<11;i++){
+ let u=Math.sin(i*17)*.74,h=.65+.37*Math.sin(i*41+time*.018)
+ g.fillStyle=(black?['#a02a4a','#110f1d','#302036']:['#dc3921','#ff8d22','#fff2a1'])[i<4?0:i<9?1:2]
+ g.beginPath();g.moveTo(u-.32,0);g.bezierCurveTo(u-.5,-h,u+.2,-h,u-.16,-2*h);g.bezierCurveTo(u+.68,-h,u+.4,.3,u-.32,0);g.fill()
+ }g.restore()
+}
+function draw(){
+ let {k,t,x,mark:m}=a,y=244,id=0,scroll=k==='stop'?210+a.scroll+28*(1-Math.max(0,1-t/420)**3):k==='run'?Math.max(0,t-180)*.325:0
+ g.setTransform(mirror?-2:2,0,0,2,mirror?1280:0,0)
+ g.fillStyle=dark?'#142435':'#e4efdf';g.fillRect(0,0,640,300)
+ circle(479,76,47,dark?'#f7dfba':'#fff7da')
+ for(let j=0;j<2;j++){
+ g.fillStyle=(dark?['#213749','#2b4653']:['#cedecc','#afcdb9'])[j]
+ for(let i=-1;i<8;i++){let p=i*120-scroll*(j+1)*.12%120;g.beginPath();g.moveTo(p-100,240);g.quadraticCurveTo(p,25+j*76,p+115,240);g.fill()}
+ }
+ g.fillStyle=dark?'#182d33':'#cfdec6';g.fillRect(0,239,640,61)
+ g.fillStyle='#739582';for(let i=0;i<15;i++)g.fillRect(i*48-Math.max(0,scroll-210)%48,252,22,2)
+ if(k!=='run'&&k!=='stop'){
+ g.fillStyle='#776044';g.fillRect(aim.x-4,aim.y,8,244-aim.y)
+ ;[25,19,13,6].forEach((r,i)=>circle(aim.x,aim.y,r,i%2?'#ffe9bd':'#ac4539'))
+ }
+ if(k==='stop'){
+ let end=240+(x-110)/.325
+ x=Math.max(110,x-.325*Math.max(0,t-240))
+ id=t<90?5:t<180?4:t<240?3:t<end?36+Math.floor((t-240)/20)%24:t<end+90?3:2
+ }
+ 
+ if(k==='idle')id=[0,1,0,35][Math.floor(t/420)%4]
+ if(k==='run'){x=110+Math.min(210,scroll);id=t<90?2:t<180?3:36+Math.floor((t-180)/20)%24}
+ if(k==='jump'){let u=clamp((t-170)/600,0,1);y-=4*u*(1-u)*75;id=t<170?24:t<330?25:t<570?26:t<770?27:t<920?28:29}
+ if(k==='hurt')id=[30,31,32,32,33,34][Math.min(5,Math.floor(t/145))]
+ if(k==='combo'){let b=(a.miss||1130)+140
+ id=t<140?3:t<515?36+Math.floor((t-140)/20)%24:t>=b?36+Math.floor((t-b)/20)%24:a.miss?14:t<670?13:t<775?14:t<920?13:t<1060?15:16
+ if(t>b+520)id=2
+ }
+ if(k==='star')id=t<90?2:t<180?20:t<350?21:t<590?22:23
+ if(k==='fire')id=t<190?18:t<390?19:t<890?19:23
+ if(k==='black')id=t<220?18:t<610?19:t<1410?22:23
+ g.fillStyle='#18252136';g.beginPath();g.ellipse(x,244,42,5,0,0,7);g.fill()
+ sprite(id,x,y,k==='stop'&&t>=180&&id>=36||k==='combo'&&t>=(a.miss||1130)+140&&id>=36)
+ if(k==='black'){
+ let p=m||aim
+ if(t<1210){circle(p.x,p.y,32-12*Math.min(t/610,1),'#be263c',2);circle(p.x,p.y,4,'#dc3543');circle(x+17,y-118,5,'#fa193c77')}
+ else if(t<1770)flames(p.x,p.y+20,39*Math.min(1,(1770-t)/230),true)
+ }
+ if((k==='star'||k==='fire')&&m){
+ let [l,c]=timing[k],u=(t-l)/(c-l),f=k==='fire'
+ let sx=x+(f?17:58),sy=y-(f?102:90)
+ if(u>=0&&u<1){g.save();g.translate(sx+(m.x-sx)*u,sy+(m.y-sy)*u-(f?0:65*u*(1-u)))
+ if(f){g.rotate(Math.atan2(m.y-sy,m.x-sx)-Math.PI/2);flames(0,0,22);circle(0,0,15,'#ff6c1a');circle(0,0,9,'#ffde72')}
+ else{g.rotate(t*.03);g.fillStyle='#1b1c2a';for(let j=0;j<4;j++){g.rotate(Math.PI/2);g.beginPath();g.moveTo(-5,0);g.lineTo(3,-15);g.lineTo(5,3);g.fill()}circle(0,0,3,'#bbc3cd')}g.restore()}
+ if(f&&t>=c&&t<c+270)flames(m.x,m.y+20,33*(1-(t-c)/270))
+ }
+ if(a.flash!=null&&t-a.flash<180)circle(aim.x,aim.y,25+(t-a.flash)*.16,'#fff7c1',3)
+ $('status').textContent=names[k]+(holding?' · Đang ngắm':'')+'　'+result
+ $('info').textContent='Ô '+id+'　·　'+hits+' lần trúng'
+ $('auto').setAttribute('aria-pressed',auto);$('pause').textContent=paused?'Phát':'Tạm dừng'
+}
+let taps=0,timer,pointer
+function clearTap(){clearTimeout(timer);taps=0}
+function manual(k){clearTap();start(k)}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>manual(b.dataset.a))
+$('auto').onclick=()=>{let on=!auto;manual('idle');auto=on;next=time}
+$('speed').onclick=()=>{rate=rate===1?.5:1;$('speed').textContent=rate===1?'1×':'0,5×'}
+$('pause').onclick=()=>paused=!paused
+$('step').onclick=()=>{paused=true;tick(20)}
+$('flip').onclick=()=>mirror=!mirror
+$('dark').onclick=()=>dark=!dark
+$('near').onclick=()=>aim={x:238,y:174}
+$('far').onclick=()=>aim={x:490,y:174}
+function pos(e){let b=cv.getBoundingClientRect(),x=640*(e.clientX-b.left)/b.width;return {x:clamp(mirror?640-x:x,186,596),y:clamp(300*(e.clientY-b.top)/b.height,52,213)}}
+function cancel(){clearTap();pointer=null;if(holding)manual('hurt')}
+for(let el of [cv,$('hold')]){
+ el.onpointerdown=e=>{
+ if(pointer||e.button!==0)return
+ el.setPointerCapture(e.pointerId)
+ let p=pos(e),button=el!==cv,drag=!button&&Math.hypot(p.x-aim.x,p.y-aim.y)<28
+ pointer={id:e.pointerId,drag,button,p}
+ clearTimeout(timer)
+ if(button)manual('black')
+ else if(!drag)timer=setTimeout(()=>{manual('black');aim=pointer.p},260)
+ else clearTap()
+ }
+ el.onpointermove=e=>{if(pointer?.id===e.pointerId&&!pointer.button){pointer.p=pos(e);if(pointer.drag||holding)aim=pointer.p}}
+ el.onpointerup=e=>{
+ if(pointer?.id!==e.pointerId)return
+ let p=pointer;pointer=null;clearTimeout(timer)
+ if(holding)release()
+ else if(!p.drag&&!p.button){if(++taps===3)manual('combo');else timer=setTimeout(()=>manual(taps===1?'star':'fire'),235)}
+ }
+ el.onlostpointercapture=el.onpointercancel=e=>{if(e.pointerId===pointer?.id)cancel()}
+}
+window.onblur=cancel
+window.onkeydown=e=>{
+ let key=e.key
+ if(key.startsWith('Arrow')){e.preventDefault();aim.x=clamp(aim.x+(key==='ArrowRight'?12:key==='ArrowLeft'?-12:0),186,596);aim.y=clamp(aim.y+(key==='ArrowDown'?12:key==='ArrowUp'?-12:0),52,213)}
+ if(e.repeat)return
+ let k={1:'star',2:'fire',3:'black',4:'combo',Escape:'hurt'}[key];if(k)manual(k)
+}
+window.onkeyup=e=>{if(e.key==='3')release()}
+let last
+function loop(now){if(!paused&&last!=null)tick(Math.min(100,now-last)*rate);last=now;draw();requestAnimationFrame(loop)}
+Promise.all([base.decode(),run.decode()]).then(()=>requestAnimationFrame(loop))
+</script></html>
