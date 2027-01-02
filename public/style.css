@@ -11486,11 +11486,10 @@ dialog.er-student[open][data-status-screen]{
 .tg h2,.tg h3{font-size:1.17em;color:inherit;margin:0;font-weight:800}
 .tg h3{margin-top:16px;font-size:1em}
 .tg small{font-size:.85em;font-weight:500;color:#526789;display:block}
-.tg .tg-list{overflow-y:auto;scrollbar-width:thin}
 @container gradebook (width > 810px){
  .tg .tg-board:has(> .tg-card + .tg-card){align-items:stretch}
  .tg .tg-roster:has(+ .tg-card){display:flex;flex-direction:column}
- .tg .tg-roster:has(+ .tg-card) .tg-list{flex:1 0 0px;min-height:168px;max-height:none}
+ .tg .tg-roster:has(+ .tg-card) .tg-list{flex:1 0 auto}
 }
 .tg .tg-row{display:grid;grid-template-columns:minmax(0,1fr) 72px 36px;align-items:center;text-align:center;width:100%;padding:8px;gap:4px;font-size:.93em;border:1px solid transparent;border-bottom-color:#edf2fb}
 .tg div.tg-row{color:#526789;font-weight:700}
@@ -11533,7 +11532,6 @@ dialog.er-student[open][data-status-screen]{
 .tg button.tg-save{background:linear-gradient(#7256ff,#4933d4);box-shadow:0 4px 10px #5334ca22;color:white;padding:10px 18px;margin-right:52px}
 @container(max-width:810px){
  .tg .tg-board{grid-template-columns:minmax(0,1fr)}
- .tg .tg-list{max-height:222px}
  .tg :is(select,textarea){font-size:16px}
 }
 @container(max-width:450px){

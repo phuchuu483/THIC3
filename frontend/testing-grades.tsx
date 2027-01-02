@@ -16,7 +16,7 @@ const percent=(s:Score)=>s.correct*100/s.total;
 const label=(m:Miss)=>'Bài '+m.lesson+(m.number?' · Câu '+m.number:'');
 const error=(e:unknown)=>e instanceof Error?e.message:'Không tải được bảng điểm.';
 const bands=['S','A','B','C','D'];
-const pageSize=8;
+const pageSize=7;
 const normalize=(v:string)=>v.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 const roomName=(r:Student)=>r.room?'Lớp '+r.room:'Chưa xếp lớp';
 const selection=(review?:Review)=>review?.grade??'';
