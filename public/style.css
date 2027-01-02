@@ -10634,14 +10634,62 @@ dialog.er-grades > :not(dialog) {flex:none;min-width:0}
 .er-grades .er-review .exercise .choice {padding:10px 14px;min-height:44px;font-weight:600}
 .er-grades .grade-tip {margin-top:12px;background:#e7f4ff;border-radius:14px;padding:12px 16px}
 .grade-tip p {margin:3px 0 0}
-.er-grades .grade-picker {width:min(92vw,600px);max-height:84dvh;background:#fff;border:1px solid #c7e1fc;color:#102753;padding:18px}
-.grade-picker::backdrop {background:#0d295682;backdrop-filter:blur(4px)}
-.grade-picker label {display:grid;gap:6px;margin:12px 0;font-weight:bold}
-.grade-picker select {max-width:100%;background:#f1f7ff;color:#0b2653}
-.paper-item {display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:12px;text-align:left;background:white;border-radius:12px;color:#0b2653;border:1px solid #d2e5ff;margin:8px 0}
-.paper-item small {display:block}
-.paper-item strong {color:#0657c3}
-.paper-item:is(:hover,[aria-current=true]),.er-grades .grade-arrows button:enabled:hover {background:#eaf5ff;border-color:#1682ff}
+.er-grades .grade-picker{
+ --inset:clamp(12px,2vw,28px);--columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr) 22px;
+ width:min(94vw,940px);max-height:92dvh;background:white;color:#0a2451;box-sizing:border-box;
+ border:1px solid #d0e6ff;border-radius:24px;padding:0 var(--inset) var(--inset);font-variant-numeric:tabular-nums;
+ box-shadow:0 16px 64px #0b285442;overflow-wrap:anywhere
+}
+.grade-picker::backdrop{background:#0d295682;backdrop-filter:blur(4px)}
+.grade-picker .paper-head{
+ display:flex;align-items:center;gap:18px;margin:0 calc(-1 * var(--inset));padding:8px var(--inset) 0;
+ background:radial-gradient(ellipse 21% 45% at 93% 118%,white 98%,transparent),linear-gradient(115deg,#aedcff,#eff9ff 55%,#bce1ff)
+}
+.paper-head img{width:19%;max-height:clamp(105px,17vh,156px);object-fit:contain;object-position:center bottom;align-self:end}
+.grade-picker .paper-head h2{font-size:clamp(22px,2.4vw,34px);font-weight:850;margin:0;line-height:1.2}
+.grade-picker .paper-head p{margin:6px 0 10px;color:#36527b;font-weight:600}
+.grade-picker .paper-head button{display:grid;place-items:center;align-self:start;margin:10px 0 0 auto;flex:none;width:44px;height:44px;border-radius:50%;background:white;color:#0b2854;border:0;box-shadow:0 3px 10px #0c458725}
+.grade-picker .paper-filter,.paper-filter span,.paper-name,.paper-time{display:flex;align-items:center;gap:12px}
+.grade-picker .paper-filter{margin:18px 0;gap:24px;font-weight:750}
+.grade-picker .paper-filter select{flex:1;min-width:0;width:100%;background:#f1f8ff;color:#0b2653;border:1px solid #9ec6ff;border-radius:12px;padding:10px 14px;min-height:46px;font:inherit}
+.grade-picker .paper-labels,.grade-picker .paper-item{display:grid;grid-template-columns:var(--columns);align-items:center;padding:12px 18px;text-align:left}
+.grade-picker .paper-labels{color:#486284;font-weight:700;padding-block:0}
+.grade-picker .paper-item{width:100%;background:white;border-radius:16px;color:inherit;border:1px solid #bfd9f9;margin-top:10px;font:inherit;line-height:1.4}
+.grade-picker .paper-item:hover,.er-grades .grade-arrows button:enabled:hover{background:#eaf5ff;border-color:#1682ff}
+.grade-picker .paper-item[aria-current=true]{background:linear-gradient(105deg,#edf8ff,#dceeff);border-color:#0765e2;box-shadow:inset 0 0 0 1px #0765e2}
+.grade-picker :is(button,select):focus-visible{outline:3px solid #004ec5;outline-offset:2px}
+.paper-name,.paper-time,.paper-score{padding-right:8px;min-width:0}
+.paper-name>span,.paper-time>span{min-width:0}
+.paper-name>svg,.paper-time>svg,.paper-filter svg,.paper-item>svg{width:23px;height:23px;color:#0066df;flex:none}
+.paper-name>svg{width:32px;height:32px}
+.paper-item b{font-size:20px}
+.paper-item small{display:block;font-size:15px;color:#233e68}
+.paper-item .paper-current{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;background:#085dd3;color:white;border-radius:18px;margin-left:8px;font-size:13px;font-weight:750}
+.paper-current svg{width:15px;height:15px}
+.paper-item strong{font-size:27px;color:#b24b00;font-weight:850}
+.paper-item strong[data-passed=true]{color:#007646}
+.paper-time,.paper-score,.paper-labels span:not(:first-child){padding-left:clamp(12px,1.6vw,24px);border-left:1px solid #c8def7}
+.paper-labels span:not(:first-child){border-color:transparent}
+@media(max-width:760px){
+ .grade-picker .paper-labels,.paper-name>svg,.paper-time>svg{display:none}
+ .grade-picker .paper-item{grid-template-columns:minmax(0,1fr) auto 18px;padding:12px 9px;row-gap:6px}
+ .paper-item .paper-time{grid-row:2;grid-column:1/-1;border:0;padding:0}
+ .paper-time small{display:inline;margin-left:8px}
+ .paper-item .paper-time b,.paper-item small{font-size:14px}
+ .paper-item .paper-score{padding:0 6px 0 10px;max-width:116px}
+ .paper-item strong{font-size:22px}
+ .paper-item .paper-current{margin-left:4px;font-size:12px;padding:3px 6px}
+ .grade-picker .paper-filter{display:grid;gap:6px;margin:12px 0}
+ .grade-picker .paper-head{gap:8px;min-height:100px}
+ .grade-picker .paper-head p{font-size:14px}
+ .grade-picker .paper-head button{margin-top:0}
+}
+@media(max-width:420px){
+ .grade-picker .paper-head img{display:none}
+ .grade-picker .paper-head h2{font-size:20px}
+ .grade-picker .paper-item{grid-template-columns:minmax(0,1fr) 91px 18px}
+}
+
 @media(max-width:950px){
  .er-grades .er-review {grid-template-columns:1fr}
  .er-grades .grade-banner {grid-template-columns:1fr auto;background:#d9efff}
@@ -10658,8 +10706,6 @@ dialog.er-grades > :not(dialog) {flex:none;min-width:0}
  .grade-score>div {width:62px}
  .grade-arrows button {font-size:14px;padding:6px}
  .grade-filters button {padding:5px 3px;font-size:13px}
- .er-grades .grade-picker {padding:12px}
- .paper-item {flex-wrap:wrap}
 }
 .er-grades .exercise .er-bar {margin:0}
 .er.er-grades .grade-head {padding:10px 18px}
