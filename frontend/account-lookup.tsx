@@ -1,4 +1,4 @@
-import {useEffect,useState,type FormEvent} from 'react';
+import {createContext,useEffect,useState,type FormEvent} from 'react';
 import type {Api} from './studio-model';
 import type {PinRequest,LookupResult} from './types';
 import {PinRow} from './pin-dialog';
@@ -102,7 +102,8 @@ export function AccountLookup({api,request,close,selected,contact}:{api:Api;requ
  </form>;
 }
 
-export function PinRequests({api}:{api:Api}){
+export const PinQueue=createContext<{count:number;open:()=>void}|null>(null);
+export function PinRequests({api,onQueue}:{api:Api;onQueue:(count:number|null)=>void}){
  const enabled=useLookup(api);
  const [rows,set]=useState<PinRequest[]>([]),[open,show]=useState(false),[busy,lock]=useState(false);
  const [issued,display]=useState(''),[error,warn]=useState('');
@@ -120,6 +121,12 @@ export function PinRequests({api}:{api:Api}){
   document.addEventListener('visibilitychange',poll);
   return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',poll)};
  },[enabled,busy,issued,api]);
+ useEffect(()=>{onQueue(enabled?rows.length:null)},[enabled,rows.length,onQueue]);
+ useEffect(()=>{
+  const request=()=>show(true);
+  window.addEventListener('open-pin-requests',request);
+  return ()=>window.removeEventListener('open-pin-requests',request);
+ },[]);
  const row=rows[0];
  function close(){if(!busy){display('');show(false);warn('')}}
  async function decide(approve:boolean){

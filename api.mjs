@@ -4,7 +4,7 @@ import {passwordRecovery,defaultPassword} from './password-recovery.mjs';
 import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
 import {profiles} from './profiles.mjs';
-import {lumiPlay} from './lumi-play.mjs';
+import {lumiPlay,stationPeople} from './lumi-play.mjs';
 import {stationAdmin,stationRead,enroll,candidates,pilotProof} from './classroom.mjs';
 import {classroomViews} from './classroom-views.mjs';
 import {rankingQuery,readPlan,localRead,visibleNotice,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
@@ -1250,7 +1250,7 @@ async function api(req,res,url,user,data) {
       if(req.agentReleases)row.agentUpdate=req.agentReleases.status(row);
      }
     }
-    return {rows,pending:candidates(time),canView:!!views,time,release:req.agentReleases?.info()};
+    return {rows,pending:candidates(time),canView:!!views,time,people:url.searchParams.get('roster')==='1'?stationPeople(query,time):undefined,release:req.agentReleases?.info()};
    }
    if(method==='GET')return stationRead({rows:query,write:run,fail},now(),null,true);
    if(method==='POST')return transact(()=>stationAdmin({get,run,fail},data,now()));

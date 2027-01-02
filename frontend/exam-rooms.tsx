@@ -521,8 +521,8 @@ function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
  </form>
 }
 
-export function ExamAdmin({api}:{api:Api}){
- const [data,set]=useState<Monitor>(),[id,choose]=useState(0),[creating,create]=useState(false);
+export function ExamAdmin({api,initialCreate=false}:{api:Api;initialCreate?:boolean}){
+ const [data,set]=useState<Monitor>(),[id,choose]=useState(0),[creating,create]=useState(initialCreate);
  const [filter,select]=useState(''),[status,show]=useState(''),[error,warn]=useState(''),[busy,lock]=useState(false);
  const [rev,refresh]=useState(0);
  useEffect(()=>{

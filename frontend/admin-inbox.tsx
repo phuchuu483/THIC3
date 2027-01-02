@@ -21,7 +21,8 @@ function avatar(u:Thread) {
   </span></MemberAvatar>;
 }
 
-export function AdminInbox({threads, panel, refresh, api}:{
+export function AdminInbox({threads, panel, refresh, api,initialNotes=false}:{
+  initialNotes?:boolean;
   api:Api;
   threads:Thread[] | null;
   panel:(owner:{id:number;name:string}, draft?:string)=>ReactNode;
@@ -38,8 +39,8 @@ export function AdminInbox({threads, panel, refresh, api}:{
    window.addEventListener('support-target',open);
    return ()=>window.removeEventListener('support-target',open);
   },[]);
-  const [training,showTraining]=useState(false);
-  const [visited,setVisited]=useState(false);
+  const [training,showTraining]=useState(initialNotes);
+  const [visited,setVisited]=useState(initialNotes);
   const pending=usePendingNotes(api);
   const [folder,setFolder] = useState(0);
   const [query,setQuery] = useState('');

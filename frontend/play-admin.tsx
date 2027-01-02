@@ -5,7 +5,6 @@ import {icon} from './shared';
 import {softIcon} from './admin-icons';
 import {Person,PlaySearch,playClock} from './play-person';
 import {Settings} from './play-settings';
-import {Stations} from './stations';
 import {Arena,Overlay,clock,type PlayApi,type Game,type Panel} from './play';
 function PortalNotice({url}:{url?:string}){
  const name=portalName(url);
@@ -17,17 +16,17 @@ function PortalNotice({url}:{url?:string}){
   <small>Tab này dành cho giáo viên kiểm tra và nằm ngoài đồng hồ Lumi Play.</small>
  </section>
 }
-const tabs=['Trò chơi','Cấu hình','Giám sát','Lịch sử','Phòng máy','Thống kê'];
+const tabs=['Trò chơi','Cấu hình','Giám sát','Lịch sử','Thống kê'];
 export function PlayAdmin({api}:{api:PlayApi}){
  const [tab,choose]=useState(0),[d,set]=useState<Panel>(),[busy,wait]=useState(false),[msg,note]=useState(''),[room,filter]=useState(''),[preview,view]=useState<Game>();
  const seq=useRef(0);
  const path='/play?admin=1';
  async function load(){
   const n=++seq.current;
-  try{const data=await api<Panel>(path+(tab===5?'&stats=1':''));if(n===seq.current)set(data)}
+  try{const data=await api<Panel>(path+(tab===4?'&stats=1':''));if(n===seq.current)set(data)}
   catch(e){note((e as Error).message)}
  }
- useEffect(()=>{void load();if(tab===2||tab===4){const i=setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)void load()},10000);return ()=>clearInterval(i)}},[tab]);
+ useEffect(()=>{void load();if(tab===2){const i=setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)void load()},10000);return ()=>clearInterval(i)}},[tab]);
  async function save(data:object,question?:string){
   if(busy||question&&!confirm(question))return;
   wait(true);note('');
@@ -50,8 +49,8 @@ export function PlayAdmin({api}:{api:PlayApi}){
  const locked=room?cfg.locked.includes(room):!cfg.enabled;
 
 
- return <section className="lplay lplay-admin" data-view={tab}>
-  <div className="pg-tabs">{tabs.map((name,i)=><button key={i} disabled={busy} aria-pressed={tab===i} onClick={()=>{choose(i);note('');find('')}}>{i===0?<img src="/assets/play-pad.webp" alt=""/>:icon(['','gear','monitor','clock','layers','chart'][i])}{name}</button>)}</div>
+ return <section className="lplay lplay-admin" data-view={tab===4?5:tab}>
+  <div className="pg-tabs">{tabs.map((name,i)=><button key={i} disabled={busy} aria-pressed={tab===i} onClick={()=>{choose(i);note('');find('')}}>{i===0?<img src="/assets/play-pad.webp" alt=""/>:icon(['','gear','monitor','clock','chart'][i])}{name}</button>)}</div>
   {tab>1&&<p className="pg-message" role="status">{msg}</p>}
   {tab===0&&<>
    <GameLibrary games={cfg.games} rooms={d.rooms} busy={busy} save={save} note={note} msg={msg}
@@ -68,11 +67,10 @@ export function PlayAdmin({api}:{api:PlayApi}){
    {preview&&<Overlay full close={()=>view(undefined)}><header className="lplay-row"><b>{preview.title}</b><button onClick={()=>view(undefined)}>Đóng xem thử</button></header>{portalName(preview.url)?<div className="lplay-pad"><PortalNotice url={preview.url}/></div>:<Arena game={preview}/>}</Overlay>}
   </>}
   {tab===1&&<Settings key={JSON.stringify(cfg)} panel={d} busy={busy} save={save} message={msg} note={note}/>}
-  {tab===4&&<Stations api={api} people={d.people} time={d.time}/>}
-  {[2,3,5].includes(tab)&&<section className="lp-panel">
+  {[2,3,4].includes(tab)&&<section className="lp-panel">
    <div className="lp-tools">
     <select aria-label="Lọc theo lớp" value={room} onChange={e=>filter(e.target.value)}>{rooms}</select>
-    {tab!==5&&<PlaySearch label="Tìm học sinh" value={search} find={find}/>}
+    {tab!==4&&<PlaySearch label="Tìm học sinh" value={search} find={find}/>}
     {tab===2&&<>
      <button disabled={busy} onClick={()=>save({action:'lock',room,lock:!locked},locked?'Mở lại giờ chơi?':'Khóa và dừng các phiên trong phạm vi này?')}>{locked?'Mở khóa':'Khóa giải trí'}</button>
      <button disabled={busy} onClick={()=>save({action:'gift',room},'Tặng 5 phút cho '+people.length+' học sinh trong '+(room||'tất cả các lớp')+'?')}>🎁 Tặng 5 phút</button>
@@ -86,7 +84,7 @@ export function PlayAdmin({api}:{api:PlayApi}){
       {['Đang chơi','Dừng sớm','Hết giờ'].map(t=><option key={t}>{t}</option>)}</select>
      <small className="lp-chip" title="Trò chơi cuối mỗi phiên">100 phiên gần nhất</small>
     </>}
-    {tab===5&&<><span className="lp-chip">{icon("calendar")} Hôm nay</span><span className="lp-chip">{icon("clock")} Giờ Việt Nam</span><span className="lp-chip">Không tính lượt thử nghiệm</span>
+    {tab===4&&<><span className="lp-chip">{icon("calendar")} Hôm nay</span><span className="lp-chip">{icon("clock")} Giờ Việt Nam</span><span className="lp-chip">Không tính lượt thử nghiệm</span>
      <button onClick={()=>details(!detail)}>{detail?'Xem biểu đồ':'Theo học sinh'}</button></>}
    </div>
    {tab===2&&<>
@@ -110,7 +108,7 @@ export function PlayAdmin({api}:{api:PlayApi}){
       {h.price>0&&!h.refund&&d.time-h.started<86400000&&<button disabled={busy} onClick={()=>save({action:'refund',id:h.id},'Xác nhận trò chơi lỗi? Dừng phiên và hoàn '+h.price+' xu cho '+h.name+'?')}>Hoàn xu do lỗi</button>}</td>
     </tr>)}</tbody></table>{past.pager}
    </>}
-   {tab===5&&(detail?<><table><thead><tr>{['Học sinh','Lớp','Bài đã làm','Điểm TB','Lượt chơi','Thời gian','Xu đã chi'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+   {tab===4&&(detail?<><table><thead><tr>{['Học sinh','Lớp','Bài đã làm','Điểm TB','Lượt chơi','Thời gian','Xu đã chi'].map(t=><th key={t}>{t}</th>)}</tr></thead>
     <tbody>{scores.visible.map(s=><tr key={s.id}><td data-label="Học sinh">{students.get(s.id)?.name}</td><td data-label="Lớp">{students.get(s.id)?.room}</td><td data-label="Bài đã làm">{s.done}</td><td data-label="Điểm TB">{s.score==null?'—':s.score+'%'}</td><td data-label="Lượt chơi">{s.plays}</td><td data-label="Thời gian">{clock(s.minutes*60000)}</td><td data-label="Xu đã chi">{s.cost}</td></tr>)}</tbody></table>{scores.pager}</>:
     <Charts stats={stats} usage={(d.usage??[]).filter(u=>students.has(u.owner))}/>)}
   </section>}

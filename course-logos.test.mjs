@@ -108,7 +108,10 @@ test('Trang quản trị, chọn khóa và trang học dùng cùng biểu tượ
     state.courses=[course];state.course=course;state.home=home;state.tablePage=0;
     const render=(component,props)=>renderToStaticMarkup(createElement(component,props));
     const {MajorDirectory,MajorEditor}=await server.ssrLoadModule('/frontend/major-directory.tsx');
-    const majors=[{id:1,name:course.majorName,total:1},{id:2,name:'Mới',total:0,banner:'/api/ui-image/123'}];
+    const majors=[{id:1,name:course.majorName,total:1,active:1},{id:2,name:'Mới',total:0,active:1,banner:'/api/ui-image/123'}];
+    const locked=render(MajorDirectory,{data:{majors:[{...majors[1],active:0}],courses:[]}});
+    assert.doesNotMatch(locked,/data-major="2"/);
+    assert.match(locked,/Mở ngành/);
     const cards=render(MajorDirectory,{data:{majors,courses:[course]}});
     for(const part of ['hv-laptop.png','/api/ui-image/123','data-major="2"','Dạng bảng','IC3 Spark Level 2','0 môn học'])
       assert.ok(cards.includes(part),part);
@@ -118,7 +121,9 @@ test('Trang quản trị, chọn khóa và trang học dùng cùng biểu tượ
       assert.ok(render(MajorEditor,{major:{name}}).includes('hv-english.webp'));
       assert.ok(render(MajorEditor,{major:{name,banner:'/api/ui-image/987'}}).includes('src="/api/ui-image/987"'));
     }
-    const directory=render(CourseDirectory,{data:{courses:[course],majors:[{id:1,name:course.majorName}]}});
+    const directory=render(CourseDirectory,{data:{courses:[course],majors}});
+    assert.match(directory,/data-tab="packs" data-course="22"/);
+    assert.match(directory,/data-action="course-questions" data-id="22"/);
     assert.doesNotMatch(directory+cards,/Thi thử/i);
     assert.doesNotMatch(directory+cards,/>ID:?\s*\d/);
     assert.match(directory,/Testing/);

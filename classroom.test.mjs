@@ -43,6 +43,13 @@ test('Phòng máy • xác thực thiết bị và quyền chơi theo phiên Lum
  const {courses}=await request('admin/data',admin);
  const {id}=await request('admin/users',admin,{username:'student',role:'user',first:'Lê',last:'An',password,confirm:password,active:true,grants:[courses[0].id]});
  const student=await request('login',{},{username:'student',password});
+ const roster='admin/stations?room=1&roster=1';
+ await request(roster,student,undefined,403);
+ const roomData=await request(roster,admin);
+ assert.ok(roomData.people.some(person=>person.id===id));
+ assert.deepEqual(roomData.people,(await request('play?admin=1',admin)).people);
+ assert.equal(roomData.history,undefined);
+ assert.equal((await request('admin/stations?room=1',admin)).people,undefined);
  const instance=crypto.randomUUID().replaceAll('-','');
  const agent=key=>request('station/policy',{authorization:'LumiDesktop '+secret,'x-lumi-instance':key});
  assert.equal((await agent(instance)).exitFor,0);

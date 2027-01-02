@@ -32,9 +32,9 @@ function commentFor(p:Student,misses:Miss[]){
  return start+'Em hãy ôn lại phần '+m.topic.toLowerCase()+' và thử làm lại '+(m.number?'câu '+m.number+' của ':'')+'bài '+m.lesson+' nhé!';
 }
 
-export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
+export function TestingGrades({api,courses,initial}:{api:Api;courses:AdminCourse[];initial?:{course:number;room:string}}){
  const levels=courses.filter(c=>/IC3.*Spark.*Level\s*[123]\b/i.test(c.name)).sort((a,b)=>a.name.localeCompare(b.name));
- const [course,setCourse]=useState(levels[0]?.id),[room,setRoom]=useState('*'),[chosen,choose]=useState(0);
+ const [course,setCourse]=useState(levels.find(c=>c.id===initial?.course)?.id??levels[0]?.id),[room,setRoom]=useState(initial?.room??'*'),[chosen,choose]=useState(0);
  const [list,setList]=useState<List>(),[detail,setDetail]=useState<Detail>(),[problem,warn]=useState('');
  const [grade,rate]=useState(''),[comment,write]=useState(''),[saving,lock]=useState(false),[version,reload]=useState(0);
  const [saved,notify]=useState(false),[more,expand]=useState(false);

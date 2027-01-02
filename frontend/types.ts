@@ -1,7 +1,7 @@
 export type Mode = 'training' | 'testing';
 export type Page = 'community' | 'profile' | 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
-export type AdminTab = 'rooms' | 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions' | 'grades';
+export type AdminTab = 'stations' | 'rooms' | 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions' | 'grades';
 export interface User {
   examRooms?:boolean;
   localGrades?:boolean;
@@ -239,6 +239,8 @@ export interface State {
   questionAscending: boolean;
   courseMajor?: number;
   themeCourse?: number;
+  dashboardTarget?:string;
+  dashboardGrade?:{course:number;room:string};
   tablePage: number;
   sound: boolean;
   month: Date;

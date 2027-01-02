@@ -4,7 +4,10 @@ import {Reconciliation} from './admin-reconciliation';
 import {RecoveryPanel} from './admin-recovery';
 import {currentBuild} from './updates';
 import {softIcon} from './admin-icons';
-import {useEffect, useState} from 'react';
+import {useContext,useEffect, useState} from 'react';
+import {PinQueue} from './account-lookup';
+import {usePendingNotes} from './training-notes';
+import type {Station} from './stations';
 import {fmtPercent, fullName, state} from './shared';
 import type {AdminData, Mode, Thread} from './types';
 import type {RewardApi} from './user-rewards';
@@ -21,10 +24,11 @@ const fullDate = new Intl.DateTimeFormat('vi-VN',{timeZone:zone});
 const activityEvents = ['submissions-refresh'];
 const messageEvents = ['dashboard-chat-refresh','chat-unread-refresh'];
 
-function usePanel<T>(api:RewardApi,path:string,events:string[]) {
+function usePanel<T>(api:RewardApi,path:string,events:string[],interval=0) {
   const [value,setValue]=useState<T>();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
+    if(!path)return;
     let version=0;
     let timer:number;
     async function load(){
@@ -42,13 +46,15 @@ function usePanel<T>(api:RewardApi,path:string,events:string[]) {
     triggers.forEach(name=>window.addEventListener(name,schedule));
     document.addEventListener('visibilitychange',schedule);
     void load();
+    const poll=interval?window.setInterval(schedule,interval):undefined;
     return ()=>{
+      clearInterval(poll);
       version++;
       clearTimeout(timer);
       triggers.forEach(name=>window.removeEventListener(name,schedule));
       document.removeEventListener('visibilitychange',schedule);
     };
-  },[api,path,events]);
+  },[api,path,events,interval]);
   return {value,placeholder:failed
     ? <button className="dash-empty" onClick={()=>window.dispatchEvent(new Event(events[0]))}>Không tải được dữ liệu · Thử lại</button>
     : <p className="dash-empty">Đang tải…</p>,failed};
@@ -87,6 +93,55 @@ const shortcuts=[
   ['courses','book','Thêm môn học'],['questions','question','Thêm câu hỏi'],
   ['users','addUser','Tạo tài khoản'],['submissions','search','Xem bài làm']
 ] as const;
+
+const machineEvents=['dashboard-machines-refresh'];
+const studentEvents=['dashboard-students-refresh','submissions-refresh'];
+function GradeSummary({api,data}:{api:RewardApi;data:AdminData}){
+ const levels=data.courses.filter(c=>/IC3.*Spark.*Level\s*[123]\b/i.test(c.name)).sort((a,b)=>a.name.localeCompare(b.name));
+ const [selected,select]=useState(0),[room,filter]=useState('*');
+ const course=levels.find(c=>c.id===selected)?.id??levels[0]?.id;
+ type Row={room:string|null;effective:string;average:number|null};
+ const [people,set]=useState<Row[]>(),[error,fail]=useState(false),[revision,reload]=useState(0);
+ useEffect(()=>{
+  if(!course)return;
+  let live=true;
+  fail(false);
+  api<{people:Row[]}>('/admin/testing-grades','POST',{course,action:'list'}).then(result=>{
+   if(live)set(result.people);
+  }).catch(()=>{if(live)fail(true)});
+  return ()=>{live=false};
+ },[api,course,revision]);
+ useEffect(()=>{
+  const refresh=()=>reload(n=>n+1);
+  window.addEventListener('submissions-refresh',refresh);
+  return ()=>window.removeEventListener('submissions-refresh',refresh);
+ },[]);
+ if(!course)return null;
+ const rooms=[...new Set(people?.map(r=>r.room||''))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+ const shown=people?.filter(r=>room==='*'||(r.room||'')===room);
+ return <section className="dash-panel dash-grades">
+  <div className="dash-head"><h2>{softIcon('medal')}Xếp loại Testing</h2>
+   <button data-action="admin-tab" data-tab="grades" data-course={course} data-room={room}>Bảng điểm ›</button>
+  </div>
+  <div className="dash-grade-tools">
+   <select aria-label="Môn Testing" value={course} onChange={e=>{select(+e.target.value);filter('*');set(undefined)}}>
+    {levels.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+   </select>
+   <select aria-label="Lớp" value={room} onChange={e=>filter(e.target.value)}>
+    <option value="*">Tất cả lớp</option>
+    {rooms.map(r=><option key={r} value={r}>{r?'Lớp '+r:'Chưa xếp lớp'}</option>)}
+   </select>
+  </div>
+  {error?<button onClick={()=>reload(n=>n+1)}>Không tải được xếp loại · Thử lại</button>:!shown?<small>Đang tải…</small>:<>
+   <small>{shown.length} học sinh · {shown.filter(r=>r.average===null).length} chưa có điểm</small>
+   {['S','A','B','C','D'].map(g=>{
+    const count=shown.filter(r=>r.effective===g).length;
+    return <div key={g} className="dash-band"><b className="tg-mark" data-grade={g}>{g}</b>
+     <progress aria-label={'Loại '+g} value={count} max={shown.length||1}/><strong>{count}</strong></div>
+   })}
+  </>}
+ </section>;
+}
 
 type StorageRow={finished:string;database:string;media:string;telegram:string;copied?:number;used?:number;limit?:number;postgres?:string;pgTables?:number;pgBytes?:number};
 function StorageHistory({api}:{api:RewardApi}){
@@ -135,18 +190,38 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
   const inbox=usePanel<Thread[]>(api,'/admin/chats',messageEvents);
   const chats=inbox.value?.filter(t=>t.sent!=null).slice(0,3);
   const overview=activity.value;
-  const stats=[
-    ['courses','book','Môn học',data.courses.length],['questions','question','Câu hỏi',data.questionCount??data.questions.length],
-    ['users','group','Tài khoản',data.users.length],['online','signal','Đang online',state.presence.online]
-  ] as const;
   const teacher=['127.0.0.1','localhost'].includes(location.hostname);
+  const pins=useContext(PinQueue);
+  const notes=usePendingNotes(api);
+  const machines=usePanel<{rows:Station[];release?:{latest:string|null}}>(api,teacher?'/admin/stations?room=1':'',machineEvents,20000);
+  const live=usePanel<{id:number;online:number;attempt:number|null}[]>(api,'/admin/online-students',studentEvents,30000);
+  const connected=machines.failed?undefined:machines.value?.rows.filter(m=>m.online);
+  const latest=machines.value?.release?.latest;
+  const updates=connected?.filter(m=>m.agentUpdate&&(m.agentUpdate.failed||latest&&m.agentUpdate.running<latest)).length;
+  const online=live.failed?undefined:live.value?.filter(r=>r.online);
+  const todo=(notes??0)+(pins?.count??0)+(updates??0);
+  const stats=[
+    ['users','group','Học sinh',data.users.filter(u=>u.role==='user').length],
+    ['online','signal','Trực tuyến',online?new Set(online.map(r=>r.id)).size:'—'],
+    ...(teacher?[['stations','house','Máy kết nối',connected?.length??'—'] as const]:[]),
+    ['submissions','clipboard','Đang làm bài',online?new Set(online.filter(r=>r.attempt!=null).map(r=>r.id)).size:'—'],
+    ['todo','bell','Cần xử lý',notes==null||teacher&&!connected?'—':todo]
+  ] as const;
   if(teacher&&review)return <Reconciliation api={api} back={()=>setReview(false)}/>;
   return <section className="dashboard" aria-label="Trang chủ quản trị">
     <div className="dash-stats">{stats.map(([tab,symbol,label,count])=>
-      <button key={tab} data-action="admin-tab" data-tab={tab}>
+      <button key={tab} data-action={tab==='todo'?undefined:'admin-tab'} data-tab={tab}
+        onClick={tab==='todo'?()=>document.getElementById('dash-todo')?.focus():undefined}>
         {softIcon(symbol)}
-        <span>{label}<strong data-presence={tab==='online'?'online':undefined}>{count}</strong></span>
+        <span>{label}<strong>{count}</strong></span>
       </button>)}</div>
+    <div className="dash-quick">
+      {state.user?.examRooms&&<button data-action="admin-tab" data-tab="rooms" data-target="create">{softIcon('calendar')}Tạo ca thi</button>}
+      {teacher&&<button data-action="admin-tab" data-tab="stations">{softIcon('eye')}Phòng máy &amp; trình chiếu</button>}
+      <button data-action="compose-group-notice">{softIcon('bell')}Gửi thông báo</button>
+      <button data-action="admin-tab" data-tab="courses">{softIcon('book')}{data.courses.length} môn học</button>
+      <button data-action="admin-tab" data-tab="questions">{softIcon('question')}{data.questionCount??data.questions.length} câu hỏi</button>
+    </div>
     <section className="dash-panel">
       <div className="dash-head"><h2>{softIcon('chart')}Hoạt động học tập</h2>
         <select aria-label="Khoảng thời gian" value={days} onChange={e=>setDays(Number(e.target.value))}>
@@ -158,12 +233,13 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
         <Activity data={overview} days={days}/>
       </> : activity.placeholder}
     </section>
-    <section className="dash-panel">
-      <div className="dash-head"><h2>{softIcon('layers')}Thao tác nhanh</h2><MediaPicker api={api}/></div>
-      <div className="dash-actions">{shortcuts.map(([tab,symbol,label])=>
-        <button key={tab} data-tab={tab} data-action={tab==='submissions'?'admin-tab':'dashboard-add'}>
-          {softIcon(symbol)}{label}
-        </button>)}</div>
+    <section className="dash-panel" id="dash-todo" tabIndex={-1}>
+      <div className="dash-head"><h2>{softIcon('bell')}Cần xử lý</h2></div>
+      {pins&&<button disabled={!pins.count} onClick={pins.open}>Yêu cầu cấp PIN <b>{pins.count}</b></button>}
+      <button data-action="chat" data-target="notes">Ghi chú chờ trả lời <b>{notes??'—'}</b></button>
+      {teacher&&<button data-action="admin-tab" data-tab="stations" data-target="updates">Máy cần cập nhật Agent <b>{updates??'—'}</b></button>}
+      {machines.failed&&machines.placeholder}
+      {live.failed&&live.placeholder}
     </section>
     <section className="dash-panel">
       <div className="dash-head"><h2>{softIcon('clipboard')}Bài làm gần đây</h2>
@@ -191,6 +267,7 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
           })}
         </div>}
     </section>
+    {state.user?.localGrades&&<GradeSummary api={api} data={data}/>}
     <section className="dash-panel dash-inbox">
       <div className="dash-head"><h2>{softIcon('mail')}Hộp thư</h2><button data-action="chat">Mở hộp thư ›</button></div>
       {!chats||inbox.failed ? inbox.placeholder : !chats.length ? <p className="dash-empty">Chưa có tin nhắn.</p> :
@@ -202,6 +279,13 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
             {t.unread>0 && <b aria-label={t.unread+' tin chưa đọc'}>{t.unread}</b>}
           </button>;
         })}
+    </section>
+    <section className="dash-panel">
+      <div className="dash-head"><h2>{softIcon('layers')}Thao tác nhanh</h2><MediaPicker api={api}/></div>
+      <div className="dash-actions">{shortcuts.map(([tab,symbol,label])=>
+        <button key={tab} data-tab={tab} data-action={tab==='submissions'?'admin-tab':'dashboard-add'}>
+          {softIcon(symbol)}{label}
+        </button>)}</div>
     </section>
     {teacher&&<section className="dash-panel rc-entry">
       <div><strong>Đối soát dữ liệu</strong><small>So sánh tài khoản, bài làm và ví giữa D1 và máy trường.</small></div>

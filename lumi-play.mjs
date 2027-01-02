@@ -12,6 +12,15 @@ const exam="ended IS NULL AND mode='testing' AND (deadline IS NULL OR deadline>?
 const students=" FROM users u LEFT JOIN club_people c ON c.id=u.id WHERE u.role='user' AND u.active=1";
 const audience=" AND (?='' OR c.room=?) AND (?=0 OR u.id=?)";
 
+const active='stopped IS NULL AND expires>?';
+export function stationPeople(query,time){
+ return query(`SELECT u.id,trim(u.last||' '||u.first) name,coalesce(c.room,'') room,u.seen,
+    EXISTS(SELECT 1 FROM attempts WHERE user=u.id AND ${exam}) testing,
+    (SELECT title FROM play_sessions WHERE owner=u.id AND ${active}) game,
+    (SELECT started FROM play_sessions WHERE owner=u.id AND ${active}) started,
+    (SELECT expires FROM play_sessions WHERE owner=u.id AND ${active}) expires${students} ORDER BY name`,time,time,time,time);
+}
+
 export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,data,params){
  const owner=user.id, admin=user.role==='admin'&&params.get('admin')==='1';
  const check=(ok,msg='Dữ liệu không hợp lệ.')=>{if(!ok)fail(400,msg)};
@@ -20,7 +29,7 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
  const save=()=>run('INSERT OR REPLACE INTO play_config(id,body) VALUES(1,?)',JSON.stringify(cfg));
  const action=data?.action;
  const day=Math.floor((time+25200000)/86400000)*86400000-25200000;
- const active='stopped IS NULL AND expires>?';
+
  if(params.get('admin')==='1'&&!admin)fail(403,'Chỉ quản trị viên được quản lý giải trí.');
  if(admin){
   const room=data?.room??'',id=data?.owner??0;
@@ -52,11 +61,7 @@ export function lumiPlay({get,query,run,fail,digest,proof,stationId},user,time,d
   const stop=()=>{for(const s of query('SELECT * FROM play_sessions WHERE '+active+' AND owner IN (SELECT u.id'+students+audience+')',time,...scope))settle(s)};
   if(!data){
    if(params.has('asset'))return {html:get('SELECT body FROM play_assets WHERE id=?',params.get('asset'))?.body};
-   const people=query(`SELECT u.id,trim(u.last||' '||u.first) name,coalesce(c.room,'') room,u.seen,
-    EXISTS(SELECT 1 FROM attempts WHERE user=u.id AND ${exam}) testing,
-    (SELECT title FROM play_sessions WHERE owner=u.id AND ${active}) game,
-    (SELECT started FROM play_sessions WHERE owner=u.id AND ${active}) started,
-    (SELECT expires FROM play_sessions WHERE owner=u.id AND ${active}) expires${students} ORDER BY name`,time,time,time,time);
+   const people=stationPeople(query,time);
    const history=query("SELECT s.id,s.owner,s.title,s.started,s.expires,s.stopped,s.price,s.minutes,t.refund,t.reason,t.kind,trim(u.last||' '||u.first) name,c.room FROM play_sessions s JOIN users u ON u.id=s.owner LEFT JOIN play_tickets t ON t.id=s.id LEFT JOIN club_people c ON c.id=u.id ORDER BY s.started DESC LIMIT 100");
    const stats=params.has('stats')?query(`SELECT u.id,coalesce(a.done,0) done,a.score,coalesce(p.minutes,0) minutes,
     coalesce(p.cost,0) cost,coalesce(p.refunded,0) refunded,coalesce(p.plays,0) plays

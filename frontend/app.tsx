@@ -1,5 +1,5 @@
 import {RecoveryAdmin} from './password-recovery';
-import {PinRequests,useLookup} from './account-lookup';
+import {PinQueue,PinRequests,useLookup} from './account-lookup';
 import {appRoot,modalRoot,Login,StudentBrand,togglePassword,toggleSound} from './login';
 import {loadStyle,signedView,shopStyle} from './screen';
 import {requestJSON} from './api-response';
@@ -625,6 +625,8 @@ function Sidebar() {
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{signed.softIcon('signal')}Tình trạng hoạt động</button>
       <button className={'nav-entry'+cssActive(state.adminTab,'community')} data-action="admin-tab" data-tab="community">{signed.softIcon('group')}Cộng đồng</button>
+      <button className={'nav-entry'+cssActive(state.adminTab,'stations')} data-action="admin-tab" data-tab="stations"
+        aria-current={state.adminTab==='stations'?'page':undefined}>{signed.softIcon('eye')} Phòng máy</button>
       {state.user?.examRooms&&<button className={'nav-entry'+cssActive(state.adminTab,'rooms')} data-action="admin-tab" data-tab="rooms">{signed.softIcon('clipboard')} Phòng thi</button>}
       {state.user?.localGrades&&<button className={'nav-entry'+cssActive(state.adminTab,'grades')} data-action="admin-tab" data-tab="grades">{signed.softIcon('book')} Bảng điểm Testing</button>}
       <button className={'nav-entry'+cssActive(state.adminTab,'submissions')} data-action="admin-tab" data-tab="submissions">
@@ -971,6 +973,7 @@ function CourseHeader({ic3}:{ic3:boolean}){
   </div>;
 }
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
+  const [pinCount,setPinCount]=useState<number|null>(null);
   const viewRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab,openGames]);
   const course = state.courses.find(item => item.id === state.course?.id);
@@ -1035,7 +1038,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   return (
     <PhoneStudy.Provider value={phone}>
     {state.admin&&state.user?.role==='admin'&&<RecoveryAdmin api={api}/>}
-    {state.admin&&state.user?.role==='admin'&&<PinRequests api={api}/>}
+    {state.admin&&state.user?.role==='admin'&&<PinRequests api={api} onQueue={setPinCount}/>}
     <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
       style={phone?signed.studyPalette(undefined,home?.ui?.theme?.color):palette} data-kit={!state.admin?signed.kit(home?.ui?.theme?.scene):undefined} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&!phone&&<Sidebar key={ic3?state.course?.id+':'+state.page:state.course?.id} />}
@@ -1061,7 +1064,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:inCourseManager()?<h1>Quản lý môn học</h1> : state.adminTab === 'grades' ? <h1>Bảng điểm học sinh</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
+                {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='stations'?<h1>Phòng máy</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:inCourseManager()?<h1>Quản lý môn học</h1> : state.adminTab === 'grades' ? <h1>Bảng điểm học sinh</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
               </div>
               <signed.AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1088,7 +1091,9 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Cửa hàng · Lumi Play</button>}
           {!state.admin&&page==='home'&&course&&shopAvailable()&&<signed.SavingsGoal home/>}
           {state.admin&&inCourseManager()&&<CourseTabs/>}
-          {children}
+          <PinQueue.Provider value={pinCount===null?null:{count:pinCount,open:()=>window.dispatchEvent(new Event('open-pin-requests'))}}>
+            {children}
+          </PinQueue.Provider>
         </main>
       </div>
       {phone&&!focus&&course&&<nav className="ph-nav" aria-label="Điều hướng chính">
@@ -1222,7 +1227,7 @@ function TeacherThread(){
 function openChat(owner?: { id: number; name: string }, notes=false, peer=lastPeer) {
   if (state.admin && !owner) {
     openModal(<>{signed.softIcon('mail')}<span>Hộp thư người dùng<small>Tin nhắn và ghi chú Training của học sinh</small></span></>,
-      <div data-mail-root=""><LiveContent ref={inboxContent} /></div>, {type:'chat'});
+      <div data-mail-root="" data-notes={notes}><LiveContent ref={inboxContent} /></div>, {type:'chat'});
   } else if (owner) {
     openModal('Chat với ' + owner.name, chatPanel(owner), {type:'chat'});
   } else {
@@ -1356,7 +1361,7 @@ async function refreshChat(reset = false, threadOnly = false) {
   if (inbox && !threadOnly) {
     const chats = await api<Thread[]>('/admin/chats');
     if (!inbox.isConnected || request !== chatRefresh) return;
-    inboxContent.current?.(<adminPanels.AdminInbox api={api} threads={chats} panel={chatPanel}
+    inboxContent.current?.(<adminPanels.AdminInbox initialNotes={inbox.getAttribute("data-notes")==="true"} api={api} threads={chats} panel={chatPanel}
       refresh={()=>void refreshChat(false,true).catch(error=>flash(errorMessage(error),true))} />);
   }
   const log = dialog.querySelector<HTMLElement>('.chat-log');
@@ -2310,7 +2315,7 @@ function Learning() {
   if (state.admin)
     return (
       <Layout activityStatus={activityStatus}>
-        {state.adminTab==='rooms'?<signed.ExamAdmin api={api}/>:state.adminTab==='play'?<adminPanels.PlayAdmin api={api}/>:state.adminTab==='progression'?<adminPanels.Progression api={api}/>:state.adminTab==='community'?<signed.Community api={api} admin/>:state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <adminPanels.ShopManager users={state.adminData?.users} key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <adminPanels.OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab==='grades' && state.adminData && state.user.localGrades ? <adminPanels.TestingGrades api={api} courses={state.adminData.courses}/> : state.adminTab === 'submissions' && state.adminData ? <adminPanels.SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
+        {state.adminTab==='rooms'?<signed.ExamAdmin api={api} initialCreate={state.dashboardTarget==="create"}/>:state.adminTab==='stations'?<adminPanels.Stations api={api} initialView={state.dashboardTarget}/>:state.adminTab==='play'?<adminPanels.PlayAdmin api={api}/>:state.adminTab==='progression'?<adminPanels.Progression api={api}/>:state.adminTab==='community'?<signed.Community api={api} admin/>:state.adminTab === 'shop-manager' || state.adminTab === 'achievements' ? <adminPanels.ShopManager users={state.adminData?.users} key={state.adminTab} api={api} awards={state.adminTab==='achievements'} courses={state.adminData?.courses}/> : state.adminTab === 'online' ? <adminPanels.OnlineStudents api={api} courses={state.adminData?.courses ?? []} onSync={setActivityStatus}/> : state.adminTab==='grades' && state.adminData && state.user.localGrades ? <adminPanels.TestingGrades initial={state.dashboardGrade} api={api} courses={state.adminData.courses}/> : state.adminTab === 'submissions' && state.adminData ? <adminPanels.SubmissionManager api={api} courses={state.adminData.courses} users={state.adminData.users} /> : state.adminTab === 'giftcodes' && state.adminData ? (
           <adminPanels.GiftCodes
             gifts={state.adminData.giftcodes}
             users={state.adminData.users}
@@ -2424,7 +2429,7 @@ async function loadAdmin(saved?:ReloadPosition) {
   const endpoint=(saved?.adminTab??state.adminTab)==='questions'?'/admin/data':'/admin/data?section=summary';
   [state.adminData,adminPanels,editors] = await Promise.all([api<AdminData>(endpoint),import('./admin-panels'),import('./admin-editors')]);
   state.tablePage = saved?.tablePage??(state.adminTab==='questions'?state.tablePage:0);
-  if(saved && ((state.user?.localGrades&&saved.adminTab==='grades')||isTable(saved.adminTab)||['home','profile','community','online','rooms','submissions','achievements','shop-manager','packs','giftcodes','progression','play'].includes(saved.adminTab))){
+  if(saved && ((state.user?.localGrades&&saved.adminTab==='grades')||isTable(saved.adminTab)||['home','profile','community','online','rooms','submissions','achievements','shop-manager','packs','giftcodes','progression','play','stations'].includes(saved.adminTab))){
     state.adminTab=saved.adminTab;
     state.search=saved.search;
     state.limit=saved.limit;
@@ -2718,7 +2723,9 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'dashboard-add':
     case 'admin-tab':
       const tab = element.dataset.tab;
-      if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'community' && tab !== 'online' && tab !== 'rooms' && tab !== 'submissions' && !(tab==='grades'&&state.user?.localGrades) && tab !== 'play' && tab !== 'progression' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
+      if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'community' && tab !== 'online' && tab !== 'rooms' && tab !== 'submissions' && !(tab==='grades'&&state.user?.localGrades) && tab !== 'play' && tab !== 'stations' && tab !== 'progression' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
+      state.dashboardTarget=element.dataset.target;
+      state.dashboardGrade=tab==='grades'?{course:Number(element.dataset.course),room:element.dataset.room??'*'}:undefined;
       state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
       if(tab==='questions'){await ensureQuestions();state.questionAscending=true;}
       state.themeCourse=tab==='packs'?Number(element.dataset.course)||undefined:undefined;
@@ -2973,7 +2980,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       render();
       break;
     case 'chat':
-      return openChat();
+      return openChat(undefined,state.admin&&element.dataset.target==='notes');
     case 'edit-notice':
     case 'delete-notice': {
       const remove=element.dataset.action==='delete-notice';

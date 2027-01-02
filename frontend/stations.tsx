@@ -31,8 +31,8 @@ function updateLabel(row:Station,latest:string|null){
  return 'Chờ tải xong';
 }
 const vnTime=(stamp:number)=>new Date(stamp).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});
-function DepartureHistory({api,station}:{api:PlayApi;station:Station}){
- const [page,go]=useState(0),[expanded,set]=useState(false);
+function DepartureHistory({api,station,initialOpen}:{api:PlayApi;station:Station;initialOpen:boolean}){
+ const [page,go]=useState(0),[expanded,set]=useState(initialOpen);
  const [history,show]=useState<{total:number;rows:{stamp:number}[]}>();
  const [error,report]=useState('');
  useEffect(()=>{
@@ -43,7 +43,7 @@ function DepartureHistory({api,station}:{api:PlayApi;station:Station}){
    .then(data=>{if(live)show(data)}).catch(e=>{if(live)report(e.message)});
   return ()=>{live=false};
  },[expanded,station.id,station.departures?.total,page,api]);
- return <details className="lp-departures" onToggle={e=>set(e.currentTarget.open)}>
+ return <details className="lp-departures" open={expanded} onToggle={e=>set(e.currentTarget.open)}>
   <summary>Rời Lumi hôm nay · {station.departures?.total??0} lần {station.departures&&' · '+vnTime(station.departures.latest)}</summary>
   <small>30 ngày gần nhất · Giờ Việt Nam. Chuyển ứng dụng hoặc thu nhỏ cửa sổ đều có thể được ghi nhận.</small>
   {error?<p role="alert">{error}</p>:history?<><b>Tổng cộng {history.total} lần</b>
@@ -53,7 +53,15 @@ function DepartureHistory({api,station}:{api:PlayApi;station:Station}){
 }
 type Pending={id:string;name:string;ip:string;code:string};
 const path='/admin/stations';
-export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel['people']}){
+const stationViews=[
+ ['live','monitor','Trực tiếp'],['activity','clock','Hoạt động học sinh'],
+ ['devices','layers','Quản lý thiết bị'],['updates','download','Cập nhật Agent']
+] as const;
+export function Stations({api,initialView}:{api:PlayApi;initialView?:string}){
+ const [view,switchView]=useState(stationViews.find(([key])=>key===initialView)?.[0]??'live');
+ const [people,setPeople]=useState<Panel['people']>([]);
+ const rosterAt=useRef(0);
+ const [loaded,ready]=useState(false);
  const [canView,enableView]=useState(false),[target,watch]=useState<Station[]>();
  const [serverTime,clock]=useState(0);
  const [release,setRelease]=useState<Release>();
@@ -77,8 +85,15 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  const seq=useRef(0);
  async function load(){
   const n=++seq.current;
-  try{const next=await api<{rows:Station[];pending:Pending[];canView?:boolean;time?:number;release?:Release}>(path+'?room=1');if(n===seq.current){list(next.rows);clock(next.time??0);enableView(!!next.canView);setRelease(next.release);queue(next.pending);report('')}}
-  catch(e){if(n===seq.current){list([]);report((e as Error).message)}}
+  try{
+   const roster=Date.now()-rosterAt.current>=10000;
+   const next=await api<{rows:Station[];pending:Pending[];canView?:boolean;time:number;release?:Release;people?:Panel['people']}>(
+    path+'?room=1'+(roster?'&roster=1':''));
+   if(n!==seq.current)return;
+   if(next.people){setPeople(next.people);rosterAt.current=Date.now()}
+   list(next.rows);clock(next.time);enableView(!!next.canView);setRelease(next.release);queue(next.pending);
+   ready(true);report(roster&&!next.people?'Máy chủ chưa hỗ trợ danh sách học sinh Phòng máy. Hãy khởi động lại máy chủ Lumi.':'');
+  }catch(e){if(n===seq.current)report((e as Error).message)}
  }
  useEffect(()=>{void load();const t=setInterval(()=>{if(!document.hidden)void load()},3000);return ()=>{clearInterval(t);seq.current++}},[]);
  async function publish(){
@@ -110,7 +125,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
  useEffect(()=>{
   const index=matches.findIndex(r=>r.instance&&!known.current.has(r.instance));
   known.current=new Set(rows.flatMap(r=>r.instance?[r.instance]:[]));
-  if(index>=0&&!modal&&!target&&!busy){choose(matches[index].id);go(Math.floor(index/6))}
+  if(index>=0&&view==='live'&&!modal&&!target&&!busy){choose(matches[index].id);go(Math.floor(index/6))}
  },[rows]);
  const approvals=usePlayPage(pending,'máy','',4);
  const s=visible.find(r=>r.id===selected)??visible[0];
@@ -134,20 +149,29 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
   finally{await load();wait(false)}
  }
  const close=()=>{if(!busy&&!secret)open('')};
- return <>
+ const time=serverTime;
+ return <section className="lplay lplay-admin station-admin" data-view="4" data-station-view={view}>
+  <div className="pg-tabs" role="group" aria-label="Phòng máy">
+   {stationViews.map(([key,symbol,label])=><button type="button" key={key} aria-pressed={view===key}
+    onClick={()=>switchView(key)}>{icon(symbol)}{label}{key==='devices'&&!!pending.length?' ('+pending.length+')':''}</button>)}
+  </div>
+  {error?<p role="alert">{error} <button onClick={()=>void load()}>Thử lại</button></p>:!loaded&&<p role="status">Đang tải Phòng máy…</p>}
   <section className="lp-panel lp-tools">
-   {canView&&<button className="lplay-go" disabled={!liveMachines.length} onClick={()=>watch(liveMachines.slice(0,60))}>{icon("monitor")} Xem trực tiếp ({Math.min(60,liveMachines.length)})</button>}
-   {release&&<button type="button" disabled={publishing||release.phase==='building'} onClick={publish}>
+   {view==='live'&&canView&&<button className="lplay-go" disabled={!liveMachines.length} onClick={()=>watch(liveMachines.slice(0,60))}>{icon("monitor")} Xem trực tiếp ({Math.min(60,liveMachines.length)})</button>}
+   {view==='updates'&&release&&<button type="button" disabled={publishing||release.phase==='building'} onClick={publish}>
     {publishing||release.phase==='building'?'Đang tạo bản cập nhật…':'Cập nhật Lumi Agent'}</button>}
    <PlaySearch label="Tìm máy hoặc học sinh" value={search} find={find}/>
    <select aria-label="Phòng" value={room} onChange={e=>scope(e.target.value)}><option value="">Tất cả phòng</option>
     {[...new Set(rows.map(group))].map(r=><option key={r}>{r}</option>)}</select>
-   <button className="lplay-go" onClick={()=>open('add')}>+ Đăng ký máy</button>
+   {view==='devices'&&<button className="lplay-go" onClick={()=>open('add')}>+ Đăng ký máy</button>}
    {!!pending.length&&<button onClick={()=>open('pending')}>Chờ duyệt ({pending.length})</button>}
+   {view==='devices'&&<>
     <button type="button" disabled={busy||!rows.length} onClick={()=>confirm('Chuyển tất cả máy về chế độ chỉ Lumi?')&&send('lockAll')}>Chỉ Lumi cho tất cả máy</button>
     <button type="button" disabled={busy||!rows.some(s=>s.automatic===0)} onClick={()=>confirm('Cho phép mua vé lại trên tất cả máy tự động đã khóa?')&&send('resumeAll')}>Mở lại máy tự động</button>
+   </>}
   </section>
-  {release&&<section className="lp-panel lp-tools">
+  {view==='updates'&&loaded&&!release&&<p role="status">Chức năng cập nhật Lumi Agent chỉ khả dụng trên máy giáo viên có dịch vụ phát hành.</p>}
+  {view==='updates'&&release&&<section className="lp-panel lp-tools">
    <strong role="status">{release.phase==='building'?'Đang đóng gói, ký và kiểm tra…':release.phase==='failed'?'Phát hành thất bại. Kiểm tra máy chủ và khóa ký.':release.latest?'Đã phát hành bản '+release.latest:'Lumi Agent · Chưa phát hành bản cập nhật'}</strong>
    <small>Áp dụng cho tất cả máy, kể cả ngoài bộ lọc. Agent hỗ trợ tự khởi động lại sẽ chờ đến khi học sinh rảnh.</small>
    {!!rows.length&&<details>
@@ -155,7 +179,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
     {rows.map(r=><p key={r.id}><b>{r.name}</b> · {updateLabel(r,release.latest)}</p>)}
    </details>}
   </section>}
-  {release&&s&&<section className="lp-panel lp-tools lp-restart">
+  {view==='updates'&&release&&s&&<section className="lp-panel lp-tools lp-restart">
    <div><strong>{s.name} · Lumi Agent {s.agentUpdate?.running}</strong>
     <div role="status">{updateLabel(s,release.latest)}</div>
     {restartUntil>0?<small>Chờ đến {vnTime(restartUntil)} · Giữ phiên đăng nhập khi khởi động lại</small>:
@@ -165,7 +189,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
     {restartUntil?'Hủy yêu cầu':'Khởi động lại Lumi Agent'}
    </button>
   </section>}
-  {canView&&<section className="lp-panel lp-tools">
+  {canView&&<section className="lp-panel lp-tools station-presentation">
    <b>{s?s.name:'Chưa chọn máy'}{s&&!s.instance?' · Chưa kết nối Agent':''}</b>
    <button type="button" className="lplay-go" disabled={busy||!s?.instance} onClick={()=>s?.instance&&control('pause',[s])}>{icon('locked')} Khóa máy</button>
    <button type="button" disabled={busy||!s?.instance} onClick={()=>s?.instance&&control('open',[s])}>Mở khóa</button>
@@ -180,12 +204,14 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
   </section>}
   <div className="lp-stations">
    <section className="lp-panel"><h2>{icon('monitor')} {room||'Phòng máy'} · {matches.length} máy</h2>
-    {error&&<small role="alert">{error}</small>}
+    {loaded&&!matches.length&&<p>Không có máy phù hợp.</p>}
     <div className="lp-grid">{visible.map(r=><button key={r.id} aria-pressed={r.id===s?.id} onClick={()=>choose(r.id)}>
      <span aria-hidden="true" className="lp-pc" data-status={status(r)}>
       <i>{!r.online?'⏻':status(r)==='Đang chơi'?<img src="/assets/play-pad.webp" alt=""/>:null}</i>
      </span>
      <b title={r.name}>{room?r.name.split('·').at(-1)?.trim():r.name}<small data-status={status(r)}>● {status(r)}</small>
+      {view==='updates'&&<small>{r.agentUpdate?.running?'Phiên bản '+r.agentUpdate.running:'Chưa báo phiên bản'}</small>}
+      {view==='activity'&&<small>{owners.get(r.owner??0)?.name||'Chưa có học sinh'}</small>}
       {r.departures&&<small className="lp-away-count">Rời {r.departures.total} lần · {vnTime(r.departures.latest)}</small>}</b>
     </button>)}</div>{pager}
    </section>
@@ -195,7 +221,7 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
      {person?.game?<><img src="/assets/play-pad.webp" alt=""/> {person.game} · Còn {playClock(person.expires-time)}<progress value={Math.max(0,person.expires-time)} max={Math.max(1,person.expires-person.started)}/></>:s.host?'Lumi + '+s.host:s.testing?'Testing · Chỉ Lumi':'Chưa có phiên chơi'}
      <small>{s.automatic===1?'Tự động':s.automatic===0?'Đã khóa':'Thủ công'}{s.owner?' · Gán đến '+new Date(s.until).toLocaleTimeString('vi'):''}</small>
     </div>
-    {canView&&<DepartureHistory key={s.id} api={api} station={s}/>}
+    {canView&&<DepartureHistory key={s.id+view} api={api} station={s} initialOpen={view==='activity'}/>}
     <div className="lp-lock">Chỉ Lumi
      <button role="switch" aria-label="Chỉ Lumi" aria-checked={s.automatic===0||(s.automatic===null&&!s.owner)} disabled={busy}
       onClick={()=>{
@@ -259,5 +285,5 @@ export function Stations({api,people,time}:{api:PlayApi;time:number;people:Panel
    </form></>:<p>Máy không còn trong danh sách.</p>}
    {!secret&&<button disabled={busy} onClick={close}>Đóng</button>}
   </div></Overlay>}
- </>
+ </section>
 }
