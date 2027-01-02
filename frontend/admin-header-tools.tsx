@@ -5,7 +5,7 @@ import {useExamAlerts,ExamAlerts} from './admin-alerts';
 import type {Api} from './studio-model';
 import { useEffect, useRef, useState } from 'react';
 import { Clock } from './controls';
-import { fmtDate, icon } from './shared';
+import { fmtDate, icon, state } from './shared';
 export type SentNotice = {id:number; body:string; sent:number; audience:string|null; delivered:number};
 
 const destinations=[
@@ -17,7 +17,8 @@ const destinations=[
 const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
 function AdminSearch({onFocus}:{onFocus:()=>void}){
  const [query,setQuery]=useState('');
- const matches=destinations.filter(([,label])=>normalize(label).includes(normalize(query)));
+ const options=state.user?.localGrades?[...destinations,['grades','Bảng điểm Testing']]:destinations;
+ const matches=options.filter(([,label])=>normalize(label).includes(normalize(query)));
  return <div className="lumi-find" onFocus={onFocus} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setQuery('')}}
    onKeyDown={e=>{
      if(e.key==='Escape')setQuery('');

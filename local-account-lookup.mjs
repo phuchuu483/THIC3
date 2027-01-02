@@ -1,6 +1,7 @@
 import {randomBytes,randomInt} from 'node:crypto';
 import {defaultPassword} from './password-recovery.mjs';
 import {setupClassSync} from './local-class-sync.mjs';
+import {gradebook,setupGradebook,pupilGrades} from './local-gradebook.mjs';
 
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim().replace(/\s+/g,' ');
 
@@ -15,6 +16,7 @@ export function setupLookup(db){
    id TEXT NOT NULL UNIQUE, binding TEXT NOT NULL, created INTEGER NOT NULL);
  `);
  setupClassSync(db);
+ setupGradebook(db);
 }
 
 export function localLookup({query,get,run,transact,fail,hash,matches,digest,pinBinding,writePin,now}){
@@ -172,5 +174,5 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
   return result;
  }
  const inRoster=id=>!!get('SELECT 1 FROM lookup_classes WHERE owner=?',id);
- return {handle,consume,clientScope,inRoster};
+ return {handle,consume,clientScope,inRoster,myGrades:student=>pupilGrades({query,get,transact},student),grades:(teacher,data)=>gradebook({get,query,run,transact,fail,now},teacher,data)};
 }

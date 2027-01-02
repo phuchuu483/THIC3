@@ -1,3 +1,4 @@
+import {PupilGrades} from './pupil-grades';
 import {Companion} from './companion';
 import {ExamReport,type Report} from './exam-report';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -73,6 +74,7 @@ function GradeReview({api,room}:{api:Api;room:MyRoom}){
 }
 
 function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
+ const [testing,toggle]=useState(!!state.user?.pupilGrades);
  const [selected,pick]=useState(()=>rooms.find(published)?.id??rooms[0]?.id);
  const [subject,filter]=useState(''),[scope,apply]=useState('');
  const picker=useRef<HTMLDialogElement>(null);
@@ -85,7 +87,11 @@ function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
  return <>
   <header className="er-bar er-panel grade-head">
    <h2><img src="/assets/lumi-192.png" alt="Lumi"/>Bảng điểm của em</h2>
-   {room&&<button className="er-primary" aria-haspopup="dialog" onClick={()=>{filter(scope);picker.current?.showModal()}}>{icon('calendar')} Xem bài thi khác {icon('chevron')}</button>}
+   {state.user?.pupilGrades&&<nav aria-label="Loại kết quả" className="pupil-tabs">
+    <button aria-pressed={testing} onClick={()=>toggle(true)}>Testing</button>
+    <button aria-pressed={!testing} onClick={()=>toggle(false)}>Phòng thi</button>
+   </nav>}
+   {!testing&&room&&<button className="er-primary" aria-haspopup="dialog" onClick={()=>{filter(scope);picker.current?.showModal()}}>{icon('calendar')} Xem bài thi khác {icon('chevron')}</button>}
    <button onClick={close}>Đóng {icon('cross')}</button>
   </header>
   <dialog ref={picker} className="grade-picker" aria-label="Xem bài thi khác" onCancel={e=>e.stopPropagation()}>
@@ -99,7 +105,7 @@ function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
     <strong>{resultText(x)}{published(x)&&' · '+percent(x.correct!,x.total)+'%'}</strong>
    </button>)}
   </dialog>
-  {!room?<p>Chưa có ca thi nào kết thúc.</p>:<>
+  {testing?<PupilGrades api={api} first={state.user?.first||""} initial={state.course?.id}/>:!room?<p>Chưa có ca thi nào kết thúc.</p>:<>
    <div className="grade-banner">
     <div><h2>{room.title}</h2><b>{room.subject} · Testing · {sourceName(room)}</b>
      <p>{date(room.starts)} – {date(room.ends)}</p>

@@ -3,6 +3,7 @@ export {Progression} from './progression';
 export {ThemeStudio} from './theme-studio';
 export {ShopManager} from './shop-manager';
 export {OnlineStudents} from './online-students';
+export {TestingGrades} from './testing-grades';
 export {SubmissionManager} from './submission-manager';
 export {GiftCodes} from './gift-codes';
 export {AdminInbox} from './admin-inbox';

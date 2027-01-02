@@ -1,0 +1,117 @@
+import {reviewKey,decodeChoice} from './answer-code.mjs';
+import {skillFor} from './spark-skills.mjs';
+
+export function setupGradebook(db){
+ db.exec(`CREATE TABLE IF NOT EXISTS testing_reviews(
+  id INTEGER PRIMARY KEY, student INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  teacher INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  stamp INTEGER NOT NULL, average REAL, grade TEXT CHECK(grade IN ('A','B','C','D')), comment TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS testing_reviews_owner ON testing_reviews(course,student,id);`);
+}
+const topics=['','Kiến thức công nghệ','Công dân số','Quản lý thông tin','Sáng tạo nội dung','Giao tiếp','Cộng tác','An toàn và bảo mật'];
+const finished="course=? AND mode='testing' AND ended IS NOT NULL AND lesson>0";
+const eligible=`FROM users u JOIN grants g ON g.user=u.id LEFT JOIN lookup_classes l ON l.owner=u.id
+ WHERE g.course=? AND u.role='user' AND u.active=1`;
+function choice(q,v){
+ const s=q.interaction;
+ if(!s)return q.options[v];
+ const labels=decodeChoice(q,v).map((n,i)=>s.kind==='multi'?s.labels[n]:s.rows[i]+' → '+s.labels[n]);
+ return labels.sort().join('; ');
+}
+function mistakes(query,course,student,size){
+ const meta=new Map(query(`SELECT q.id,q.slot,s.skill FROM questions q LEFT JOIN exam_question_skills s ON s.question=q.id WHERE q.course=?`,course).map(q=>[q.id,q]));
+ const groups=new Map();
+ for(const a of query('SELECT lesson,questions,answers FROM attempts WHERE '+finished+' AND user=? ORDER BY ended DESC,id DESC',course,student)){
+  const answers=JSON.parse(a.answers);
+  JSON.parse(a.questions).forEach((q,i)=>{
+   const key=[a.lesson,q.id,reviewKey(q)].join(':');
+   const m=meta.get(q.id),n=m?.slot-(a.lesson-1)*size;
+   const row=groups.get(key)??{lesson:a.lesson,number:n>0&&n<=size?n:null,body:q.body,image:q.image,
+    topic:topics[skillFor({...q,skill:q.skill??m?.skill})]||'Kiến thức tổng hợp',correct:choice(q,q.answer),
+    explanation:q.explanation,wrong:0,blank:0,total:0,choices:new Map()};
+   groups.set(key,row);row.total++;
+   const v=answers[i];
+   if(v==null){row.blank++;return}
+   if(v===q.answer)return;
+   row.wrong++;
+   const name=choice(q,v);
+   row.choices.set(name,(row.choices.get(name)||0)+1);
+  });
+ }
+ return [...groups.values()].filter(r=>r.wrong||r.blank)
+  .sort((a,b)=>b.wrong-a.wrong||b.wrong/b.total-a.wrong/a.total||b.blank-a.blank||a.lesson-b.lesson)
+  .map(({choices,...r})=>({...r,common:[...choices].sort((a,b)=>b[1]-a[1])[0]?.[0]}));
+}
+function latestScores(query,course,student){
+ return query(`SELECT user,lesson,correct,total,ended,id FROM (
+   SELECT user,lesson,correct,json_array_length(questions) total,ended,id,
+   row_number() OVER(PARTITION BY user,lesson ORDER BY ended DESC,id DESC) pos
+   FROM attempts WHERE ${finished} AND correct IS NOT NULL ${student==null?"":"AND user=?"}) WHERE pos=1 AND total>0 ORDER BY lesson`,course,...(student==null?[]:[student]));
+}
+function lessonPlan(query,course,size){
+ return query('SELECT CAST((slot-1)/? AS INTEGER)+1 lesson,count(*) total FROM questions WHERE course=? AND active=1 GROUP BY lesson ORDER BY lesson',size,course);
+}
+function assess(scores,plan){
+ const average=scores.length?scores.reduce((s,r)=>s+r.correct*100/r.total,0)/scores.length:null;
+ const perfect=plan.length>0&&plan.every(p=>scores.some(s=>s.lesson===p.lesson&&s.total===p.total&&s.correct===s.total));
+ const auto=average===null?null:perfect?'S':average>=90?'A':average>=75?'B':average>=60?'C':'D';
+ return {average,auto};
+}
+export function pupilGrades({query,get,transact},student){
+ return transact(()=>query(`SELECT c.id,c.name,c.size,l.room FROM grants g JOIN courses c ON c.id=g.course
+  LEFT JOIN lookup_classes l ON l.owner=g.user WHERE g.user=? ORDER BY c.name`,student)
+  .filter(c=>/IC3.*Spark.*Level\s*[123]\b/i.test(c.name)).map(({id,name,size,room})=>{
+   const plan=lessonPlan(query,id,size);
+   const scores=latestScores(query,id,student).map(({lesson,correct,total,ended,id:attempt})=>{
+    const {blank}=get("SELECT count(*) blank FROM attempts a,json_each(a.answers) j WHERE a.id=? AND a.user=? AND j.type='null'",attempt,student);
+    return {lesson,correct,total,ended,blank};
+   });
+   const review=get(`SELECT r.grade,r.comment,r.stamp,trim(u.last||' '||u.first) author
+    FROM testing_reviews r LEFT JOIN users u ON u.id=r.teacher WHERE r.student=? AND r.course=? ORDER BY r.id DESC LIMIT 1`,student,id);
+   return {id,name,room,lessons:plan.map(p=>p.lesson),scores,...assess(scores,plan),review:review??null};
+  }));
+}
+export function gradebook({get,query,run,transact,fail,now},teacher,data){
+ const {course,student,action}=data;
+ const c=Number.isSafeInteger(course)&&get('SELECT name,size FROM courses WHERE id=?',course);
+ if(!c||!/IC3.*Spark.*Level\s*[123]\b/i.test(c.name))fail(400,'Môn học không hợp lệ.');
+ if(action!=='list'&&(!Number.isSafeInteger(student)||!get('SELECT u.id '+eligible+' AND u.id=?',course,student)))
+  fail(404,'Học sinh không còn trong danh sách môn học.');
+ if(action==='detail')return {
+  mistakes:mistakes(query,course,student,c.size),
+  history:query(`SELECT r.id,r.stamp,r.comment,r.average,r.grade,trim(u.last||' '||u.first) author
+   FROM testing_reviews r LEFT JOIN users u ON r.teacher=u.id WHERE r.course=? AND r.student=? ORDER BY r.id DESC`,course,student)
+ };
+ if(!['list','save'].includes(action))fail(400,'Thao tác không hợp lệ.');
+ return transact(()=>{
+  const plan=lessonPlan(query,course,c.size);
+  const latest=latestScores(query,course);
+  const scores=new Map();
+  for(const {user,...row} of latest){
+   if(!scores.has(user))scores.set(user,[]);
+   scores.get(user).push(row);
+  }
+  const people=query(`SELECT u.id,u.username,trim(u.last||' '||u.first) name,l.room,
+    (SELECT max(id) FROM testing_reviews WHERE course=g.course AND student=u.id) revision ${eligible}`,course);
+  const reviews=new Map(query(`SELECT id,grade FROM testing_reviews WHERE id IN
+   (SELECT max(id) FROM testing_reviews WHERE course=? GROUP BY student)`,course).map(r=>[r.id,r.grade]));
+  for(const p of people){
+   p.scores=scores.get(p.id)??[];
+   Object.assign(p,assess(p.scores,plan));
+   p.grade=reviews.get(p.revision)??null;
+  }
+  if(action==='save'){
+   const p=people.find(r=>r.id===student);
+   if(!p||p.revision!==data.revision||JSON.stringify(p.scores.map(r=>r.id))!==JSON.stringify(data.attempts))
+    fail(409,'Điểm hoặc nhận xét đã thay đổi. Hãy tải lại bảng điểm.');
+   if(typeof data.comment!=='string'||data.comment.length>500||
+      (data.grade!==null&&(!p.auto||!['A','B','C','D'].includes(data.grade))))fail(400,'Kiểm tra lại xếp loại và nhận xét.');
+   run('INSERT INTO testing_reviews(student,course,teacher,stamp,average,grade,comment) VALUES(?,?,?,?,?,?,?)',
+    student,course,teacher.id,now(),p.average,data.grade,data.comment.trim());
+   return {ok:true};
+  }
+  const lessons=plan.map(p=>p.lesson);
+  return {people,lessons};
+ });
+}

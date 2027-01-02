@@ -1,4 +1,5 @@
 import {manageShop} from './shop-policy.mjs';
+import {learningInsights} from './learning-insights.mjs';
 import {passwordRecovery,defaultPassword} from './password-recovery.mjs';
 import {checkChat} from './guardian-chat.mjs';
 import {community} from './community.mjs';
@@ -98,7 +99,7 @@ function userOf(req) {
  if (now() - user.seen > 20_000) run('UPDATE users SET seen=? WHERE id=?',now(),user.id);
  return { ...user, sessionKey };
 }
-const cleanUser = user => ({ ...(rooms?{examRooms:true}:{}),id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
+const cleanUser = user => ({ ...(lookupFactory&&user.role==="admin"?{localGrades:true}:{}), ...(lookupFactory&&user.role==="user"?{pupilGrades:true}:{}), ...(rooms?{examRooms:true}:{}),id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
 const publicCookie = (value, seconds) => 'study_session=' + value + '; Path=/; HttpOnly; SameSite=Lax' + (seconds === null ? '' : '; Max-Age=' + seconds) + (secureCookie ? '; Secure' : '');
 const courseFields='c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds';
 const courseFrom=' FROM courses c LEFT JOIN course_timing t ON t.course=c.id';
@@ -1220,8 +1221,16 @@ async function api(req,res,url,user,data) {
   if(!row?.url.startsWith('data:image/png;base64,')) fail(404,'Không tìm thấy ảnh.');
   return {png:row.url.slice(22)};
  }
+ if(path==='/api/my-testing-grades'&&method==='GET'){
+  if(!lookupAccounts||user.role!=='user')fail(403,'Chỉ dành cho học sinh trên hệ thống local.');
+  return {courses:lookupAccounts.myGrades(user.id)};
+ }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');
+  if(path==='/api/admin/testing-grades'&&method==='POST'){
+   if(!lookupAccounts||req.lumiStudentLan)fail(403,'Chỉ dành cho quản trị viên trên máy giáo viên.');
+   return lookupAccounts.grades(user,data);
+  }
   if(views&&path==='/api/admin/stations/view'&&method==='POST')return views.admin(user.sessionKey,data);
   if(views&&path==='/api/admin/stations/instruct'&&method==='POST')return views.instruct(data);
   if(views&&path==='/api/admin/stations/present'&&method==='POST')return views.present(user.sessionKey,data);
@@ -1672,12 +1681,13 @@ async function api(req,res,url,user,data) {
   return {courses,selected:selected?.id??null,details};
  }
  if (path==='/api/courses'&&method==='GET') return listCourses(user);
- const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review|ui))?$/.exec(path);
+ const courseMatch=/^\/api\/courses\/(\d+)(?:\/(history|review|ui|insights))?$/.exec(path);
  if (courseMatch) {
   const course=access(user,Number(courseMatch[1]));
   if(courseMatch[2]==='review') studio.requireFeature(course.id,'review');
   if (method==='GET') {
    if (courseMatch[2]==='ui') return {ui:studio.published(course.id)};
+   if (courseMatch[2]==='insights') return learningInsights(query,user.id,course.id,rooms?.skills());
    if (courseMatch[2]==='history') return attemptsHistory(user,course,url);
    if (courseMatch[2]==='review') {
     const items=reviewItems(user,course,url);

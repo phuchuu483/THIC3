@@ -1,9 +1,11 @@
 export type Mode = 'training' | 'testing' | 'mock';
 export type Page = 'community' | 'profile' | 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
-export type AdminTab = 'rooms' | 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions';
+export type AdminTab = 'rooms' | 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions' | 'grades';
 export interface User {
   examRooms?:boolean;
+  localGrades?:boolean;
+  pupilGrades?:boolean;
   id: number;
   username: string;
   email: string|null;
@@ -112,6 +114,10 @@ export interface SubjectUI {
  columns: number; sidebar: boolean; greeting: string; flags: Record<string,boolean>; widgets: string[];
 }
 export interface ThemeChoice {scene:number|string; mascot:number|string; color:string; auto:boolean}
+export type LearningInsights = {
+ threshold:number; testing:number; mock:number; passed:number; total:number; estimate:number|null;
+ topics:{skill:number;lesson:number;total:number;correct:number;blank:number}[];
+};
 export interface HomeData {
   ranking?: {name:string;score:number}[];
   ui?: SubjectUI | null;

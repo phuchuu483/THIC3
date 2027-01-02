@@ -95,7 +95,14 @@ test('D1 login, student, admin and logout without SQLite snapshot', async t=>{
  db.prepare('INSERT INTO learning_policy VALUES(1,1,?)').run(JSON.stringify({honors:{...honorDefaults,enabled:true}}));
  assert.equal((await call('honors',{course:1})).honor,null);
  const scored=await call('attempts',{course:1,mode:'testing',lesson:1});
+ assert.equal((await call('courses/1/insights')).total,0);
  db.prepare('UPDATE attempts SET ended=?,correct=1,percent=5 WHERE id=?').run(honorPeriod(Date.now(),'week').start,scored.id);
+ const analysis=await call('courses/1/insights');
+ assert.equal(analysis.testing,1);
+ assert.equal(analysis.estimate,null);
+ assert.ok(analysis.total>0);
+ assert.equal(analysis.topics.reduce((sum,t)=>sum+t.blank,0),analysis.total);
+ await assert.rejects(call('courses/999999/insights'),{status:404});
  assert.equal((await call('honors',{course:1})).honor.winners[0].points,10);
  assert.equal((await call('honors',{course:1})).honor,null);
  await call('logout',{});
