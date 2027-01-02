@@ -54,9 +54,8 @@ export async function loadForm(f:Fighter,row:number,art:HTMLImageElement[]){
   return
  }
  if(f.sheet==='Conan'){
-  const [child,teen]=await Promise.all([image('conan-child'),image('conan-teen')])
-  // Row two is also the stage's readiness flag for Shinichi.
-  art.splice(0,art.length,child,teen,teen)
+  const [child,teen,stride]=await Promise.all([image('conan-child'),image('conan-teen'),image('conan-stride')])
+  art.splice(0,art.length,child,teen,stride)
   return
  }
  if(f.team==='kaiju'){
@@ -151,7 +150,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
 export type Action={landingX?:number;power?:number;charged?:boolean;age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
-export type Params={width?:number;kaijuPose?:number;kaijuSpin?:number;kaijuBolt?:boolean;fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
+export type Params={remaining?:number;duelClose?:number;width?:number;kaijuPose?:number;kaijuSpin?:number;kaijuBolt?:boolean;fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
 export function paintFighter(c:C,o:Params&{from?:number;to?:number}){
  if(o.fighter.sheet==='Kid')return paintKid(c,o)
  if(o.fighter.sheet==='Conan')return paintConan(c,o)
@@ -593,8 +592,13 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
   const size=petScale*(isKid?(cast?107:row?126:148):fighter.team==='kaiju'?(cast?116:138):(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter))
+  const travelPhase=age%1300/1300
+  if(running&&fighter.sheet==='Conan'){
+   const progress=(1-Math.cos(Math.PI*travelPhase))/2
+   pos.x=age<1300?147+350*progress:497-350*progress
+  }
   paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size,from:reverse?row:aptx?1:0,to:reverse?(aptx?1:0):row,
-   quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<castDuration?{age,slot,target:{x:493,y:221}}:undefined})
+   quality:2,time,distance:fighter.sheet==='Conan'?Math.abs(pos.x-(age<1300?147:497))/size:age/1300*350/148,remaining:Math.abs(pos.x-(age<1300?497:147))/size,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<castDuration?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){
    c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'
    c.fillText(moveFor(fighter,row,slot).name,320,347)

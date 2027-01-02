@@ -9,9 +9,9 @@ import {chargePower,paintConan,kickPath,beltReady,conanEnd} from './frontend/con
 
 const pet=fighters.find(p=>p.id==='pet-conan')
 const items=[pet,...skins.filter(s=>s.owner===pet.id)]
-test('Conan hoạt động độc lập, mở lần lượt ván trượt và Shinichi',()=>{
+test('Conan chỉ đấu với Kid, mở lần lượt ván trượt và Shinichi',()=>{
  assert.deepEqual(items.map(i=>i.name),['Conan','Ván trượt điện','Shinichi Kudo'])
- assert.ok(fighters.every(other=>!canDuel(pet,other)&&!canDuel(other,pet)))
+ assert.deepEqual(fighters.filter(other=>canDuel(pet,other)).map(f=>f.id),['pet-kid'])
  const db=new DatabaseSync(':memory:')
  try{
   for(const file of ['shop-products','shop-settings'])db.exec(readFileSync('cloud/'+file+'.sql','utf8'))

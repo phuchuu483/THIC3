@@ -110,6 +110,8 @@ export function checkSkinPurchase(id,owner,get,fail){
  if(missing)fail(409,'Cần sở hữu '+missing+' trước khi mua skin này.');
 }
 const opponentLists=new Map([
+ ['pet-conan',['pet-kid']],
+ ['pet-kid',['pet-conan']],
  ['pet-spacegodzilla',['pet-destoroyah']],
  ['pet-destoroyah',['pet-spacegodzilla']],
  ['pet-majin-buu',['pet-vegeto','pet-goku','pet-vegeta']],
@@ -155,8 +157,6 @@ const catalog=fighters.map(p=>{
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));
  if(p.sheet==='Itachi')return [p.id,'Itachi · Akatsuki',p.id,'Nhân vật','Bật cùng Sasuke hoặc Naruto để giao đấu.'];
- if(p.sheet==='Kid')return [p.id,p.name,p.id,'Nhân vật','Bấm để ném Át cơ, bấm đúp tạo ảo ảnh, giữ để ngắm rồi thả để bắn bài.'];
- if(p.sheet==='Conan')return [p.id,p.name,p.id,'Nhân vật','Giữ để tạo bóng từ thắt lưng, rê để ngắm rồi thả để sút.'];
  if(p.sheet==='Gogeta')return [p.id,'Gogeta · SSJ2',p.id,'Nhân vật','Bấm, bấm đúp hoặc giữ để tung 3 chiêu riêng mỗi dạng · Giao đấu với Vegeto hoặc Black Goku.'];
  if(p.sheet==='Frieza')return [p.id,'Frieza · Final Form',p.id,'Nhân vật','Death Beam · Death Saucer · Giữ để tụ Supernova · Bật cùng Goku hoặc Vegeta để giao đấu.'];
  const description=p.sheet==='Ichigo'?'Bấm để chém · Bấm đúp để tung chiêu thứ hai · Giữ và thả để dùng tuyệt chiêu · Chuột phải để biến hình.':p.sheet==='Cell'?'Bật cùng Goku hoặc Vegeta để giao đấu.':p.sheet==='Susanoo'?'Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu.':' · Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.');

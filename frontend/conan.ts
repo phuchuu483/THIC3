@@ -12,6 +12,7 @@ const timing=[
  [[180,630,1300],[310,840,1550],[610,1600,2200]],
  [[240,500,990],[410,930,1460],[610,1210,1990]]
 ]
+export const conanContact=(row:number,slot:number)=>timing[row][slot][1]
 export const conanEnd=(row:number,slot:number)=>timing[row][slot][2]
 const X=154,Y=300
 const ballRadius=13
@@ -53,6 +54,12 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
   frame=i
   const s=adult?220:184
   g.drawImage(imgs[+adult],i%4*192,Math.floor(i/4)*192,192,192,x-s/2,y-s*188/192,s,s)
+ }
+ // The stride atlas is anchored at the pelvis horizontally and sole vertically.
+ function stride(i:number,x:number,y:number){
+  frame=i
+  const z=form===2?1.14:form===1 ? .9 : 1
+  g.drawImage(imgs[2],i%6*224,Math.floor(i/6)*192,224,192,x-112*z,y-188*z,224*z,192*z)
  }
  function board(x:number,y:number,d=0){
   g.save();g.translate(x,y)
@@ -174,8 +181,9 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
   const floor=Y
   const top=Y+(8-pos.y)/scale
   const destY=clamp(p.y+13,Math.min(Y,top+172),Y)
-  const landing=shot?.landingX===undefined?p.x:X+(shot.landingX-pos.x)*dir/scale
-  const x=mix(X,mix(p.x,landing,land),dash)
+  const landing=shot?.clash?X:shot?.landingX===undefined?p.x:X+(shot.landingX-pos.x)*dir/scale
+  const retreat=shot?.clash?ease((jump-.63)/.37):land
+  const x=mix(X,mix(p.x,landing,retreat),dash)
   const y=mix(Y,destY,dash)
   offsetX=x-X;offsetY=y-Y
   if(t<launch){
@@ -351,16 +359,37 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
  }else if(shot&&shot.age<conanEnd(form,shot.slot)){
   const mark={x:X+(shot.target.x-pos.x)*dir/scale,y:Y+(shot.target.y-pos.y)/scale}
   attack({t:shot.age,slot:shot.slot,mark})
+ }else if(o.frame===30||o.frame===31||o.melee&&o.frame===28){
+  if(form===1)board(X,Y)
+  stride(form===2?23:20,X,Y-(form===1?28:0))
+ }else if(o.melee&&o.frame!==4&&o.frame!==5&&o.frame!==6&&o.frame!==7){
+  const kick=o.frame===13||o.frame===14
+  if(form===1)board(X,Y)
+  stride(form===2?(kick?22:21):kick?19:form===1?15:18,X,Y-(form===1?27:0)-(kick&&form!==2?20:0))
+ }else if(o.frame>=4&&o.frame<=7){
+  const d=o.distance??0,remaining=o.remaining??Infinity
+  if(form===1){
+   const phase=d*PI*1.15
+   const pose=remaining<.32?16:d<.24?12:d<.46?13:Math.sin(phase)>.72?15:14
+   g.save();g.translate(X,Y-27)
+   g.rotate(remaining<.32?-.065*ease(remaining/.32):.024*Math.sin(phase))
+   board(0,27,d*184)
+   stride(pose,0,0)
+   g.restore()
+  }else{
+   const phase=d/(form===2?1.36:1.11)
+   const step=Math.floor(phase*6)%6
+   const lift=7*Math.max(0,Math.cos(phase*4*PI))**2
+   stride((form===2?6:0)+step,X,Y-lift)
+  }
+ }else if(o.frame===9){
+  stride(form===2?8:17,X,Y)
+  if(form===1)board(X,Y+24)
  }else if(form===1){
-  const d=o.frame>=4&&o.frame<=7?(o.distance??0)*184:0
-  rider(o.frame===31?9:d?10:8,X,Y,0,d)
+  rider(8,X,Y)
  }else{
-  const moving=o.distance!==undefined&&o.frame>=4&&o.frame<=7
-  const phase=(o.distance??0)*PI*2
-  const lift=moving?Math.abs(Math.sin(phase))*12:0
   const adult=form===2
-  const pose=o.frame===31?(adult?13:15):moving?(adult?(lift>6?9:8):(lift>6?12:7)):adult&&clock%3400>2300?4:0
-  body(pose,X,Y-lift,adult)
+  body(adult&&clock%3400>2300?4:0,X,Y,adult)
  }
  g.restore()
  return {frame,x:pos.x+offsetX*scale*dir,y:pos.y+offsetY*scale}

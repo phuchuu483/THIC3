@@ -1,6 +1,6 @@
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync} from 'node:fs'
-const urls=Object.fromEntries(['child','teen'].map(n=>['/assets/conan-'+n+'.webp','data:image/webp;base64,'+readFileSync('public/assets/conan-'+n+'.webp').toString('base64')]))
+const urls=Object.fromEntries(['child','teen','stride'].map(n=>['/assets/conan-'+n+'.webp','data:image/webp;base64,'+readFileSync('public/assets/conan-'+n+'.webp').toString('base64')]))
 const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
 import {createRoot} from 'react-dom/client'
 import {flushSync} from 'react-dom'

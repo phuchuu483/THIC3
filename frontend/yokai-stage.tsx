@@ -19,8 +19,9 @@ import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,techniq
 
 import {ninja,loadNinja,clash} from './shinobi'
 import {itachiTiming} from './itachi'
-import {kidEnd,kidMorph} from './kid'
-import {beltReady,conanEnd,aptxDuration,chargePower} from './conan'
+import {detectiveRounds,clashAge,rangedSlot} from './detective-duel'
+import {kidEnd,kidMorph,kidContact} from './kid'
+import {beltReady,conanContact,conanEnd,aptxDuration,chargePower} from './conan'
 import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
 type Member={fighter:Fighter;reverting?:boolean;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
 type Props={cast:Member[];reduced:boolean;quality:number}
@@ -42,14 +43,17 @@ function StandardStage(props:Props){
   const abort=new AbortController(),options={signal:abort.signal}
   const {cast,reduced}=latest.current,pair=cast.length===2
   let W=0,H=0,baseSize=0,S=0,raf=0,clock=0,last=0,next=2200,beat=-1,round=0,leader=0
+  const detective=pair&&cast.some(m=>m.fighter.sheet==='Kid')&&cast.some(m=>m.fighter.sheet==='Conan')
+  const ci=cast[0].fighter.sheet==='Conan'?0:1
   const founders=cast[0].fighter.team==='founders'
+  const intervals=founders||cast.some(m=>m.fighter.sheet==='Conan')?[32,16,12]:[48,33,20]
   const shinobi=cast[0].fighter.team==='ninja'
   const kaiju=cast[0].fighter.team==='kaiju'
   const standard=!shinobi&&cast[0].fighter.team!=='yokai'
   const skill=(sheet:string,row:number,slot:number)=>standard?moveFor(cast.find(m=>m.fighter.sheet===sheet)!.fighter,row,slot):
    shinobi?ninjaSkill(sheet,row,slot):yokaiSkill(sheet,row,slot)
   const launch=shinobi||standard?release:releaseAt
-  let lastStrike=-1,combo=-1,duelStart=-1
+  let rangedTurn=0,lastStrike=-1,combo=-1,duelStart=-1
   let stroke:ReturnType<typeof exchange>|undefined
   let fencing=-1,swordClash=-1
   const rest=new Image()
@@ -64,6 +68,8 @@ function StandardStage(props:Props){
   }))
   type Pet=typeof pets[number]
   function hitTime(p:Pet,slot:number){
+   if(p.sheet==='Kid')return kidContact(p.row,slot)
+   if(p.sheet==='Conan')return conanContact(p.row,slot)
    if(p.sheet==='Itachi')return itachiTiming(p.row,slot)[1]
    if(p.sheet==="Minato"&&p.row===0&&slot===2)return release+impactTime
    return standard||shinobi?contact:impactAt(form(p),slot)
@@ -80,7 +86,8 @@ function StandardStage(props:Props){
   const floor=(p:Pet)=>H-6-(pair?0:p.lane*S*.9)
   const form=(p:Pet)=>formIndex(p.sheet,p.row)
   const size=(p:Pet)=>standard?stageSize(p.fighter,baseSize,W,floor(p),pair):shinobi?S:S*scaleFor(form(p))
-  const clashHeight=()=>H-6-(kaiju?size(pets[0])*.43:S*.58)
+  const centerY=(p:Pet)=>p.y-size(p)*(p.sheet==='Kid'&&p.row===1?1.07:p.sheet==='Conan'&&p.row===2 ? .54 : .42)
+  const clashHeight=()=>detective&&pets[ci].row===1?H-6:H-6-(kaiju?size(pets[0])*.43:S*.58)
   const clashX=()=>{
    if(!kaiju||duelStart<0)return W/2
    const q=unit((clock-duelStart-contact)/425)
@@ -108,20 +115,20 @@ function StandardStage(props:Props){
   const changeTime=(p:Pet)=>p.sheet==='Kid'?kidMorph:p.sheet==='Conan'&&p.from===1&&p.to===2?aptxDuration:1000
   function change(p:Pet,to:number){
    if(p.to===to)return
-   if(p.sheet==='Conan'&&p.row===1&&p.shot?.slot===2)p.x=p.visibleX
+   if(p.sheet==='Conan'&&p.row===1&&p.shot?.slot===2&&!p.shot.clash)p.x=p.visibleX
    p.from=p.row
    if(standard&&!p.art[to])void loadForm(p.fighter,to,p.art).catch(error=>{if(p.to===to)p.to=p.row;console.warn('Không tải được dạng biến hình',error)})
    p.distance=0;p.shot=null;delete p.button.dataset.skill;p.tap=-1000;p.change=clock;p.to=to;p.running=false
    if(reduced&&p.art[to]){p.row=to;p.change=-changeTime(p)}
   }
   function pause(keepHealth=false){
-   for(const p of pets)if(p.shot?.clash){p.shot=null;delete p.button.dataset.skill}
+   for(const p of pets)if(p.shot?.clash||detective&&p.shot){p.shot=null;delete p.button.dataset.skill}
    combo=duelStart=swordClash=-1;fencing=-1;beat=-1;round=0;next=clock+5400
    for(const p of pets){p.running=false;if(!keepHealth)p.hp=100}
   }
   function defaultTarget(p:Pet){
    const other=pets.find(q=>q!==p)
-   return (other?{x:other.x,y:other.y-size(other)*.42}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-(kaiju?size(p)*.43:S*.52)})
+   return (other?{x:other.x,y:centerY(other)}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-(kaiju?size(p)*.43:S*.52)})
   }
   function holdTarget(p:Pet,aim:Point){
    if(p.sheet==='Kid'||p.sheet==='Conan')return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H)}
@@ -173,13 +180,13 @@ function StandardStage(props:Props){
     const duel=pair&&pets.every(q=>q.hp>0&&!q.press&&!q.flight&&q.rage<0&&clock-q.change>=changeTime(q))
     const path=new MotionPath()
     path.add(e.clientX,e.clientY,e.timeStamp)
-    if(p.sheet==='Conan'&&p.row===1&&p.shot?.slot===2)p.x=p.visibleX
+    if(p.sheet==='Conan'&&p.row===1&&p.shot?.slot===2&&!p.shot.clash)p.x=p.visibleX
     if(p.sheet==='Minato'&&p.row===0&&p.shot?.slot===2){
      p.x=p.visibleX;p.y=p.visibleY
     }
     p.flight=null;p.daze=-1
     if(duel){
-     for(const q of pets){q.x=q.visibleX;q.y=q.visibleY;q.shot=null;delete q.button.dataset.skill}
+     for(const q of pets){q.x=q.visibleX;q.y=detective?floor(q):q.visibleY;q.shot=null;delete q.button.dataset.skill}
     }
     e.preventDefault();pause(duel);b.setPointerCapture(e.pointerId)
     const from={x:e.clientX,y:e.clientY}
@@ -253,8 +260,8 @@ function StandardStage(props:Props){
    if(Math.abs(dist)<2){p.distance=0;return false}
    if(p.dir!==Math.sign(dist))p.distance=0
    p.dir=Math.sign(dist);p.running=true
-   const ramp=founders||p.sheet==='Kid' ? .45+.55*unit(Math.min(p.distance,Math.abs(dist)/S)/.34):1
-   const speed=p.sheet==='Kid'&&p.row===1 ? .0037 : p.sheet==='Conan'&&p.row===1 ? .0045 : form(p)===1 ? .0034 : .0023
+   const ramp=founders||p.sheet==='Kid'||p.sheet==='Conan' ? .45+.55*unit(Math.min(p.distance,Math.abs(dist)/S)/.34):1
+   const speed=p.sheet==='Conan'?[.00235,.0045,.00285][p.row]:p.sheet==='Kid'&&p.row===1 ? .0037 : form(p)===1 ? .0034 : .0023
    const step=Math.min(Math.abs(dist),dt*S*ramp*speed)
    p.x+=p.dir*step;p.step+=step/(S*.24)
    p.distance+=step/S;p.remaining=(Math.abs(dist)-step)/S
@@ -270,7 +277,7 @@ function StandardStage(props:Props){
     // Play the actual hold animation on a compressed timeline. Lock aim on impact.
     if(!finish.landed&&attacker.shot){
      attacker.dir=victim.x>=attacker.x?1:-1
-     attacker.shot.target={x:victim.x,y:victim.y-size(victim)*.5}
+     attacker.shot.target={x:victim.x,y:detective?centerY(victim):victim.y-size(victim)*.5}
     }
     const impact=hitTime(attacker,2)
     const elapsed=age<finishHit?impact*age/finishHit:impact+age-finishHit
@@ -329,12 +336,12 @@ function StandardStage(props:Props){
      if(pair&&!shot.clash&&!shot.hit&&elapsed>=hitTime(p,shot.slot)){
       shot.hit=true
       const other=pets[1-i]
-      if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
+      if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-centerY(other))<size(other)*.56){
        shot.landed=true
        other.hit=clock
        if(p.sheet==='Buu'&&p.row===0&&shot.slot===0)other.candyUntil=clock+1200
-       if(beat>=0){
-        const damage=shot.slot===2?22:13
+       if(beat>=0||detective){
+        const damage=detective?3:shot.slot===2?22:13
         if(round&&beat===6)other.hp=0
         else strike(p,other,damage)
        }
@@ -342,7 +349,7 @@ function StandardStage(props:Props){
      }
      const duration=p.sheet==='Kid'?kidEnd(p.row,shot.slot):p.sheet==='Conan'?conanEnd(p.row,shot.slot):p.sheet==='Itachi'?itachiTiming(p.row,shot.slot)[2]:shinobi||standard?end:castEnd
      if(p.sheet==='Conan'?elapsed>=duration:elapsed>duration){
-      if(p.sheet==='Conan'&&p.row===1&&shot.slot===2)p.x=shot.target.x
+      if(!shot.clash&&p.sheet==='Conan'&&p.row===1&&shot.slot===2)p.x=shot.target.x
       p.shot=null;delete p.button.dataset.skill
      }
     }
@@ -351,7 +358,7 @@ function StandardStage(props:Props){
    if(!pair){
     const p=pets[0]
     if(clock<next||p.shot)return
-    const edge=size(p)*(p.sheet==='Kid'?1.02:shinobi&&p.row===2 ? .88 : .52)
+    const edge=size(p)*(p.sheet==='Kid'?1.02:p.sheet==='Conan' ? .62 : shinobi&&p.row===2 ? .88 : .52)
     if(!move(p,p.dir>0?W-edge:edge,dt)){
      p.dir*=-1;fire(p,p.slot++%skillCount(p.sheet,p.row));next=clock+3900
     }
@@ -423,19 +430,26 @@ function StandardStage(props:Props){
   }
   function comboDuel(dt:number){
    if(clock<next)return
-   const gap=Math.min(W*.26,kaiju?size(pets[0])*.85:S*2.4)
-   const rounds=shinobi?3:Math.max(2,...latest.current.cast.map(m=>m.forms.length))
+   const gap=Math.min(detective?W/2-S*1.01:W*.26,kaiju?size(pets[0])*.85:S*2.4)
+   const members=latest.current.cast
+   const pairs=detective?detectiveRounds(members[ci].forms,members[1-ci].forms,pets[ci].saved,pets[1-ci].saved):null
+   const rounds=pairs?pairs.length:shinobi?3:Math.max(2,...latest.current.cast.map(m=>m.forms.length))
+   if(pairs&&round>=rounds){pause();return}
    const lastRound=round===rounds-1
    if(beat<0){
+    if(pairs){
+     for(const [i,p] of pets.entries())change(p,pairs[round][i===ci?0:1])
+     if(pets.some(p=>clock-p.change<changeTime(p)))return
+    }
     const approaching=pets.map((p,i)=>move(p,W/2+(i?gap:-gap),dt))
     if(approaching.some(Boolean))return
     pets[0].dir=1;pets[1].dir=-1
-    if(!round&&cast[0].fighter.team!=='solo')for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
-    lastStrike=-1;combo=clock+Math.max(0,...pets.map(p=>1000-clock+p.change))+approachTime;beat=0
+    if(!detective&&!round&&cast[0].fighter.team!=='solo')for(const [i,p] of pets.entries())change(p,latest.current.cast[i].forms[0])
+    rangedTurn=0;lastStrike=-1;combo=clock+Math.max(0,...pets.map(p=>changeTime(p)-clock+p.change))+approachTime;beat=0
     return
    }
    if(beat===0){
-    if(clock-combo<comboEnd){
+    if(combo>=0&&clock-combo<comboEnd){
      const hit=exchange(clock-combo,leader)
      stroke=hit
      if(hit.contact&&hit.index!==lastStrike){
@@ -443,16 +457,31 @@ function StandardStage(props:Props){
       const victim=pets[1-hit.attacker]
       if(!evades(victim)){
        victim.hit=clock
-       strike(pets[hit.attacker],victim,standard?Math.max(1,Math.floor(15/rounds)):4)
+       strike(pets[hit.attacker],victim,detective?1:standard?Math.max(1,Math.floor(15/rounds)):4)
       }
      }
      return
+    }
+    if(detective){
+     // Alternate two attacks per actor. Recovery completes before the reply.
+     combo=-1
+     const turn=rangedTurn
+     if(turn<4){
+      const actor=pets[(leader+round+turn)%2]
+      const key=actor.row
+      const slot=rangedSlot(Math.abs(pets[0].x-pets[1].x)/S,round,turn<2?undefined:actor.duelSlots.get(key))
+      actor.duelSlots.set(key,slot)
+      fire(actor,slot)
+      next=clock+(actor.sheet==='Kid'?kidEnd(key,slot):conanEnd(key,slot))+150
+      rangedTurn++
+      return
+     }
     }
     if(kaiju&&clock-combo<comboEnd+grappleDuration)return
     combo=-1;beat=1;duelStart=clock
     for(const p of pets){
      const opponent=pets.find(q=>q!==p)!
-     const slot=cast[0].fighter.team==='solo'?(lastRound?2:1):clashSlot(p,opponent,round,lastRound)
+     const slot=detective?2:cast[0].fighter.team==='solo'?(lastRound?2:1):clashSlot(p,opponent,round,lastRound)
      fire(p,slot,{x:W/2,y:clashHeight()})
      if(shinobi)p.shot!.start-=hitTime(p,slot)-contact
      p.shot!.clash=true
@@ -467,7 +496,7 @@ function StandardStage(props:Props){
    if(beat===1){
     beat=2
     for(const [i,p] of pets.entries()){
-     p.hp=lastRound?(i===leader?0:12):Math.max(1,p.hp-Math.floor(48/rounds))
+     p.hp=lastRound?(i===leader?0:12):Math.max(1,p.hp-Math.floor((detective?30:48)/rounds))
      p.hit=clock
     }
     next=clock+760
@@ -478,7 +507,7 @@ function StandardStage(props:Props){
    round=(round+1)%rounds
    for(const [i,p] of pets.entries()){
     const options=latest.current.cast[i].forms
-    const row=options[Math.min(round,options.length-1)]
+    const row=pairs?pairs[round][i===ci?0:1]:options[Math.min(round,options.length-1)]
     change(p,reset?p.saved:row)
     if(reset){p.hp=100;p.hit=-2000}
    }
@@ -577,8 +606,8 @@ function StandardStage(props:Props){
     else if(p.sheet==='Sasuke')frame=p.row===2?18:p.row===0?26:0
     const motion=p.running&&p.row===1&&(p.sheet==='Kurama'||p.sheet==='Susanoo')&&forced===undefined&&!shot&&!changing
      ?travelFrame(p.sheet==='Kurama',p.distance,p.remaining):undefined
-    if(standard){
-     if(duelStart>=0&&clock-duelStart>=contact+425)frame=p.hp?28:31
+    if(standard&&!(detective&&stroke)){
+     if(duelStart>=0&&clock-duelStart>=contact+425)frame=detective?30:p.hp?28:31
      else if(p.running){
       const fly=p.sheet==='Ghidorah'||p.sheet==='Frieza'||p.sheet==='Susanoo'||!founders&&!isCrystalPair(p.sheet)&&p.sheet!=='Godzilla'&&p.sheet!=='Kurama'&&p.sheet!=='Conan'&&p.sheet!=='Kid'&&p.slot%skillCount(p.sheet,p.row)===2
       frame=fly?9:4+Math.floor(p.step)%4
@@ -599,7 +628,7 @@ function StandardStage(props:Props){
     if(hold&&(p.sheet==='Kid'||p.sheet==='Conan'||founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
     const chargeLimit=p.sheet==='Conan'&&p.row===0?beltReady:release-1
     const cast=hold&&a&&aim?{power:p.sheet==='Conan'?chargePower(t-a.start-340):undefined,charged:t-a.start-340>=release,age:Math.min(chargeLimit,t-a.start-340),target:aim,slot:2}:
-     shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,landingX:clamp(shot.target.x,margin,W-margin),age:clock-shot.start,ground:H-6}:undefined
+     shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,landingX:clamp(shot.target.x,margin,W-margin),age:detective&&shot.clash?clashAge(clock-shot.start,hitTime(p,shot.slot),contact):clock-shot.start,ground:H-6}:undefined
     const grip=kaiju&&combo>=0&&clock-combo>=comboEnd?grapple(clock-combo-comboEnd,(round+leader)%3,p.sheet==='Ghidorah'||p.sheet==='Destoroyah'):null
     if(grip){
      x=W/2-p.dir*grip.offset*s
@@ -619,7 +648,7 @@ function StandardStage(props:Props){
      y=Math.max(y,s+8)
     }
     const drawn=standard?paintFighter(c,{fighter:p.fighter,width:W,art:p.art,row:p.row,from:p.from,to:p.to,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
-      frame,kaijuPose:grip?.pose,kaijuSpin:grip?.spin,kaijuBolt:grip?.bolt,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
+      frame,duelClose:detective?stroke?.close:undefined,remaining:p.running?p.remaining:undefined,kaijuPose:grip?.pose,kaijuSpin:grip?.spin,kaijuBolt:grip?.bolt,distance:p.running?p.distance:detective&&stroke?stroke.close*1.6:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
       rest:resting,restAge}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0,p.from,p.to,p.running?p.distance:0)
     x=drawn.x;y=drawn.y;frame=drawn.frame
     if(hold&&aim){
@@ -667,7 +696,7 @@ function StandardStage(props:Props){
    if(dizzyNow)dizzy(c,p,s,clock)
    if(p.rage>=0)fury(c,{x,y,dir:p.dir},s,clock-p.rage,skill(p.sheet,p.row,0).color,volleySize(p.sheet,p.row),p.sheet==='Susanoo'&&p.row===1,p.fighter.team==='founders'?{wood:p.sheet==='Hashirama',row:p.row,fx:p.art[10]}:undefined)
    if(pair&&(beat>=0||finish)){
-    const bar=y-s*(shinobi&&p.row===2?1.41:1)-5
+    const bar=y-s*(detective?1.24:shinobi&&p.row===2?1.41:1)-5
     const middle=stroke?x-p.dir*Math.max(0,S*.46-Math.abs(x-W/2)):x
     c.fillStyle='#192537';c.fillRect(middle-S*.4,bar,S*.8,5)
     c.fillStyle=p.hp>30?'#4be6a1':'#fc765b';c.fillRect(middle-S*.4,bar,S*.008*p.hp,5)
@@ -694,7 +723,7 @@ function StandardStage(props:Props){
   function tick(t:number){
    if(abort.signal.aborted)return
    raf=requestAnimationFrame(tick)
-   if(t-last<(founders?[32,16,12]:[48,33,20])[latest.current.quality])return
+   if(t-last<intervals[latest.current.quality])return
    const dt=Math.min(70,t-last);last=t
    if(document.querySelector('dialog[open],[aria-modal=true]:not([hidden])'))return
    if(reduced&&!finish&&pets.every((p,i)=>p.button.dataset.form===String(latest.current.cast[i].row)&&!p.press&&!p.shot&&!p.flight&&p.daze<clock&&p.rage<0&&!p.button.dataset.skill&&p.button.dataset.action==='idle'))return

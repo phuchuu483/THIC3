@@ -9,8 +9,8 @@ import {paintKid,kidEnd,kidMorph} from './frontend/kid.ts'
 
 const kid=fighters.find(p=>p.id==='pet-kid')
 const [wing]=skins.filter(s=>s.owner===kid.id)
-test('Kid hoạt động độc lập, chỉ mở tàu lượn sau khi có Kid',()=>{
- assert.ok(fighters.every(f=>!canDuel(kid,f)&&!canDuel(f,kid)))
+test('Kid chỉ đấu với Conan, chỉ mở tàu lượn sau khi có Kid',()=>{
+ assert.deepEqual(fighters.filter(f=>canDuel(kid,f)).map(f=>f.id),['pet-conan'])
  assert.deepEqual([kid.name,wing.name,wing.row,wing.requires],['Kaito Kid','Tàu lượn trắng',1,['pet-kid']])
  assert.equal(missingSkinRequirement(wing.id,()=>false),'Kaito Kid')
  assert.throws(()=>checkSkinPurchase(wing.id,1,()=>false,()=>{throw Error('blocked')}),/blocked/)

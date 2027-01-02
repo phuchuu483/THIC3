@@ -7,6 +7,7 @@ const timing=[
  [[230,560,910],[360,850,1290],[610,1210,1990]],
  [[190,610,960],[300,840,1420],[610,1340,2040]]
 ]
+export const kidContact=(row:number,slot:number)=>timing[row][slot][1]
 export const kidEnd=(row:number,slot:number)=>timing[row][slot][2]
 const PI=Math.PI,tau=2*PI,{sin,cos}=Math
 const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(x,b))
@@ -134,7 +135,7 @@ export function paintKid(c:CanvasRenderingContext2D,o:Params&{to?:number}){
  c.save()
  c.scale(scale,scale)
  c.lineJoin=c.lineCap='round'
- const y=form?Math.max(205,F-116):F
+ const y=form?Math.max(205,F-116+102*(o.duelClose??0)):F
  if(morph>=0){
   const v=o.to===0?1-morph:morph,k=ease((v-.29)/.45)
   const height=ease((v-.18)/.52)*116+sin(PI*clamp((v-.18)/.65))*41
@@ -147,8 +148,13 @@ export function paintKid(c:CanvasRenderingContext2D,o:Params&{to?:number}){
   burst(x,F-height-85,(v-.46)*3,cyan)
  }else if(shot&&shot.age<kidEnd(form,shot.slot)){
   attack(shot.slot,{x:shot.target.x/scale,y:shot.target.y/scale},shot.age)
- }else if(o.frame===30||o.frame===31){
+ }else if(o.frame===30||o.frame===31||o.melee&&o.frame===28){
   kid(12,x,y,dir,form)
+ }else if(o.melee&&(o.frame===13||o.frame===14)){
+  kid(form?15:9,x,y,dir,form,form?.18:0)
+  if(!form)card(x+dir*80,y-86,.55,.72)
+ }else if(o.melee&&o.frame<4){
+  kid(form?14:1,x,y,dir,form)
  }else if(o.frame===9||o.frame===27){
   kid(form?15:o.frame===9?3:11,x,y,dir,form)
  }else if(o.distance!==undefined&&o.frame>=4&&o.frame<=7){
