@@ -43,15 +43,18 @@ function GradeReview({api,room,nav}:{api:Api;room:MyRoom;nav:React.ReactNode}){
   return ()=>{active=false};
  },[api,room.id,room.released,room.submitted,room.joined,room.correct,retry]);
  const report=review?.report;
+ const source=sourceName(room);
+ const passed=report?.passed??(room.correct!=null&&Math.round(room.correct*1000/room.total)>=room.passScore);
+ const ring=passed?'#16a368':'#e53945';
  const banner=<div className="grade-banner grade-summary">
   <div className="grade-meta">
    {nav}
-   <h2>{subject}</h2>
-   <div>{sourceName(room)}</div>
+   <h2>{subject.replace('GS6 · Level','GS6 Level')}</h2>
+   {source!=='Toàn bộ môn học'&&<div>{source}</div>}
    <small>{date(room.starts)} – {date(room.ends)}</small>
   </div>
   <div className="grade-result" aria-live="polite">
-   {score!==null&&<div className="grade-score"><div style={{background:'conic-gradient(#0878fe '+score+'%,#ccdfef 0)'}}><b>{score}%</b></div></div>}
+   {score!==null&&<div className="grade-score"><div style={{background:`conic-gradient(${ring} ${score}%,${passed?'#cdeee0':'#ffd4d8'} 0)`}}><b>{score}%</b></div></div>}
    {report?<div>
     <div><strong>{report.points.toLocaleString('vi-VN')}</strong> / 1.000</div>
     <b data-pass={report.passed}>{report.passed?'✓ Đạt':'Chưa đạt'}</b>
@@ -151,7 +154,7 @@ function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
   {testing?<PupilGrades api={api} first={state.user?.first||""} initial={state.course?.id}/>:!room?<p>Chưa có ca thi nào kết thúc.</p>:
    <GradeReview key={room.id} api={api} room={room} nav={<div className="grade-arrows">
     <button aria-label="Bài thi trước" disabled={!previous} onClick={()=>pick(previous.id)}>{icon('left')}</button>
-    <strong>{/^ca thi/i.test(room.title)?room.title:'Ca thi '+room.title}</strong>
+    <strong>{room.title}</strong>
     <button aria-label="Bài thi tiếp" disabled={!next} onClick={()=>next&&pick(next.id)}>{icon('right')}</button>
    </div>}/>}
  </>
