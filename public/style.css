@@ -3680,9 +3680,16 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .bank-panel .icon-button{border-radius:10px}
 .bank-scroll{overflow:auto;border-radius:12px}
 .bank-scroll table{font-size:clamp(14px,1.12cqw,18px)}
-.bank-scroll :is(td,th){padding:clamp(7px,.75cqw,13px);white-space:nowrap}
-.bank-scroll :is(td,th):last-child{text-align:center}
-.bank-scroll .bank-text{width:100%;white-space:normal;min-width:13em}
+.bank-scroll :is(td,th){padding:6px clamp(5px,.6cqw,10px);white-space:nowrap;text-align:center;vertical-align:middle}
+.bank-scroll thead th:last-child{text-align:center}
+.bank-scroll .cd-actions{display:grid;grid-template-columns:repeat(4,44px);width:max-content;margin-inline:auto;gap:6px}
+.bank-scroll .cd-actions .icon-button{width:44px;height:44px}
+@container (width > 1050px){
+ .bank-scroll .bank-text button{display:block;width:0;min-width:100%;white-space:nowrap;text-overflow:ellipsis}
+ .bank-scroll td.bank-meta:not(.bank-major){min-width:10em}
+ .bank-scroll .bank-kind{line-height:1.25}
+}
+.bank-scroll .bank-text{width:100%;white-space:normal;min-width:8em;text-align:left}
 .bank-scroll .bank-meta{white-space:normal;overflow-wrap:anywhere;min-width:7.5em}
 .bank-text button{background:none;text-align:left;padding:0;border:0;color:inherit;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.5}
 .bank-text button:hover{text-decoration:underline;color:#287235}
@@ -3705,7 +3712,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
  .bank-panel .bank-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
  .bank-panel .bank-tools .icon-button{justify-self:start}
 }
-@container(max-width:940px){
+@container(max-width:1050px){
  .bank-scroll :is(table,tbody){display:block}
  .bank-scroll thead{display:none}
  .bank-mobile{display:flex}
@@ -3713,7 +3720,7 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
  .bank-scroll tr{display:flex;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
  .bank-scroll td{padding:5px;border:0}
  .bank-scroll .bank-text{min-width:0;flex-basis:100%;order:1}
- .bank-scroll .bank-meta{min-width:0;color:var(--muted)}
+ .bank-scroll .bank-meta{min-width:0;max-width:100%;color:var(--muted)}
  .bank-scroll td.bank-major{min-width:0;max-width:100%;text-align:left}
  .bank-scroll td:last-child{margin-left:auto;order:2}
  .bank-panel footer span{width:100%}
