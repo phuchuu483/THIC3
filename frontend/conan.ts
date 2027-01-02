@@ -14,6 +14,7 @@ const timing=[
 ]
 export const conanEnd=(row:number,slot:number)=>timing[row][slot][2]
 const X=154,Y=300
+const ballRadius=13
 export const beltReady=210
 export const aptxDuration=2200
 export const chargePower=(ms:number)=>clamp(ms/1600)
@@ -23,19 +24,19 @@ export function kickPath(t:number,p:Point){
  const start=t<0?0:t
  if(start<beltReady){
   const z=ease(start/beltReady)
-  return [X+4+19*z,Y-68-4*z,13*z]
+  return [X+4+19*z,Y-68-4*z,ballRadius*z]
  }
  if(t<440){
   const z=(t-beltReady)/(440-beltReady)
-  return [X+23+33*z,Y-72+59*z*z,13]
+  return [X+23+33*z,Y-72+59*z*z,ballRadius]
  }
  if(t<610){
   const z=(t-440)/170
-  return [X+56+40*z,Y-13-66*z*(2-z),13]
+  return [X+56+40*z,Y-ballRadius-66*z*(2-z),ballRadius]
  }
  const z=clamp((t-610)/600)
  const height=Math.min(44,Math.hypot(p.x-X-96,p.y-Y+79)*.17)
- return [mix(X+96,p.x,z),mix(Y-79,p.y,z)-4*z*(1-z)*height,13]
+ return [mix(X+96,p.x,z),mix(Y-79,p.y,z)-4*z*(1-z)*height,ballRadius]
 }
 
 export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?:number}){
@@ -93,7 +94,7 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
    if(t>=610){
     for(let j=10;j>0;j--){
      const [tx,ty]=kickPath(Math.max(610,t-j*12),p)
-     dot(tx,ty,13-j,'#ff913a7d')
+     dot(tx,ty,ballRadius-j,'#ff913a7d')
     }
     if(t<730)star(X+88,Y-79,20*(730-t)/120,'#ffb02a')
    }else if(t>=beltReady){
@@ -212,14 +213,14 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
    if(jump<.44){
     dot(0,4,8,'#263444');dot(0,4,5,'#f44432')
     star(0,4,9,'#fff2ba')
-    ball(8+83*wind,4-11*wind,15*ease((jump-.15)/.12),clock*.01)
+    ball(8+83*wind,4-11*wind,ballRadius*ease((jump-.15)/.12),clock*.01)
    }
    g.restore()
    if(jump>=.44&&t<=hit){
     const u=clamp((t-(launch+360+840*.44))/(hit-(launch+360+840*.44)))
     const sx=p.x-60*Math.sin(.44*PI)+91*Math.cos(.86)+7*Math.sin(.86)
     const sy=y-97-lift*Math.sin(.44*PI)+91*Math.sin(.86)-7*Math.cos(.86)
-    strike(mix(sx,p.x,u),mix(sy,floor,u),15,p.x-sx,floor-sy,t)
+    strike(mix(sx,p.x,u),mix(sy,floor,u),ballRadius,p.x-sx,floor-sy,t)
    }
   }
   if(t>=hit)shock(p.x,floor,clamp((t-hit)/(end-hit)))
@@ -227,7 +228,7 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
  function giantKick(t:number,p:Point,power:number){
   const [launch,hit,end]=timing[2][2]
   const wind=ease((t-launch)/185),flight=clamp((t-launch-185)/(hit-launch-185))
-  const r=13*(1+1.5*power)
+  const r=ballRadius*(1+2*clamp(power))
   body(t<launch?8:wind<1?9:flight<.52?10:t<hit+90?11:t<hit+230?8:0,X,Y,true)
   const sx=X+96+r,sy=Y-83
   if(t<launch+185){
@@ -307,8 +308,8 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
    body(t<l*.38?8:t<l?9:u<.49?10:v<.28?11:v<.55?8:0,X,Y,true)
    function path(z:number){return [mix(X+27+ease((q-.65)/.35)*55,p.x,z),mix(Y-14-61*ease((q-.65)/.35),p.y,z)-4*z*(1-z)*92]}
    if(t<h){
-    if(u>0)for(let j=1;j<=9;j++){let [x,y]=path(clamp(u-j*.022));dot(x,y,13-j,'#398ce36e')}
-    const [x,y]=path(u);ball(x,y,13*ease(q*4),clock*.016)
+    if(u>0)for(let j=1;j<=9;j++){let [x,y]=path(clamp(u-j*.022));dot(x,y,ballRadius-j,'#398ce36e')}
+    const [x,y]=path(u);ball(x,y,ballRadius*ease(q*4),clock*.016)
    }
   }else if(form===1){
    let z=u<1?ease(u):1-back

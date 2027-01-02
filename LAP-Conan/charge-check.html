@@ -16016,6 +16016,7 @@
   var conanEnd = (row, slot) => timing[row][slot][2];
   var X = 154;
   var Y = 300;
+  var ballRadius = 13;
   var beltReady = 210;
   var aptxDuration = 2200;
   var chargePower = (ms) => clamp(ms / 1600);
@@ -16023,19 +16024,19 @@
     const start = t < 0 ? 0 : t;
     if (start < beltReady) {
       const z2 = ease(start / beltReady);
-      return [X + 4 + 19 * z2, Y - 68 - 4 * z2, 13 * z2];
+      return [X + 4 + 19 * z2, Y - 68 - 4 * z2, ballRadius * z2];
     }
     if (t < 440) {
       const z2 = (t - beltReady) / (440 - beltReady);
-      return [X + 23 + 33 * z2, Y - 72 + 59 * z2 * z2, 13];
+      return [X + 23 + 33 * z2, Y - 72 + 59 * z2 * z2, ballRadius];
     }
     if (t < 610) {
       const z2 = (t - 440) / 170;
-      return [X + 56 + 40 * z2, Y - 13 - 66 * z2 * (2 - z2), 13];
+      return [X + 56 + 40 * z2, Y - ballRadius - 66 * z2 * (2 - z2), ballRadius];
     }
     const z = clamp((t - 610) / 600);
     const height = Math.min(44, Math.hypot(p.x - X - 96, p.y - Y + 79) * 0.17);
-    return [mix(X + 96, p.x, z), mix(Y - 79, p.y, z) - 4 * z * (1 - z) * height, 13];
+    return [mix(X + 96, p.x, z), mix(Y - 79, p.y, z) - 4 * z * (1 - z) * height, ballRadius];
   }
   function paintConan(g, o) {
     const { art: imgs, row: form, pos, dir, time: clock, shot, morph: morph2 = -1, from = 0, to = form } = o;
@@ -16132,7 +16133,7 @@
         if (t >= 610) {
           for (let j = 10; j > 0; j--) {
             const [tx, ty] = kickPath(Math.max(610, t - j * 12), p);
-            dot(tx, ty, 13 - j, "#ff913a7d");
+            dot(tx, ty, ballRadius - j, "#ff913a7d");
           }
           if (t < 730) star2(X + 88, Y - 79, 20 * (730 - t) / 120, "#ffb02a");
         } else if (t >= beltReady) {
@@ -16268,14 +16269,14 @@
           dot(0, 4, 8, "#263444");
           dot(0, 4, 5, "#f44432");
           star2(0, 4, 9, "#fff2ba");
-          ball(8 + 83 * wind2, 4 - 11 * wind2, 15 * ease((jump - 0.15) / 0.12), clock * 0.01);
+          ball(8 + 83 * wind2, 4 - 11 * wind2, ballRadius * ease((jump - 0.15) / 0.12), clock * 0.01);
         }
         g.restore();
         if (jump >= 0.44 && t <= hit) {
           const u = clamp((t - (launch + 360 + 840 * 0.44)) / (hit - (launch + 360 + 840 * 0.44)));
           const sx = p.x - 60 * Math.sin(0.44 * PI) + 91 * Math.cos(0.86) + 7 * Math.sin(0.86);
           const sy = y - 97 - lift * Math.sin(0.44 * PI) + 91 * Math.sin(0.86) - 7 * Math.cos(0.86);
-          strike2(mix(sx, p.x, u), mix(sy, floor, u), 15, p.x - sx, floor - sy, t);
+          strike2(mix(sx, p.x, u), mix(sy, floor, u), ballRadius, p.x - sx, floor - sy, t);
         }
       }
       if (t >= hit) shock(p.x, floor, clamp((t - hit) / (end2 - hit)));
@@ -16283,7 +16284,7 @@
     function giantKick(t, p, power) {
       const [launch, hit, end2] = timing[2][2];
       const wind2 = ease((t - launch) / 185), flight = clamp((t - launch - 185) / (hit - launch - 185));
-      const r = 13 * (1 + 1.5 * power);
+      const r = ballRadius * (1 + 2 * clamp(power));
       body(t < launch ? 8 : wind2 < 1 ? 9 : flight < 0.52 ? 10 : t < hit + 90 ? 11 : t < hit + 230 ? 8 : 0, X, Y, true);
       const sx = X + 96 + r, sy = Y - 83;
       if (t < launch + 185) {
@@ -16385,10 +16386,10 @@
         if (t < h) {
           if (u > 0) for (let j = 1; j <= 9; j++) {
             let [x2, y2] = path3(clamp(u - j * 0.022));
-            dot(x2, y2, 13 - j, "#398ce36e");
+            dot(x2, y2, ballRadius - j, "#398ce36e");
           }
           const [x, y] = path3(u);
-          ball(x, y, 13 * ease(q * 4), clock * 0.016);
+          ball(x, y, ballRadius * ease(q * 4), clock * 0.016);
         }
       } else if (form === 1) {
         let z = u < 1 ? ease(u) : 1 - back;
@@ -23721,7 +23722,7 @@
           c.rect(0, 0, 200, 260);
           c.clip();
           const pos = { x: row === 0 ? 100 : row === 1 ? 58 : 58, y: 240 };
-          paintFighter(c, { fighter, row, art, pos, size: row === 1 ? 109 : row === 2 ? 117 : 145, dir: 1, frame: 0, time: t * 2, quality: 2, from: 1, to: 2, morph: row === 0 ? t : -1, shot: row ? { age: t, slot: 2, target: { x: row === 2 ? 190 : 142, y: row === 2 ? 108 : 177 } } : void 0 });
+          paintFighter(c, { fighter, row, art, pos, size: row === 1 ? 109 : row === 2 ? 117 : 145, dir: 1, frame: 0, time: t * 2, quality: 2, from: 1, to: 2, morph: row === 0 ? t : -1, shot: row ? { age: t, slot: 2, target: { x: row === 2 ? 165 : 142, y: row === 2 ? 108 : 177 } } : void 0 });
           c.restore();
         }
       }

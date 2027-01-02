@@ -72,7 +72,7 @@ async function show(){
  c.save();c.translate(j*200,(row===1?0:row===0?1:2)*260)
  c.beginPath();c.rect(0,0,200,260);c.clip()
  const pos={x:row===0?100:row===1?58:58,y:240}
- paintFighter(c,{fighter,row,art,pos,size:row===1?109:row===2?117:145,dir:1,frame:0,time:t*2,quality:2,from:1,to:2,morph:row===0?t:-1,shot:row?{age:t,slot:2,target:{x:row===2?190:142,y:row===2?108:177}}:undefined})
+ paintFighter(c,{fighter,row,art,pos,size:row===1?109:row===2?117:145,dir:1,frame:0,time:t*2,quality:2,from:1,to:2,morph:row===0?t:-1,shot:row?{age:t,slot:2,target:{x:row===2?165:142,y:row===2?108:177}}:undefined})
  c.restore()
  }}
  return

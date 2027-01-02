@@ -63,11 +63,22 @@ test('Chín chiêu và chuyển dạng hai chiều giữ cân bằng canvas ở 
  }
  assert.equal(names.size,9)
 })
-test('Giữ Shinichi tăng đường kính tối đa 150% và chốt kích thước khi thả',()=>{
+test('Conan thường, ván trượt và cú sút cong dùng bóng 100% khi tạo xong và khi bay',()=>{
+ for(const [row,slot,ages] of [[0,2,[210,610,900]],[1,2,[1240,1400,1550]],[2,1,[300,600]]]){
+  for(const age of ages){
+   const radii=[]
+   const g=new Proxy({arc(x,y,r){radii.push(r)}},{get:(o,k)=>o[k]??(()=>{})})
+   paintConan(g,{art:[{},{}],row,pos:{x:154,y:300},dir:1,size:184,time:age,
+    shot:{age,power:1,slot,target:{x:425,y:44}}})
+   assert.ok(radii.includes(13),String([row,slot,age]))
+  }
+ }
+})
+test('Shinichi tụ từ 100% đến 300% và giữ kích thước khi thả',()=>{
  const radii=[]
  const g=new Proxy({arc(x,y,r){radii.push(r)}},{get:(o,k)=>o[k]??(()=>{})})
- for(const [ms,r] of [[0,13],[800,22.75],[1600,32.5],[5000,32.5]]){
-  for(const age of [609,610,794,1210]){
+ for(const [ms,r] of [[0,13],[800,26],[1600,39],[5000,39]]){
+  for(const age of [609,610,794,950,1210]){
    radii.length=0
    paintConan(g,{art:[{},{}],row:2,pos:{x:154,y:300},dir:1,size:184,time:ms,
     shot:{age,power:chargePower(ms),slot:2,target:{x:425,y:44}}})
