@@ -10653,6 +10653,7 @@ dialog.er-grades > :not(dialog) {flex:none;min-width:0}
 .grade-picker .paper-filter{margin:18px 0;gap:24px;font-weight:750}
 .grade-picker .paper-filter select{flex:1;min-width:0;width:100%;background:#f1f8ff;color:#0b2653;border:1px solid #9ec6ff;border-radius:12px;padding:10px 14px;min-height:46px;font:inherit}
 .grade-picker .paper-labels,.grade-picker .paper-item{display:grid;grid-template-columns:var(--columns);align-items:center;padding:12px 18px;text-align:left}
+.grade-picker .paper-head + .paper-labels{margin-top:16px}
 .grade-picker .paper-labels{color:#486284;font-weight:700;padding-block:0}
 .grade-picker .paper-item{width:100%;background:white;border-radius:16px;color:inherit;border:1px solid #bfd9f9;margin-top:10px;font:inherit;line-height:1.4}
 .grade-picker .paper-item:hover,.er-grades .grade-arrows button:enabled:hover{background:#eaf5ff;border-color:#1682ff}
