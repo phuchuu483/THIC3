@@ -11500,10 +11500,10 @@ dialog.er-student[open][data-status-screen]{
 :is(.tg,#lumi-pupil) [data-grade=D]{--grade-bg:#ffe1e4;--grade-ink:#ae1831;--grade-rim:#f36a76}
 .tg .tg-mark[data-grade]{background:var(--grade-bg);color:var(--grade-ink)}
 .tg [role=alert]{background:#ffe3e8;color:#af213f}
-.tg .tg-scale span{flex-wrap:nowrap;line-height:1.4}
+.tg .tg-scale span{min-width:0;flex-wrap:nowrap;line-height:1.4}
 .tg .tg-scale .tg-mark{flex:none}
 .tg .tg-scale span:first-child{grid-column:1/-1}
-.tg .tg-scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));font-size:.86em;gap:8px;margin:10px 0}
+.tg .tg-scale{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:.86em;gap:8px;margin:10px 0}
 .tg .tg-hero{background:linear-gradient(110deg,#efeaff,#e4f5ff);margin-bottom:18px;padding:16px 20px;border-radius:15px}
 .tg .tg-hero h2{font-size:1.45em;margin:4px 0}
 .tg .tg-hero img{width:68px;height:68px;object-fit:cover;border-radius:50%}
@@ -11542,11 +11542,8 @@ dialog.er-student[open][data-status-screen]{
 
 .tg .tg-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,33%);gap:8px;margin:14px 0 6px}
 .tg .tg-tools input{min-width:0;width:100%;font:inherit;padding:9px 12px;border-radius:11px;border:1px solid #d5dcf1;background:#fafbff;color:inherit}
-.tg .tg-count,.tg .tg-name>b{background:#efeaff;color:#5533cf;border-radius:12px;padding:4px 10px}
-.tg .tg-name,.tg .tg-pages,.tg .tg-scores small,.tg .tg-legend summary{display:flex;gap:10px;align-items:center}
-.tg .tg-name>b{border-radius:50%;width:36px;height:36px;display:grid;place-items:center;flex:none}
-.tg .tg-row:nth-child(3n+2) .tg-name>b{background:#def6ff;color:#1261a5}
-.tg .tg-row:nth-child(3n) .tg-name>b{background:#d9f8e9;color:#007445}
+.tg .tg-count{background:#efeaff;color:#5533cf;border-radius:12px;padding:4px 10px}
+.tg .tg-pages,.tg .tg-scores small,.tg .tg-legend summary{display:flex;gap:10px;align-items:center}
 .tg .tg-pages{justify-content:center;padding:12px 0;color:#465677}
 .tg .tg-pages button{padding:0;width:34px;height:34px;border-radius:50%;font-size:22px;color:#5533cf}
 .tg .tg-legend{border:0;border-top:1px solid #e3e8fa}
@@ -11555,7 +11552,6 @@ dialog.er-student[open][data-status-screen]{
 .tg .tg-legend summary:after{content:'›';font-size:20px;color:#533dd6}
 .tg .tg-legend[open] summary:after{transform:rotate(90deg)}
 .tg .tg-legend summary .tg-mark{width:25px;height:26px;font-size:14px}
-.tg .tg-scale span:last-child{grid-column:1/-1}
 .tg .tg-person{flex:1 1 175px}
 .tg .tg-person~div{text-align:center;padding:0 10px;border-left:1px solid #cdd5f1}
 .tg .tg-person~div>b:not(.tg-mark){font-size:1.25em;color:#5434d3}
@@ -11569,7 +11565,6 @@ dialog.er-student[open][data-status-screen]{
 @container(max-width:1100px){
  .tg .tg-person{flex-basis:calc(100% - 85px)}
  .tg .tg-person~div{flex:auto;padding:0 4px}
- .tg .tg-name>b{display:none}
 }
 
 /* Student Testing gradebook */
