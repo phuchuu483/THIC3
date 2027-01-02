@@ -20632,6 +20632,7 @@
   var conanEnd = (row, slot) => timing2[row][slot][2];
   var X = 154;
   var Y = 300;
+  var shinichiScale = 1.15;
   var ballRadius = 13;
   var beltReady = 210;
   var aptxDuration = 2200;
@@ -20684,7 +20685,7 @@
     }
     function body(i, x, y, adult = false) {
       frame = i;
-      const s = adult ? 220 : 184;
+      const s = adult ? 220 * shinichiScale : 184;
       g.drawImage(imgs[+adult], i % 4 * 192, Math.floor(i / 4) * 192, 192, 192, x - s / 2, y - s * 188 / 192, s, s);
     }
     function stride2(i, x, y) {
@@ -20908,9 +20909,9 @@
       const wind2 = ease3((t - launch) / 185), flight = clamp5((t - launch - 185) / (hit - launch - 185));
       const r = ballRadius * (1 + 2 * clamp5(power));
       body(t < launch ? 8 : wind2 < 1 ? 9 : flight < 0.52 ? 10 : t < hit + 90 ? 11 : t < hit + 230 ? 8 : 0, X, Y, true);
-      const sx = X + 96 + r, sy = Y - 83;
+      const sx = X + 96 * shinichiScale + r, sy = Y - 83 * shinichiScale;
       if (t < launch + 185) {
-        const x = mix5(X + 47 + r, sx, wind2), y = mix5(Y - r, sy, wind2);
+        const x = mix5(X + 47 * shinichiScale + r, sx, wind2), y = mix5(Y - r, sy, wind2);
         dot(x, y, r + 4 + 2 * Math.sin(clock * 0.019), "#2399ff", 3);
         for (let j = 0; j < 5; j++) {
           const a = clock * 5e-3 + j * PI7 * 0.4;
@@ -21001,10 +21002,12 @@
         return;
       } else if (form === 2 && i === 1) {
         let path3 = function(z) {
-          return [mix5(X + 27 + ease3((q - 0.65) / 0.35) * 55, p.x, z), mix5(Y - 14 - 61 * ease3((q - 0.65) / 0.35), p.y, z) - 4 * z * (1 - z) * 92];
+          return [mix5(footX, p.x, z), mix5(footY, p.y, z) - 4 * z * (1 - z) * 92];
         };
         var path2 = path3;
         body(t < l * 0.38 ? 8 : t < l ? 9 : u < 0.49 ? 10 : v < 0.28 ? 11 : v < 0.55 ? 8 : 0, X, Y, true);
+        const swing = ease3((q - 0.65) / 0.35);
+        const footX = X + (27 + 55 * swing) * shinichiScale, footY = Y - 14 - 61 * swing * shinichiScale;
         if (t < h) {
           if (u > 0) for (let j = 1; j <= 9; j++) {
             let [x2, y2] = path3(clamp5(u - j * 0.022));
@@ -21024,9 +21027,10 @@
       } else {
         body(q < 0.68 ? 4 : q < 1 ? 5 : v < 0.65 ? 6 : 7, X, Y, true);
         if (t >= l && v < 0.4) {
-          const x = mix5(X + 79, p.x, u), y = mix5(Y - 157, p.y, u);
-          line3(X + 79, Y - 157, x, y, "#3587d6", i ? 7 : 3);
-          line3(X + 79, Y - 157, x, y, "#fff", 2);
+          const handX = X + 79 * shinichiScale, handY = Y - 157 * shinichiScale;
+          const x = mix5(handX, p.x, u), y = mix5(handY, p.y, u);
+          line3(handX, handY, x, y, "#3587d6", i ? 7 : 3);
+          line3(handX, handY, x, y, "#fff", 2);
           star2(x, y, 11, "#fff9b2");
         }
       }

@@ -15,6 +15,8 @@ const timing=[
 export const conanContact=(row:number,slot:number)=>timing[row][slot][1]
 export const conanEnd=(row:number,slot:number)=>timing[row][slot][2]
 const X=154,Y=300
+// Scale the slimmer upright atlas and its attachments around the soles.
+const shinichiScale=1.15
 const ballRadius=13
 export const beltReady=210
 export const aptxDuration=2200
@@ -52,7 +54,7 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
  function star(x:number,y:number,r:number,col:string){for(let i=0;i<4;i++)line(x,y,x+Math.cos(i*PI/2)*r,y+Math.sin(i*PI/2)*r,col,2)}
  function body(i:number,x:number,y:number,adult=false){
   frame=i
-  const s=adult?220:184
+  const s=adult?220*shinichiScale:184
   g.drawImage(imgs[+adult],i%4*192,Math.floor(i/4)*192,192,192,x-s/2,y-s*188/192,s,s)
  }
  // The stride atlas is anchored at the pelvis horizontally and sole vertically.
@@ -238,9 +240,9 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
   const wind=ease((t-launch)/185),flight=clamp((t-launch-185)/(hit-launch-185))
   const r=ballRadius*(1+2*clamp(power))
   body(t<launch?8:wind<1?9:flight<.52?10:t<hit+90?11:t<hit+230?8:0,X,Y,true)
-  const sx=X+96+r,sy=Y-83
+  const sx=X+96*shinichiScale+r,sy=Y-83*shinichiScale
   if(t<launch+185){
-   const x=mix(X+47+r,sx,wind),y=mix(Y-r,sy,wind)
+   const x=mix(X+47*shinichiScale+r,sx,wind),y=mix(Y-r,sy,wind)
    dot(x,y,r+4+2*Math.sin(clock*.019),'#2399ff',3)
    for(let j=0;j<5;j++){
     const a=clock*.005+j*PI*.4
@@ -314,7 +316,9 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
    return
   }else if(form===2&&i===1){
    body(t<l*.38?8:t<l?9:u<.49?10:v<.28?11:v<.55?8:0,X,Y,true)
-   function path(z:number){return [mix(X+27+ease((q-.65)/.35)*55,p.x,z),mix(Y-14-61*ease((q-.65)/.35),p.y,z)-4*z*(1-z)*92]}
+   const swing=ease((q-.65)/.35)
+   const footX=X+(27+55*swing)*shinichiScale,footY=Y-14-61*swing*shinichiScale
+   function path(z:number){return [mix(footX,p.x,z),mix(footY,p.y,z)-4*z*(1-z)*92]}
    if(t<h){
     if(u>0)for(let j=1;j<=9;j++){let [x,y]=path(clamp(u-j*.022));dot(x,y,ballRadius-j,'#398ce36e')}
     const [x,y]=path(u);ball(x,y,ballRadius*ease(q*4),clock*.016)
@@ -329,8 +333,9 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
   }else{
    body(q<.68?4:q<1?5:v<.65?6:7,X,Y,true)
    if(t>=l&&v<.4){
-    const x=mix(X+79,p.x,u),y=mix(Y-157,p.y,u)
-    line(X+79,Y-157,x,y,'#3587d6',i?7:3);line(X+79,Y-157,x,y,'#fff',2)
+    const handX=X+79*shinichiScale,handY=Y-157*shinichiScale
+    const x=mix(handX,p.x,u),y=mix(handY,p.y,u)
+    line(handX,handY,x,y,'#3587d6',i?7:3);line(handX,handY,x,y,'#fff',2)
     star(x,y,11,'#fff9b2')
    }
   }

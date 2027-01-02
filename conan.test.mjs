@@ -112,3 +112,24 @@ test('APTX-4869 chỉ đổi sang thân Shinichi sau khi uống và khuỵu gố
   assert.deepEqual([body,pose.frame],[img,frame])
  }
 })
+
+test('Shinichi tăng 15% ở dáng đứng và ra chiêu, giữ chân trụ và kích thước trúng đòn',()=>{
+ const art=['child','teen','stride']
+ let draw
+ const g=new Proxy({drawImage(...args){draw=args}},{get:(o,k)=>o[k]??(()=>{})})
+ for(const dir of [-1,1]){
+  const opts={art,row:2,dir,size:184,pos:{x:154,y:300},frame:0,time:0}
+  for(const pose of [{},{time:2600},...[0,1,2].map(slot=>({shot:{slot,age:100,target:{x:340,y:100}}}))]){
+   paintConan(g,{...opts,...pose})
+   const [image,,,,,x,y,w,h]=draw
+   assert.equal(image,'teen')
+   assert.ok(Math.abs(h-253)<1e-6)
+   assert.equal(x+w/2,154)
+   assert.ok(Math.abs(y+188*h/192-300)<1e-6)
+  }
+  paintConan(g,{...opts,frame:30})
+  assert.equal(draw[8],192*1.14)
+  paintConan(g,{...opts,row:0})
+  assert.equal(draw[8],184)
+ }
+})
