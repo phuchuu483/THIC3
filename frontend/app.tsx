@@ -3040,7 +3040,7 @@ function prepareRead(event: SyntheticEvent) {
   if (!(event.target instanceof HTMLElement || event.target instanceof SVGElement)) return;
   const el = event.target.closest<HTMLButtonElement>('[data-action]');
   if (!el || el.disabled || !state.course || state.busy) return;
-  const { action, lesson, mode, id } = el.dataset;
+  const { action, lesson, id } = el.dataset;
   if(document.hidden||!state.user||state.admin||navigator.onLine===false)return;
   const connection=(navigator as Navigator & {connection?:{saveData:boolean;effectiveType:string}}).connection;
   if(connection?.saveData||connection?.effectiveType?.endsWith('2g'))return;
