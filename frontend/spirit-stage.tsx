@@ -41,10 +41,11 @@ export async function previewSpirit(c:C,s:string,e:number,mode:string){
   const skills=mode==='Kỹ năng'
   c.clearRect(0,0,640,360);c.save()
   const distance=183*(1-Math.cos(ms/1050))
+  const travel=366*Math.floor(ms/(1050*Math.PI))+(Math.sin(ms/1050)<0?366-distance:distance)
   c.translate(skills?119:137+distance,279-(wings(s,e)?36*Math.sin(ms/560):0))
   c.scale(!skills&&Math.sin(ms/1050)<0?-1.9:1.9,1.9)
   const stride=strideScale(s)
-  const phase=skills?ms/156:distance/(190*stride)
+  const phase=skills?ms/156:travel/(190*stride)
   paintSpirit(c,img,s,e,ms,phase,Math.floor(ms/3400)%3,skills?ms%3400:-1,196,0,'move')
   c.restore()
  }

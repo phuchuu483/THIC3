@@ -6,18 +6,14 @@ type Head=ReturnType<typeof headPart>
 export type Action='move'|'held'|'thrown'|'dizzy'|'still'
 export const wings=(s:string,e:number)=>s==='rooster'||s==='dragon'&&(e===0||e===2)
 const ink='#231931',cream='#fff2d0',tau=2*Math.PI
-// Half-step, paw clearance, forelimb offset and body lift in local units.
-// During stance the paw sweeps two half-steps while the body advances as far.
+// Distance per complete cycle, clearance, front leg delay and vertical travel.
 const gaits:Record<string,[number,number,number,number]>={
- mouse:[5,7,0,2],buffalo:[7,5,.9,1],tiger:[9,10,.24,2.5],
- rabbit:[12,23,0,16],cat:[6.5,8,1.17,1.6],dragon:[8,8,.67,2],
- snake:[12,0,0,0],horse:[10,13,.1,3],goat:[8,11,.38,2.8],
- monkey:[11,21,0,12],rooster:[6,6,0,2],dog:[8,9,.52,2.2],pig:[5.5,5,1,1.5]
+ mouse:[26,5,0,.85],buffalo:[30,4,1.12,.65],tiger:[32,6,.68,1.1],
+ rabbit:[44,17,0,10],cat:[28,5.5,1.32,.82],dragon:[32,6,.8,1.1],
+ snake:[48,0,0,0],horse:[35,7,.39,1.35],goat:[31,6,.76,1.25],
+ monkey:[40,15,0,8],rooster:[33,5,0,2],dog:[32,6,.84,1.18],pig:[25,4,1.1,.72]
 }
-export function strideScale(s:string){
- const half=gaits[s][0]
- return (s==='rabbit'||s==='monkey' ? 5.5 : 4)*half/(100*tau)
-}
+export function strideScale(s:string){return gaits[s][0]/(100*tau)}
 const coats=[
  ['#fff7de','#86de9a','#11745c','#eaffda'],
  ['#388af4','#1147a5','#162d83','#8cf8ff'],
@@ -125,6 +121,58 @@ function limb(c:C,f:Fur,x:number,y:number,tx:number,ty:number,front:boolean,far:
   if(!far)for(const q of [0,3])oval(c,tx+q,ty+2,.6,1.5,f.shade,0)
  }
 }
+// Relative to the hip. During contact, subtract exactly the distance travelled.
+// The swing curve matches both position and speed at toe-off and landing.
+export function footstep(s:string,phase:number,front:boolean,far:boolean){
+ const [,height,offset]=gaits[s]
+ const jump=s==='rabbit'||s==='monkey'
+ const contact=jump ? .36 : .6
+ const cycle=100*tau*strideScale(s)
+ const lead=jump?(front ? .13:0):(far ? .5:0)+(front ? .5+offset/tau:0)
+ const u=((phase/tau+lead)%1+1)%1
+ const t=clamp((u-contact)/(1-contact))
+ const lift=Math.sin(Math.PI*t)**2
+ const forward=cycle*(contact*.5-u+t*t*(3-2*t))
+ return {forward,lift:height*lift,roll:Math.sin(t*tau)*lift*.47,planted:u<=contact}
+}
+
+// Rounded haunch, tucked hock and a separate short paw. Use a softer elbow
+// on the foreleg. Only the free foot rolls; a planted sole stays level.
+function legShape(c:C,f:Fur,x:number,tx:number,ty:number,front:boolean,far:boolean,hoof:boolean,r:number,roll:number){
+ const y=-27,dx=tx-x,dy=ty-y
+ const fold=clamp((23-dy)/14)
+ const bend=front?-1:1
+ const knee=dx*.42+bend*(front?1.6+fold*2:3.1+fold*2.4)
+ const ankle=dx*.8-bend*(front ? .5:1+fold*.55)
+ const top=front?r:r*1.32,lower=r*.76
+ c.save();c.translate(x,y)
+ const leg=new Path2D()
+ leg.moveTo(-top,0)
+ leg.quadraticCurveTo(-top,-top*1.38,0,-top*1.17)
+ leg.quadraticCurveTo(top,-top,top,0)
+ leg.bezierCurveTo(top,dy*.24,knee+r,dy*.38,ankle+lower,dy*.79)
+ leg.lineTo(dx+lower,dy);leg.lineTo(dx-lower,dy);leg.lineTo(ankle-lower,dy*.79)
+ leg.bezierCurveTo(knee-r,dy*.38,-top,dy*.33,-top,0)
+ c.fillStyle=far?f.shade:f.base;c.fill(leg);c.lineWidth=1.45;c.strokeStyle=ink;c.stroke(leg)
+ if(!far){
+  c.save();c.clip(leg)
+  const shade=new Path2D()
+  shade.moveTo(-top,-4);shade.quadraticCurveTo(-top*.65,dy*.24,knee,dy*.47)
+  shade.lineTo(ankle,dy*.8);shade.lineTo(dx,dy);shade.lineTo(-24,dy+3);shade.lineTo(-24,-4)
+  c.fillStyle=f.shade+'a8';c.fill(shade);c.restore()
+  oval(c,1,-1,top*.76,top*.74,f.base,0)
+ }
+ c.translate(dx,dy);c.rotate(roll)
+ if(hoof){
+  shape(c,'M-4 -2Q0 -4 4 -3L6 2Q7 4 4 4H-4Z',far?ink:f.deep,1.25)
+  if(!far)oval(c,2,0,1.5,.9,'#fffb',0)
+ }else{
+  c.scale(r/5,r/5)
+  shape(c,'M-4 2Q-6 -4 -1 -4Q5 -5 7 0Q9 4 4 4H-1Q-4 4 -4 2Z',far?f.shade:cream,1.3)
+  if(!far)for(const q of [1,4])oval(c,q,2.5,.55,1.12,f.deep,0)
+ }
+ c.restore()
+}
 function torso(c:C,f:Fur,s:string,e:number){
  const g=c.createLinearGradient(0,-45,0,-15)
  g.addColorStop(0,f.base);g.addColorStop(.72,f.base);g.addColorStop(1,f.shade)
@@ -167,7 +215,8 @@ export function pose(s:string,e:number,t:number,phase:number,mode:number,age:num
  const reach=cast?clamp(age/170)*clamp((duration-elapsed)/170):0
  const sweep=mode===1?Math.sin(elapsed/208)*thrust:0
  const lift=gaits[s][3]
- const jump=walk?(fly?3*Math.sin(flap):hop?lift*Math.max(0,Math.sin(p)):lift*(1+Math.cos(2*p))):0
+ const bound=clamp((((p/tau)%1+1)%1-.36)/.51)
+ const jump=walk?(fly?3*Math.sin(flap):hop?lift*Math.sin(Math.PI*bound)**2:lift*(1-Math.cos(2*p-.6))):0
  const drop=charge*5+(dizzy?6:0)-(hold?4:0)
  const bodyY=drop-jump
  const hx=(small?9:s==='snake'?11:s==='rooster'?14:17)-charge*6+thrust*5-kick*3+(dizzy?5*Math.sin(t/80):0)
@@ -179,7 +228,7 @@ export function pose(s:string,e:number,t:number,phase:number,mode:number,age:num
  return {fly,walk,hold,fall,dizzy,moving,p,flap,small,hop,charge,thrust,kick,reach,bodyY,hx,hy,tilt,paw,armX,armY}
 }
 export function drawRig(c:C,img:HTMLImageElement,head:Head,s:string,e:number,t:number,state:ReturnType<typeof pose>){
- const {fly,walk,hold,fall,dizzy,moving,p,flap,small,hop,charge,thrust,kick,reach,bodyY,hx,hy,tilt,paw,armX,armY}=state
+ const {fly,walk,hold,fall,dizzy,moving,p,flap,small,charge,thrust,kick,reach,bodyY,hx,hy,tilt,paw,armX,armY}=state
  const f=coat(s,e),bird=s==='rooster',hoof=['horse','buffalo','goat','pig'].includes(s)
  c.save();c.lineCap='round';c.lineJoin='round'
  if(!fly&&!hold&&!fall)oval(c,0,-2,27,2.5,'#27316433',0)
@@ -189,23 +238,28 @@ export function drawRig(c:C,img:HTMLImageElement,head:Head,s:string,e:number,t:n
   tail(c,s,e,f,moving?p:0)
   if(fly)wing(c,f,flap,true,!bird&&e===2,reach)
   function leg(front:boolean,far:boolean){
-   const side=far?-1:1,base=front?13:-14
+   const side=far?-1:1,base=front?15:-16
    if((small||bird)&&front){
     if(bird)return
     const lift=far ? .52:1
     limb(c,f,side*7,-33,armX*lift-4,(armY-bodyY)*lift-14*(1-lift)+(far?7:0),true,far,false,5)
     return
    }
-   const x=small||bird?side*5:base+side*1.5
-   const [strideLength,clearance,offset]=gaits[s]
-   const stride=p+(far?Math.PI:0)+(front?Math.PI+offset:0)
-   const u=((stride/tau)%1+1)%1
-   const swing=hop?Math.sin(p)*(front?1:-1):u<.5?1-4*u:-Math.cos((u-.5)*tau)
-   let tx=x+(moving?swing*strideLength:0)
-   let ty=-5-bodyY-(walk?(hop?Math.max(0,Math.sin(p))*clearance:Math.max(0,-Math.sin(stride))*clearance):0)
-   if(fly||hold||fall){tx=x+(fly?-9:0)+Math.sin(stride)*6;ty=-12+5*Math.cos(stride)}
-   if(front&&!far&&thrust){tx+=thrust*7;ty-=thrust*6}
-   limb(c,f,x,-27,tx,ty,front,far,hoof,bird?3:hoof?5:6)
+   const x=small||bird?side*5:base+side
+   const {forward,lift,roll}=footstep(s,p,front,far)
+   const radius=bird?3:hoof?4.5:small?5:5.25
+   let tx=x+(walk?forward:0)
+   let ty=-(far?6:4.8)-bodyY-(walk?lift:0)
+   if(fly){
+    // Fold the feet back in flight. They follow the wings with a slight delay.
+    tx=x-(bird?7:6)+side*2+Math.sin(flap-.7)*1.4
+    ty=-16+side*1.3+Math.cos(flap-.7)*1.3
+   }else if(hold||fall){
+    tx=x+side*4*Math.sin(p)
+    ty=-10+side*3*Math.cos(p)
+   }
+   if(front&&!far&&thrust){tx+=thrust*5;ty-=thrust*5}
+   legShape(c,f,x,tx,ty,front,far,hoof,radius,fly ? .42:walk?roll:0)
   }
   leg(false,true);leg(true,true)
   torso(c,f,s,e)
@@ -230,7 +284,9 @@ export function drawRig(c:C,img:HTMLImageElement,head:Head,s:string,e:number,t:n
  c.restore()
  if(paw&&reach>0){
   const w=small?1:reach
-  limb(c,f,small?6:12,bodyY-30,14+(armX-14)*w,-5+(armY+5)*w,true,false,false,5)
+  const step=footstep(s,p,true,false)
+  const fx=16+step.forward,fy=-4.8-step.lift
+  limb(c,f,small?6:16,bodyY-27,fx+(armX-fx)*w,fy+(armY-fy)*w,true,false,false,5)
  }
  const cos=Math.cos(tilt),sin=Math.sin(tilt)
  let x=hx+head.mouthX*cos-head.mouthY*sin,y=hy+head.mouthX*sin+head.mouthY*cos
