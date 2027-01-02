@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {Api} from './studio-model';
 import type {AdminCourse} from './types';
+import {icon} from './shared';
 import {softIcon} from './admin-icons';
 
 type Score={lesson:number;correct:number;total:number;id:number;ended:number};
@@ -90,20 +91,25 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
  const lessons=[...new Set([...(list?.lessons??[]),...(p?.scores.map(s=>s.lesson)??[])])].sort((a,b)=>a-b);
  if(!course)return <p>Chưa có môn IC3 Spark.</p>;
  return <section className="tg">
-  <div className="tg-bar">
-   <label>Môn học<select value={course} disabled={saving} onChange={e=>change(()=>{setCourse(Number(e.target.value));setList(undefined);setRoom('*');reset()})}>
-    {levels.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-   <label>Lớp<select value={room} disabled={saving||!list} onChange={e=>change(()=>{setRoom(e.target.value);reset()})}>
-    <option value="*">Tất cả lớp</option>{rooms.map(r=><option key={r} value={r}>{r||'Chưa xếp lớp'}</option>)}</select></label>
-   <button disabled={saving} onClick={()=>change(()=>{setList(undefined);reload(x=>x+1)})}>Làm mới</button>
-  </div>
   {problem&&<p role="alert">{problem}</p>}
-  {!list?!problem&&<p role="status">Đang tải bảng điểm…</p>:<div className="tg-board">
-   <section className="tg-card">
-    <div className="tg-flex"><h2>{softIcon('group')}Danh sách học sinh</h2><b className="tg-count">{matches.length}</b></div>
+  <div className="tg-board">
+   <section className="tg-card tg-roster">
+    <div className="tg-heading">
+     <h2>{softIcon('group')}Danh sách học sinh</h2>
+     {list&&<b className="tg-count">{matches.length}</b>}
+     <button type="button" aria-label="Làm mới" title="Làm mới" disabled={saving||(!list&&!problem)}
+      onClick={()=>change(()=>{setList(undefined);reload(x=>x+1)})}>{icon('resetFilter')}</button>
+    </div>
+    <div className="tg-bar">
+     <label>{icon('book')}<select aria-label="Môn học" value={course} disabled={saving} onChange={e=>change(()=>{setCourse(Number(e.target.value));setList(undefined);setRoom('*');reset()})}>
+      {levels.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+     <label>{icon('group')}<select aria-label="Lớp" value={room} disabled={saving||!list} onChange={e=>change(()=>{setRoom(e.target.value);reset()})}>
+      <option value="*">Tất cả lớp</option>{rooms.map(r=><option key={r} value={r}>{r||'Chưa xếp lớp'}</option>)}</select></label>
+    </div>
+    {!list?!problem&&<p role="status">Đang tải bảng điểm…</p>:<>
     <div className="tg-tools">
-     <input type="search" aria-label="Tìm tên học sinh" placeholder="Tìm tên học sinh…" value={search} disabled={saving}
-      onChange={e=>change(()=>{setSearch(e.target.value);setPage(0);choose(0)})}/>
+     <label className="tg-search">{icon('search')}<input type="search" aria-label="Tìm tên học sinh" placeholder="Tìm tên học sinh…" value={search} disabled={saving}
+      onChange={e=>change(()=>{setSearch(e.target.value);setPage(0);choose(0)})}/></label>
      <select aria-label="Lọc xếp loại" disabled={saving} value={band} onChange={e=>change(()=>{setBand(e.target.value);setPage(0);choose(0)})}>
       <option value="*">Xếp loại</option>{bands.map(g=><option key={g}>{g}</option>)}
      </select>
@@ -123,8 +129,9 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
      <div className="tg-scale">{['Đúng 100% mọi bài Testing','Từ 80% khi chưa đạt S','Từ 60% đến dưới 80%','Dưới 60%','Học sinh hòa nhập'].map((t,i)=><span key={t}><Mark grade={bands[i]}/>{t}</span>)}</div>
      <small>Trung bình các bài Testing đã nộp, lấy lần gần nhất của từng bài. Bài chưa làm không tính điểm.</small>
     </details>
+    </>}
    </section>
-   {!p?<p role="status">Không tìm thấy học sinh phù hợp.</p>:<section className="tg-card" key={p.id}>
+   {list&&(!p?<p role="status">Không tìm thấy học sinh phù hợp.</p>:<section className="tg-card" key={p.id}>
     <div className="tg-flex tg-hero">
      <img alt="" src="/assets/admin-cat-analyst.jpg"/>
      <div className="tg-person"><h2>{p.name||'Chưa có tên'}</h2><small>{roomName(p)} · {levels.find(c=>c.id===course)?.name}</small></div>
@@ -161,7 +168,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
      {last&&<details><summary>Lịch sử đánh giá ({detail.history.length})</summary>
       {detail.history.map(h=><p key={h.id}><small>{new Date(h.stamp).toLocaleString('vi-VN')} · {h.author||'Giáo viên'} · TB {pct(h.average)} · {h.grade?'Giáo viên xếp loại '+h.grade:'Tự động'}</small>{h.comment}</p>)}</details>}
     </>}
-   </section>}
-  </div>}
+   </section>)}
+  </div>
  </section>
 }
