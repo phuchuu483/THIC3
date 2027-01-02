@@ -1,0 +1,10 @@
+Nhân vật,Dạng,Thao tác,Tên chiêu,Tư thế nạp,Điểm phát,Phóng ms,Quỹ đạo,Chạm ms,Hồi thế ms,Nối khi trúng,Khi hụt,Khi ngắt,Hiệu ứng,Đã thử
+Itachi,Akatsuki,Bấm,Shuriken,Mở tay,Bàn tay,180,Cung thấp,480,760,Thu tay,Thu tay,Hủy phi tiêu,Thép xoay,Mô phỏng
+Itachi,Akatsuki,Bấm đúp,Hỏa Độn,Kết ấn,Miệng,390,Thẳng,860,1280,Về thủ,Lửa tan,Hủy lửa,Cầu lửa,Mô phỏng
+Itachi,Akatsuki,Giữ thả,Phân Thân Quạ,Kết ấn,Đàn quạ,610,Cung lao tới,1210,1670,Tan thành quạ,Tan tại điểm cũ,Hủy phân thân,Quạ tản,Mô phỏng
+Itachi,Mangekyou,Bấm,Ảo Thuật Quạ,Hai ngón kết ấn,Tay,210,Quạ xoáy,530,930,Làm chậm kéo bia 760 ms,Quạ tan,Hủy đàn,Quạ đen,Mô phỏng
+Itachi,Mangekyou,Bấm đúp,Amaterasu,Ngắm,Mắt,360,Bùng tại điểm khóa,790,1330,Về thủ,Lửa cháy tại điểm cũ,Hủy lửa,Hắc viêm,Mô phỏng
+Itachi,Mangekyou,Giữ thả,Tsukuyomi,Kết ấn,Mắt,610,Khóa vùng,1210,1990,Khóa bia 770 ms,Trăng mờ,Hủy cảnh,Trăng máu,Mô phỏng
+Itachi,Susanoo,Bấm,Khiên Yata,Đưa khiên,Mặt khiên,300,Phản đạn mô phỏng,580,990,Thu khiên,Thu khiên,Hủy đạn,Khiên xoay,Mô phỏng
+Itachi,Susanoo,Bấm đúp,Yasaka Magatama,Tụ ngọc,Vai giáp,440,Ba ngọc xoắn một lần trúng,940,1400,Thu thế,Tan tại điểm cũ,Hủy ngọc,Ngọc lửa,Mô phỏng
+Itachi,Susanoo,Giữ thả,Totsuka,Lấy đà,Tay kiếm,610,Xoay rồi đâm,1210,1990,Khóa bia 670 ms và hút hồn bia,Thu kiếm,Hủy vệt kiếm,Hồ lô,Mô phỏng
