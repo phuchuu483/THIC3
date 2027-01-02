@@ -3,7 +3,7 @@ import type {Fighter} from '../pixel-pets.mjs'
 const newPortraits=new Set(['Vegeta','Vegeto','Rose'])
 export function portrait(p:Fighter,skin?:string){
   const image=skin??(p.team==='friends'?'friend-'+p.sheet.toLowerCase():p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id)
-  if(p.sheet==='Minato'||p.sheet==='Tobirama'||image==='pet-naruto')return portraitUrl('/assets/'+image+'.webp')
+  if(p.sheet==='Yyy'||p.sheet==='Minato'||p.sheet==='Tobirama'||image==='pet-naruto')return portraitUrl('/assets/'+image+'.webp')
   return '/assets/'+image+'.webp'+(p.team==='friends'?'?v=closet2':p.team==='ninja'?'?v=shinobi36':p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
 }
 
