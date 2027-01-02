@@ -9,12 +9,14 @@ const PI=Math.PI
 // Launch, contact and recovery, in milliseconds.
 const timing=[
  [[260,590,1040],[350,810,1280],[610,1210,1990]],
- [[180,630,1300],[310,840,1550],[610,1210,1990]],
+ [[180,630,1300],[310,840,1550],[610,1600,2200]],
  [[240,500,990],[410,930,1460],[610,1210,1990]]
 ]
 export const conanEnd=(row:number,slot:number)=>timing[row][slot][2]
 const X=154,Y=300
 export const beltReady=210
+export const aptxDuration=2200
+export const chargePower=(ms:number)=>clamp(ms/1600)
 // Local coordinates relative to the planted foot. The ball stays in the
 // dispenser while aiming, then bounces into the extended shoe in frame 13.
 export function kickPath(t:number,p:Point){
@@ -102,6 +104,145 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
   }
   g.restore()
  }
+ function aptx(p:number){
+  if(p<.19){
+   const u=ease(p/.19)
+   board(X-125*u,Y,-125*u)
+   body(u<.1?8:u<.78?6:3,X,Y-25*(1-u)-37*Math.sin(PI*u))
+   return
+  }
+  if(p<.48){
+   const u=ease((p-.19)/.12),lift=ease((p-.31)/.115)
+   body(1,X,Y)
+   // Raise the capsule from the jacket to the mouth, then close the hand.
+   const x=X+12+33*u-27*lift,y=Y-72-31*u-9*lift
+   // Cover the resting cuff before drawing the lifted sleeve.
+   line(X+9,Y-85,X+26,Y-77,'#17255c',17)
+   line(X+9,Y-86,X+26,Y-78,'#28439b',13)
+   line(X+28,Y-78,x,y+10,'#161833',17)
+   line(X+28,Y-78,x,y+10,'#273c98',13)
+   dot(x,y+9,9,'#251720');dot(x,y+9,7,'#ffcb93')
+   const r=1-ease((p-.407)/.046)
+   if(r>0){
+    g.save();g.translate(x,y);g.rotate(-.52);g.scale(r,r)
+    line(-7,0,7,0,'#231a34',13);line(-7,0,7,0,'#fff',10)
+    line(-7,0,-4,0,'#ec233c',10);line(-8,-2,-4,-2,'#ffb6ad',2)
+    if(p<.35)star(10,-8,5,'#fff1a4')
+    g.restore()
+   }
+   return
+  }
+  const pulse=Math.sin((p-.48)*PI*10)**2
+  const shaking=p<.78?Math.sin(p*175)*2.5:0
+  body(p<.59?14:p<.73?15:p<.82?2:p<.91?3:0,X+shaking,Y,p>=.73)
+  g.save()
+  g.globalAlpha=clamp((.91-p)*6)*(.4+pulse*.6)
+  for(let j=0;j<7;j++){
+   const a=j*2*PI/7+.25
+   const d=62+19*pulse
+   line(X+Math.cos(a)*d,Y-87+Math.sin(a)*d,X+Math.cos(a)*(d+18),Y-87+Math.sin(a)*(d+18),p<.73?'#f34743':'#63caff',4)
+  }
+  g.globalAlpha=Math.exp(-((p-.73)**2)/.0016)
+  const glow=g.createRadialGradient(X,Y-101,40,X,Y-101,145)
+  glow.addColorStop(0,'white');glow.addColorStop(1,'#a6e9ff00')
+  g.fillStyle=glow;g.fillRect(X-145,Y-246,290,290)
+  g.restore()
+ }
+ function strike(x:number,y:number,r:number,dx:number,dy:number,t:number){
+  const length=Math.hypot(dx,dy)||1
+  for(let j=6;j>0;j--)dot(x-dx/length*r*j*.66,y-dy/length*r*j*.66,r*(1-j*.115),'#ff931e99')
+  dot(x,y,r+3,'#ffbb39',4)
+  ball(x,y,r,t*.032)
+ }
+ function shock(x:number,y:number,u:number){
+  g.save();g.globalAlpha=1-u
+  const d=15+u*123
+  g.beginPath();g.ellipse(x,y,d,d*.14,0,0,PI*2)
+  g.lineWidth=5;g.strokeStyle='#ff8726';g.stroke()
+  for(let j=0;j<11;j++){
+   const a=(j+.5)*PI/11
+   line(x+Math.cos(a)*d*.55,y-Math.sin(a)*d*.42,x+Math.cos(a)*d,y-Math.sin(a)*d,j%2?'#ff7731':'#ffd339',4)
+  }
+  g.restore()
+ }
+ function skateKick(t:number,p:Point,power:number){
+  const [launch,hit,end]=timing[1][2]
+  const dash=ease((t-launch)/360)
+  const jump=clamp((t-launch-360)/840)
+  const land=ease((jump-.46)/.54)
+  const floor=Y
+  const top=Y+(8-pos.y)/scale
+  const destY=clamp(p.y+13,Math.min(Y,top+172),Y)
+  const landing=shot?.landingX===undefined?p.x:X+(shot.landingX-pos.x)*dir/scale
+  const x=mix(X,mix(p.x,landing,land),dash)
+  const y=mix(Y,destY,dash)
+  offsetX=x-X;offsetY=y-Y
+  if(t<launch){
+   rider(9,X,Y,0,clock*.25)
+   for(const side of [-1,1]){
+    const r=14+8*power+2*Math.sin(clock*.025)
+    dot(X+side*51,Y-10,r,'#26cfff',3)
+    star(X+side*51,Y-10,6+power*6,'white')
+   }
+   return
+  }
+  if(dash<1){
+   for(let j=0;j<5;j++){
+    const trail=Math.max(0,dash-.04-j*.038)
+    line(mix(X,p.x,trail)-65,mix(Y,destY,trail)-j*8-7,x-62,y-j*8-7,j%2?'#fff':'#1ac9ff',4)
+   }
+   rider(10,x,y,-.08*Math.sin(PI*dash),x-X)
+   return
+  }
+  const by=mix(y,Y,ease(jump*2))
+  if(jump===1){
+   offsetY=0
+   rider(t<end-235?9:8,x,Y)
+  }else{
+   // Roll the deck clear of the impact and catch the rider on descent.
+   const roll=112*ease(jump/.49)*(1-ease((jump-.76)/.24))
+   board(x-roll,by,x-X-roll)
+   const lift=Math.min(136,Math.max(0,y-top-201))
+   const feet=mix(y,Y,land)-25-lift*Math.sin(jump*PI)
+   const wind=ease((jump-.27)/.17)
+   const cx=x-60*Math.sin(PI*jump)
+   offsetX=cx-X;offsetY=feet-Y
+   g.save();g.translate(cx,feet-72);g.rotate(.86*wind*(1-land))
+   body(jump<.19?6:jump<.44?12:jump<.69?13:7,0,72)
+   if(jump<.44){
+    dot(0,4,8,'#263444');dot(0,4,5,'#f44432')
+    star(0,4,9,'#fff2ba')
+    ball(8+83*wind,4-11*wind,15*ease((jump-.15)/.12),clock*.01)
+   }
+   g.restore()
+   if(jump>=.44&&t<=hit){
+    const u=clamp((t-(launch+360+840*.44))/(hit-(launch+360+840*.44)))
+    const sx=p.x-60*Math.sin(.44*PI)+91*Math.cos(.86)+7*Math.sin(.86)
+    const sy=y-97-lift*Math.sin(.44*PI)+91*Math.sin(.86)-7*Math.cos(.86)
+    strike(mix(sx,p.x,u),mix(sy,floor,u),15,p.x-sx,floor-sy,t)
+   }
+  }
+  if(t>=hit)shock(p.x,floor,clamp((t-hit)/(end-hit)))
+ }
+ function giantKick(t:number,p:Point,power:number){
+  const [launch,hit,end]=timing[2][2]
+  const wind=ease((t-launch)/185),flight=clamp((t-launch-185)/(hit-launch-185))
+  const r=13*(1+1.5*power)
+  body(t<launch?8:wind<1?9:flight<.52?10:t<hit+90?11:t<hit+230?8:0,X,Y,true)
+  const sx=X+96+r,sy=Y-83
+  if(t<launch+185){
+   const x=mix(X+47+r,sx,wind),y=mix(Y-r,sy,wind)
+   dot(x,y,r+4+2*Math.sin(clock*.019),'#2399ff',3)
+   for(let j=0;j<5;j++){
+    const a=clock*.005+j*PI*.4
+    star(x+Math.cos(a)*(r+6),y+Math.sin(a)*(r+6),2+power*3,'#60ddff')
+   }
+   ball(x,y,r,clock*.005)
+  }else if(t<=hit){
+   strike(mix(sx,p.x,flight),mix(sy,p.y,flight),r,p.x-sx,p.y-sy,t)
+  }
+  if(t>=hit)shock(p.x,p.y,clamp((t-hit)/(end-hit)))
+ }
  function transform(a:Transition){
   const skate=a.from===1||a.to===1
   let p=a.t/a.end
@@ -157,6 +298,11 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
     }}
   }else if(form===0&&i===2){
    powerKick(t,p)
+  }else if(i===2){
+   const power=shot?.power??q
+   if(form===1)skateKick(t,p,power)
+   else giantKick(t,p,power)
+   return
   }else if(form===2&&i===1){
    body(t<l*.38?8:t<l?9:u<.49?10:v<.28?11:v<.55?8:0,X,Y,true)
    function path(z:number){return [mix(X+27+ease((q-.65)/.35)*55,p.x,z),mix(Y-14-61*ease((q-.65)/.35),p.y,z)-4*z*(1-z)*92]}
@@ -165,35 +311,14 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
     const [x,y]=path(u);ball(x,y,13*ease(q*4),clock*.016)
    }
   }else if(form===1){
-   if(i<2){
-    let z=u<1?ease(u):1-back
-    let dx=Math.max(0,p.x-X-79)*z,dy=i===1?clamp(Y-p.y-27,65,125)*Math.sin((u+back)*PI*.5):0
-    let x=X+dx,y=Y-dy
-    offsetX=dx;offsetY=-dy
-    for(let j=0;j<4;j++)line(x-60,y-12-j*6,x-64-82*Math.sin(z*PI),y-12-j*6,'#55bce8',2)
-    rider(t<l?9:v>.15?11:i?7:10,x,y,i?-.26*Math.sin((u+back)*PI):0,dx)
-   }else{
-    rider(t<l?9:u<1?10:8,X,Y,0,clock*.1)
-    if(t<h){
-     const x=mix(X,p.x,u),y=mix(Y-15,p.y,u)
-     for(let j=0;j<3;j++){
-      let bx=x,by=y
-      for(let n=1;n<=8;n++){
-       let nx=x-n*9,ny=y+Math.sin(n*9+clock*.034+j)*9
-       line(bx,by,nx,ny,j===1?'white':'#199adf',2);bx=nx;by=ny
-      }}
-     dot(x,y,11*q,'#38cfff');dot(x,y,7*q,'#fff')
-    }
-   }
+   let z=u<1?ease(u):1-back
+   let dx=Math.max(0,p.x-X-79)*z,dy=i===1?clamp(Y-p.y-27,65,125)*Math.sin((u+back)*PI*.5):0
+   let x=X+dx,y=Y-dy
+   offsetX=dx;offsetY=-dy
+   for(let j=0;j<4;j++)line(x-60,y-12-j*6,x-64-82*Math.sin(z*PI),y-12-j*6,'#55bce8',2)
+   rider(t<l?9:v>.15?11:i?7:10,x,y,i?-.26*Math.sin((u+back)*PI):0,dx)
   }else{
    body(q<.68?4:q<1?5:v<.65?6:7,X,Y,true)
-   if(i===2){
-    for(let j=0;j<5;j++){
-     let z=j*PI*.4+clock*.0015
-     let x=mix(X+Math.cos(z)*88,p.x,u),y=mix(Y-120+Math.sin(z)*79,p.y,u)
-     if(t<h){dot(x,y,8*q,'#145894');dot(x,y,4*q,'#fff');line(x,y,X+71,Y-156,'#5c9ed289',1.4)}
-    }
-   }
    if(t>=l&&v<.4){
     const x=mix(X+79,p.x,u),y=mix(Y-157,p.y,u)
     line(X+79,Y-157,x,y,'#3587d6',i?7:3);line(X+79,Y-157,x,y,'#fff',2)
@@ -215,9 +340,11 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
  g.translate(pos.x,pos.y)
  g.scale(scale*dir,scale)
  g.translate(-X,-Y)
- if(morph>=0){
-  // Going between skateboard and Shinichi passes through the base pose.
-  const viaBase=from*to===2
+ if(morph>=0&&from===1&&to===2){
+  aptx(morph)
+ }else if(morph>=0){
+  // Returning to the skateboard passes through the base pose.
+  const viaBase=from===2&&to===1
   const second=viaBase&&morph>=.5
   transform({from:second?0:from,to:viaBase&&!second?0:to,t:viaBase?morph*2-Number(second):morph,end:1})
  }else if(shot&&shot.age<conanEnd(form,shot.slot)){

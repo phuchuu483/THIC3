@@ -18,12 +18,12 @@ import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,techniq
 
 import {ninja,loadNinja,clash} from './shinobi'
 import {itachiTiming} from './itachi'
-import {beltReady,conanEnd} from './conan'
+import {beltReady,conanEnd,aptxDuration,chargePower} from './conan'
 import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
 type Member={fighter:Fighter;reverting?:boolean;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
 type Props={cast:Member[];reduced:boolean;quality:number}
 type Point={x:number;y:number}
-type Shot={charged?:boolean;special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;landed?:boolean;clash?:boolean}
+type Shot={power?:number;charged?:boolean;special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;landed?:boolean;clash?:boolean}
 type Press={path:MotionPath;duel:boolean;id:number;start:number;from:Point;aim:Point;drag:boolean;dx:number;dy:number}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
 
@@ -102,12 +102,14 @@ function StandardStage(props:Props){
     p.y=floor(p)
    }
   }
+  const changeTime=(p:Pet)=>p.sheet==='Conan'&&p.from===1&&p.to===2?aptxDuration:1000
   function change(p:Pet,to:number){
    if(p.to===to)return
+   if(p.sheet==='Conan'&&p.row===1&&p.shot?.slot===2)p.x=p.visibleX
    p.from=p.row
    if(standard&&!p.art[to])void loadForm(p.fighter,to,p.art).catch(error=>{if(p.to===to)p.to=p.row;console.warn('Không tải được dạng biến hình',error)})
    p.distance=0;p.shot=null;delete p.button.dataset.skill;p.tap=-1000;p.change=clock;p.to=to;p.running=false
-   if(reduced&&p.art[to]){p.row=to;p.change=-2000}
+   if(reduced&&p.art[to]){p.row=to;p.change=-changeTime(p)}
   }
   function pause(keepHealth=false){
    for(const p of pets)if(p.shot?.clash){p.shot=null;delete p.button.dataset.skill}
@@ -125,11 +127,13 @@ function StandardStage(props:Props){
   }
   function fire(p:Pet,slot:number,aim?:Point,heldMs?:number){
    if(p.sheet==='Conan'&&p.row===0&&slot===2&&heldMs!==undefined)heldMs=Math.min(heldMs,beltReady)
+   const power=p.sheet==='Conan'&&p.row!==0&&slot===2&&heldMs!==undefined?chargePower(heldMs):undefined
    const target=aim??defaultTarget(p)
    p.dir=target.x>=p.x?1:-1
    // A short manual hold throws immediately. Automatic casts retain the full charge.
    if(p.sheet==='Minato'&&p.row===0&&slot===2&&heldMs!==undefined)heldMs=launch-1
-   p.shot={slot,charged:heldMs!==undefined&&heldMs>=launch,start:clock-(heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75),target,hit:false}
+   const advance=power!==undefined?launch:heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75
+   p.shot={slot,power,charged:heldMs!==undefined&&heldMs>=launch,start:clock-advance,target,hit:false}
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
   const cosmic=(p:Pet)=>p.sheet==='Godzilla'&&p.row===3
@@ -149,7 +153,7 @@ function StandardStage(props:Props){
    const b=p.button
    b.addEventListener('contextmenu',e=>{
     e.preventDefault()
-    if(finish||p.flight||p.rage>=0||p.press||clock-p.change<1000)return
+    if(finish||p.flight||p.rage>=0||p.press||clock-p.change<changeTime(p))return
     if(p.sheet==='Tobirama'){pause();p.tap=-1000;fire(p,1);return}
     if(!latest.current.cast[i].unlocked)return
     pause()
@@ -162,10 +166,11 @@ function StandardStage(props:Props){
     else change(p,p.saved)
    },options)
    b.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||clock-p.change<1000||finish||p.rage>=0)return
-    const duel=pair&&pets.every(q=>q.hp>0&&!q.press&&!q.flight&&q.rage<0&&clock-q.change>=1000)
+    if(e.button!==0||!e.isPrimary||clock-p.change<changeTime(p)||finish||p.rage>=0)return
+    const duel=pair&&pets.every(q=>q.hp>0&&!q.press&&!q.flight&&q.rage<0&&clock-q.change>=changeTime(q))
     const path=new MotionPath()
     path.add(e.clientX,e.clientY,e.timeStamp)
+    if(p.sheet==='Conan'&&p.row===1&&p.shot?.slot===2)p.x=p.visibleX
     if(p.sheet==='Minato'&&p.row===0&&p.shot?.slot===2){
      p.x=p.visibleX;p.y=p.visibleY
     }
@@ -290,7 +295,7 @@ function StandardStage(props:Props){
     if(p.saved!==state.row||!state.forms.includes(p.to)){
      pause();p.saved=state.row;change(p,p.saved)
     }
-    if(clock-p.change>=500){
+    if(clock-p.change>=changeTime(p)*.5){
      if(p.art[p.to])p.row=p.to
      else if(standard){p.change=clock-485;busy=true}
     }
@@ -333,10 +338,13 @@ function StandardStage(props:Props){
       }
      }
      const duration=p.sheet==='Conan'?conanEnd(p.row,shot.slot):p.sheet==='Itachi'?itachiTiming(p.row,shot.slot)[2]:shinobi||standard?end:castEnd
-     if(elapsed>duration){p.shot=null;delete p.button.dataset.skill}
+     if(p.sheet==='Conan'?elapsed>=duration:elapsed>duration){
+      if(p.sheet==='Conan'&&p.row===1&&shot.slot===2)p.x=shot.target.x
+      p.shot=null;delete p.button.dataset.skill
+     }
     }
    }
-   if(busy||reduced||pets.some(p=>p.press||clock-p.change<1000))return
+   if(busy||reduced||pets.some(p=>p.press||clock-p.change<changeTime(p)))return
    if(!pair){
     const p=pets[0]
     if(clock<next||p.shot)return
@@ -503,7 +511,7 @@ function StandardStage(props:Props){
    const b=p.button,s=size(p),a=p.press,shot=p.shot,f=form(p)
    const margin=kaiju?s*.5:s*(shinobi&&p.row===2&&!p.flight ? .88 : .46)
    p.x=clamp(p.x,margin,W-margin)
-   const changing=clock-p.change<1000,phase=unit((clock-p.change)/1000)
+   const changing=clock-p.change<changeTime(p),phase=unit((clock-p.change)/changeTime(p))
    const hold=a&&!a.drag&&t-a.start>=340
    const idle=[0,1,2,1,0,0,3,0][Math.floor(clock/270)%8]
    let frame=reduced?0:idle,x=p.x,y=p.y
@@ -587,8 +595,8 @@ function StandardStage(props:Props){
     const aim=hold&&a&&(p.sheet==='Conan'||founders||shinobi||isCrystalPair(p.sheet))?holdTarget(p,a.aim):a?.aim
     if(hold&&(p.sheet==='Conan'||founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
     const chargeLimit=p.sheet==='Conan'&&p.row===0?beltReady:release-1
-    const cast=hold&&a&&aim?{charged:t-a.start-340>=release,age:Math.min(chargeLimit,t-a.start-340),target:aim,slot:2}:
-     shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,age:clock-shot.start,ground:H-6}:undefined
+    const cast=hold&&a&&aim?{power:p.sheet==='Conan'?chargePower(t-a.start-340):undefined,charged:t-a.start-340>=release,age:Math.min(chargeLimit,t-a.start-340),target:aim,slot:2}:
+     shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,landingX:clamp(shot.target.x,margin,W-margin),age:clock-shot.start,ground:H-6}:undefined
     const grip=kaiju&&combo>=0&&clock-combo>=comboEnd?grapple(clock-combo-comboEnd,(round+leader)%3,p.sheet==='Ghidorah'||p.sheet==='Destoroyah'):null
     if(grip){
      x=W/2-p.dir*grip.offset*s

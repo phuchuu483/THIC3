@@ -5,8 +5,8 @@ type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
  Conan:{
   0:['#277dc3',['Kim gây mê','bow'],['Nơ đổi giọng','rings','#d83737'],['Cú sút tăng lực','blast','#ff973c']],
-  1:['#25bbee',['Lướt truy đuổi','rush'],['Bật ván xoay','meteor'],['Xung lực bánh xe','beam']],
-  2:['#3278cf',['Chỉ điểm','flash'],['Đường bóng cong','blast'],['Sự thật duy nhất','beam']]
+  1:['#25bbee',['Lướt truy đuổi','rush'],['Bật ván xoay','meteor'],['Cú sút giáng không','meteor']],
+  2:['#3278cf',['Chỉ điểm','flash'],['Đường bóng cong','blast'],['Cú sút khổng lồ','blast']]
  },
  Yyy:{
   0:['#ecf8ff',['Web Combo','rush'],['Web Shooter','bind'],['Web Catapult','lasso'],['Web Barrage','volley']],

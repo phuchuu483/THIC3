@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import sharp from 'sharp'
 import {fighters,skins,canDuel,petSeed,missingSkinRequirement,checkSkinPurchase} from './pixel-pets.mjs'
 import {formSkill} from './frontend/fighter-kits.ts'
-import {paintConan,kickPath,beltReady,conanEnd} from './frontend/conan.ts'
+import {chargePower,paintConan,kickPath,beltReady,conanEnd} from './frontend/conan.ts'
 
 const pet=fighters.find(p=>p.id==='pet-conan')
 const items=[pet,...skins.filter(s=>s.owner===pet.id)]
@@ -62,4 +62,42 @@ test('Chín chiêu và chuyển dạng hai chiều giữ cân bằng canvas ở 
   }
  }
  assert.equal(names.size,9)
+})
+test('Giữ Shinichi tăng đường kính tối đa 150% và chốt kích thước khi thả',()=>{
+ const radii=[]
+ const g=new Proxy({arc(x,y,r){radii.push(r)}},{get:(o,k)=>o[k]??(()=>{})})
+ for(const [ms,r] of [[0,13],[800,22.75],[1600,32.5],[5000,32.5]]){
+  for(const age of [609,610,794,1210]){
+   radii.length=0
+   paintConan(g,{art:[{},{}],row:2,pos:{x:154,y:300},dir:1,size:184,time:ms,
+    shot:{age,power:chargePower(ms),slot:2,target:{x:425,y:44}}})
+   assert.ok(radii.includes(r))
+  }
+ }
+})
+test('Ván chỉ lướt sau nhả, sút xuống đất và đáp đúng cột, Shinichi sút đúng cả hai tọa độ',()=>{
+ const hits=[]
+ const g=new Proxy({ellipse(x,y){hits.push([x,y])}},{get:(o,k)=>o[k]??(()=>{})})
+ for(const dir of [-1,1]){
+  const draw=(row,age)=>paintConan(g,{art:[{},{}],row,pos:{x:154,y:300},dir,size:184,time:age,
+   shot:{age,power:1,slot:2,target:{x:154+dir*125,y:180}}})
+  assert.equal(draw(1,609).x,154)
+  assert.equal(draw(1,970).x,154+dir*125)
+  assert.equal(draw(1,1130).frame,12)
+  assert.equal(draw(1,1350).frame,13)
+  draw(1,1600)
+  assert.deepEqual(hits.pop(),[279,300])
+  assert.equal(draw(1,2199).x,154+dir*125)
+  draw(2,1210)
+  assert.deepEqual(hits.pop(),[279,180])
+ }
+})
+test('APTX-4869 chỉ đổi sang thân Shinichi sau khi uống và khuỵu gối',()=>{
+ const sprites=['child','teen']
+ let body
+ const g=new Proxy({drawImage(img){body=img},createRadialGradient(){return {addColorStop(){}}}},{get:(o,k)=>o[k]??(()=>{})})
+ for(const [morph,frame,img] of [[.31,1,'child'],[.52,14,'child'],[.65,15,'child'],[.74,2,'teen'],[1,0,'teen']]){
+  const pose=paintConan(g,{art:sprites,row:2,pos:{x:150,y:250},dir:1,size:125,time:0,from:1,to:2,morph})
+  assert.deepEqual([body,pose.frame],[img,frame])
+ }
 })

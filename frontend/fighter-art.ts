@@ -1,5 +1,5 @@
 import {paintKaiju,isCrystalPair} from './kaiju'
-import {paintConan} from './conan'
+import {paintConan,conanEnd,aptxDuration} from './conan'
 import {meal} from './meal'
 import {impact,wake,strip,shockwave,core} from './pet-effects'
 import {travel} from './friend-motion'
@@ -142,7 +142,7 @@ function draw(c:C,art:HTMLImageElement[],sheet:string,row:number,pose:number,tim
  if(sheet==='Gogeta'&&row===1&&!pose)gogetaIdle(c,im,-50,-97,100,time)
  else c.drawImage(im,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,-50,-97,100,100)
 }
-export type Action={charged?:boolean;age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
+export type Action={landingX?:number;power?:number;charged?:boolean;age:number;slot:number;target:Point;clash?:boolean;special?:Skill}
 export type Params={kaijuPose?:number;kaijuSpin?:number;kaijuBolt?:boolean;fighter:Fighter;art:HTMLImageElement[];row:number;pos:Point;dir:number;size:number;time:number;quality:number;frame:number;shot?:Action;morph?:number;hp?:number;rest?:boolean;restAge?:number;melee?:boolean;reverse?:boolean;travel?:number;distance?:number}
 export function paintFighter(c:C,o:Params&{from?:number;to?:number}){
  if(o.fighter.sheet==='Conan')return paintConan(c,o)
@@ -572,16 +572,19 @@ export async function preview(c:C,fighter:Fighter,row:number,mode:string){
    return
   }
   const reverse=(fighter.sheet==='Conan'||(fighter.sheet==='Kurama'||fighter.team==='founders')&&row===1)&&mode==='Biến hình'&&Math.floor(time/2600)%2===1
-  const morph=mode==='Biến hình'&&age<1000?age/1000:-1
-  const form=(morph>=0&&morph<.5)!==reverse?base(fighter):row
+  const aptx=fighter.sheet==='Conan'&&row===2&&mode==='Biến hình'
+  const duration=aptx?aptxDuration:1000
+  const morph=mode==='Biến hình'&&age<duration?age/duration:-1
+  const castDuration=fighter.sheet==='Conan'?conanEnd(row,slot):end
+  const form=(morph>=0&&morph<.5)!==reverse?(aptx?1:base(fighter)):row
   const pos={x:running?147+350*(1-Math.abs(age/1300-1)):cast?128:320,y:311}
   const motion=running&&row===1&&(fighter.sheet==='Kurama'||fighter.sheet==='Susanoo')
    ?travelFrame(fighter.sheet==='Kurama',age%1300/360,(1300-age%1300)/360):undefined
   if(motion)pos.y-=motion.lift*59
   c.clearRect(0,0,640,360)
   const size=fighter.team==='kaiju'?(cast?116:138):(cast?107:fighter.sheet==='Susanoo'?121:148)*fighterSize(fighter)
-  paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size,from:reverse?row:0,to:reverse?0:row,
-   quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<end?{age,slot,target:{x:493,y:221}}:undefined})
+  paintFighter(c,{fighter,art,row:form,pos,dir:running&&age>1300?-1:1,size,from:reverse?row:aptx?1:0,to:reverse?(aptx?1:0):row,
+   quality:2,time,distance:age/1300*350/148,travel:motion?.index,reverse:row===1?reverse:undefined,frame:running?4+Math.floor(time/96)%4:0,morph,shot:cast&&age<castDuration?{age,slot,target:{x:493,y:221}}:undefined})
   if(cast){
    c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle='#1b2354'
    c.fillText(moveFor(fighter,row,slot).name,320,347)

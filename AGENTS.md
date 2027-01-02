@@ -5,7 +5,8 @@ Ghi nhớ từ bản bàn giao Learning tại mốc 8372b94. Đối chiếu lạ
 ## Quy trình
 
 - Kiểm tra git status và commit gần nhất. Giữ thay đổi của người dùng. Chỉ stage từng tệp cần thiết. Giữ kín dữ liệu học sinh, bản xuất SQL, bản sao lưu, thông tin đăng nhập và cấu hình riêng.
-- Chỉ push, deploy, xóa tệp hoặc sửa dữ liệu thật khi người dùng yêu cầu rõ. Phân biệt local, preview và production. Kiểm tra binding, schema và bản sao lưu trước khi ghi dữ liệu.
+- Sau mỗi nhiệm vụ có thay đổi mã hoặc tệp đã hoàn thành và kiểm thử đạt, tự commit phần việc của nhiệm vụ và push lên nhánh đang theo dõi, trừ khi người dùng dặn khác. Không force push. Xác minh commit trên remote và báo kết quả.
+- Chỉ deploy, xóa tệp hoặc sửa dữ liệu thật khi người dùng yêu cầu rõ. Phân biệt local, preview và production. Kiểm tra binding, schema và bản sao lưu trước khi ghi dữ liệu.
 - Sửa React/TypeScript trong frontend rồi build bằng Vite. CSS ở public/style.css. Kiểm tra API chung, các đường xử lý D1 và frontend/types.ts khi thay đổi hợp đồng dữ liệu.
 - Chạy kiểm thử phù hợp với phạm vi sửa, báo kết quả thực tế và giới hạn. Phân biệt trạng thái local, commit và bản triển khai.
 
