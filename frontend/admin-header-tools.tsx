@@ -11,7 +11,7 @@ export type SentNotice = {id:number; body:string; sent:number; audience:string|n
 const destinations=[
  ['stations','Phòng máy','Lumi Agent Trình chiếu Thiết bị'],['play','Quản lý Lumi Play'],
  ['home','Trang chủ'],['majors','Ngành học','Tên ngành'],['courses','Quản lý môn học','Danh sách môn học'],
- ['questions','Ngân hàng câu hỏi'],['users','Quản lý người dùng'],['online','Tình trạng hoạt động'],
+ ['questions','Ngân hàng câu hỏi'],['users','Quản lý học sinh','Quản lý người dùng'],['online','Tình trạng hoạt động'],
  ['submissions','Quản lý bài làm'],['packs','Giao diện môn học','Gói chủ đề'],['shop-manager','Quản lý phần thưởng'],
  ['giftcodes','Gift code'],['profile','Thông tin admin']
 ];

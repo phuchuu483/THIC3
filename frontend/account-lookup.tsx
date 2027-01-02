@@ -102,45 +102,47 @@ export function AccountLookup({api,request,close,selected,contact}:{api:Api;requ
  </form>;
 }
 
-export const PinQueue=createContext<{count:number;open:()=>void}|null>(null);
-export function PinRequests({api,onQueue}:{api:Api;onQueue:(count:number|null)=>void}){
+export type PinQueueState={count:number;rows:PinRequest[];failed:boolean;open:(id?:string)=>void};
+export const PinQueue=createContext<PinQueueState|null>(null);
+export function PinRequests({api,onQueue}:{api:Api;onQueue:(queue:PinQueueState|null)=>void}){
  const enabled=useLookup(api);
- const [rows,set]=useState<PinRequest[]>([]),[open,show]=useState(false),[busy,lock]=useState(false);
- const [issued,display]=useState(''),[error,warn]=useState('');
+ const [rows,set]=useState<PinRequest[]>([]),[selected,show]=useState<string|null>(null),[busy,lock]=useState(false);
+ const [issued,display]=useState(''),[error,warn]=useState(''),[failed,fail]=useState(false);
  useEffect(()=>{
   if(!enabled||busy||issued)return;
   let active=true,running=false;
   async function poll(){
    if(document.hidden||running)return;
    running=true;
-   try{const list=await api<PinRequest[]>(adminPath);if(active)set(list)}
-   catch{if(active)warn('Chưa cập nhật được yêu cầu. Vui lòng kiểm tra kết nối.')}
+   try{const list=await api<PinRequest[]>(adminPath);if(active){
+    fail(false);
+    set(old=>old.length===list.length&&old.every((r,i)=>r.id===list[i].id&&r.existing===list[i].existing&&r.username===list[i].username&&r.name===list[i].name&&r.room===list[i].room)?old:list);
+   }}
+   catch{if(active)fail(true)}
    finally{running=false}
   }
   void poll();const timer=setInterval(poll,5000);
   document.addEventListener('visibilitychange',poll);
   return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',poll)};
  },[enabled,busy,issued,api]);
- useEffect(()=>{onQueue(enabled?rows.length:null)},[enabled,rows.length,onQueue]);
  useEffect(()=>{
-  const request=()=>show(true);
-  window.addEventListener('open-pin-requests',request);
-  return ()=>window.removeEventListener('open-pin-requests',request);
- },[]);
- const row=rows[0];
- function close(){if(!busy){display('');show(false);warn('')}}
+  onQueue(enabled?{count:rows.length,rows,failed,open:(id=rows[0]?.id)=>{if(id){warn('');show(id)}}}:null);
+ },[enabled,rows,failed,onQueue]);
+ const row=rows.find(r=>r.id===selected);
+ useEffect(()=>{if(selected&&!row)show(null)},[selected,row]);
+ function close(){if(!busy){display('');show(null);warn('')}}
  async function decide(approve:boolean){
   if(busy||!row)return;
   lock(true);warn('');
   try{
    const r=await api<{pin:string|null}>(adminPath,'POST',{id:row.id,approve});
    if(r.pin)display(row.username+' · '+r.pin);
-   set(items=>items.filter(i=>i.id!==row.id));show(false);
+   set(items=>items.filter(i=>i.id!==row.id));show(null);
   }catch(e){warn(message(e))}finally{lock(false)}
  }
  if(issued)return <Popup title="Đã cấp lại PIN" close={close}><h3>{issued}</h3><p>Chỉ đọc riêng cho học sinh. Mã chỉ hiện lần này.</p><button onClick={close}>Đóng</button></Popup>;
- if(!row)return null;
- if(!open)return <button className="recovery-reminder lookup-reminder" onClick={()=>show(true)}>Yêu cầu cấp PIN ({rows.length})</button>;
+ if(!rows.length)return null;
+ if(!row)return <button className="recovery-reminder lookup-reminder" onClick={()=>show(rows[0].id)}>Yêu cầu cấp PIN ({rows.length})</button>;
  return <Popup title={row.existing?'Yêu cầu cấp lại PIN':'Yêu cầu cấp PIN lần đầu'} close={close}>
   <p><strong>{row.name} · Lớp {row.room}</strong> · {row.username}</p>
   <p>{new Date(row.created).toLocaleString('vi-VN')} · Xác minh trực tiếp với học sinh trước khi cấp mã đăng nhập.</p>

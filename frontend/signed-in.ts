@@ -1,5 +1,4 @@
 export {PersonalGrades} from './pupil-grades';
-export {Insights} from './learning-insights';
 export {ExamAdmin, ExamStudent, GradebookLink} from './exam-rooms';
 export {CourseShelf} from './course-shelf';
 export {Companion, syncCompanion} from './companion';

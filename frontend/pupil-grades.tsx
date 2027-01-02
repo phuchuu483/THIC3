@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Api} from './studio-model';
+import {Insights,type ReviewTopic} from './learning-insights';
 import {icon} from './shared';
 
 type Score={lesson:number;correct:number;total:number;blank:number;ended:number};
@@ -40,7 +41,7 @@ function Mascot(){
 <g strokeWidth="5" fill="#fff7dd"><rect x="235" y="159" width="64" height="15" rx="5" stroke="#7451dc"/><rect x="229" y="144" width="63" height="13" rx="5" stroke="#f5a924"/><rect x="240" y="128" width="56" height="14" rx="5" stroke="#2196e7"/></g></svg>
 }
 function Lesson({lesson,s}:{lesson:number;s?:Score}){
- const title=<><span className="pg-idx">{lesson}</span><span>Bài {lesson}<small>{s?s.correct+'/'+s.total+' câu đúng':'Chưa làm'}</small></span></>;
+ const title=<><span className="pg-idx">{lesson}</span><span>Bài {lesson}<small>{s?s.correct+'/'+s.total+' câu đúng':'Chưa nộp'}</small></span></>;
  if(!s)return <div className="pg-row pg-lesson">{title}<em/><strong>—</strong></div>;
  const n=percent(s);
  return <details className="pg-lesson">
@@ -48,17 +49,21 @@ function Lesson({lesson,s}:{lesson:number;s?:Score}){
   <div className="pg-detail"><b>Nộp ngày {date(s.ended)}</b><br/>Đúng {s.correct} câu · Sai {s.total-s.correct-s.blank} câu · Bỏ trống {s.blank} câu</div>
  </details>
 }
-function Report({c,first}:{c:Course;first:string}){
+function Report({c,first,api,onReview,picker}:{c:Course;first:string;api:Api;onReview?:ReviewTopic;picker:React.ReactNode}){
  const {review,scores,average}=c;
  const grade=c.effective;
  const best=scores.reduce<Score|undefined>((a,b)=>!a||percent(b)>percent(a)?b:a,undefined);
  const lessons=[...new Set([...c.lessons,...scores.map(s=>s.lesson)])].sort((a,b)=>a-b);
  return <>
+  {!onReview&&picker}
   <div className="pg-hero">
    {grade&&<Medal grade={grade}/>}
-   <div><h2>{first||'Em'} · Xếp loại {grade}</h2>
-    <p>Em đã nộp {scores.length} trong {lessons.length} bài Testing.</p>
-    <div className="pg-numbers"><div><b>{average===null?'—':pct(average)}</b><small>Điểm trung bình</small></div>
+   <div>{onReview&&picker}<h2>{first||'Em'} · Xếp loại {grade}</h2>
+    {!onReview&&<p>Em đã nộp {scores.length} trong {lessons.length} bài Testing.</p>}
+    <div className="pg-numbers">
+     {onReview&&<div><b>{scores.length}/{lessons.length}</b><small>Bài Testing đã nộp</small>
+      <progress aria-label="Số bài Testing đã nộp" value={scores.length} max={lessons.length||1}/></div>}
+     <div><b>{average===null?'—':pct(Math.ceil(average))}</b><small>Điểm trung bình</small></div>
      <div><b>{best?pct(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
     </div>
    </div><Mascot/>
@@ -69,16 +74,19 @@ function Report({c,first}:{c:Course;first:string}){
     {lessons.map(n=><Lesson key={n} lesson={n} s={scores.find(s=>s.lesson===n)}/>)}
     <div className="pg-foot">Điểm trung bình chỉ tính các bài Testing em đã nộp.</div>
    </section>
-   <aside className="pg-panel"><h2>Giáo viên nhận xét</h2>
+   <div className="pg-side">
+   {onReview&&<Insights api={api} course={c.id} revision={scores.map(s=>s.ended).join(',')} onReview={onReview}/>}
+   <aside className="pg-panel"><h2>{onReview&&icon('chat')}Giáo viên nhận xét</h2>
     {review?.comment?<><div className="pg-teacher"><span className="pg-avatar">✎</span><div><b>{review.author||'Giáo viên'}</b><small>Ngày {date(review.stamp)}</small></div></div>
      <div className="pg-letter">{review.comment}</div></>:<p className="pg-teacher">Thầy cô chưa có nhận xét.</p>}
-    <p>{c.mode==='manual'?'Giáo viên xếp loại '+grade+'.':!c.auto?'Em được xếp loại B cho đến khi nộp bài Testing đầu tiên.':'Xếp loại tự động theo điểm Testing.'}</p>
+    <div className={onReview?'pg-comment-meta':undefined}><p>{c.mode==='manual'?'Giáo viên xếp loại '+grade+'.':!c.auto?'Em được xếp loại B cho đến khi nộp bài Testing đầu tiên.':'Xếp loại tự động theo điểm Testing.'}</p>
     <details className="pg-scale"><summary>Thang xếp loại<span className="arr">⌄</span></summary>
      <p><b data-grade="S">S</b>Đúng mọi câu ở tất cả các bài Testing</p>
      <p><b data-grade="A">A</b>Từ 80% khi chưa đạt S</p><p><b data-grade="B">B</b>Từ 60% đến dưới 80%</p><p><b data-grade="C">C</b>Dưới 60%</p><p><b data-grade="D">D</b>Do giáo viên chọn thủ công</p>
-     <small>Hệ thống dùng lần nộp gần nhất của từng bài. Giáo viên có thể điều chỉnh xếp loại.</small>
-    </details>
+     <small>Hệ thống dùng lần nộp gần nhất của từng bài, trước khi làm tròn. Giáo viên có thể điều chỉnh xếp loại.</small>
+    </details></div>
    </aside>
+   </div>
   </div>
  </>
 }
@@ -100,7 +108,7 @@ export function PersonalGrades({api,first,initial,close}:{api:Api;first:string;i
  </dialog>
 }
 
-export function PupilGrades({api,first,initial}:{api:Api;first:string;initial?:number}){
+export function PupilGrades({api,first,initial,onReview}:{api:Api;first:string;initial?:number;onReview?:ReviewTopic}){
  const [courses,set]=useState<Course[]>(),[selected,choose]=useState(initial),[problem,warn]=useState(false);
  useEffect(()=>{
   let active=true,loading=false;
@@ -118,12 +126,11 @@ export function PupilGrades({api,first,initial}:{api:Api;first:string;initial?:n
   return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
  },[api]);
  const c=courses?.find(x=>x.id===selected)??courses?.[0];
- return <div id="lumi-pupil">
+ return <div id="lumi-pupil" className={onReview?'pg-student':undefined}>
   {problem&&<p role="alert">Chưa cập nhật được điểm. Lumi sẽ tự thử lại.</p>}
   {!c?<p role="status">{courses?'Em chưa được cấp môn IC3 Spark.':!problem&&'Đang tải bảng điểm…'}</p>:<>
-   <div className="pg-course">{courses&&courses.length>1?<select aria-label="Môn học" value={c.id} onChange={e=>choose(Number(e.target.value))}>
-    {courses.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>:c.name}{c.room&&' · Lớp '+c.room}</div>
-   <Report key={c.id} c={c} first={first}/>
+   <Report key={c.id} api={api} onReview={onReview} c={c} first={first} picker={<div className="pg-course">{courses&&courses.length>1?<select aria-label="Môn học" value={c.id} onChange={e=>choose(Number(e.target.value))}>
+    {courses.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>:c.name}{c.room&&' · Lớp '+c.room}</div>}/>
   </>}
  </div>
 }

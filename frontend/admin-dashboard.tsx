@@ -205,7 +205,7 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
     ['online','signal','Trực tuyến',online?new Set(online.map(r=>r.id)).size:'—'],
     ...(teacher?[['stations','house','Máy kết nối',connected?.length??'—'] as const]:[]),
     ['submissions','clipboard','Đang làm bài',online?new Set(online.filter(r=>r.attempt!=null).map(r=>r.id)).size:'—'],
-    ['todo','bell','Cần xử lý',notes==null||teacher&&!connected?'—':todo]
+    ['todo','bell','Cần xử lý',notes==null||pins?.failed||teacher&&!connected?'—':todo]
   ] as const;
   if(teacher&&review)return <Reconciliation api={api} back={()=>setReview(false)}/>;
   return <section className="dashboard" aria-label="Trang chủ quản trị">
@@ -235,7 +235,7 @@ export function AdminDashboard({data,api}:{data:AdminData;api:RewardApi}){
     </section>
     <section className="dash-panel" id="dash-todo" tabIndex={-1}>
       <div className="dash-head"><h2>{softIcon('bell')}Cần xử lý</h2></div>
-      {pins&&<button disabled={!pins.count} onClick={pins.open}>Yêu cầu cấp PIN <b>{pins.count}</b></button>}
+      {pins&&<button disabled={!pins.count} onClick={()=>pins.open()}>Yêu cầu cấp PIN <b>{pins.count}</b></button>}
       <button data-action="chat" data-target="notes">Ghi chú chờ trả lời <b>{notes??'—'}</b></button>
       {teacher&&<button data-action="admin-tab" data-tab="stations" data-target="updates">Máy cần cập nhật Agent <b>{updates??'—'}</b></button>}
       {machines.failed&&machines.placeholder}

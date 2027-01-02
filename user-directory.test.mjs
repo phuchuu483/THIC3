@@ -37,6 +37,21 @@ test('Quản trị viên đứng trước học sinh khi lọc, sắp xếp và 
   assert.deepEqual(render({page:1},2),[2,4]);
   assert.deepEqual(render({status:'locked'}),[3,4]);
   assert.deepEqual(render({role:'user'}),[2,4]);
+  const {PinQueue}=await server.ssrLoadModule('/frontend/account-lookup.tsx');
+  const queue={count:1,rows:[{id:'demo',username:'demo',name:'An',room:'3/1',created:1,existing:true}]};
+  function section(name,grant=''){
+   globalThis.sessionStorage={removeItem(){},getItem:()=>JSON.stringify({user:1,admin:true,controls:{'users.section':name,'users.grant':grant}})};
+   takePosition();
+   const data={users:users.map(u=>({...u,grants:u.id===2?[5]:[]})),courses:[{name:'IC3 Spark Level 1',active:1,id:5}]};
+   return renderToStaticMarkup(createElement(PinQueue.Provider,{value:queue},createElement(UserDirectory,{data})));
+  }
+  for(const tab of ['Danh sách','Quản lý lớp','Quyền học tập','Yêu cầu PIN'])assert.ok(section('list').includes(tab));
+  assert.doesNotMatch(section('classes'),/<small>u[13]<\/small>/);
+  assert.match(section('access','5'),/<small>u2<\/small>/);
+  assert.doesNotMatch(section('access','5'),/<small>u4<\/small>/);
+  assert.match(section('access','none'),/<small>u4<\/small>/);
+  assert.match(section('pins'),/Cấp lại PIN/);
+  assert.match(section('pins'),/Xem yêu cầu/);
   for(const sort of ['points','coins','streak']){
    assert.deepEqual(render({sort}),[3,1,4,2]);
    assert.deepEqual(render({sort,ascending:true}),[1,3,2,4]);

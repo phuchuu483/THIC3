@@ -240,7 +240,7 @@ export interface State {
   courseMajor?: number;
   themeCourse?: number;
   dashboardTarget?:string;
-  dashboardGrade?:{course:number;room:string};
+  dashboardGrade?:{course:number;room:string;student?:number};
   tablePage: number;
   sound: boolean;
   month: Date;

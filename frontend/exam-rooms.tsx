@@ -1,4 +1,5 @@
 import {Certificate} from './exam-certificate';
+import type {ReviewTopic} from './learning-insights';
 import {PupilGrades} from './pupil-grades';
 import {Companion} from './companion';
 import {ExamReport,type Report} from './exam-report';
@@ -119,7 +120,7 @@ function GradeReview({api,room,nav}:{api:Api;room:MyRoom;nav:React.ReactNode}){
  </div>}</>
 }
 
-function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
+function Gradebook({api,rooms,close,onReview}:{onReview:ReviewTopic;api:Api;rooms:MyRoom[];close:()=>void}){
  const [testing,toggle]=useState(!!state.user?.pupilGrades);
  const [selected,pick]=useState(()=>rooms.find(published)?.id??rooms[0]?.id);
  const [subject,filter]=useState(''),[scope,apply]=useState('');
@@ -151,7 +152,7 @@ function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
     <strong>{resultText(x)}{published(x)&&' · '+percent(x.correct!,x.total)+'%'}</strong>
    </button>)}
   </dialog>
-  {testing?<PupilGrades api={api} first={state.user?.first||""} initial={state.course?.id}/>:!room?<p>Chưa có ca thi nào kết thúc.</p>:
+  {testing?<PupilGrades onReview={(...args)=>{close();onReview(...args)}} api={api} first={state.user?.first||""} initial={state.course?.id}/>:!room?<p>Chưa có ca thi nào kết thúc.</p>:
    <GradeReview key={room.id} api={api} room={room} nav={<div className="grade-arrows">
     <button aria-label="Bài thi trước" disabled={!previous} onClick={()=>pick(previous.id)}>{icon('left')}</button>
     <strong>{room.title}</strong>
@@ -165,7 +166,7 @@ export function GradebookLink(){
 }
 const date=(n:number)=>new Date(n).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
 const initialTime=()=>new Date(Date.now()+7*3600000+6*60000).toISOString().slice(0,16);
-export function ExamStudent({api,user}:{api:Api;user:User}){
+export function ExamStudent({api,user,onReview}:{api:Api;user:User;onReview:ReviewTopic}){
  const [paper,set]=useState<Paper>(),[index,jump]=useState(0),[error,warn]=useState(''),[saving,mark]=useState(false);
  const [resultRoom,showResult]=useState<number>();
  const [list,browse]=useState<MyRoom[]>();
@@ -320,7 +321,7 @@ export function ExamStudent({api,user}:{api:Api;user:User}){
   return()=>document.removeEventListener('visibilitychange',visibility);
  },[playing,r?.id]);
  if(list&&!mandatory)return <dialog className="er er-student er-grades" aria-label="Bảng điểm của em" ref={modal} onCancel={e=>{e.preventDefault();browse(undefined)}}>
-  <Gradebook api={api} rooms={list} close={()=>browse(undefined)}/>
+  <Gradebook onReview={onReview} api={api} rooms={list} close={()=>browse(undefined)}/>
  </dialog>;
  if(!r||!visible||!paper)return null;
  const answers=paper.answers??[],q=paper.questions?.[index];

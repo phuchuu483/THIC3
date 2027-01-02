@@ -1,4 +1,5 @@
 import {manageShop} from './shop-policy.mjs';
+import {skillFor} from './spark-skills.mjs';
 import {learningInsights} from './learning-insights.mjs';
 import {passwordRecovery,defaultPassword} from './password-recovery.mjs';
 import {checkChat} from './guardian-chat.mjs';
@@ -389,7 +390,11 @@ function reviewItems(user,course,url) {
   return parse(a.questions).flatMap((q,i)=>available.has(q.id)&&q.answer!==answers[i]?[{...q, previous:answers[i]}]:[]);
  }
  const lesson = Number(url.searchParams.get('lesson'));
- return mistakeList(user,course,lesson);
+ const items=mistakeList(user,course,lesson);
+ if(!url.searchParams.has('skill'))return items;
+ const skill=count(Number(url.searchParams.get('skill')),0,7,'Chủ đề');
+ const skills=rooms?.skills();
+ return items.filter(q=>skillFor({source:q.source,skill:q.skill??skills?.get(q.id)})===skill);
 }
 function adminQuestions() {
  const skills=rooms?.skills();

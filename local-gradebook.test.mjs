@@ -140,6 +140,16 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  await call('list',{},400);
  db.exec('UPDATE majors SET active=1');
  assert.equal((await mine()).effective,'D');
+ // The gradebook shortcut must stay inside the selected course and topic.
+ const ids=db.prepare('SELECT id FROM questions WHERE course=? ORDER BY slot LIMIT 2').all(course);
+ const addWrong=db.prepare('INSERT OR REPLACE INTO mistakes(user,course,question,lesson,snapshot,choice) VALUES(?,?,?,1,?,1)');
+ for(const [i,q] of ids.entries())addWrong.run(student,course,q.id,JSON.stringify({id:q.id,skill:i+1,answer:0,options:['A','B']}));
+ const reviewPath='courses/'+course+'/review?skill=2';
+ const review=()=>fetch('http://127.0.0.1:'+server.address().port+'/api/'+reviewPath,{headers:{cookie:kid.cookie}});
+ assert.deepEqual((await (await review()).json()).map(q=>q.id),[ids[1].id]);
+ await post(reviewPath,{question:ids[0].id,choice:0},kid.cookie,404);
+ await post(reviewPath,{question:ids[1].id,choice:0},kid.cookie);
+ assert.deepEqual(await (await review()).json(),[]);
  db.prepare("DELETE FROM grants WHERE user=? AND course=?").run(student,course);
  assert.equal(await mine(),undefined);
 });

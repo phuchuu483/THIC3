@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef} from 'react';
+import {useEffect,useLayoutEffect,useRef} from 'react';
 import type {ReportRoom} from './exam-report';
 import {sourceName} from './exam-source';
 
@@ -36,6 +36,17 @@ export function Certificate({room,name,points,correct,subject,back}:{
  room:ReportRoom;name:string;points:number;correct:number;subject:string;back:(el:HTMLElement)=>void
 }){
  const ref=useRef<HTMLCanvasElement>(null);
+ useEffect(()=>{
+  const canvas=ref.current;
+  const panel=canvas?.closest('.lr-panel');
+  const dialog=panel?.closest('dialog');
+  if(!canvas||!panel||!dialog)return;
+  const dismiss=(event:MouseEvent)=>{
+   if(dialog.open&&!event.composedPath().includes(panel))back(canvas);
+  };
+  dialog.addEventListener('click',dismiss);
+  return ()=>dialog.removeEventListener('click',dismiss);
+ },[back]);
  const date=new Date(room.ends).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'numeric',month:'long',year:'numeric'});
  const details=room.title+'  ·  '+sourceName(room,'en');
  const score=points.toLocaleString('en-US')+' / 1,000 points     ·     '+correct+'/'+room.total+' correct '+(correct===1?'answer':'answers');

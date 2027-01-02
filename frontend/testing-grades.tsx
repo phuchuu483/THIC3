@@ -32,7 +32,8 @@ function commentFor(p:Student,misses:Miss[]){
  return start+'Em hãy ôn lại phần '+m.topic.toLowerCase()+' và thử làm lại '+(m.number?'câu '+m.number+' của ':'')+'bài '+m.lesson+' nhé!';
 }
 
-export function TestingGrades({api,courses,initial}:{api:Api;courses:AdminCourse[];initial?:{course:number;room:string}}){
+export function TestingGrades({api,courses,initial}:{api:Api;courses:AdminCourse[];initial?:{course:number;room:string;student?:number}}){
+ const [student,scope]=useState(initial?.student);
  const levels=courses.filter(c=>/IC3.*Spark.*Level\s*[123]\b/i.test(c.name)).sort((a,b)=>a.name.localeCompare(b.name));
  const [course,setCourse]=useState(levels.find(c=>c.id===initial?.course)?.id??levels[0]?.id),[room,setRoom]=useState(initial?.room??'*'),[chosen,choose]=useState(0);
  const [list,setList]=useState<List>(),[detail,setDetail]=useState<Detail>(),[problem,warn]=useState('');
@@ -42,11 +43,11 @@ export function TestingGrades({api,courses,initial}:{api:Api;courses:AdminCourse
  const rooms=[...new Set(people.map(p=>p.room||''))].sort((a,b)=>b&&a?a.localeCompare(b,'vi',{numeric:true}):b?1:-1);
  const [search,setSearch]=useState(''),[band,setBand]=useState('*'),[page,setPage]=useState(0);
  const term=normalize(search);
- const matches=people.filter(r=>(room==='*'||(r.room||'')===room)
+ const matches=people.filter(r=>(!student||r.id===student)&&(room==='*'||(r.room||'')===room)
   &&(band==='*'||r.effective===band)&&normalize(r.name).includes(term));
  const start=Math.min(page,Math.max(0,Math.ceil(matches.length/pageSize)-1))*pageSize;
  const rows=matches.slice(start,start+pageSize);
- function reset(){setSearch('');setBand('*');setPage(0);choose(0)}
+ function reset(){scope(undefined);setSearch('');setBand('*');setPage(0);choose(0)}
  const p=rows.find(r=>r.id===chosen)??rows[0];
  const last=detail?.history[0];
  const dirty=!!detail&&(grade!==selection(last)||comment!==(last?.comment||''));
@@ -107,9 +108,10 @@ export function TestingGrades({api,courses,initial}:{api:Api;courses:AdminCourse
       <option value="*">Tất cả lớp</option>{rooms.map(r=><option key={r} value={r}>{r||'Chưa xếp lớp'}</option>)}</select></label>
     </div>
     {!list?!problem&&<p role="status">Đang tải bảng điểm…</p>:<>
+    {student&&<button type="button" disabled={saving} onClick={()=>change(reset)}>← Xem cả danh sách</button>}
     <div className="tg-tools">
      <label className="tg-search">{icon('search')}<input type="search" aria-label="Tìm tên học sinh" placeholder="Tìm tên học sinh…" value={search} disabled={saving}
-      onChange={e=>change(()=>{setSearch(e.target.value);setPage(0);choose(0)})}/></label>
+      onChange={e=>change(()=>{scope(undefined);setSearch(e.target.value);setPage(0);choose(0)})}/></label>
      <select aria-label="Lọc xếp loại" disabled={saving} value={band} onChange={e=>change(()=>{setBand(e.target.value);setPage(0);choose(0)})}>
       <option value="*">Xếp loại</option>{bands.map(g=><option key={g}>{g}</option>)}
      </select>

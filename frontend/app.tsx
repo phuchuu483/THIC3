@@ -1,5 +1,5 @@
 import {RecoveryAdmin} from './password-recovery';
-import {PinQueue,PinRequests,useLookup} from './account-lookup';
+import {PinQueue,PinRequests,useLookup,type PinQueueState} from './account-lookup';
 import {appRoot,modalRoot,Login,StudentBrand,togglePassword,toggleSound} from './login';
 import {loadStyle,signedView,shopStyle} from './screen';
 import {requestJSON} from './api-response';
@@ -623,7 +623,7 @@ function Sidebar() {
         data-action="admin-tab"
         data-tab="users"
       >
-        {signed.softIcon('group')} Quản lý người dùng
+        {signed.softIcon('group')} Quản lý học sinh
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab,'online')} data-action="admin-tab" data-tab="online">{signed.softIcon('signal')}Tình trạng hoạt động</button>
       <button className={'nav-entry'+cssActive(state.adminTab,'community')} data-action="admin-tab" data-tab="community">{signed.softIcon('group')}Cộng đồng</button>
@@ -977,7 +977,7 @@ function CourseHeader({ic3}:{ic3:boolean}){
 function Layout({ children,activityStatus }: { children: ReactNode;activityStatus?:string }) {
   const [gradesOpen,setGradesOpen]=useState(false);
   const openGrades=()=>setGradesOpen(true);
-  const [pinCount,setPinCount]=useState<number|null>(null);
+  const [pinQueue,setPinQueue]=useState<PinQueueState|null>(null);
   const viewRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{viewRef.current?.scrollTo(0,0);},[state.page,state.course?.id,state.adminTab,openGames]);
   const course = state.courses.find(item => item.id === state.course?.id);
@@ -1035,27 +1035,23 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const focus=(ic3||phone)&&!state.admin&&state.page==='attempt';
   const mobileScene=phone&&ic3?home?.ui?.theme?.scene:undefined;
   const page=state.page;
-  const insights=course&&!state.admin&&(page==='home'||page==='lessons')&&
-    <signed.Insights key={state.user?.id+':'+course.id} course={course} api={api}/>;
   const takingExam=page==='attempt' && state.attempt?.ended===null &&
     state.attempt.mode==='testing';
   return (
     <PhoneStudy.Provider value={phone}>
     {state.admin&&state.user?.role==='admin'&&<RecoveryAdmin api={api}/>}
-    {state.admin&&state.user?.role==='admin'&&<PinRequests api={api} onQueue={setPinCount}/>}
+    {state.admin&&state.user?.role==='admin'&&<PinRequests api={api} onQueue={setPinQueue}/>}
     <div {...events} data-phone={phone||undefined} data-scene={typeof mobileScene==='string'?'custom':mobileScene}
       style={phone?signed.studyPalette(undefined,home?.ui?.theme?.color):palette} data-kit={!state.admin?signed.kit(home?.ui?.theme?.scene):undefined} data-festival={phone?undefined:season} data-course-theme={!phone&&palette?true:undefined} data-study-page={state.admin ? undefined : state.page} data-study-track={state.admin ? undefined : ic3 ? 'ic3' : dashboard ? 'logistics' : 'general'} className={'layout ' + String(state.collapsed ? 'is-collapsed' : '')}>
       {!focus&&!phone&&<Sidebar key={ic3?state.course?.id+':'+state.page:state.course?.id} />}
       <div className="content" ref={viewRef}>
         {port&&page==='lessons'&&<header className="port-top ph-study">
           <button data-action="student-home" aria-label="Trang chủ">{icon('left')}</button><strong>Học tập</strong>
-          {insights}
           <Ic3LessonMenu compact/>
         </header>}
         {phone&&!focus&&!(port&&page==='lessons')&&<header className="ph-head">
           {page==='home'?<strong><img src="/assets/lumi-192.png" alt=""/>Lumi</strong>:<strong>{page==='community'?'Cộng đồng':page==='profile'?'Hồ sơ cá nhân':page==='shop'?openGames?'Trò chơi':'Cửa hàng':'Học tập'}</strong>}
           {port&&(!home?.ui?.enabled||home.ui.flags.wallet!==false)&&<PortBalance/>}
-          {insights}
           <UserNoticeBell key={state.user?.id}/>
           <CourseSettings compact/>
           <AccountMenu phone openGrades={openGrades}/>
@@ -1068,13 +1064,12 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='stations'?<h1>Phòng máy</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:inCourseManager()?<h1>Quản lý môn học</h1> : state.adminTab === 'grades' ? <h1>Bảng điểm học sinh</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
+                {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='stations'?<h1>Phòng máy</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:inCourseManager()?<h1>Quản lý môn học</h1> : state.adminTab === 'grades' ? <h1>Bảng điểm học sinh</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý học sinh</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
               </div>
               <signed.AdminHeaderTools openGrades={openGrades} api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
           ) : (
             <div className="clock-controls">
-              {insights}
               {!dashboard&&installButton()}
               <div id="clock" className="clock">
                 {<Clock icon={icon('clock')} />}
@@ -1095,7 +1090,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Cửa hàng · Lumi Play</button>}
           {!state.admin&&page==='home'&&course&&shopAvailable()&&<signed.SavingsGoal home/>}
           {state.admin&&inCourseManager()&&<CourseTabs/>}
-          <PinQueue.Provider value={pinCount===null?null:{count:pinCount,open:()=>window.dispatchEvent(new Event('open-pin-requests'))}}>
+          <PinQueue.Provider value={pinQueue}>
             {children}
           </PinQueue.Provider>
         </main>
@@ -2348,7 +2343,7 @@ function Learning() {
   };
   const Page = views[state.page];
   return (
-    <><signed.ExamStudent key={state.user.id} api={api} user={state.user}/><signed.RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
+    <><signed.ExamStudent onReview={reviewFromGrades} key={state.user.id} api={api} user={state.user}/><signed.RewardProvider key={state.user.id} course={state.course?.id} page={state.page}><Layout>
       <Page coursePicker={state.page==='lessons'&&state.home&&!signed.skin(state.home.ui?.theme?.scene)&&signed.isIc3Course(state.courses.find(c=>c.id===state.course?.id))?
         <signed.CourseShelf key={state.user.id} user={state.user.id} courses={state.courses} selected={state.home.course.id}
           group={(courses,card)=><LearningGroup key={courses[0].major} courses={courses} visible card={card}/>}/>:<Ic3LessonMenu/>} api={api} onAnswer={state.page==="review"?chooseReviewAnswer:chooseAnswer}/>
@@ -2461,9 +2456,21 @@ async function loadHistory(lesson: number, saved?:ReloadPosition) {
   state.page = 'history';
   if(!saved)render();
 }
+function reviewFromGrades(home:HomeData,items:Question[],filter:string){
+  state.home=home;
+  state.course=home.course;
+  rememberReport(home);
+  courseLanding='lessons';
+  state.lessonMode='overview';
+  showReview(items,filter);
+  rememberStudyLocation();
+}
 async function openReview(filter: string) {
   if (!state.course) return;
   const items = await openRead<Question[]>('/courses/' + state.course.id + '/review' + filter);
+  showReview(items,filter);
+}
+function showReview(items:Question[],filter:string){
   if (dialog.open) dialog.close();
   state.review = { items, filter, position: 0, results: [], marks: new Set(), saving: new Set() };
   state.page = 'review';
@@ -2731,7 +2738,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       const tab = element.dataset.tab;
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'community' && tab !== 'online' && tab !== 'rooms' && tab !== 'submissions' && !(tab==='grades'&&state.user?.localGrades) && tab !== 'play' && tab !== 'stations' && tab !== 'progression' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
       state.dashboardTarget=element.dataset.target;
-      state.dashboardGrade=tab==='grades'?{course:Number(element.dataset.course),room:element.dataset.room??'*'}:undefined;
+      state.dashboardGrade=tab==='grades'?{course:Number(element.dataset.course),room:element.dataset.room??'*',student:Number(element.dataset.student)||undefined}:undefined;
       state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
       if(tab==='questions'){await ensureQuestions();state.questionAscending=true;}
       state.themeCourse=tab==='packs'?Number(element.dataset.course)||undefined:undefined;
@@ -2818,6 +2825,9 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'add-item':
     case 'edit-item':
       editItem(id);
+      if(state.adminTab==='users'&&element.dataset.target==='grants'){
+        requestAnimationFrame(()=>dialog.querySelector<HTMLInputElement>('#grant-all')?.focus());
+      }
       break;
     case 'bulk-add':
       return openBulkQuestions();
