@@ -1,3 +1,4 @@
+import {avatarStyle} from './avatar-style'
 import {SelectedSpirit} from './selected-spirit'
 import {useState,useRef,useEffect} from 'react'
 import {canDuel,fighters,skins,petCardName,type Fighter} from '../pixel-pets.mjs'
@@ -110,7 +111,7 @@ export function CharacterCollection({roster,close,control}:Props){
           onClick={()=>{setLimit(0);toggle(p.id);notify('')}}>
           <span className={p.spirit?'pc-face pc-spirit':'pc-face'}>
             {p.spirit?<SelectedSpirit key={roster.row(p)} species={p.spirit} row={roster.row(p)} src={portrait(p,equipped(p.id)?.id)}/>:
-              <img decoding="async" src={portrait(p,equipped(p.id)?.id)} alt=""/>}
+              <img decoding="async" style={avatarStyle(equipped(p.id)?.id??p.id)} src={portrait(p,equipped(p.id)?.id)} alt=""/>}
           </span>
           <strong>{p.name}</strong>
         </button>)}
