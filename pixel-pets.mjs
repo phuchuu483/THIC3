@@ -38,6 +38,7 @@ export const fighters=[
  {id:'pet-yyy',name:'Spider-Man',sheet:'Yyy',team:'solo',skill:'Web Catapult',color:'#ec2846'},
  {id:'pet-itachi',name:'Itachi',sheet:'Itachi',team:'ninja',skill:'Phân Thân Quạ',color:'#c92b44'},
  {id:'pet-conan',name:'Conan',sheet:'Conan',team:'solo',skill:'Cú sút tăng lực',color:'#2268c2'},
+ {id:'pet-kid',name:'Kaito Kid',sheet:'Kid',team:'solo',skill:'Pháo bài ánh trăng',color:'#365ddd'},
  ...species.map(([species,name])=>({id:'pet-spirit-'+species,name,sheet:'Spirit',team:'solo',
   spirit:species,skill:'Tự phóng nguyên tố',color:'#20af91'}))
 ];
@@ -70,6 +71,7 @@ const forms={
  Cell:[['Dạng 2',1],['Super Perfect Cell',2]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
  Itachi:[['Mangekyou Sharingan',1],['Susanoo',2]],
+ Kid:[['Tàu lượn trắng',1]],
  Conan:[['Ván trượt điện',1],['Shinichi Kudo',2]],
  Sasuke:[['Rinne Sharingan',0],['Susanoo',2]],
  Vegeto:[['SSJ4',1,1],['SSJ God',3,3],['SSJ Blue',2,2]],
@@ -153,6 +155,7 @@ const catalog=fighters.map(p=>{
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));
  if(p.sheet==='Itachi')return [p.id,'Itachi · Akatsuki',p.id,'Nhân vật','Bật cùng Sasuke hoặc Naruto để giao đấu.'];
+ if(p.sheet==='Kid')return [p.id,p.name,p.id,'Nhân vật','Bấm để ném Át cơ, bấm đúp tạo ảo ảnh, giữ để ngắm rồi thả để bắn bài.'];
  if(p.sheet==='Conan')return [p.id,p.name,p.id,'Nhân vật','Giữ để tạo bóng từ thắt lưng, rê để ngắm rồi thả để sút.'];
  if(p.sheet==='Gogeta')return [p.id,'Gogeta · SSJ2',p.id,'Nhân vật','Bấm, bấm đúp hoặc giữ để tung 3 chiêu riêng mỗi dạng · Giao đấu với Vegeto hoặc Black Goku.'];
  if(p.sheet==='Frieza')return [p.id,'Frieza · Final Form',p.id,'Nhân vật','Death Beam · Death Saucer · Giữ để tụ Supernova · Bật cùng Goku hoặc Vegeta để giao đấu.'];
@@ -189,7 +192,7 @@ export function petCardNote(id,text){
  if(!row)return text;
  if((id==='pet-godzilla'||id==='pet-ghidorah')&&text===row[4])return row[4].split(' · ').at(-1);
  if(id==='pet-obito'&&text===row[4])return 'Bật cùng Minato để giao đấu.';
- if((id==='pet-itachi'||id==='pet-conan')&&text===row[4])return text;
+ if((id==='pet-itachi'||id==='pet-conan'||id==='pet-kid')&&text===row[4])return text;
  if(oldDuelNote(id,text)||row[4]===text&&(id==='pet-doraemon'||id==='pet-nobita'))return row[4];
  if(opponentLists.has(id)&&text===row[4])return text;
  if(text===row[4]&&row[4].includes('20 phát'))return text.slice(text.indexOf('.')+1).trim();

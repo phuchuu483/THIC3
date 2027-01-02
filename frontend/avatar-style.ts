@@ -30,6 +30,8 @@ const frames:Record<string,[number,number,number]>={
   'pet-itachi':[55,29,40],
   'skin-itachi-1':[52,28,38],
   'skin-itachi-2':[52,49,29],
+  'pet-kid':[65,35,49],
+  'skin-kid-1':[56,46,34],
   'pet-conan':[52,28,48],
   'skin-conan-1':[55,28,48],
   'skin-conan-2':[43,23,34],

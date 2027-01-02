@@ -20,4 +20,6 @@ Mỗi chiêu trúng chỉ được tính một lần dù có nhiều lá bài. H
 
 Chạy trong thư mục LAP-Kid với Node và sharp của dự án. Lệnh `node pack.mjs` tách 16 tư thế từ source.png thành kid.webp có alpha, lưới 4 × 4, mỗi ô 192 px. Tâm trụ tại (96, 188). Chạy `node build.mjs` để đóng gói bản HTML và `node test.mjs` để mô phỏng.
 
-Đã kiểm tra ảnh chụp Chrome trên máy tính và khung 390 px, mô phỏng tại 390 và 960 px ở hai hướng và hai tốc độ. Chưa thử trên điện thoại thật. Chưa tích hợp trang chủ, mua bán, đối thủ hay dữ liệu tài khoản.
+Đã kiểm tra ảnh chụp Chrome trên máy tính và khung 390 px, mô phỏng tại 390 và 960 px ở hai hướng và hai tốc độ. Chưa thử trên điện thoại thật. Bản HTML này dùng viên kim cương làm đích để tập combo. Trong Lumi, Kid hoạt động độc lập trên trang chủ, dùng thao tác chung của hệ thống và không có đối thủ hay bia tập. Mở Tàu lượn trắng sau khi có Kaito Kid. Giữ Kid khoảng 340 ms trước khi rê để ngắm. Chuột phải để đổi giữa hai dạng đã sở hữu.
+
+Chạy `node --test kid.test.mjs` từ thư mục gốc để thử bộ vẽ và danh mục trên SQLite tạm. Lệnh `node LAP-Kid/lumi-check.mjs` dựng trang thử React trong thư mục tạm của hệ thống. Mở `kid-lumi.html` với phần cuối địa chỉ `#cards`, `#skills`, `#mobile` hoặc `#desktop` để kiểm tra từng chế độ.

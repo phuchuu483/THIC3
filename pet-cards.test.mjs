@@ -17,9 +17,9 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman','Spider-Man','Itachi Akatsuki','Conan'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman','Spider-Man','Itachi Akatsuki','Conan','Kaito Kid'];
  assert.deepEqual(fighters.filter(f=>!f.spirit).map(f=>petCardName(f.id)),bases);
- assert.equal(skins.filter(s=>!s.owner.startsWith('pet-spirit-')).length,74);
+ assert.equal(skins.filter(s=>!s.owner.startsWith('pet-spirit-')).length,75);
  for(const f of fighters){
   let previous=petCardName(f.id);
   assert.equal(petCardRequirement(f.id,()=>false),undefined);

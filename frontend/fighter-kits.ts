@@ -3,6 +3,10 @@ type Kind='twin'|'beam'|'rush'|'volley'|'dragon'|'flash'|'bind'|'blast'|'meteor'
 type Move=[string,Kind,string?]
 type Form=[string,Move,Move,Move,Move?]
 const kits:Record<string,Record<number,Form>>={
+ Kid:{
+  0:['#3e6ddd',['Át cơ','bow'],['Ảo ảnh tam bài','split'],['Pháo bài ánh trăng','blast','#ffd471']],
+  1:['#49c8ef',['Phi bài lượn','twin'],['Cú bổ nhào','meteor'],['Mưa sao bạc','volley']]
+ },
  Conan:{
   0:['#277dc3',['Kim gây mê','bow'],['Nơ đổi giọng','rings','#d83737'],['Cú sút tăng lực','blast','#ff973c']],
   1:['#25bbee',['Lướt truy đuổi','rush'],['Bật ván xoay','meteor'],['Cú sút giáng không','meteor']],
