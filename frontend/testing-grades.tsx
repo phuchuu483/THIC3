@@ -110,7 +110,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
     </div>
     <div className="tg-row"><span>Học sinh</span><span>Điểm TB</span><span>Loại</span></div>
     <div className="tg-list">{rows.map(r=><button className="tg-row" key={r.id} disabled={saving} aria-pressed={p===r} onClick={()=>{if(p!==r)change(()=>choose(r.id))}}>
-     <span className="tg-name"><b aria-hidden="true">{r.name[0]}</b><span>{r.name||'Chưa có tên'}<small>{roomName(r)}</small></span></span>
+     <span>{r.name||'Chưa có tên'}<small>{roomName(r)}</small></span>
      <span>{pct(r.average)}</span><Mark grade={r.effective}/>
     </button>)}</div>
     <div className="tg-pages">
@@ -120,7 +120,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
     </div>
     <details className="tg-legend">
      <summary><b>Thang xếp loại</b> {bands.map(g=><Mark key={g} grade={g}/>)}</summary>
-     <div className="tg-scale">{['Đúng 100% mọi bài Testing','Từ 80% khi chưa đạt S','Từ 60% đến dưới 80%','Dưới 60%','Học sinh hòa nhập · Chỉ admin chọn thủ công'].map((t,i)=><span key={t}><Mark grade={bands[i]}/>{t}</span>)}</div>
+     <div className="tg-scale">{['Đúng 100% mọi bài Testing','Từ 80% khi chưa đạt S','Từ 60% đến dưới 80%','Dưới 60%','Học sinh hòa nhập'].map((t,i)=><span key={t}><Mark grade={bands[i]}/>{t}</span>)}</div>
      <small>Trung bình các bài Testing đã nộp, lấy lần gần nhất của từng bài. Bài chưa làm không tính điểm.</small>
     </details>
    </section>
