@@ -8118,6 +8118,73 @@ body.admin-theme .pc-value:has(small) input[type=number]{padding-right:2.8em;app
 
 /* Lumi — edit an existing account only */
 .ue-create {display:contents}
+/* Chỉnh sửa môn học */
+.admin-theme dialog:has(.course-edit) {
+ --ce-gap:clamp(12px,1.65dvh,18px);
+ width:min(96vw,660px);border-radius:20px;border:1px solid var(--line);
+ background:var(--paper);scroll-padding-block:76px;
+}
+.admin-theme dialog:has(.course-edit) :is(.dialog-head,.dialog-footer) {
+ padding:10px 20px;background:var(--paper);z-index:3
+}
+.admin-theme dialog:has(.course-edit) .dialog-head h2 {
+ display:flex;align-items:center;gap:12px;margin:0;font-size:clamp(19px,3dvh,27px)
+}
+.admin-theme dialog:has(.course-edit) .dialog-head h2 svg {
+ width:42px;height:42px;padding:8px;background:var(--soft);border-radius:12px;color:var(--green)
+}
+.course-edit .modal-fields {grid-template-columns:minmax(0,1fr);padding:var(--ce-gap) 20px;gap:var(--ce-gap);font-size:16px}
+.course-edit .modal-fields label {min-width:0;gap:5px}
+.course-edit .modal-fields :is(input:not([type=hidden],[type=file]),select) {
+ height:44px;min-width:0;padding:0 14px;border-radius:10px;font-size:16px;font-weight:650
+}
+.course-edit .modal-fields select {align-items:center}
+.course-edit .logo-picker {padding:12px 14px}
+.course-edit .logo-picker legend {padding:0 4px}
+.course-edit .logo-preview {gap:16px}
+.course-edit .logo-preview small {font-size:14px}
+.course-edit .logo-library {gap:8px}
+.course-edit .logo-library button {position:relative;padding:1px;background:transparent;border-radius:12px}
+.course-edit .logo-library button:hover {background:var(--soft)}
+.course-edit .logo-library button[aria-pressed=true] {border-color:var(--green)}
+.course-edit .logo-library button[aria-pressed=true]::after {
+ content:"✓";position:absolute;right:-5px;top:-5px;border-radius:50%;background:var(--green);
+ color:white;border:2px solid var(--paper);width:21px;height:21px;display:grid;place-items:center;line-height:1;font-size:13px;font-weight:800
+}
+.course-edit .logo-actions>.button {font-size:15px;min-height:40px;padding:6px 12px;gap:7px;border:1px solid var(--line)}
+.course-edit .logo-actions>.button svg,.course-edit .course-summary :is(svg,b) {color:var(--green)}
+.course-edit .logo-actions>.button:last-of-type {color:var(--green);background:transparent;border-color:transparent;box-shadow:none}
+.course-edit .course-fields {grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding-top:var(--ce-gap);gap:16px}
+.course-edit .course-fields label {position:relative}
+.course-edit .course-fields label::after {position:absolute;right:36px;bottom:12px;pointer-events:none;font-size:14px;font-weight:500;color:var(--muted)}
+.course-edit .course-fields label:first-child::after {content:"20–50"}
+.course-edit .course-fields label:has(input:not(:placeholder-shown)[name=testingSeconds])::after {content:"giây/câu"}
+.course-edit .course-summary {display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--soft);border-radius:12px;line-height:1.4}
+.course-edit .course-summary svg {width:30px;height:30px;flex:none}
+.course-edit .course-summary p {margin:0;padding-left:14px;border-left:1px solid #b8bfed}
+.course-edit .course-summary strong {display:block}
+.course-edit .dialog-footer .primary {min-height:44px;padding:8px 20px;border-radius:12px;gap:9px}
+@media(min-width:701px) and (max-height:850px) {
+ .admin-theme dialog:has(.course-edit) {--ce-gap:9px}
+ .course-edit .modal-fields {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+ .course-edit .modal-fields>:not(label) {grid-column:1/-1}
+ .course-edit .logo-library {margin:8px 0}
+ .course-edit .logo-picker {padding-block:8px}
+ .course-edit .logo-preview .course-logo {width:48px;height:48px}
+}
+@media(max-width:560px) {
+ .admin-theme dialog:has(.course-edit) .dialog-head {padding:9px 12px}
+ .admin-theme dialog:has(.course-edit) .dialog-head h2 {font-size:clamp(16px,5vw,21px);gap:8px}
+ .admin-theme dialog:has(.course-edit) .dialog-head h2 svg {width:34px;height:34px;padding:6px;flex:none}
+ .course-edit .modal-fields {padding:12px}
+ .course-edit .logo-preview {gap:10px}
+ .course-edit .logo-preview small {text-wrap:balance}
+ .course-edit .course-fields {grid-template-columns:1fr;gap:10px}
+ .course-edit .logo-picker {padding:10px}
+ .course-edit .logo-actions>.button {flex:1 1 auto;font-size:14px;padding-inline:6px;min-height:44px}
+ .course-edit .course-summary {font-size:14px;padding:10px;gap:8px}
+ .course-edit .course-summary p {padding-left:8px}
+}
 .admin-theme dialog:has(.ue-form) {
  --ue-gap:clamp(10px,1.8vh,20px); --ue-control:clamp(38px,5.4vh,48px);
  width:min(95vw,1230px); max-width:96vw; max-height:96dvh;

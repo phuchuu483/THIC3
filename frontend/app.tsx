@@ -1793,6 +1793,14 @@ function coursePreview(item?: AdminCourse) {
     total === extent && total && remainder
       ? (next - 1 > 0 ? next - 1 + ' bài × ' + size + ' câu và ' : '') + '1 bài × ' + remainder + ' câu.'
       : '';
+  if (div.closest('.course-edit')) {
+    const heading = document.createElement('strong');
+    const count = document.createElement('b');
+    count.textContent = next + ' bài';
+    heading.append(total + ' câu đang mở · ' + (old !== next ? old + ' bài → ' : ''), count);
+    div.replaceChildren(heading, detail ? ' ' + detail : '');
+    return;
+  }
   div.textContent =
     total + ' câu đang mở · ' + (item && old !== next ? old + ' bài → ' : '') + next + ' bài. ' + detail;
 }
@@ -1846,6 +1854,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
   if (!isTable(tab) || !state.adminData) return;
   const t = tables[tab];
   const item = state.adminData[tab].find((x) => x.id === id);
+  const editingCourse = tab === 'courses' && !!item && !copy;
   const draftKey=tab+':'+(questionCopy?'copy-'+questionCopy.id:copy?'copy-'+copy.id:majorId?'add-'+majorId:item?.id??'add');
   const draft=readDraft(draftKey);
   let fields: ReactNode = '';
@@ -1853,14 +1862,14 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
     fields = <editors.MajorEditor major={state.adminData.majors.find(x=>x.id===id)} api={api} draft={draft}/>;
   else if (tab === 'courses') {
     const item = copy?{...copy,name:copy.name+' (bản sao)',logo:copy.logo||suggestedLogo(copy.name)}:state.adminData.courses.find((x) => x.id === id);
-    const sizeField = input('Số câu mỗi bài (20–50)', 'size', item?.size || 20, 'number', {
+    const sizeField = input(editingCourse ? 'Số câu mỗi bài' : 'Số câu mỗi bài (20–50)', 'size', item?.size || 20, 'number', {
       required: true,
       min: '20',
       max: '50',
       step: '1',
     });
     const testingField = input(
-      'Thời gian Testing (giây/câu)',
+      editingCourse ? 'Thời gian Testing' : 'Thời gian Testing (giây/câu)',
       'testingSeconds',
       item?.testing_seconds ?? '',
       'number',
@@ -1885,14 +1894,15 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
     fields = (
       <>
         {majorField}
-        <signed.LogoPicker course={item} draft={draft} api={api}/>
+        <signed.LogoPicker course={item} draft={draft} api={api} editing={editingCourse}/>
         {copy&&<small>Chỉ sao chép cấu hình và biểu tượng. Môn mới chưa có câu hỏi hay học viên.</small>}
         <div className="course-fields">
           {sizeField}
           {testingField}
-          {mockField}
+          {editingCourse ? <input type="hidden" name="mockMinutes" value={item?.mock_minutes ?? 60}/> : mockField}
         </div>
-        <p className="feedback" id="course-preview"></p>
+        {editingCourse ? <div className="course-summary">{icon('layers')}<p id="course-preview" aria-live="polite"/></div>
+          : <p className="feedback" id="course-preview"></p>}
       </>
     );
   } else if (tab === 'questions') {
@@ -2003,13 +2013,16 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
   }
   const editingUser=tab==='users' && !!item;
   openModal(
+    editingCourse ? <>{icon('book')}Chỉnh sửa môn học</> :
     editingUser ? <>{signed.softIcon('edit')}Chỉnh sửa người dùng</> : questionCopy?'Sao chép câu hỏi':copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
-    <form className={editingUser?'ue-form':undefined} data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
+    <form className={editingCourse?'course-edit':editingUser?'ue-form':undefined} data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
         <p className="form-error" aria-live="polite"></p>
       </div>
-      {editingUser ? <div className="dialog-footer">{button('Hủy','close-modal')}
+      {editingCourse ? <div className="dialog-footer">
+        <button type="submit" className="button primary">{icon('check')}Lưu thay đổi</button>
+      </div> : editingUser ? <div className="dialog-footer">{button('Hủy','close-modal')}
         <button type="submit" className="button primary">✓　Lưu thay đổi</button>
       </div> : editFooter()}
     </form>,

@@ -15,7 +15,7 @@ export function CourseLogo({course}:{course:Identity}){
   </span>;
 }
 
-export function LogoPicker({course,draft,api}:{course?:Identity;draft?:FormData;api:Api}){
+export function LogoPicker({course,draft,api,editing}:{course?:Identity;draft?:FormData;api:Api;editing?:boolean}){
   const [name,setName]=useState(String(draft?.get('name')??course?.name??''));
   const [manual,choose]=useState(String(draft?.get('logoChoice')??(course?course.logo||suggestedLogo(course.name):'')));
   const [busy,wait]=useState(false);
@@ -44,8 +44,15 @@ export function LogoPicker({course,draft,api}:{course?:Identity;draft?:FormData;
       <input hidden ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{
         const image=e.target.files?.[0];e.target.value='';if(image)void upload(image);
       }}/>
-      <div className="logo-actions"><MediaPicker api={api} disabled={busy} pick={a=>{choose(a.url);report('')}}/><button type="button" className="button" disabled={busy} onClick={()=>file.current?.click()}>Tải ảnh lên</button>
-        <button type="button" className="button" disabled={busy} onClick={()=>{choose('');report('')}}>Khôi phục mặc định</button></div>
+      <div className="logo-actions">
+        <MediaPicker api={api} disabled={busy} pick={a=>{choose(a.url);report('')}}>
+          {editing&&<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h1"/></svg>}
+        </MediaPicker>
+        <button type="button" className="button" disabled={busy} onClick={()=>file.current?.click()}>{editing&&icon('upload')}Tải ảnh lên</button>
+        <button type="button" className="button" disabled={busy} onClick={()=>{choose('');report('')}}>
+          {editing&&<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>}Khôi phục mặc định
+        </button>
+      </div>
       {error&&<p role="alert">{error}</p>}
       {busy&&<input type="hidden" name="logoBusy" value="1"/>}
     </fieldset>

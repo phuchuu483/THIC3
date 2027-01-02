@@ -136,3 +136,51 @@ test('Short and long swings start after release and stay inside the playing area
   }
  }
 })
+test('V4 wall poses use the correct 32-cell cycle, cling and inverted sprite for every suit',async()=>{
+ const {ctx,api}=setup(960,540)
+ const art=await api.yyyArt(ctx)
+ const samples=[]
+ ctx.drawImage=(image,x,y,w,h)=>{
+  assert.equal(image.src,'/assets/yyy-wall-v4.webp')
+  assert.equal(w,180);assert.equal(h,210)
+  samples.push(x/w+8*y/h)
+ }
+ for(const row of [0,1,2,3])for(const dir of [1,-1]){
+  const b={top:52,floor:531,s:90,w:960}
+  const from={x:api.wallX(dir,b),y:b.floor}
+  const climb=api.travelTo('climb',from,dir,0,b)
+  for(let i=0;i<32;i++){
+   art.wall(row,from,dir,b.s,'climb',2*Math.PI*i/32,0)
+   assert.equal(samples.pop(),34*row+i)
+  }
+  art.wall(row,from,dir,b.s,'cling',0,0)
+  assert.equal(samples.pop(),34*row+32)
+  const hang=api.renderTravel(ctx,art,climb,climb.ms,b,row,from)
+  const tether=[]
+  ctx.moveTo=(x,y)=>tether.push({x,y})
+  for(const f of [.3,.5,.7]){
+   api.renderTravel(ctx,art,hang,hang.start+hang.ms*f,b,row,from)
+   assert.equal(samples.pop(),34*row+33)
+   assert.deepEqual(tether.pop(),{x:hang.dest.x,y:b.top+1})
+  }
+ }
+})
+test('All four skins reach both walls from a drag and return to the floor',async()=>{
+ for(const [width,height] of [[390,844],[1280,800]])for(const row of [0,1,2,3])for(const dir of [-1,1]){
+  const {api,button,tick,pos,send,s}=setup(width,height)
+  api.YyyStage({member:{row,lane:0,forms:[0,1,2,3]},quality:2,reduced:false})
+  await new Promise(resolve=>setImmediate(resolve))
+  tick(75)
+  const [x,y]=pos(),edge=dir<0?0:width
+  send('down',x+.39*s,y+.5*s);send('move',edge,height-10);send('up',edge,height-10)
+  const seq=[]
+  for(let i=0;i<680;i++){
+   tick(25)
+   const mode=button.dataset.action
+   if(seq.at(-1)!==mode)seq.push(mode)
+   if(mode==='idle')break
+  }
+  assert.deepEqual(seq,['cling','climb','hang','land','idle'])
+  assert.ok(Math.abs(pos()[1]+s+6-height)<.01)
+ }
+})

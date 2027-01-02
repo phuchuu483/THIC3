@@ -24,7 +24,7 @@ yyyArt(c).then(art=>{
  }
  function frame(now){
   const row=el('form').selectedIndex,m=el('move').selectedIndex
-  duration=m===0?6800:m===1?2600:m===6?2200:durations[m-2]+980
+  duration=m===0?7650:m===1?2600:m===6?2200:durations[m-2]+980
   if(!paused)time=(time+Math.min(60,now-last)*rate)%duration
   last=now;scrub.value=String(1000*time/duration)
   c.clearRect(0,0,960,540);c.fillStyle='#276356';c.fillRect(0,0,960,38);c.fillStyle='white';c.font='bold 18px system-ui';c.fillText('LUMI',20,25)

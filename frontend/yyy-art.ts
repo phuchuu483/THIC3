@@ -1,6 +1,7 @@
 import {clamp,type Point} from './fighter-motion'
 import {colors,durations,ease,mix,tau,thread,web} from './yyy-effects'
 import {castTime,swingPoint,type Bounds} from './yyy-motion'
+import {travelTo,renderTravel,type Travel} from './yyy-travel'
 export {durations,thread}
 
 type Brush=CanvasRenderingContext2D
@@ -14,12 +15,33 @@ const along=(a:Point,b:Point,u:number)=>point(mix(a.x,b.x,u),mix(a.y,b.y,u))
 const polar=(p:Point,r:number,a:number)=>point(p.x+r*cos(a),p.y+r*sin(a))
 
 export async function yyyArt(c:Brush){
- const image=new Image()
+ const image=new Image(),atlas=new Image()
  image.src='/assets/yyy-rig-v4.webp'
- await image.decode()
+ atlas.src='/assets/yyy-wall-v4.webp'
+ await Promise.all([image.decode(),atlas.decode()])
+ // The edge sits at x=302 in the 360px artwork. The inverted pose has a different pivot.
+ function wall(row:number,p:Point,dir:number,s:number,mode:'climb'|'cling'|'hang',phase:number,u:number){
+  const hanging=mode==='hang'
+  const frame=mode==='climb'?Math.round(phase/tau*32)%32:hanging?33:32
+  const cell=row*34+frame
+  const unit=s/352
+  const angle=hanging?pi*(ease(u/.22)+ease((u-.81)/.19)-1)+.045*sin(u*tau*2):0
+  const x=hanging?180:302-.39*352
+  const y=hanging?210:mode==='cling'?183:210
+  const center=p.y-s/2+(hanging?.075*s*sin(pi*ease(u/.22)):0)
+  c.save()
+  c.translate(p.x,center);c.scale(dir*unit,unit);c.rotate(angle)
+  c.drawImage(atlas,cell%8*180,Math.floor(cell/8)*210,180,210,-x,-y,360,420)
+  c.restore()
+  return point(p.x+dir*unit*148*sin(angle),center-unit*148*cos(angle))
+ }
  // Draw in 320 design units per standing height. Anchors use the very same transform as the limbs.
- function rig(row:number,p:Point,dir:number,s:number,state:State){
+ function rig(row:number,p:Point,dir:number,s:number,state:State,anchorsOnly=false){
   const {mode,time:t,slot=0,aim,phase=0,angle=0,open=1}=state
+  if(mode==='climb'||mode==='cling'||mode==='hang'){
+   const ankle=wall(row,p,dir,s,mode,phase,.5)
+   return {right:p,left:p,tips:[],ankle}
+  }
   const black=row===1,iron=row===2,cosmic=row===3
   const body=['#214db4','#202e52','#d21632','#5137c4'][row],light=['#5589fa','#596e9e','#ff6454','#9d8aff'][row]
   const ink='#080e23',unit=s/320,u=t/durations[slot],wave=sin(t*.004)
@@ -40,24 +62,12 @@ export async function yyyArt(c:Brush){
    if(black){hip=-76;tilt=.61;left=[65+58*stride,-20-54*up];right=[102-58*stride,-20-54*down];foot[0]-=46;toe[0]-=46}
    if(iron){hip-=19;foot[1]-=19;toe[1]-=19}
    if(cosmic){hip=-136+wave*8;tilt=.52;left=[-55,-113];right=[148,-186];foot=[-103,-67];toe=[-42,-58];shoot=true}
-  }else if(mode==='climb'||mode==='cling'){
-   const hold=mode==='cling'
-   tilt=hold?-.25:.13;hip=-110;head=hold?.15:-.28;shoot=false
-   right=[110-(hold?0:up*46),hold?-209:-208+48*stride]
-   left=hold?[-64,-112]:[110-down*46,-188-48*stride]
-   foot=hold?[-34,-42]:[88-up*44,-68-30*stride];toe=[88-(hold?0:down*44),hold?-46:-68+30*stride]
-   if(cosmic&&!hold){tilt=0;left=[-52,-89];right=[74,-198];foot=[-24,-37];toe=[29,-38]}
-  }else if(mode==='hang'||mode==='drag'||mode==='swing'||mode==='land'){
+  }else if(mode==='drag'||mode==='swing'||mode==='land'){
    fold=mode==='land'?phase:1
    hip=mode==='land'?-90+31*fold:-112
    tilt=mode==='land'?.43*fold:-.13
    foot=[-59,-37-(mode==='land'?0:51)];toe=[45,-37-(mode==='land'?0:27)]
    left=mode==='land'?[67,-18]:[-62,-102];right=mode==='land'?[99,-106]:[82,-162];shoot=false
-   if(mode==='hang'){
-    left=[-73,-155];right=[79,-142];foot=[-17,-29];toe=[18,-29]
-    if(black)spread=.74
-    if(iron)spread=.65
-   }
    if(mode==='drag'){left=[-101,-173];right=[94,-175];toe[1]+=22;spread=.58}
   }else if(mode==='charge'||mode==='cast'){
    if(mode==='charge'){
@@ -130,10 +140,11 @@ export async function yyyArt(c:Brush){
    const joint:Pair=[side*(95+beat*10)*extent,hip+(high?-124:15)*extent]
    let tip:Pair=[side*(143+beat*15)*extent,hip+(high?-65:85)*extent]
    if(mode==='run'&&iron&&!high)tip=[side*116-40*stride,Math.min(-2,-2-32*(side>0?up:down))]
-   if(mode==='climb'&&iron)tip=[119-38*(k%2?up:down),hip+(high?-115:55)+side*stride*35]
    if(mode==='cast'&&slot===0&&k<2)tip=[mix(tip[0],250,strike),mix(tip[1],-147+side*41,strike)]
+   if(black)tip[1]=Math.min(-4,tip[1]+37*beat)
+   tips.push(world(...tip))
+   if(anchorsOnly)continue
    if(black){
-    tip[1]=Math.min(-4,tip[1]+37*beat)
     c.beginPath();c.moveTo(...base);c.bezierCurveTo(joint[0],hip+22,joint[0],joint[1]-side*62,...tip)
     c.bezierCurveTo(joint[0],joint[1]-side*28,joint[0],hip+57,base[0],base[1]+24)
     c.fillStyle=body;c.fill();c.strokeStyle=ink;c.lineWidth=4;c.stroke()
@@ -141,13 +152,14 @@ export async function yyyArt(c:Brush){
     pipe(base,joint,13,'#ffac25');pipe(joint,tip,8,'#ffd56b')
     line(joint,joint,22,ink);line(joint,joint,16,'#fa982e');line(joint,joint,8,'#84ffff')
    }
-   tips.push(world(...tip))
   }
   function orbit(front:boolean){
    if(!cosmic)return
    c.beginPath();c.ellipse(0,hip-38,152*open,39,-.39+.12*wave,front?0:pi,front?pi:tau)
    c.lineWidth=6;c.strokeStyle='#834aff';c.stroke();c.lineWidth=3;c.strokeStyle='#90ffff';c.stroke()
   }
+  const anchors={right:world(right[0]+10*cos(aimAngle),right[1]+10*sin(aimAngle)),left:world(...left),tips,ankle:world(toe[0]-16,toe[1]+18)}
+  if(anchorsOnly){c.restore();return anchors}
   orbit(false)
   function limb(a:Pair,b:Pair,bend:number,leg=false){
    const x=b[0]-a[0],y=b[1]-a[1],d=Math.max(1,Math.hypot(x,y))
@@ -166,7 +178,7 @@ export async function yyyArt(c:Brush){
   stamp(second?4:3,left,0,left[0]<0?-1:1)
   stamp(shoot?4:3,right,aimAngle)
   orbit(true);c.restore()
-  return {right:world(right[0]+10*cos(aimAngle),right[1]+10*sin(aimAngle)),left:world(...left),tips,ankle:world(toe[0]-16,toe[1]+18)}
+  return anchors
  }
 
  function morph(from:number,to:number,u:number,p:Point,dir:number,s:number){
@@ -206,7 +218,7 @@ export async function yyyArt(c:Brush){
   const lift=pulse(u,0,1)
   if(!reduced){
    if(slot===0){
-    q.x+=dir*s*(k?(u<.45?1.32:.65)*pulse(u,0,.86):.27*pulse(u,.25,.86))
+    q.x+=dir*s*(k?mix(1.32,.65,ease((u-.39)/.12))*pulse(u,0,.86):.27*pulse(u,.25,.86))
     q.y-=s*(k?.8*pulse(u,.4,.82):.26*pulse(u,.61,1))
    }
    if(slot===1&&!row){q.y-=s*.37*lift;q.x+=dir*s*.34*lift}
@@ -242,6 +254,14 @@ export async function yyyArt(c:Brush){
      if(f===1)thread(c,root,target,-s*.58,color,5)
     }else{
      thread(c,start,end,sign*s*.16,color,j?3:2)
+     if(j){
+      c.beginPath();c.moveTo(start.x,start.y)
+      for(let segment=1;segment<=10;segment++){
+       const v=segment/10,z=along(start,end,v)
+       c.lineTo(z.x,z.y+sin(pi*v)*s*(sign*.08+.035*sin(segment*7+t*.04)))
+      }
+      c.strokeStyle='#6af8ff';c.lineWidth=1.6;c.stroke()
+     }
      if(k)web(c,end,s*.12,color)
     }
     if(f===1)web(c,target,s*(i?.39:.23),color)
@@ -258,7 +278,15 @@ export async function yyyArt(c:Brush){
     web(c,gate,s*.14,color);thread(c,gate,target,7,color)
    }
    const impact=b?.58:.37
-   if(u>impact){c.globalAlpha=1-ease((u-impact)/(1-impact));web(c,target,s*(.25+1.8*(u-impact)),color)}
+   if(u>impact){
+    const progress=(u-impact)/(1-impact)
+    c.globalAlpha=1-ease(progress)
+    web(c,target,s*(.25+1.8*(u-impact)),color)
+    if(j||b){
+     c.beginPath();c.ellipse(target.x,target.y,s*(.16+progress*1.48),s*(.06+.32*progress),0,0,tau)
+     c.strokeStyle=color;c.lineWidth=1+3*(1-progress);c.stroke()
+    }
+   }
   }else{
    for(let i=0;i<20;i++){
     const age=t-i*140,theta=tau*i/20-pi/2
@@ -270,9 +298,7 @@ export async function yyyArt(c:Brush){
     // Evaluate launch coordinates at release, independent of subsequent wrist movement.
     const release=i*140
     const origin=point(q.x,Math.max(top+s,p.y-s*[.73,.07,.27,.46][row]*sin(pi*release/durations[3])))
-    c.save();c.globalAlpha=0
-    const launch=rig(row,origin,dir,s,{mode:'cast',time:release,slot})
-    c.restore()
+    const launch=rig(row,origin,dir,s,{mode:'cast',time:release,slot},true)
     const base=k?polar(point(origin.x,origin.y-s*.5),s*.64,theta+release*.002):j||b?launch.tips[i%4]:i%2?launch.left:launch.right
     const f=age/330,end=polar(base,s*(.07+f*2.25),theta)
     c.globalAlpha=1-f*.8
@@ -282,11 +308,23 @@ export async function yyyArt(c:Brush){
   c.restore()
   return q
  }
- return {rig,morph,attack,charge,swing}
+ return {rig,wall,morph,attack,charge,swing}
 }
 
 export async function yyyPreview(c:Brush,row:number,mode:string){
  const art=await yyyArt(c)
+ const bounds={w:640,s:116,top:8,floor:348}
+ const path:Travel[]=[]
+ if(mode==='Di chuyển'){
+  const pos=point(1.64*bounds.s,bounds.floor)
+  for(const side of [1,-1]){
+   let start=path.length?path[path.length-1].start+path[path.length-1].ms:0
+   for(const step of ['run','climb','hang','land'] as const){
+    const part=travelTo(step,pos,step==='land'?-side:side,start,bounds,step==='run')
+    path.push(part);start+=part.ms;Object.assign(pos,part.dest)
+   }
+  }
+ }
  return (time:number)=>{
   const t=time%2400,p=point(148,315),s=148
   c.clearRect(0,0,640,360)
@@ -294,9 +332,9 @@ export async function yyyPreview(c:Brush,row:number,mode:string){
    const reverse=Math.floor(time/2400)%2
    art.morph(reverse?row:0,reverse?0:row,Math.min(1,t/1000),point(320,310),1,220)
   }else if(mode==='Di chuyển'){
-   const dir=Math.floor(time/2400)%2?-1:1
-   p.x=320+dir*(ease(t/2400)-.5)*382
-   art.rig(row,p,dir,s,{mode:'run',time,phase:Math.abs(p.x-(320-dir*191))/s*tau})
+   const end=path[path.length-1],at=time%(end.start+end.ms)
+   const part=path.find(a=>at<a.start+a.ms)??end
+   renderTravel(c,art,part,at,bounds,row,p)
   }else{
    const slot=Math.floor(time/3000)%4,age=time%3000,aim=point(428,161)
    if(slot===2&&!row){

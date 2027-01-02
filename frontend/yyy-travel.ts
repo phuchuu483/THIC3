@@ -1,6 +1,7 @@
 import {clamp,type Point} from './fighter-motion'
 import {wallX,smooth,type Bounds} from './yyy-motion'
-import {thread,type yyyArt} from './yyy-art'
+import type {yyyArt} from './yyy-art'
+import {thread} from './yyy-effects'
 
 type Mode='run'|'cling'|'climb'|'hang'|'recover'|'turn'|'land'
 type Art=Awaited<ReturnType<typeof yyyArt>>
@@ -18,9 +19,9 @@ export function travelTo(mode:Mode,from:Point,dir:number,start:number,b:Bounds,e
   case 'cling':dest.x=x;ms=740;break
   case 'climb':
    dest.x=x;dest.y=top+1.06*s
-   ms=Math.max(400,Math.abs(dest.y-from.y)*520/s);break
+   ms=Math.max(420,Math.abs(dest.y-from.y)*975/s);break
   case 'hang':
-   dest.x=x-dir*s*1.25;dest.y=floor;ms=1700+Math.abs(floor-from.y)*115/s;break
+   dest.x=x-dir*s*1.25;dest.y=floor;ms=1710+Math.abs(floor-from.y)*165/s;break
   case 'recover':
    dest.y=floor;dest.x=clamp(from.x+dir*.42*s,.69*s,w-.69*s)
    ms=clamp(640*Math.sqrt(Math.abs(floor-from.y)/s),210,850);break
@@ -32,24 +33,37 @@ export function travelTo(mode:Mode,from:Point,dir:number,start:number,b:Bounds,e
 export function travelFrame(a:Travel,time:number,s:number){
  const u=time>=a.start+a.ms?1:clamp((time-a.start)/a.ms,0,1)
  let dx=smooth(u),dy=dx
+ if(a.mode==='climb'){
+  // Ease into and out of a steady climb. Advance the hands by distance, not frame count.
+  const ramp=.12
+  dy=(u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)**2/(2*ramp):u-ramp/2)/(1-ramp)
+ }
  if(a.mode==='recover')dy=u*u
  if(a.mode==='hang'){
-  dx=smooth(u/.22)+.14*Math.sin(4*Math.PI*u)*Math.sin(Math.PI*u)
-  dy=smooth((u-.2)/.8)
+  dx=smooth(u/.22)+.09*Math.sin(4*Math.PI*u)*Math.sin(Math.PI*u)
+  dy=.88*smooth((u-.18)/.68)+.12*smooth((u-.83)/.17)
  }
  const x=a.from.x+(a.dest.x-a.from.x)*dx,y=a.from.y+(a.dest.y-a.from.y)*dy
- const phase=Math.hypot(x-a.from.x,y-a.from.y)/s*2*Math.PI
+ const phase=Math.hypot(x-a.from.x,y-a.from.y)/s*2*Math.PI*(a.mode==='climb'?352/186:1)
  return {u,x,y,phase}
 }
 export function renderTravel(c:CanvasRenderingContext2D,art:Art,a:Travel,time:number,b:Bounds,row:number,pos:Point){
  const {s,top}=b,{u,x,y,phase}=travelFrame(a,time,s)
  pos.x=x;pos.y=y
  const {mode,dir}=a
- if(mode==='hang'){
+ if(mode==='climb'||mode==='cling'){
+  art.wall(row,pos,dir,s,mode,phase,u)
+ }else if(mode==='hang'){
   const anchor={x:a.dest.x,y:top+1}
-  const angle=Math.PI*(smooth(u/.22)+smooth((u-.79)/.21))
-  const {ankle}=art.rig(row,pos,dir,s,{mode:'hang',time,angle})
-  if(u<.81)thread(c,anchor,ankle,0)
+  const ankle=art.wall(row,pos,dir,s,'hang',phase,u)
+  if(u<.82){
+   const reach=smooth(u/.085)
+   const pin={x:anchor.x+(ankle.x-anchor.x)*(1-reach),y:anchor.y+(ankle.y-anchor.y)*(1-reach)}
+   c.save()
+   c.globalCompositeOperation='destination-over'
+   thread(c,pin,ankle,0)
+   c.restore()
+  }
  }else if(mode==='recover'){
   art.rig(row,pos,dir,s,{mode:'swing',time,angle:-.21*(1-u)})
  }else if(mode==='turn'){

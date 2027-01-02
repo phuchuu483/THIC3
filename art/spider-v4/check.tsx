@@ -8,6 +8,7 @@ window.requestAnimationFrame=fn=>callbacks.push(fn)
 const tick=(ms:number)=>{for(let i=0;i<ms;i+=25){now+=25;const list=callbacks;callbacks=[];list.forEach(fn=>fn(now))}}
 const root=createRoot(document.querySelector('main')!)
 const report=document.querySelector('output')!
+window.onerror=msg=>{report.textContent='ERROR '+msg};window.onunhandledrejection=e=>{report.textContent='ERROR '+e.reason};console.warn=(...args)=>{report.textContent='WARN '+args.join(' ')};
 const render=(row=0,reduced=false)=>flushSync(()=>root.render(<YyyStage quality={2} reduced={reduced} member={{row,lane:0,forms:[0,1,2,3],cycle:()=>false}}/>))
 render()
 const button=document.querySelector('button')!
@@ -23,7 +24,7 @@ const assert=(v:unknown,msg:string)=>{if(!v)throw Error(msg+' actual '+action())
 async function check(){
  if(!callbacks.length){setTimeout(check,50);return}
  try{
- tick(100)
+ report.textContent='READY';tick(100)
  for(const sign of [-1,1]){
   const r=button.getBoundingClientRect(),x=sign<0?2:innerWidth-2
   pointer('down',r.x+r.width/2,r.y+r.height/2);tick(425)
@@ -31,7 +32,7 @@ async function check(){
   assert(action()==='charge','hold');pointer('up',x,118)
   const seq:string[]=[]
   let top=Infinity
-  for(let i=0;i<560;i++){
+  for(let i=0;i<720;i++){
    tick(25)
    if(seq.at(-1)!==action())seq.push(action()!)
    if(action()==='climb')top=Math.min(top,button.getBoundingClientRect().top)
@@ -41,9 +42,23 @@ async function check(){
   assert(seq.join('/')==='cast/cling/climb/hang/land/idle','order')
   assert(top>=59&&top<76,'header')
  }
- const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360
+ report.textContent='WALL OK '+log.join('; ');const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360
  const ctx=canvas.getContext('2d')!,art=await yyyArt(ctx)
  for(let row=0;row<4;row++){
+  render(row);tick(850)
+  for(const side of [-1,1]){
+   const rect=button.getBoundingClientRect()
+   pointer('down',rect.x+rect.width/2,rect.y+rect.height/2)
+   const x=side<0?0:innerWidth
+   pointer('move',x,innerHeight-20);pointer('up',x,innerHeight-20)
+   const states=[]
+   for(let n=0;n<690;n++){
+    tick(25)
+    if(states.at(-1)!==action())states.push(action())
+    if(action()==='idle')break
+   }
+   assert(states.join('/')==='cling/climb/hang/land/idle','drag '+row+' '+side+' '+states.join('/'))
+  }
   for(const mode of ['Di chuyển','Kỹ năng','Biến hình']){
    const play=await yyyPreview(ctx,row,mode)
    for(let t=0;t<12000;t+=100)play(t)
@@ -60,3 +75,4 @@ async function check(){
  }catch(e){report.textContent='FAIL '+log.join('; ')+String(e)}
 }
 check()
+
