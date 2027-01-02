@@ -11493,11 +11493,11 @@ dialog.er-student[open][data-status-screen]{
 .tg .tg-row[aria-pressed=true]{background:#eeeaff;color:#292061;border-color:transparent;box-shadow:inset 4px 0 #6242e7}
 .tg .tg-mark{display:inline-grid;place-items:center;background:#eef2f9;border-radius:9px;width:32px;height:30px;font-size:1.1em;justify-self:center}
 /* Shared grade palette for the admin roster, scale and pupil medals. */
-:is(.tg,#lumi-pupil) [data-grade=S]{--grade-bg:#fff0b9;--grade-ink:#854400;--grade-rim:#f6b823}
-:is(.tg,#lumi-pupil) [data-grade=A]{--grade-bg:#d4f8e8;--grade-ink:#006849;--grade-rim:#34ca94}
-:is(.tg,#lumi-pupil) [data-grade=B]{--grade-bg:#deeeff;--grade-ink:#144eac;--grade-rim:#77b7ff}
+:is(.tg,#lumi-pupil) [data-grade=S]{--grade-bg:#d4f8e8;--grade-ink:#006849;--grade-rim:#34ca94}
+:is(.tg,#lumi-pupil) [data-grade=A]{--grade-bg:#deeeff;--grade-ink:#144eac;--grade-rim:#77b7ff}
+:is(.tg,#lumi-pupil) [data-grade=B]{--grade-bg:#fff0b9;--grade-ink:#854400;--grade-rim:#f6b823}
 :is(.tg,#lumi-pupil) [data-grade=C]{--grade-bg:#ffe7d1;--grade-ink:#9a4009;--grade-rim:#ff9b55}
-:is(.tg,#lumi-pupil) [data-grade=D]{--grade-bg:#ebe5ff;--grade-ink:#5433ac;--grade-rim:#a68cf5}
+:is(.tg,#lumi-pupil) [data-grade=D]{--grade-bg:#ffe1e4;--grade-ink:#ae1831;--grade-rim:#f36a76}
 .tg .tg-mark[data-grade]{background:var(--grade-bg);color:var(--grade-ink)}
 .tg [role=alert]{background:#ffe3e8;color:#af213f}
 .tg .tg-scale span{flex-wrap:nowrap;line-height:1.4}
