@@ -128,9 +128,10 @@ function Gradebook({api,rooms,close,onReview}:{onReview:ReviewTopic;api:Api;room
  const [selected,pick]=useState(()=>rooms.find(published)?.id??rooms[0]?.id);
  const [subject,filter]=useState(''),[scope,apply]=useState('');
  const picker=useRef<HTMLDialogElement>(null);
- const list=rooms.filter(x=>!subject||x.subject===subject);
+ const showFilter=state.courses.length>1;
+ const list=showFilter&&subject?rooms.filter(x=>x.subject===subject):rooms;
  const room=rooms.find(x=>x.id===selected)??rooms[0];
- const papers=rooms.filter(x=>published(x)&&(!scope||x.subject===scope));
+ const papers=rooms.filter(x=>published(x)&&(!showFilter||!scope||x.subject===scope));
  const at=papers.findIndex(x=>x.id===room?.id);
  const previous=at<0?papers[0]:papers[at+1],next=at>0?papers[at-1]:undefined;
 
@@ -150,7 +151,7 @@ function Gradebook({api,rooms,close,onReview}:{onReview:ReviewTopic;api:Api;room
     <div><h2>Xem bài thi khác</h2><p>Chọn một bài thi để xem kết quả.</p></div>
     <button type="button" aria-label="Đóng danh sách" onClick={()=>picker.current?.close()}>{icon('cross')}</button>
    </div>
-   <label className="paper-filter"><span>
+   {showFilter&&<label className="paper-filter"><span>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
      <path d="M3 7h9m6 0h3M3 17h3m6 0h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/>
     </svg>Lọc theo môn học</span>
@@ -158,7 +159,7 @@ function Gradebook({api,rooms,close,onReview}:{onReview:ReviewTopic;api:Api;room
      <option value="">Tất cả môn học</option>
      {[...new Set(rooms.map(x=>x.subject))].map(s=><option key={s}>{s}</option>)}
     </select>
-   </label>
+   </label>}
    <div className="paper-labels" aria-hidden="true"><span>Bài thi</span><span>Thời gian thi</span><span>Kết quả</span></div>
    {list.map(x=>{
     const current=room?.id===x.id;
