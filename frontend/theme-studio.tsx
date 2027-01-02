@@ -21,13 +21,14 @@ const library:Art[]=[
 type Settings={original?:boolean;regular?:ThemeChoice;event?:ThemeChoice & {start:string;end:string}};
 type Data={revision:number;day:string;art:{asset:number;name:string;kind:string}[];
   choices:{major:number|null;course:number|null;settings:Settings}[]};
-type Props={api:Api;flash:(message:string,error?:boolean)=>void;majors:Major[];courses:AdminCourse[]};
+type Props={initialCourse?:number;api:Api;flash:(message:string,error?:boolean)=>void;majors:Major[];courses:AdminCourse[]};
 function label(name:string){return /^logictics$/i.test(name)?'Logistics':name}
 
 export function ThemeStudio(props:Props){
   const [data,set]=useState<Data>(),[error,setError]=useState(''),[retry,reload]=useState(0);
-  const [major,pick]=useState(props.majors.find(m=>/tin học/i.test(m.name))?.id??props.majors[0]?.id);
-  const [course,select]=useState<number|null>(null);
+  const initial=props.courses.find(c=>c.id===props.initialCourse && props.majors.some(m=>m.id===c.major));
+  const [major,pick]=useState(initial?.major??props.majors.find(m=>/tin học/i.test(m.name))?.id??props.majors[0]?.id);
+  const [course,select]=useState<number|null>(initial?.id??null);
   useEffect(()=>{
     let live=true;
     props.api<Data>(path).then(r=>{if(live)set(r)}).catch(e=>{if(live)setError(e.message)});

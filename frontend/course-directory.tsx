@@ -71,7 +71,11 @@ export function CourseDirectory({data}:{data:AdminData}){
           <td>{c.size} câu</td><td>{icon('clock')} {c.testing_seconds??90} giây/câu</td>
           <td><button className="cd-status" data-action="toggle-status" data-id={c.id} data-open={!!c.active} title={c.active?'Bấm để khóa':'Bấm để mở'}
             aria-label={(c.active?'Khóa ':'Mở ')+c.name}>{c.active?'Mở':'Khóa'}</button></td>
-          <td><div className="cd-actions">{actionIcon('Chỉnh sửa','edit','edit-item',{'data-id':c.id})}
+          <td><div className="cd-actions">
+            {actionIcon('Câu hỏi · '+c.name,'list','course-questions',{'data-id':c.id})}
+            <button type="button" className="icon-button" data-action="admin-tab" data-tab="packs" data-course={c.id}
+              title="Giao diện môn học" aria-label={'Giao diện · '+c.name}>{softIcon('palette')}</button>
+            {actionIcon('Chỉnh sửa','edit','edit-item',{'data-id':c.id})}
             {actionIcon('Sao chép cấu hình','layers','copy-course',{'data-id':c.id})}
             {actionIcon('Xóa','trash','delete-item',{'data-id':c.id})}</div></td>
         </tr>)}</tbody>

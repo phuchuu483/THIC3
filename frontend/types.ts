@@ -238,6 +238,7 @@ export interface State {
   questionStatus: ''|'1'|'0';
   questionAscending: boolean;
   courseMajor?: number;
+  themeCourse?: number;
   tablePage: number;
   sound: boolean;
   month: Date;

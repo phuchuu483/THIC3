@@ -535,6 +535,25 @@ function StudentProfile(){
     flash('Đã lưu hồ sơ.');
   }}/>;
 }
+const courseTabs = [
+  ['majors','Ngành học','layers'],
+  ['courses','Môn học','book'],
+  ['questions','Câu hỏi','question'],
+  ['packs','Giao diện môn học','palette'],
+] as const;
+function inCourseManager(){
+  return courseTabs.some(([tab])=>tab===state.adminTab);
+}
+function CourseTabs(){
+  return <nav className="course-manager-tabs" aria-label="Quản lý môn học">
+    {courseTabs.map(([tab,label,symbol])=>
+      <button type="button" key={tab} data-action="admin-tab" data-tab={tab}
+        aria-current={tab===state.adminTab?'page':undefined}>
+        {signed.softIcon(symbol)}{label}
+      </button>)}
+  </nav>;
+}
+
 function Sidebar() {
   const course=state.courses.find(c=>c.id===state.course?.id);
   const dashboard=!state.admin && course && (signed.logistics(course)||signed.isIc3Course(course));
@@ -593,27 +612,10 @@ function Sidebar() {
       <button className={'nav-entry' + cssActive(state.adminTab, 'home')} data-action="admin-tab" data-tab="home" aria-current={state.adminTab === 'home' ? 'page' : undefined}>
         {signed.softIcon('house')} Trang chủ
       </button>
-      <div className="admin-course-group">
-
-      <button className="nav-main" data-action="menu" aria-expanded={state.menuOpen} aria-controls="admin-course-submenu">
-          {signed.softIcon('book')} Quản lý môn học {icon('chevron')}
-        </button>
-        <div id="admin-course-submenu" className="course-accordion" inert={!state.menuOpen}>
-          <div className="course-accordion-clip">
-            <div className="nav-sub">
-              {[
-                ['majors', 'Tên ngành'],
-                ['courses', 'Danh sách môn học'],
-                ['questions', 'Câu hỏi'],
-              ].map(([t, n]) => (
-                <button key={t} className={'nav-entry' + cssActive(state.adminTab, t)} data-action="admin-tab" data-tab={t}>
-                  {signed.softIcon(t==='majors'?'layers':t==='courses'?'book':'question')}{n}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <button className={'nav-entry'+cssActive(inCourseManager(),true)} data-action="admin-tab" data-tab="courses"
+        aria-current={inCourseManager()?'page':undefined}>
+        {signed.softIcon('book')} Quản lý môn học
+      </button>
       <button
         className={'nav-entry' + String(cssActive(state.adminTab, 'users'))}
         data-action="admin-tab"
@@ -627,9 +629,6 @@ function Sidebar() {
       {state.user?.localGrades&&<button className={'nav-entry'+cssActive(state.adminTab,'grades')} data-action="admin-tab" data-tab="grades">{signed.softIcon('book')} Bảng điểm Testing</button>}
       <button className={'nav-entry'+cssActive(state.adminTab,'submissions')} data-action="admin-tab" data-tab="submissions">
         {signed.softIcon('clipboard')} Quản lý bài làm
-      </button>
-      <button className={'nav-entry' + cssActive(state.adminTab, 'packs')} data-action="admin-tab" data-tab="packs">
-        {signed.softIcon('palette')} Gói chủ đề
       </button>
       <button className={'nav-entry'+cssActive(state.adminTab==='achievements'?'shop-manager':state.adminTab,'shop-manager')} data-action="admin-tab" data-tab="shop-manager">
         {signed.softIcon('gift')} Quản lý phần thưởng
@@ -1062,7 +1061,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
           {state.admin ? (
             <>
               <div className="admin-banner-title">
-                {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:state.adminTab==='questions'?<><h1>Ngân hàng câu hỏi</h1><p>Trang chủ › Câu hỏi</p></>:state.adminTab==='majors'?<><h1>Quản lý ngành học</h1><p>Trang chủ › Tên ngành</p></>:state.adminTab==='courses'?<><h1>Quản lý môn học</h1><p>Trang chủ › Danh sách môn học</p></>:state.adminTab === 'packs' ? <h1>Gói chủ đề</h1> : state.adminTab === 'grades' ? <h1>Bảng điểm học sinh</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
+                {state.adminTab==='rooms'?<h1>Phòng thi</h1>:state.adminTab==='play'?<h1>Quản lý Lumi Play</h1>:state.adminTab==='progression'?<h1>Điểm &amp; cấp độ</h1>:state.adminTab==='community'?<h1>Cộng đồng</h1>:state.adminTab==='giftcodes'?<><h1>Quản lý Gift code</h1><p>Trang chủ › Gift code</p></>:['shop-manager','achievements'].includes(state.adminTab)?<h1>Quản lý phần thưởng</h1>:inCourseManager()?<h1>Quản lý môn học</h1> : state.adminTab === 'grades' ? <h1>Bảng điểm học sinh</h1> : state.adminTab === 'submissions' ? <h1>Quản lý bài làm</h1> : state.adminTab === 'users' ? <h1>Quản lý người dùng</h1> : state.adminTab === 'online' ? <><h1>Tình trạng hoạt động</h1><p className="activity-sync" data-error={activityStatus==='Không thể cập nhật'}>{activityStatus || 'Đang cập nhật…'}</p></> : state.adminTab==='profile'?<h1>Tài khoản</h1>:<><h1>Tổng quan</h1><p>{new Date().toLocaleDateString('vi-VN',{dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'})}</p></>}
               </div>
               <signed.AdminHeaderTools api={api} name={titleName()} fetchHistory={fetchNoticeHistory} />
             </>
@@ -1088,6 +1087,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
             : <signed.HomeDuo key={state.user.id} user={state.user.id}/>)}
           {port&&page==='home'&&shopAvailable()&&<button className="button primary" data-action="rewards-shop">🎮 Cửa hàng · Lumi Play</button>}
           {!state.admin&&page==='home'&&course&&shopAvailable()&&<signed.SavingsGoal home/>}
+          {state.admin&&inCourseManager()&&<CourseTabs/>}
           {children}
         </main>
       </div>
@@ -2319,7 +2319,7 @@ function Learning() {
             refresh={loadAdmin}
           />
         ) : (
-          state.adminData && state.adminTab === 'packs' ? <adminPanels.ThemeStudio majors={state.adminData.majors.filter(m=>m.active)} courses={state.adminData.courses} api={api} flash={flash}/> : <adminPanels.AdminView api={api} key={state.adminTab}/>
+          state.adminData && state.adminTab === 'packs' ? <adminPanels.ThemeStudio initialCourse={state.themeCourse} majors={state.adminData.majors.filter(m=>m.active)} courses={state.adminData.courses} api={api} flash={flash}/> : <adminPanels.AdminView api={api} key={state.adminTab}/>
         )}
       </Layout>
     );
@@ -2721,7 +2721,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       if (!isTable(tab) && tab !== 'achievements' && tab !== 'shop-manager' && tab !== 'community' && tab !== 'online' && tab !== 'rooms' && tab !== 'submissions' && !(tab==='grades'&&state.user?.localGrades) && tab !== 'play' && tab !== 'progression' && tab !== 'giftcodes' && tab !== 'profile' && tab !== 'packs' && tab !== 'home') return;
       state.courseMajor=tab==='courses'?Number(element.dataset.major)||0:undefined;
       if(tab==='questions'){await ensureQuestions();state.questionAscending=true;}
-      if(['majors','courses','questions'].includes(tab))state.menuOpen=true;
+      state.themeCourse=tab==='packs'?Number(element.dataset.course)||undefined:undefined;
       state.adminTab = tab;
       state.search = '';
       state.tablePage = 0;

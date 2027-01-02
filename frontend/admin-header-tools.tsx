@@ -9,16 +9,16 @@ import { fmtDate, icon, state } from './shared';
 export type SentNotice = {id:number; body:string; sent:number; audience:string|null; delivered:number};
 
 const destinations=[
- ['home','Trang chủ'],['majors','Tên ngành'],['courses','Danh sách môn học'],
+ ['home','Trang chủ'],['majors','Ngành học','Tên ngành'],['courses','Quản lý môn học','Danh sách môn học'],
  ['questions','Ngân hàng câu hỏi'],['users','Quản lý người dùng'],['online','Tình trạng hoạt động'],
- ['submissions','Quản lý bài làm'],['packs','Gói chủ đề'],['shop-manager','Quản lý phần thưởng'],
+ ['submissions','Quản lý bài làm'],['packs','Giao diện môn học','Gói chủ đề'],['shop-manager','Quản lý phần thưởng'],
  ['giftcodes','Gift code'],['profile','Thông tin admin']
 ];
 const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
 function AdminSearch({onFocus}:{onFocus:()=>void}){
  const [query,setQuery]=useState('');
  const options=state.user?.localGrades?[...destinations,['grades','Bảng điểm Testing']]:destinations;
- const matches=options.filter(([,label])=>normalize(label).includes(normalize(query)));
+ const matches=options.filter(([,label,alias])=>normalize(label+" "+(alias||"")).includes(normalize(query)));
  return <div className="lumi-find" onFocus={onFocus} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setQuery('')}}
    onKeyDown={e=>{
      if(e.key==='Escape')setQuery('');
