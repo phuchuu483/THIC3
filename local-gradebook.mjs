@@ -27,7 +27,7 @@ const reviewGrade=`CASE
  WHEN r.scale_version=1 AND coalesce(r.rating,r.grade)='D' THEN 'C'
  ELSE nullif(coalesce(r.rating,r.grade),'default') END`;
 function ratingFor(selection,auto){
- return selection==null?{mode:'auto',effective:auto}:{mode:'manual',effective:selection};
+ return selection==null?{mode:'auto',effective:auto??'B'}:{mode:'manual',effective:selection};
 }
 const topics=['','Kiến thức công nghệ','Công dân số','Quản lý thông tin','Sáng tạo nội dung','Giao tiếp','Cộng tác','An toàn và bảo mật'];
 const finished="course=? AND mode='testing' AND ended IS NOT NULL AND lesson>0";

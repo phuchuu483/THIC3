@@ -3,7 +3,7 @@ import type {Api} from './studio-model';
 import {icon} from './shared';
 
 type Score={lesson:number;correct:number;total:number;blank:number;ended:number};
-type Course={effective:string|null;mode:'auto'|'manual';id:number;name:string;room:string|null;lessons:number[];scores:Score[];average:number|null;auto:string|null;
+type Course={effective:string;mode:'auto'|'manual';id:number;name:string;room:string|null;lessons:number[];scores:Score[];average:number|null;auto:string|null;
  review:{grade:string|null;comment:string;stamp:number;author:string|null}|null};
 const pct=(n:number)=>n.toLocaleString('vi-VN',{maximumFractionDigits:2})+'%';
 const percent=(s:Score)=>100*s.correct/s.total;
@@ -56,7 +56,7 @@ function Report({c,first}:{c:Course;first:string}){
  return <>
   <div className="pg-hero">
    {grade&&<Medal grade={grade}/>}
-   <div><h2>{first||'Em'} · {grade?'Xếp loại '+grade:'Chưa xếp loại'}</h2>
+   <div><h2>{first||'Em'} · Xếp loại {grade}</h2>
     <p>Em đã nộp {scores.length} trong {lessons.length} bài Testing.</p>
     <div className="pg-numbers"><div><b>{average===null?'—':pct(average)}</b><small>Điểm trung bình</small></div>
      <div><b>{best?pct(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
@@ -72,7 +72,7 @@ function Report({c,first}:{c:Course;first:string}){
    <aside className="pg-panel"><h2>Giáo viên nhận xét</h2>
     {review?.comment?<><div className="pg-teacher"><span className="pg-avatar">✎</span><div><b>{review.author||'Giáo viên'}</b><small>Ngày {date(review.stamp)}</small></div></div>
      <div className="pg-letter">{review.comment}</div></>:<p className="pg-teacher">Thầy cô chưa có nhận xét.</p>}
-    <p>{c.mode==='manual'?'Giáo viên xếp loại '+grade+'.':!c.auto?'Em hãy nộp bài Testing đầu tiên để được xếp loại.':'Xếp loại tự động theo điểm Testing.'}</p>
+    <p>{c.mode==='manual'?'Giáo viên xếp loại '+grade+'.':!c.auto?'Em được xếp loại B cho đến khi nộp bài Testing đầu tiên.':'Xếp loại tự động theo điểm Testing.'}</p>
     <details className="pg-scale"><summary>Thang xếp loại<span className="arr">⌄</span></summary>
      <p><b data-grade="S">S</b>Đúng mọi câu ở tất cả các bài Testing</p>
      <p><b data-grade="A">A</b>Từ 80% khi chưa đạt S</p><p><b data-grade="B">B</b>Từ 60% đến dưới 80%</p><p><b data-grade="C">C</b>Dưới 60%</p><p><b data-grade="D">D</b>Do giáo viên chọn thủ công</p>

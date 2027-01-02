@@ -4,7 +4,7 @@ import type {AdminCourse} from './types';
 import {softIcon} from './admin-icons';
 
 type Score={lesson:number;correct:number;total:number;id:number;ended:number};
-type Student={id:number;name:string;username:string;room:string|null;average:number|null;auto:string|null;effective:string|null;mode:'auto'|'manual';grade:string|null;revision:number|null;scores:Score[]};
+type Student={id:number;name:string;username:string;room:string|null;average:number|null;auto:string|null;effective:string;mode:'auto'|'manual';grade:string|null;revision:number|null;scores:Score[]};
 type List={lessons:number[];people:Student[]};
 type Review={id:number;author:string|null;stamp:number;comment:string;grade:string|null;average:number|null};
 type Miss={lesson:number;number:number|null;topic:string;body:string;image?:string;correct:string;common?:string;total:number;wrong:number;blank:number;explanation?:string};
@@ -42,7 +42,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
  const [search,setSearch]=useState(''),[band,setBand]=useState('*'),[page,setPage]=useState(0);
  const term=normalize(search);
  const matches=people.filter(r=>(room==='*'||(r.room||'')===room)
-  &&(band==='*'||(r.effective??'-')===band)&&normalize(r.name).includes(term));
+  &&(band==='*'||r.effective===band)&&normalize(r.name).includes(term));
  const start=Math.min(page,Math.max(0,Math.ceil(matches.length/pageSize)-1))*pageSize;
  const rows=matches.slice(start,start+pageSize);
  function reset(){setSearch('');setBand('*');setPage(0);choose(0)}
@@ -79,7 +79,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
   try{
    await api(path,'POST',{course,student:p.id,action:'save',grade:grade||null,comment,revision:p.revision,attempts:p.scores.map(s=>s.id)});
    notify(true);
-   if(band!=='*'&&band!==(grade||p.auto||'-')){
+   if(band!=='*'&&band!==(grade||p.auto||'B')){
     setPage(Math.floor(people.filter(r=>(room==='*'||(r.room||'')===room)&&normalize(r.name).includes(term)).indexOf(p)/pageSize));
     setBand('*');
    }
@@ -105,7 +105,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
      <input type="search" aria-label="Tìm tên học sinh" placeholder="Tìm tên học sinh…" value={search} disabled={saving}
       onChange={e=>change(()=>{setSearch(e.target.value);setPage(0);choose(0)})}/>
      <select aria-label="Lọc xếp loại" disabled={saving} value={band} onChange={e=>change(()=>{setBand(e.target.value);setPage(0);choose(0)})}>
-      <option value="*">Xếp loại</option>{bands.map(g=><option key={g}>{g}</option>)}<option value="-">Chưa xếp loại</option>
+      <option value="*">Xếp loại</option>{bands.map(g=><option key={g}>{g}</option>)}
      </select>
     </div>
     <div className="tg-row"><span>Học sinh</span><span>Điểm TB</span><span>Loại</span></div>
@@ -130,7 +130,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
      <div className="tg-person"><h2>{p.name||'Chưa có tên'}</h2><small>{roomName(p)} · {levels.find(c=>c.id===course)?.name}</small></div>
      <div><small>Đã làm</small><b>{p.scores.length}/{lessons.length} bài</b></div>
      <div><small>Điểm TB</small><b>{pct(p.average)}</b></div>
-     <div><small>Xếp loại</small>{p.effective?<Mark grade={p.effective}/>:<em>Chưa xếp loại</em>}</div>
+     <div><small>Xếp loại</small><Mark grade={p.effective}/></div>
     </div>
     <h2>{softIcon('book')}Kết quả Testing</h2>
     <div className="tg-scores">{lessons.map(n=>{

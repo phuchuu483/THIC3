@@ -35,8 +35,9 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  await post(path,{course,action:'list'},kid.cookie,403);
  const list=async()=>(await call('list')).people[0];
  assert.equal((await list()).auto,null);
- assert.equal((await list()).effective,null);
- assert.equal((await mine()).effective,null);
+ assert.equal((await list()).average,null);
+ assert.equal((await list()).effective,'B');
+ assert.equal((await mine()).effective,'B');
  const manualD={revision:null,attempts:[],grade:'D',comment:''};
  await post(path,{action:'save',course,student,...manualD},kid.cookie,403);
  await call('save',{revision:null,attempts:[],grade:'E',comment:''},400);
