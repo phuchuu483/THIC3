@@ -11747,3 +11747,64 @@ dialog.er-student[open][data-status-screen]{
 #lumi-pupil .pg-numbers{flex-wrap:wrap}
 #lumi-pupil summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @container(max-width:360px){#lumi-pupil .pg-numbers div+div{padding:0;border:0}#lumi-pupil .pg-row strong{font-size:15px}}
+/* Student exam history – keep the full answer renderer in the review column. */
+.er-grades .grade-banner.grade-summary{grid-template-columns:minmax(0,1.25fr) auto minmax(0,1fr);gap:20px;padding:14px 2vw;overflow-wrap:anywhere}
+.grade-meta .grade-arrows{margin-bottom:7px;font-size:1.08em}
+.grade-meta strong{flex:0 1 auto;max-width:75%}
+.grade-meta small,.grade-result small{display:block;margin-top:4px;color:#345479;font-weight:600}
+.grade-result,.grade-award{display:flex;align-items:center;gap:14px}
+.grade-result{border-left:1px solid #9fcdf3;padding-left:2vw}
+.grade-result strong{font-size:clamp(26px,2.3vw,40px);font-weight:900}
+.grade-result b[data-pass]{display:inline-block;font-size:15px;border-radius:10px;background:#ffe6e6;color:#a32135;padding:3px 10px}
+.grade-result b[data-pass=true]{background:#d9fbea;color:#036342}
+.grade-result .grade-score>div{width:clamp(84px,7.2vw,115px)}
+.grade-award{padding-left:1vw}
+.er .grade-award button{display:grid;justify-items:center;border:0;padding:0;background:none;box-shadow:none;min-width:0}
+.grade-award button span{display:grid;justify-items:center;width:166px;max-width:100%;background:linear-gradient(135deg,#fff9dc,white,#fff3c5);border:4px double #dba746;color:#122654;padding:7px 5px 13px;font-size:17px;font-weight:900;transform:rotate(-3deg);box-shadow:0 4px 12px #10275321}
+.grade-award img{width:24px}
+.grade-award small{font-size:12px;font-weight:650}
+.grade-award button b{position:relative;margin-top:-8px;padding:7px 13px;color:white;background:#0865e5;border-radius:12px;font-size:15px}
+.er-grades .grade-certificate{margin:auto;width:min(94vw,900px);max-height:94dvh;overflow:auto;border:none;padding:0;border-radius:18px}
+.grade-certificate::backdrop{background:#10275399}
+.er .lr-panel.grade-skills{width:100%;border:1px solid #c5def8;color:inherit;font:inherit;border-radius:15px}
+.grade-skills summary{display:flex;align-items:center;gap:16px;cursor:pointer;padding:13px 20px;list-style:none}
+.grade-skills summary>b{font-size:1.14em}
+.grade-skills summary>span{padding-left:16px;border-left:1px solid #bed5f0}
+.grade-skills summary strong{margin-left:auto;color:#065dd3;white-space:nowrap}
+.grade-skills summary strong:after{content:"⌄";margin-left:8px}
+.grade-skills[open] summary strong:after{content:"⌃"}
+.grade-skills:not([open]) strong span:last-child,.grade-skills[open] strong span:first-child{display:none}
+.grade-analysis{padding:0 18px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));align-items:start;gap:16px}
+.grade-analysis .lr-advice{margin:0}
+.er.er-grades .er-review .er-numbers{grid-template-columns:repeat(5,minmax(0,1fr))}
+.grade-list .grade-only{display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid #dbe9fa;padding-top:12px;cursor:pointer;font-weight:650}
+.er .grade-only input{appearance:none;display:block;cursor:pointer;width:42px;height:24px;background:#a7b5c8;border:none;border-radius:20px;padding:3px;margin:0;min-height:0}
+.grade-only input:before{display:block;content:"";width:18px;height:18px;border-radius:50%;background:white}
+.er .grade-only input:checked{background:#0765df}
+.grade-only input:checked:before{transform:translateX(18px)}
+.er-grades .er-review .exercise,.er-grades .exercise>div,.er-grades .exercise .choices{height:auto;max-height:none;min-width:0;overflow:visible;overflow-wrap:anywhere}
+.er-grades .exercise :is(h3,.choice-text,.grade-tip p){white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
+.er-grades .exercise .choice{height:auto;max-height:none}
+@media(max-width:1100px){
+ .er-grades .grade-banner.grade-summary{grid-template-columns:1fr auto auto;background:#ddf2ff;gap:10px}
+ .grade-award .course-companion{display:none}
+ .grade-award button span{width:138px}
+}
+@media(max-width:800px){
+ .er-grades .grade-banner.grade-summary{grid-template-columns:1fr auto;padding:14px}
+ .grade-meta{grid-column:1/-1}
+ .grade-result{border:none;padding:0;gap:8px;flex-wrap:wrap}
+ .grade-result .grade-score>div{width:66px}
+ .grade-skills summary{flex-wrap:wrap;gap:6px;padding:12px}
+ .grade-skills summary>span{order:3;width:100%;border:0;padding:0}
+ .grade-analysis{padding:0 10px 10px}
+}
+@media(max-width:500px){
+ .grade-award button span{width:112px;font-size:13px}
+ .grade-award button b{padding:6px;font-size:13px}
+ .grade-result strong{font-size:22px}
+ .grade-result small{font-size:12px}
+ .grade-skills summary>b{font-size:1em}
+ .er.er-grades .er-review .exercise .choice{grid-template-columns:auto minmax(0,1fr);gap:6px}
+ .er-grades .choice-result{grid-column:2;white-space:normal}
+}

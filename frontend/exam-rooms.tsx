@@ -1,3 +1,4 @@
+import {Certificate} from './exam-certificate';
 import {PupilGrades} from './pupil-grades';
 import {Companion} from './companion';
 import {ExamReport,type Report} from './exam-report';
@@ -25,23 +26,61 @@ const percent=(value:number,total:number)=>Math.round(value*100/total);
 const published=(x:MyRoom)=>!!(x.released&&x.joined&&x.submitted&&x.correct!=null);
 const resultText=(x:MyRoom)=>!x.joined?'Vắng':published(x)?x.correct+'/'+x.total+' câu đúng':'Chờ công bố điểm';
 const grades=['Đúng','Sai','Bỏ trống'] as const;
-function GradeReview({api,room}:{api:Api;room:MyRoom}){
+function GradeReview({api,room,nav}:{api:Api;room:MyRoom;nav:React.ReactNode}){
+ const certificate=useRef<HTMLDialogElement>(null);
+ const subject=room.subject.replace(/^IC3 Spark Level/i,'IC3 Spark GS6 · Level');
+ const score=published(room)?percent(room.correct!,room.total):null;
  const [review,setReview]=useState<Review>(),[index,jump]=useState(0);
  const [filter,select]=useState(''),[error,warn]=useState(false),[retry,reload]=useState(0);
  useEffect(()=>{
+  if(!published(room))return;
   let active=true;
-  api<Review>(path+'?review='+room.id).then(data=>{if(active)setReview(data)})
+  api<Review>(path+'?review='+room.id).then(data=>{if(active){
+   const wrong=data.questions.findIndex((q,i)=>data.answers[i]!=null&&data.answers[i]!==q.answer);
+   jump(Math.max(0,wrong));setReview(data);
+  }})
    .catch(()=>{if(active)warn(true)});
   return ()=>{active=false};
- },[api,room.id,retry]);
- if(error)return <p role="alert">Không tải được bài thi. <button onClick={()=>{warn(false);reload(v=>v+1)}}>Thử lại</button></p>;
- if(!review)return <p role="status">Đang tải bài thi…</p>;
+ },[api,room.id,room.released,room.submitted,room.joined,room.correct,retry]);
+ const report=review?.report;
+ const banner=<div className="grade-banner grade-summary">
+  <div className="grade-meta">
+   {nav}
+   <h2>{subject}</h2>
+   <div>{sourceName(room)}</div>
+   <small>{date(room.starts)} – {date(room.ends)}</small>
+  </div>
+  <div className="grade-result" aria-live="polite">
+   {score!==null&&<div className="grade-score"><div style={{background:'conic-gradient(#0878fe '+score+'%,#ccdfef 0)'}}><b>{score}%</b></div></div>}
+   {report?<div>
+    <div><strong>{report.points.toLocaleString('vi-VN')}</strong> / 1.000</div>
+    <b data-pass={report.passed}>{report.passed?'✓ Đạt':'Chưa đạt'}</b>
+    <small>Mức đạt {room.passScore} điểm</small>
+   </div>:<b>{resultText(room)}</b>}
+  </div>
+  <div className="grade-award">
+   {report?.passed&&<button aria-haspopup="dialog" onClick={()=>certificate.current?.showModal()}>
+    <span aria-hidden="true"><img src="/assets/lumi-192.png" alt=""/>CHỨNG CHỈ<small>{report.name}</small></span>
+    <b>Xem chứng chỉ</b>
+   </button>}
+   {!!state.home?.ui?.theme?.mascot&&<Companion/>}
+  </div>
+ </div>;
+ if(score===null)return banner;
+ if(error)return <>{banner}<p role="alert">Không tải được bài thi. <button onClick={()=>{warn(false);reload(v=>v+1)}}>Thử lại</button></p></>;
+ if(!review)return <>{banner}<p role="status">Đang tải bài thi…</p></>;
  const marks=review.questions.map((q,i)=>review.answers[i]==null?'Bỏ trống':review.answers[i]===q.answer?'Đúng':'Sai');
  const visible=marks.map((_,i)=>i).filter(i=>!filter||filter===marks[i]);
  const at=visible.indexOf(index),q=review.questions[index];
- if(!q)return <p>Chưa có câu hỏi để xem lại.</p>;
+
  return <>
-  <ExamReport room={room} report={review.report}/>
+  {banner}
+  {report?.passed&&<dialog className="grade-certificate" ref={certificate} aria-label="Chứng chỉ" onCancel={e=>e.stopPropagation()}>
+   <div className="lr-panel"><Certificate room={room} name={report.name} points={report.points} correct={room.correct!}
+    subject={subject} back={()=>certificate.current?.close()}/></div>
+  </dialog>}
+  <ExamReport compact room={room} report={review.report}/>
+  {!q?<p>Chưa có câu hỏi để xem lại.</p>:
   <div className="er-review" data-study-track="ic3">
   <section className="er-panel grade-list">
    <div className="er-bar"><h2>{icon('clipboard')} Danh sách câu hỏi</h2>
@@ -55,6 +94,10 @@ function GradeReview({api,room}:{api:Api;room:MyRoom}){
    })}</div>
    <div className="er-numbers">{visible.map(i=><button key={i} data-grade={marks[i]} aria-label={'Câu '+(i+1)+' · '+marks[i]}
     aria-current={i===index?'step':undefined} onClick={()=>jump(i)}>{i+1}</button>)}</div>
+   <label className="grade-only">Chỉ xem câu sai
+    <input type="checkbox" role="switch" checked={filter==='Sai'} disabled={!marks.includes('Sai')}
+     onChange={e=>{select(e.target.checked?'Sai':'');if(e.target.checked&&marks[index]!=='Sai')jump(marks.indexOf('Sai'))}}/>
+   </label>
   </section>
   <section className="er-panel exercise">
    <div className="er-bar">
@@ -70,7 +113,7 @@ function GradeReview({api,room}:{api:Api;room:MyRoom}){
     {q.explanation&&<div className="grade-tip"><strong>💡 Giải thích</strong><p>{q.explanation}</p></div>}
    </div>
   </section>
- </div></>
+ </div>}</>
 }
 
 function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
@@ -83,7 +126,7 @@ function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
  const papers=rooms.filter(x=>published(x)&&(!scope||x.subject===scope));
  const at=papers.findIndex(x=>x.id===room?.id);
  const previous=at<0?papers[0]:papers[at+1],next=at>0?papers[at-1]:undefined;
- const score=room&&published(room)?percent(room.correct!,room.total):null;
+
  return <>
   <header className="er-bar er-panel grade-head">
    <h2><img src="/assets/lumi-192.png" alt="Lumi"/>Bảng điểm của em</h2>
@@ -105,23 +148,12 @@ function Gradebook({api,rooms,close}:{api:Api;rooms:MyRoom[];close:()=>void}){
     <strong>{resultText(x)}{published(x)&&' · '+percent(x.correct!,x.total)+'%'}</strong>
    </button>)}
   </dialog>
-  {testing?<PupilGrades api={api} first={state.user?.first||""} initial={state.course?.id}/>:!room?<p>Chưa có ca thi nào kết thúc.</p>:<>
-   <div className="grade-banner">
-    <div><h2>{room.title}</h2><b>{room.subject} · Testing · {sourceName(room)}</b>
-     <p>{date(room.starts)} – {date(room.ends)}</p>
-     <div className="grade-arrows">
-      <button disabled={!previous} onClick={()=>pick(previous.id)}>{icon('left')} Bài thi trước</button>
-      <button disabled={!next} onClick={()=>next&&pick(next.id)}>Bài thi tiếp {icon('right')}</button>
-     </div>
-    </div>
-    <div className="grade-score" aria-live="polite">
-     {score!==null&&<div style={{background:'conic-gradient(#0878fe '+score+'%,#ccdfef 0)'}}><b>{score}%</b></div>}
-     <strong>{resultText(room)}</strong>
-    </div>
-    {!!state.home?.ui?.theme?.mascot&&<Companion/>}
-   </div>
-   {published(room)&&<GradeReview key={room.id} api={api} room={room}/>}
-  </>}
+  {testing?<PupilGrades api={api} first={state.user?.first||""} initial={state.course?.id}/>:!room?<p>Chưa có ca thi nào kết thúc.</p>:
+   <GradeReview key={room.id} api={api} room={room} nav={<div className="grade-arrows">
+    <button aria-label="Bài thi trước" disabled={!previous} onClick={()=>pick(previous.id)}>{icon('left')}</button>
+    <strong>{/^ca thi/i.test(room.title)?room.title:'Ca thi '+room.title}</strong>
+    <button aria-label="Bài thi tiếp" disabled={!next} onClick={()=>next&&pick(next.id)}>{icon('right')}</button>
+   </div>}/>}
  </>
 }
 export function GradebookLink(){
