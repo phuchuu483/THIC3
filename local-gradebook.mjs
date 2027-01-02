@@ -13,11 +13,19 @@ export function setupGradebook(db){
  if(!columns.includes('rating')){
   db.exec("ALTER TABLE testing_reviews ADD COLUMN rating TEXT CHECK(rating IN ('default','S','A','B','C','D'))");
  }
- // Existing rating CHECK constraints cannot accept E. Keep past reviews intact.
+ // Compatibility with earlier databases. Never write new E ratings.
  if(!columns.includes('manual_e')){
   db.exec("ALTER TABLE testing_reviews ADD COLUMN manual_e TEXT CHECK(manual_e='E' AND rating IS NULL AND grade IS NULL OR manual_e IS NULL)");
  }
+ if(!columns.includes('scale_version')){
+  db.exec("ALTER TABLE testing_reviews ADD COLUMN scale_version INTEGER NOT NULL DEFAULT 1");
+ }
 }
+// The old manual D meant below 60%, not inclusion. Keep historical rows unchanged.
+const reviewGrade=`CASE
+ WHEN r.manual_e='E' THEN 'D'
+ WHEN r.scale_version=1 AND coalesce(r.rating,r.grade)='D' THEN 'C'
+ ELSE nullif(coalesce(r.rating,r.grade),'default') END`;
 function ratingFor(selection,auto){
  return selection==null?{mode:'auto',effective:auto}:{mode:'manual',effective:selection};
 }
@@ -67,7 +75,7 @@ function lessonPlan(query,course,size){
 function assess(scores,plan){
  const average=scores.length?scores.reduce((s,r)=>s+r.correct*100/r.total,0)/scores.length:null;
  const perfect=plan.length>0&&plan.every(p=>scores.some(s=>s.lesson===p.lesson&&s.total===p.total&&s.correct===s.total));
- const auto=average===null?null:perfect?'S':average>=90?'A':average>=75?'B':average>=60?'C':'D';
+ const auto=average===null?null:perfect?'S':average>=80?'A':average>=60?'B':'C';
  return {average,auto};
 }
 export function pupilGrades({query,get,transact},student){
@@ -79,7 +87,7 @@ export function pupilGrades({query,get,transact},student){
     const {blank}=get("SELECT count(*) blank FROM attempts a,json_each(a.answers) j WHERE a.id=? AND a.user=? AND j.type='null'",attempt,student);
     return {lesson,correct,total,ended,blank};
    });
-   const review=get(`SELECT nullif(coalesce(r.manual_e,r.rating,r.grade),'default') grade,r.comment,r.stamp,trim(u.last||' '||u.first) author
+   const review=get(`SELECT ${reviewGrade} grade,r.comment,r.stamp,trim(u.last||' '||u.first) author
     FROM testing_reviews r LEFT JOIN users u ON u.id=r.teacher WHERE r.student=? AND r.course=? ORDER BY r.id DESC LIMIT 1`,student,id);
    const assessment=assess(scores,plan);
    return {id,name,room,lessons:plan.map(p=>p.lesson),scores,...assessment,
@@ -94,7 +102,7 @@ export function gradebook({get,query,run,transact,fail,now},teacher,data){
   fail(404,'Học sinh không còn trong danh sách môn học.');
  if(action==='detail')return {
   mistakes:mistakes(query,course,student,c.size),
-  history:query(`SELECT r.id,r.stamp,r.comment,r.average,nullif(coalesce(r.manual_e,r.rating,r.grade),'default') grade,trim(u.last||' '||u.first) author
+  history:query(`SELECT r.id,r.stamp,r.comment,r.average,${reviewGrade} grade,trim(u.last||' '||u.first) author
    FROM testing_reviews r LEFT JOIN users u ON r.teacher=u.id WHERE r.course=? AND r.student=? ORDER BY r.id DESC`,course,student)
  };
  if(!['list','save'].includes(action))fail(400,'Thao tác không hợp lệ.');
@@ -108,7 +116,7 @@ export function gradebook({get,query,run,transact,fail,now},teacher,data){
   }
   const people=query(`SELECT u.id,u.username,trim(u.last||' '||u.first) name,l.room,
     (SELECT max(id) FROM testing_reviews WHERE course=g.course AND student=u.id) revision ${eligible}`,course);
-  const reviews=new Map(query(`SELECT id,nullif(coalesce(manual_e,rating,grade),'default') grade FROM testing_reviews WHERE id IN
+  const reviews=new Map(query(`SELECT id,${reviewGrade} grade FROM testing_reviews r WHERE id IN
    (SELECT max(id) FROM testing_reviews WHERE course=? GROUP BY student)`,course).map(r=>[r.id,r.grade]));
   for(const p of people){
    p.scores=scores.get(p.id)??[];
@@ -122,9 +130,9 @@ export function gradebook({get,query,run,transact,fail,now},teacher,data){
    if(!p||p.revision!==data.revision||JSON.stringify(p.scores.map(r=>r.id))!==JSON.stringify(data.attempts))
     fail(409,'Điểm hoặc nhận xét đã thay đổi. Hãy tải lại bảng điểm.');
    if(typeof data.comment!=='string'||data.comment.length>500||
-      (data.grade!==null&&!['S','A','B','C','D','E'].includes(data.grade)))fail(400,'Kiểm tra lại xếp loại và nhận xét.');
-   run('INSERT INTO testing_reviews(student,course,teacher,stamp,average,rating,manual_e,comment) VALUES(?,?,?,?,?,?,?,?)',
-    student,course,teacher.id,now(),p.average,data.grade==='E'?null:data.grade,data.grade==='E'?'E':null,data.comment.trim());
+      (data.grade!==null&&!['S','A','B','C','D'].includes(data.grade)))fail(400,'Kiểm tra lại xếp loại và nhận xét.');
+   run('INSERT INTO testing_reviews(student,course,teacher,stamp,average,rating,scale_version,comment) VALUES(?,?,?,?,?,?,2,?)',
+    student,course,teacher.id,now(),p.average,data.grade,data.comment.trim());
    return {ok:true};
   }
   const lessons=plan.map(p=>p.lesson);

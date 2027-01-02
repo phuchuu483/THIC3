@@ -10,10 +10,10 @@ const percent=(s:Score)=>100*s.correct/s.total;
 const date=(stamp:number)=>new Date(stamp).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
 
 function Medal({grade}:{grade:string}){
- return <div className="pg-award" aria-hidden="true">
- <svg width="100%" viewBox="0 0 112 123"><defs><linearGradient id="lp-gold" x2=".4" y2="1"><stop stopColor="#fff3a3"/><stop offset=".57" stopColor="#ffcd43"/><stop offset="1" stopColor="#f29d15"/></linearGradient></defs>
+ return <div className="pg-award" data-grade={grade} aria-hidden="true">
+ <svg width="100%" viewBox="0 0 112 123"><defs><linearGradient id="lp-medal" x2=".4" y2="1"><stop stopColor="#fff"/><stop offset=".57" stopColor="var(--grade-bg)"/><stop offset="1" stopColor="var(--grade-rim)"/></linearGradient></defs>
 <path d="M29 65 12 118l21-7 13 12 13-47m24-11 17 53-21-7-13 12-13-47" fill="#1859ce"/><path d="M34 75 23 111l10-4 12-30m33-2 11 36-10-4-12-30" fill="#479bff"/>
-<circle cx="56" cy="49" r="47" fill="url(#lp-gold)" stroke="#efa022" strokeWidth="2"/><circle cx="56" cy="48" r="39" fill="#ffdd6b" stroke="#fff2a7" strokeWidth="4"/><circle cx="56" cy="48" r="36" fill="url(#lp-gold)" stroke="#e8a125" strokeWidth="2"/>
+<circle cx="56" cy="49" r="47" fill="url(#lp-medal)" stroke="var(--grade-rim)" strokeWidth="2"/><circle cx="56" cy="48" r="39" fill="var(--grade-bg)" stroke="#fff" strokeWidth="4"/><circle cx="56" cy="48" r="36" fill="url(#lp-medal)" stroke="var(--grade-rim)" strokeWidth="2"/>
 <path fill="#fff" d="m19 6 3 10 10 3-10 3-3 10-3-10-10-3 10-3zm75 48 2 6 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg>
  <b>{grade}</b></div>
 }
@@ -73,9 +73,9 @@ function Report({c,first}:{c:Course;first:string}){
     {review?.comment?<><div className="pg-teacher"><span className="pg-avatar">✎</span><div><b>{review.author||'Giáo viên'}</b><small>Ngày {date(review.stamp)}</small></div></div>
      <div className="pg-letter">{review.comment}</div></>:<p className="pg-teacher">Thầy cô chưa có nhận xét.</p>}
     <p>{c.mode==='manual'?'Giáo viên xếp loại '+grade+'.':!c.auto?'Em hãy nộp bài Testing đầu tiên để được xếp loại.':'Xếp loại tự động theo điểm Testing.'}</p>
-    <details className="pg-scale"><summary>Cách xếp loại tự động<span className="arr">⌄</span></summary>
-     <p><b>S</b>Đúng mọi câu ở tất cả các bài Testing</p>
-     <p><b>A</b>Từ 90% khi chưa đạt S</p><p><b>B</b>75% đến dưới 90%</p><p><b>C</b>60% đến dưới 75%</p><p><b>D</b>Dưới 60%</p>
+    <details className="pg-scale"><summary>Thang xếp loại<span className="arr">⌄</span></summary>
+     <p><b data-grade="S">S</b>Đúng mọi câu ở tất cả các bài Testing</p>
+     <p><b data-grade="A">A</b>Từ 80% khi chưa đạt S</p><p><b data-grade="B">B</b>Từ 60% đến dưới 80%</p><p><b data-grade="C">C</b>Dưới 60%</p><p><b data-grade="D">D</b>Do giáo viên chọn thủ công</p>
      <small>Hệ thống dùng lần nộp gần nhất của từng bài. Giáo viên có thể điều chỉnh xếp loại.</small>
     </details>
    </aside>

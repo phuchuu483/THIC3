@@ -14,7 +14,7 @@ const pct=(v:number|null)=>v===null?'—':v.toLocaleString('vi-VN',{maximumFract
 const percent=(s:Score)=>s.correct*100/s.total;
 const label=(m:Miss)=>'Bài '+m.lesson+(m.number?' · Câu '+m.number:'');
 const error=(e:unknown)=>e instanceof Error?e.message:'Không tải được bảng điểm.';
-const bands=['S','A','B','C','D','E'];
+const bands=['S','A','B','C','D'];
 const pageSize=8;
 const normalize=(v:string)=>v.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 const roomName=(r:Student)=>r.room?'Lớp '+r.room:'Chưa xếp lớp';
@@ -120,7 +120,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
     </div>
     <details className="tg-legend">
      <summary><b>Thang xếp loại</b> {bands.map(g=><Mark key={g} grade={g}/>)}</summary>
-     <div className="tg-scale">{['Đúng 100% mọi bài Testing','Từ 90%','75 đến dưới 90%','60 đến dưới 75%','Dưới 60%','Học sinh hòa nhập · Chỉ admin chọn thủ công'].map((t,i)=><span key={t}><Mark grade={bands[i]}/>{t}</span>)}</div>
+     <div className="tg-scale">{['Đúng 100% mọi bài Testing','Từ 80% khi chưa đạt S','Từ 60% đến dưới 80%','Dưới 60%','Học sinh hòa nhập · Chỉ admin chọn thủ công'].map((t,i)=><span key={t}><Mark grade={bands[i]}/>{t}</span>)}</div>
      <small>Trung bình các bài Testing đã nộp, lấy lần gần nhất của từng bài. Bài chưa làm không tính điểm.</small>
     </details>
    </section>
@@ -150,7 +150,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
      {detail.mistakes.length>3&&<button className="tg-link" aria-expanded={more} onClick={()=>expand(!more)}>{more?'Thu gọn':'Xem tất cả ('+detail.mistakes.length+')'}</button>}
      <div className="tg-flex tg-rating"><h2>{softIcon('edit')}Đánh giá của giáo viên</h2>
       <label className="tg-flex">Xếp loại<select aria-label="Xếp loại" disabled={saving} value={grade} onChange={e=>rate(e.target.value)}>
-       <option value="">Tự động</option>{bands.map(g=><option key={g} value={g}>{g==='E'?'E · Học sinh hòa nhập':'Thủ công · '+g}</option>)}
+       <option value="">Tự động</option>{bands.map(g=><option key={g} value={g}>{g==='D'?'D · Học sinh hòa nhập':'Thủ công · '+g}</option>)}
       </select></label>
      </div>
      <div className="tg-hint"><div className="tg-flex"><b>✦ Gợi ý nhận xét</b>
