@@ -28,7 +28,7 @@ export const fighters=[
  {id:'pet-spacegodzilla',name:'SpaceGodzilla',sheet:'SpaceGodzilla',team:'kaiju',skill:'Tia Corona',color:'#9b61ff'},
  {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'},
  {id:'pet-zzz',name:'Batman',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'},
- {id:'pet-yyy',name:'yyy',sheet:'Yyy',team:'solo',skill:'Web Catapult',color:'#ec2846'}
+ {id:'pet-yyy',name:'Spider-Man',sheet:'Yyy',team:'solo',skill:'Web Catapult',color:'#ec2846'}
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
@@ -175,6 +175,11 @@ const vegetoOrder=catalog.filter(([id])=>id==='pet-vegeto'||id.startsWith('skin-
 const oldDescriptions=new Set(['Bậc 1 · Mở sau Vegeto.','Bậc 2 · Mở sau Vegeto · SSJ4.','Bậc 3 · Mở sau Vegeto · SSJ Blue.']);
 export function orderedPetProducts(products){
  products=products.map(p=>{
+  if(p.id==='pet-yyy'||p.id.startsWith('skin-yyy-')){
+   const row=catalog.find(item=>item[0]===p.id);
+   if(row)return {...p,title:p.title===row[1].replace('Spider-Man','yyy')?row[1]:p.title,
+    description:p.description===row[4].replace('Spider-Man','yyy')?row[4]:p.description};
+  }
   if(p.id==='pet-zzz'||p.id==='skin-zzz-1'){
    const oldTitle=p.id==='pet-zzz'?'zzz':'zzz · Shadow Car';
    const row=catalog.find(item=>item[0]===p.id);
@@ -215,11 +220,17 @@ export const petSeed='INSERT OR IGNORE INTO shop_products (id,title,image,kind,c
  catalog.map(([id,name,image,category,description])=>
   "('"+id+"','"+name+"','/assets/"+image+".webp','item','"+category+"',9999,500,'"+description+"')"
  ).join(', ')+`
- ON CONFLICT(id) DO UPDATE SET title=excluded.title,
- description=CASE WHEN shop_products.description IN (
+ ON CONFLICT(id) DO UPDATE SET title=CASE
+   WHEN shop_products.id GLOB 'skin-yyy-*' AND shop_products.title<>replace(excluded.title,'Spider-Man','yyy') THEN shop_products.title
+   ELSE excluded.title END,
+ description=CASE WHEN shop_products.id GLOB 'skin-yyy-*' AND shop_products.description=replace(excluded.description,'Spider-Man','yyy')
+   THEN excluded.description WHEN shop_products.id IN ('pet-zzz','skin-zzz-1') AND shop_products.description IN (
    'Giữ rồi thả để bắn móc · Mua Shadow Car để gọi xe bằng chuột phải.',
    'Bậc 1 · Mở sau zzz.'
  ) THEN excluded.description ELSE shop_products.description END,
  version=shop_products.version+1
  WHERE (shop_products.id='pet-zzz' AND shop_products.title='zzz')
-    OR (shop_products.id='skin-zzz-1' AND shop_products.title='zzz · Shadow Car')`;
+    OR (shop_products.id='skin-zzz-1' AND shop_products.title='zzz · Shadow Car')
+    OR (shop_products.id='pet-yyy' AND shop_products.title='yyy')
+    OR (shop_products.id GLOB 'skin-yyy-*' AND (shop_products.title=replace(excluded.title,'Spider-Man','yyy')
+      OR shop_products.description=replace(excluded.description,'Spider-Man','yyy')))`;

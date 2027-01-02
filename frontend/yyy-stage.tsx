@@ -186,9 +186,9 @@ export function YyyStage({member,quality,reduced}:{member:Member;quality:number;
   const observer=new ResizeObserver(layout)
   const nav=document.querySelector('.ph-nav')
   if(nav)observer.observe(nav)
-  yyyArt(c).then(a=>{if(!abort.signal.aborted){art=a;raf=requestAnimationFrame(draw)}}).catch(e=>console.warn('Không tải được yyy',e))
+  yyyArt(c).then(a=>{if(!abort.signal.aborted){art=a;raf=requestAnimationFrame(draw)}}).catch(e=>console.warn('Không tải được Spider-Man',e))
   return ()=>{abort.abort();observer.disconnect();cancelAnimationFrame(raf)}
  },[member.lane,quality,reduced])
- const title='yyy · Bấm để đánh gần · Bấm đúp để phóng tơ · Giữ để ngắm · Xoay rồi thả hoặc bấm 3 lần để bắn liên tục'+(member.forms.length>1?' · Chuột phải để đổi dạng':'')
+ const title='Spider-Man · Bấm để đánh gần · Bấm đúp để phóng tơ · Giữ để ngắm · Xoay rồi thả hoặc bấm 3 lần để bắn liên tục'+(member.forms.length>1?' · Chuột phải để đổi dạng':'')
  return createPortal(<div ref={root} className="kurama-stage" data-team="solo"><canvas className="kurama-fx" aria-hidden="true"/><button type="button" hidden className="kurama-grip" title={title} aria-label={title} data-pet="pet-yyy"/></div>,document.body)
 }

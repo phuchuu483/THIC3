@@ -17,7 +17,7 @@ delete globalThis.Path2D;
 hooks.deregister();
 
 test('Thẻ khóa ghi đúng bậc liền trước kể cả khi kho trống',()=>{
- const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman','yyy'];
+ const bases=['Goku','Vegeta','Cell Dạng 1','Frieza Final Form','Naruto','Sasuke','Vegeto SSJ2','Black Goku','Gogeta SSJ2','Ichigo Shikai','Kurama','Susanoo','Inuyasha','Sesshomaru','Majin Buu','Broly','Nobita','Hashirama','Madara','Uchiha Obito','Namikaze Minato','Senju Tobirama','Doraemon','Godzilla','King Ghidorah','SpaceGodzilla','Destoroyah','Batman','Spider-Man'];
  assert.deepEqual(fighters.map(f=>petCardName(f.id)),bases);
  assert.equal(skins.length,70);
  for(const f of fighters){
@@ -267,18 +267,28 @@ test('Batman hoạt động độc lập, Batmobile mở sau Batman và có năm
  }
 })
 
-test('yyy hoạt động độc lập, ba skin nối tiếp, 500 xu mỗi món và bốn chiêu mỗi dạng',()=>{
+test('Spider-Man hoạt động độc lập, ba skin nối tiếp, 500 xu mỗi món và bốn chiêu mỗi dạng',()=>{
  const y=fighters.find(f=>f.id==='pet-yyy')
  assert.ok(y)
  assert.equal(fighters.some(f=>canDuel(y,f)||canDuel(f,y)),false)
  const forms=skins.filter(s=>s.owner===y.id)
+ assert.equal(y.name,'Spider-Man')
+ assert.equal(missingSkinRequirement(forms[0].id,()=>false),'Spider-Man')
  assert.deepEqual(forms.map(s=>s.name),['Black Symbiote','Iron Spider','Cosmic Spider'])
  const db=new DatabaseSync(':memory:')
  try{
   for(const file of ['shop-products','shop-settings'])db.exec(readFileSync(new URL('./cloud/'+file+'.sql',import.meta.url),'utf8'))
   db.exec(petSeed)
+  db.exec(`UPDATE shop_products SET title=replace(title,'Spider-Man','yyy'),description=replace(description,'Spider-Man','yyy')
+    WHERE id='pet-yyy' OR id GLOB 'skin-yyy-*'`)
   db.exec(petSeed)
   const ids=[y.id,...forms.map(s=>s.id)]
+  const rows=db.prepare("SELECT title,description,version FROM shop_products WHERE id='pet-yyy' OR id GLOB 'skin-yyy-*' ORDER BY id")
+  const renamed=rows.all()
+  assert.deepEqual(renamed.map(p=>p.title),['Spider-Man',...forms.map(s=>'Spider-Man · '+s.name)])
+  assert.ok(renamed.every(p=>!p.description.includes('yyy')))
+  db.exec(petSeed)
+  assert.deepEqual(rows.all(),renamed)
   for(const [row,id] of ids.entries()){
    const product=db.prepare('SELECT original,image FROM shop_products WHERE id=?').get(id)
    assert.equal(product.original,500)
