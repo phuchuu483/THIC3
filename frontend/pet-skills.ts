@@ -1,3 +1,4 @@
+import {spiritSkills} from './spirit-effects'
 import {formSkill,type Kind} from './fighter-kits'
 import {ninjaSkill} from './ninjaSkills'
 import {yokaiSkill} from './yokaiSkills'
@@ -18,6 +19,7 @@ export function skillFor(p:Fighter,mode:'hold'|'near'|'far'|'rapid',row=0):Skill
 }
 
 export function cardSkills(p:Fighter,row:number){
+  if(p.spirit)return spiritSkills[row].join(' · ')
   const modes=['near','far','hold','rapid'] as const
   const names=new Set(modes.map(mode=>skillFor(p,mode,row).name))
   const extra=formSkill(p.sheet,row,3)

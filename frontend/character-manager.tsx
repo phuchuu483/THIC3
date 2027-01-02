@@ -28,7 +28,7 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
   </button>
  }
  const byId=new Map(items.map(p=>[p.id,p]))
- const list=fighters.filter(f=>byId.has(f.id)&&key(f.name+' '+byId.get(f.id)?.title).includes(key(query)))
+ const list=fighters.filter(f=>byId.has(f.id)&&key((f.spirit?'Linh thú ':'')+f.name+' '+byId.get(f.id)?.title).includes(key(query)))
  const current=list.find(p=>p.id===selected)??list[0]
  const base=current&&byId.get(current.id)
  const forms=(id:string)=>skins.filter(s=>s.owner===id&&byId.has(s.id))
@@ -49,17 +49,17 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
    <h2>{softIcon('paw')} Nhân vật <small>{list.length}</small></h2>
    <label>{icon('search')}<input type="search" aria-label="Tìm nhân vật" placeholder="Tìm nhân vật..." value={query} onChange={e=>search(e.target.value)}/></label>
    <div className="cm-roster">{list.map(f=><button key={f.id} aria-pressed={f===current} onClick={()=>{select(f.id);filter('')}}>
-    <img loading="lazy" decoding="async" alt="" src={listThumbnail(byId.get(f.id)!.image)}/><b>{f.name}</b><small>{forms(f.id).length} skin</small><span aria-hidden>›</span>
+    <img loading="lazy" decoding="async" alt="" src={listThumbnail(byId.get(f.id)!.image)}/><b>{f.name}</b><small>{f.spirit?'Linh thú · 5':forms(f.id).length} skin</small><span aria-hidden>›</span>
    </button>)}</div>
    {!list.length&&<p>Không tìm thấy nhân vật.</p>}
   </aside>
   {base&&<div className="cm-main">
    <div className="tile cm-base">
-    <img src={portraitUrl(base.image)} alt=""/><div><h2>{base.title}</h2><small>Nhân vật gốc</small></div>
+    <img src={portraitUrl(base.image)} alt=""/><div><h2>{base.title}</h2><small>{current.spirit?'Linh thú · '+cardSkills(current,0):'Nhân vật gốc'}</small></div>
     <ProductPrice {...base}/>{state(base)}{tools(base)}{conditions(base)}
    </div>
    {notice&&<p role="status">{notice}</p>}
-   <header><h2>{softIcon('layers')} Skin biến hình <small>{shown.length}</small></h2>
+   <header><h2>{softIcon('layers')} {current.spirit?'Hệ khác':'Skin biến hình'} <small>{shown.length}</small></h2>
     {!!all.length&&<select aria-label="Trạng thái skin" value={status} onChange={e=>filter(e.target.value)}><option value="">Tất cả trạng thái</option><option value="1">Mở</option><option value="0">Khóa</option></select>}
    </header>
    {!shown.length&&<p className="tile cm-empty">{all.length?'Không có skin phù hợp.':current.name+' hiện chỉ có tạo hình gốc.'}</p>}
@@ -68,11 +68,11 @@ export function CharacterManager({items,users,api,busy,toggle,edit,preview,refre
     const name=p.title.startsWith(current.name+' · ')?p.title.slice(current.name.length+3):p.title
     const tag=skinTag(p.description)
     return <article className="tile cm-card" key={p.id}>
-     <header><b>#{s.requires.length}</b>{tag&&<small>{tag}</small>}{state(p)}</header>
+     <header><b>{current.spirit?'Linh thú':'#'+s.requires.length}</b>{tag&&<small>{tag}</small>}{state(p)}</header>
      <button className="cm-art" aria-label={'Xem '+name} onClick={()=>preview(p)} style={{background:'radial-gradient(ellipse closest-side,'+(hues[s.name]??current.color)+'55,transparent)'}}><img src={p.image} alt=""/></button>
      <h3>{name}</h3>
      <small>{cardSkills(current,s.row)}</small>
-     <small>Cần có {petCardName(previous)}</small>
+     <small>{current.spirit?'Mua độc lập':'Cần có '+petCardName(previous)}</small>
      <small title="Các giao dịch còn trong kho học sinh">{p.purchases??0} lượt mua · {(p.revenue??0).toLocaleString('vi-VN')} xu</small>
      {conditions(p)}
      <footer><ProductPrice {...p}/>{tools(p)}</footer>

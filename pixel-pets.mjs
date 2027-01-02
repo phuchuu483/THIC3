@@ -1,4 +1,11 @@
 // Stable product IDs bind all acquisition paths to the same student_rewards entry.
+// A spirit's base product represents Wind. All five products independently unlock the species.
+const species = [
+ ['mouse','Chuột'],['buffalo','Trâu'],['tiger','Hổ'],['rabbit','Thỏ'],['cat','Mèo'],
+ ['dragon','Rồng'],['snake','Rắn'],['horse','Ngựa'],['goat','Dê'],
+ ['monkey','Khỉ'],['rooster','Gà'],['dog','Chó'],['pig','Heo']
+];
+const spiritNote='Linh thú · Mua từng hệ độc lập. Tự phóng nguyên tố khi di chuyển. Kéo, quăng hoặc xoay để chơi.';
 export const fighters=[
  {id:'pet-goku',name:'Goku',sheet:'Goku',team:'classic',skill:'Kamehameha',color:'#0cafff'},
  {id:'pet-vegeta',name:'Vegeta',sheet:'Vegeta',team:'classic',skill:'Final Flash',color:'#ffb21d'},
@@ -28,7 +35,9 @@ export const fighters=[
  {id:'pet-spacegodzilla',name:'SpaceGodzilla',sheet:'SpaceGodzilla',team:'kaiju',skill:'Tia Corona',color:'#9b61ff'},
  {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'},
  {id:'pet-zzz',name:'Batman',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'},
- {id:'pet-yyy',name:'Spider-Man',sheet:'Yyy',team:'solo',skill:'Web Catapult',color:'#ec2846'}
+ {id:'pet-yyy',name:'Spider-Man',sheet:'Yyy',team:'solo',skill:'Web Catapult',color:'#ec2846'},
+ ...species.map(([species,name])=>({id:'pet-spirit-'+species,name,sheet:'Spirit',team:'solo',
+  spirit:species,skill:'Tự phóng nguyên tố',color:'#20af91'}))
 ];
 
 // [display name, sprite row, optional stable product number]. Classic row zero also supplies the dark-haired base.
@@ -63,6 +72,9 @@ const forms={
  Rose:[['Rosé Tím',1],['Hắc Ám',2],['Rosé Bạch Kim',3]]
 };
 export const skins=fighters.flatMap(p=>{
+ if(p.spirit)return ['Nước','Lửa','Sấm','Đất'].map((name,index)=>({
+  id:'skin-spirit-'+p.spirit+'-'+(index+1),owner:p.id,name,title:p.name+' · '+name,row:index+1,requires:[]
+ }));
  const requires=[p.id];
  return (forms[p.sheet]??[]).map(([name,row,number],index)=>{
   const id='skin-'+p.id.slice(4)+'-'+(number??index+1);
@@ -98,6 +110,7 @@ const opponentLists=new Map([
  ['pet-broly',['pet-gogeta','pet-goku','pet-vegeta']]
 ]);
 export function canDuel(a,b){
+ if(a.spirit||b.spirit)return false;
  if(a.sheet==='Tobirama'||b.sheet==='Tobirama')return false;
  if([a,b].some(p=>p.sheet==='Minato'||p.sheet==='Obito'))
   return a.sheet==='Minato'&&b.sheet==='Obito'||a.sheet==='Obito'&&b.sheet==='Minato';
@@ -123,6 +136,7 @@ function oldDuelNote(id,text){
         id==='pet-doraemon'&&text==='Đèn pin thu nhỏ · Bật cùng Nobita để giao đấu.';
 }
 const catalog=fighters.map(p=>{
+ if(p.spirit)return [p.id,p.name+' · Gió',p.id,'Nhân vật',spiritNote];
  if(p.sheet==='Yyy')return [p.id,p.name,p.id,'Nhân vật','Giữ để ngắm và thả để phóng · Xoay rồi thả để bắn 20 phát tơ.'];
  if(p.sheet==='Zzz')return [p.id,p.name,p.id,'Nhân vật','Giữ rồi thả để bắn móc · Mua Batmobile để gọi xe bằng chuột phải.'];
  if(p.team==='friends')return [p.id,p.name,p.id,'Nhân vật',friendNote];
@@ -136,6 +150,7 @@ const catalog=fighters.map(p=>{
  return [p.id,p.sheet==='Ichigo'?'Ichigo · Shikai':p.sheet==='Cell'?'Cell · Dạng 1':p.sheet==='Vegeto'?'Vegeto · SSJ2':p.name,p.sheet==='Kurama'?'kurama-pet':p.sheet==='Susanoo'?'susanoo-chibi':p.id,'Nhân vật',description];
 });
 for(const s of skins){
+ if(!s.requires.length){catalog.push([s.id,s.title,s.id,'Skin nhân vật',spiritNote]);continue;}
  const previous=s.requires.at(-1);
  const title=catalog.find(([id])=>id===previous)[1];
  const rival=s.owner==='pet-kurama'?'Indra Susanoo Mode':s.owner==='pet-susanoo'?'Asura Kurama Mode':'';
@@ -159,6 +174,7 @@ export function petCardRequirement(id,owns){
  return petCardName(owns(previous)?missing:previous);
 }
 export function petCardNote(id,text){
+ if(text===spiritNote)return text;
  const row=catalog.find(item=>item[0]===id);
  if(!row)return text;
  if((id==='pet-godzilla'||id==='pet-ghidorah')&&text===row[4])return row[4].split(' · ').at(-1);

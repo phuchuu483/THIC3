@@ -298,6 +298,7 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
     if(!d)return null;
     const skin=skins.find(s=>s.id===p.id),missing=roster.missing(p.id)
     const description=cardDescription(p)
+    const spirit=skin&&fighters.some(f=>f.id===skin.owner&&f.spirit)
     const wearing=skin&&roster.equipped(skin.owner)?.id===p.id
     return <>
       {p.tier!==undefined&&<small className="store-tier" data-tier={p.tier}>{['Thường','Không phổ biến','Hiếm','Sử thi','Huyền thoại','Thần thoại'][p.tier]}</small>}
@@ -311,9 +312,9 @@ export function Shop({play:breaks,games=false,spark=false}:{play:ReactNode;games
         <small>{p.stock?'Còn '+p.stock+' sản phẩm':'Hết hàng'}</small>
       </>}
       {infoOnly?null:missing?<button className="button" disabled>Cần có {missing}</button>:
-       p.owned && skin?<button className="button primary" aria-pressed={!!wearing}
+       p.owned && skin?<button className="button primary" disabled={!!spirit&&!!wearing} aria-pressed={!!wearing}
         onClick={()=>roster.equip(skin.owner,wearing?'':skin.id)}>
-        {wearing?'Về mặc định':'Dùng skin'}
+        {wearing?(spirit?'Đang dùng':'Về mặc định'):'Dùng skin'}
        </button>:
        p.owned ? fighters.some(f=>p.id===f.id)?
         <button className="button primary" aria-pressed={roster.active.some(f=>f.id===p.id)}

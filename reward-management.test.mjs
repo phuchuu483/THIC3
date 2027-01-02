@@ -261,6 +261,18 @@ test('Quản lý vật phẩm và huy hiệu theo tài khoản', async (t) => {
       assert.equal(chakra.products.find(p=>p.id==='skin-minato-1').owned,true);
       assert.equal((await buy('skin-minato-1')).balance,1000);
     });
+    await t.test('Mèo mua Sấm trước Gió, không cần nhân vật gốc, không thu hai lần',async()=>{
+      const account={username:'spirit-skins',fullName:'Kiểm thử linh thú',role:'user',password:newPassword,confirm:newPassword,grants:[],coins:5000};
+      await request(admin,'/admin/users',account);
+      const student=await login(account.username,account.password);
+      const buy=id=>request(student,'/student-rewards',{id,price:500});
+      const first=await buy('skin-spirit-cat-3');
+      assert.equal(first.balance,4500);
+      assert.deepEqual(first.products.filter(p=>p.id.includes('spirit-cat')&&p.owned).map(p=>p.id),['skin-spirit-cat-3']);
+      assert.equal((await buy('skin-spirit-cat-3')).balance,4500);
+      assert.equal((await buy('skin-spirit-cat-1')).balance,4000);
+      assert.equal((await buy('pet-spirit-cat')).balance,3500);
+    });
     await t.test('Nobita và Doraemon bán riêng từng skin, mua độc lập sau nhân vật gốc',async()=>{
       const account={username:'friend-skins',fullName:'Kiểm thử trang phục',role:'user',password:newPassword,confirm:newPassword,grants:[],coins:5000};
       await request(admin,'/admin/users',account);

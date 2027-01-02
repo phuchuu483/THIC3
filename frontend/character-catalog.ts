@@ -7,8 +7,9 @@ export function portrait(p:Fighter,skin?:string){
   return '/assets/'+image+'.webp'+(p.team==='friends'?'?v=closet2':p.team==='ninja'?'?v=shinobi36':p.sheet==='Gogeta'?'?v=gogeta32-2':p.sheet==='Goku'?'?v=goku32-1':newPortraits.has(p.sheet)?'?v=fighters32-1':'')
 }
 
-export const series=['Tất cả','Dragon Ball','Naruto','Bleach','Inuyasha','Doraemon','Kaiju','Siêu anh hùng']
+export const series=['Tất cả','Dragon Ball','Naruto','Bleach','Inuyasha','Doraemon','Kaiju','Siêu anh hùng','Linh thú']
 export function group(p:Fighter){
+  if(p.spirit)return 'Linh thú'
   if(p.sheet==='Zzz'||p.sheet==='Yyy')return 'Siêu anh hùng'
   if(p.team==='kaiju')return 'Kaiju'
   if(p.team==='friends')return 'Doraemon'
@@ -17,4 +18,4 @@ export function group(p:Fighter){
   if(p.team==='founders'||['Naruto','Sasuke','Kurama','Susanoo','Minato','Obito','Tobirama'].includes(p.sheet))return 'Naruto'
   return 'Dragon Ball'
 }
-export const baseNames:Record<string,string>={Yyy:'Normal',Obito:'Song Mangekyō Sharingan',Nobita:'Thường',Doraemon:'Thường',Buu:'Buu mập',Broly:'Thường',Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}
+export const baseNames:Record<string,string>={Spirit:'Gió',Yyy:'Normal',Obito:'Song Mangekyō Sharingan',Nobita:'Thường',Doraemon:'Thường',Buu:'Buu mập',Broly:'Thường',Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}

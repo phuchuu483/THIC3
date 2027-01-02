@@ -41,14 +41,16 @@ export function useRoster(user:number){
   },[key])
   const inventory=new Set(wallet?.products.filter(item=>item.owned).map(p=>p.id))
   const owns=(id:string)=>inventory.has(id)
-  const owned=fighters.filter(p=>owns(p.id))
   const available=skins.filter(s=>owns(s.id)&&!missingSkinRequirement(s.id,owns))
+  const owned=fighters.filter(p=>owns(p.id)||(p.spirit&&available.some(s=>s.owner===p.id)))
   const equipped=(id:string)=>available.find(s=>s.owner===id&&selected.includes(s.id))
+    ??(!owns(id)&&owned.some(p=>p.id===id&&p.spirit)?available.find(s=>s.owner===id):undefined)
   function row(p:Fighter){
     return equipped(p.id)?.row??baseRow(p)
   }
   function equip(owner:string,id:string){
-    if(!owns(owner)||id&&!available.some(s=>s.id===id&&s.owner===owner))return
+    if(!owned.some(p=>p.id===owner))return
+    if(id?!available.some(s=>s.id===id&&s.owner===owner):!owns(owner))return
     const ids=available.filter(s=>s.owner!==owner&&selected.includes(s.id)).map(s=>s.id)
     if(id)ids.push(id)
     try{localStorage.setItem(skinKey,JSON.stringify(ids))}catch{/* Keep this tab in sync */}
