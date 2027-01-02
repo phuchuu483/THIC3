@@ -40,7 +40,7 @@ function Mascot(){
 <g strokeWidth="5" fill="#fff7dd"><rect x="235" y="159" width="64" height="15" rx="5" stroke="#7451dc"/><rect x="229" y="144" width="63" height="13" rx="5" stroke="#f5a924"/><rect x="240" y="128" width="56" height="14" rx="5" stroke="#2196e7"/></g></svg>
 }
 function Lesson({lesson,s}:{lesson:number;s?:Score}){
- const title=<><span className="pg-idx">{lesson}</span><span>Bài {lesson}<small>{s?s.correct+'/'+s.total+' câu đúng':'Chưa nộp'}</small></span></>;
+ const title=<><span className="pg-idx">{lesson}</span><span className="pg-result">Bài {lesson}<small>{!s&&icon('clock')}{s?s.correct+'/'+s.total+' câu đúng':'Chưa nộp'}</small></span></>;
  if(!s)return <div className="pg-row pg-lesson">{title}<em/><strong>—</strong></div>;
  const n=percent(s);
  return <details className="pg-lesson">
@@ -57,22 +57,32 @@ function Report({c,first,api,onReview,picker}:{c:Course;first:string;api:Api;onR
  return <>
   {!onReview&&picker}
   <div className="pg-hero">
+<<<<<<< HEAD
    <Medal grade={grade}/>
    <div>{onReview&&picker}<h2>{first||'Em'}{grade&&' · Xếp loại '+grade}</h2>
+=======
+   {grade&&<Medal grade={grade}/>}
+   <div className="pg-overview"><div className="pg-identity">{onReview&&picker}<h2>{first||'Em'} · Xếp loại {grade}</h2></div>
+>>>>>>> 451b06f8cc8206b391c1fc5e39404f98a3a37900
     {!onReview&&<p>Em đã nộp {scores.length} trong {lessons.length} bài Testing.</p>}
     <div className="pg-numbers">
-     {onReview&&<div><b>{scores.length}/{lessons.length}</b><small>Bài Testing đã nộp</small>
+     {onReview&&<div>{icon('clipboard')}<b>{scores.length}/{lessons.length}</b><small>Bài Testing đã nộp</small>
       <progress aria-label="Số bài Testing đã nộp" value={scores.length} max={lessons.length||1}/></div>}
+<<<<<<< HEAD
      <div><b>{average===null?'—':fmtPercent(average)}</b><small>Điểm trung bình</small></div>
      <div><b>{best?fmtPercent(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
+=======
+     <div>{onReview&&icon('chart')}<b>{average===null?'—':pct(Math.ceil(average))}</b><small>Điểm trung bình</small></div>
+     <div>{onReview&&icon('trophy')}<b>{best?pct(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
+>>>>>>> 451b06f8cc8206b391c1fc5e39404f98a3a37900
     </div>
-   </div><Mascot/>
+   </div>{onReview?<img className="pg-reader" src="/assets/grades-reader.webp" alt=""/>:<Mascot/>}
   </div>
   <div className="pg-panels">
    <section className="pg-panel">
     <div className="pg-flex pg-between"><h2>{icon('clipboard')}Điểm từng bài</h2><small>Lần nộp gần nhất</small></div>
     {lessons.map(n=><Lesson key={n} lesson={n} s={scores.find(s=>s.lesson===n)}/>)}
-    <div className="pg-foot">Điểm trung bình chỉ tính các bài Testing em đã nộp.</div>
+    <div className="pg-foot">{onReview&&<span aria-hidden="true">i</span>}Điểm trung bình chỉ tính các bài Testing em đã nộp.</div>
    </section>
    <div className="pg-side">
    {onReview&&<Insights api={api} course={c.id} revision={scores.map(s=>s.ended).join(',')} onReview={onReview}/>}
