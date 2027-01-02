@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaito Kid · Lumi Art Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 45% 0,#21335a,#091024 64%);min-height:100vh;color:#edf4ff;font:15px system-ui,sans-serif}
+main{width:min(1060px,95%);margin:auto;padding:clamp(12px,3vh,32px) 0}
+header,nav,footer,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}
+h1{margin:3px 0 15px;font-size:clamp(24px,4vw,38px);letter-spacing:-1px}small{color:#91ddff;letter-spacing:3px;font-weight:750;font-size:11px}
+button{font:inherit;font-size:14px;font-weight:620;cursor:pointer;background:#192746;color:#ecf5ff;border:1px solid #374b71;border-radius:12px;padding:11px 15px;touch-action:manipulation}
+button:hover,button:focus-visible,button.on{background:#274568;border-color:#88e5ff}
+section{position:relative;border-radius:20px;overflow:hidden;border:1px solid #536e9c;background:#15254d}
+canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+#state{position:absolute;top:14px;left:16px;padding:7px 13px;border:1px solid #7193c673;border-radius:24px;background:#0b173edb;color:white;font-size:13px;pointer-events:none}
+nav{margin:14px 0}nav button{flex:1;text-align:left;padding:13px 16px;font-size:16px}nav span{display:block;color:#a8c6f6;font-weight:500;font-size:12px;margin-bottom:5px}
+nav button:last-child{background:#fdd78a;color:#202342;border-color:#fff0bd}nav button:last-child span{color:#68491f}
+footer{color:#bacbe6;font-size:13px;line-height:1.6}footer button{font-size:13px;padding:8px 12px}
+@media(max-width:700px){nav{display:grid;grid-template-columns:1fr 1fr}nav button{font-size:14px;padding:10px}button{padding:8px 10px}.tools{margin-bottom:9px}h1{margin-bottom:8px}header{gap:0}footer{gap:8px}#state{font-size:11px;top:7px;left:7px}}
+</style>
+<main>
+<header><div><small>♢　LUMI ART PRO</small><h1>Kaito Kid</h1></div><div class="tools">
+<button id="demo">▷　Xem liên hoàn</button><button id="slow">1×</button><button id="flip">⇄ Đổi hướng</button></div></header>
+<section><canvas tabindex="0" aria-label="Sân tập Kaito Kid"></canvas><div id="state" aria-live="polite"></div></section>
+<nav><button id="one"></button><button id="two"></button><button id="three"></button><button id="change"></button></nav>
+<footer><div class="tools"><button id="run">A / D · Di chuyển</button><button id="jump">Space · Nhảy</button><button id="hit">H · Trúng đòn</button></div>
+<div>Giữ trên sân để ngắm, thả để phóng. Chuột phải để đổi dạng.</div></footer>
+</main>
+<script>const source='kid.webp'</script>
+<script src="kid.js"></script></html>
