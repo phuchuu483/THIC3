@@ -11473,7 +11473,7 @@ dialog.er-student[open][data-status-screen]{
 .li-body li[data-weak=true] small {color:#874600}
 
 /* Local Testing gradebook */
-.tg{color:#142750;font-size:15px;line-height:1.45;min-width:0;container-type:inline-size;font-variant-numeric:tabular-nums}
+.tg{color:#142750;font-size:15px;line-height:1.45;min-width:0;container:gradebook / inline-size;font-variant-numeric:tabular-nums}
 .tg .tg-flex,.tg h2,.tg-scale span{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tg .tg-flex{justify-content:space-between}
 .tg label{display:grid;gap:5px;font-weight:700}
@@ -11487,6 +11487,11 @@ dialog.er-student[open][data-status-screen]{
 .tg h3{margin-top:16px;font-size:1em}
 .tg small{font-size:.85em;font-weight:500;color:#526789;display:block}
 .tg .tg-list{overflow-y:auto;scrollbar-width:thin}
+@container gradebook (width > 810px){
+ .tg .tg-board:has(> .tg-card + .tg-card){align-items:stretch}
+ .tg .tg-roster:has(+ .tg-card){display:flex;flex-direction:column}
+ .tg .tg-roster:has(+ .tg-card) .tg-list{flex:1 0 0px;min-height:168px;max-height:none}
+}
 .tg .tg-row{display:grid;grid-template-columns:minmax(0,1fr) 72px 36px;align-items:center;text-align:center;width:100%;padding:8px;gap:4px;font-size:.93em;border:1px solid transparent;border-bottom-color:#edf2fb}
 .tg div.tg-row{color:#526789;font-weight:700}
 .tg .tg-row span:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
@@ -11559,8 +11564,10 @@ dialog.er-student[open][data-status-screen]{
 .tg .tg-tools input{min-width:0;width:100%;font:inherit;padding:9px 12px;border-radius:11px;border:1px solid #d5dcf1;background:#fafbff;color:inherit}
 .tg .tg-count{background:#efeaff;color:#5533cf;border-radius:12px;padding:4px 10px}
 .tg .tg-pages,.tg .tg-scores small,.tg .tg-legend summary{display:flex;gap:10px;align-items:center}
-.tg .tg-pages{justify-content:center;padding:12px 0;color:#465677}
-.tg .tg-pages button{padding:0;width:34px;height:34px;border-radius:50%;font-size:22px;color:#5533cf}
+.tg .tg-pages{display:grid;grid-template-columns:36px minmax(11ch,max-content) 36px;justify-content:center;text-align:center;padding:12px 0;color:#465677}
+.tg .tg-pages button{position:relative;padding:0;width:36px;height:36px;border-radius:50%;font-size:0;color:#5533cf}
+.tg .tg-pages button::before{content:"";position:absolute;top:calc(50% - 4px);left:calc(50% - 4px);width:8px;height:8px;box-sizing:border-box;border:solid currentColor;border-width:0 2px 2px 0;transform:translateX(1px) rotate(135deg)}
+.tg .tg-pages button:last-child::before{transform:translateX(-1px) rotate(-45deg)}
 .tg .tg-legend{border:0;border-top:1px solid #e3e8fa}
 .tg .tg-legend summary{gap:5px;flex-wrap:wrap;padding-bottom:0}
 .tg .tg-legend summary>b:first-child{margin-right:auto}
