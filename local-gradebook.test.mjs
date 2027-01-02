@@ -35,16 +35,25 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  await post(path,{course,action:'list'},kid.cookie,403);
  const list=async()=>(await call('list')).people[0];
  assert.equal((await list()).auto,null);
- await call('save',{revision:null,attempts:[],grade:'A',comment:''},400);
+ assert.equal((await list()).effective,'B');
+ assert.equal((await mine()).effective,'B');
+ await call('save',{revision:null,attempts:[],grade:'X',comment:''},400);
+ assert.equal((await list()).mode,'auto');
  const attempt=(mode,lesson,answers,swap=false)=>{
   const qs=answers.map((_,i)=>({id:i+1,lesson,body:'Q'+i,options:swap?['B','A']:['A','B'],answer:swap?1:0}));
   return db.prepare(`INSERT INTO attempts(user,course,lesson,signature,mode,questions,answers,marks,position,started,ended,correct,percent)
    VALUES(?,?,?,'test',?,?,?,'[]',0,1,2,?,0)`).run(student,course,lesson,mode,JSON.stringify(qs),JSON.stringify(answers),answers.filter(v=>v===qs[0].answer).length).lastInsertRowid;
  };
- attempt('testing',1,[1,1,1,null]);
+ const initial=attempt('testing',1,[1,1,1,null]);
+ assert.equal((await mine()).effective,'D');
+ assert.equal((await list()).effective,'D');
+ await call('save',{revision:null,attempts:[initial],grade:'S',comment:'Test'});
+ const revision=(await list()).revision;
  const first=attempt('testing',1,[0,1,1,1],true);
  attempt('training',1,[1,1,1,1]);
  assert.equal((await list()).average,75);
+ assert.equal((await mine()).effective,'S');
+ assert.equal((await list()).mode,'manual');
  const d=await call('detail');
  assert.equal(d.mistakes[0].wrong,2);
  assert.equal(d.mistakes[0].common,'B');
@@ -52,7 +61,7 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  assert.equal(d.mistakes.at(-1).blank,1);
  const second=attempt('testing',2,[0,0]);
  assert.equal((await list()).average,87.5);
- const note={revision:null,attempts:[first,second],grade:'A',comment:'Tiến bộ'};
+ const note={revision,attempts:[first,second],grade:'A',comment:'Tiến bộ'};
  await call('save',note);
  await call('save',note,409);
  const row=await list();
@@ -65,11 +74,18 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  assert.equal(row.auto,'B');assert.equal(row.grade,'A');
  await call('save',{...note,revision:row.revision,grade:null});
  assert.equal((await list()).grade,null);
- assert.equal((await call('detail')).history.length,2);
+ assert.equal((await call('detail')).history.length,3);
  assert.equal((await mine()).review.grade,null);
  attempt('testing',1,[0,0,0,0]);
  assert.equal((await mine()).auto,'S');
  assert.equal((await list()).auto,'S');
+ assert.equal((await mine()).effective,'S');
+ db.prepare("UPDATE testing_reviews SET rating='default' WHERE id=?").run((await list()).revision);
+ assert.equal((await mine()).effective,'S');
+ assert.equal((await list()).effective,'S');
+ assert.equal((await list()).mode,'auto');
+ assert.equal((await call('detail')).history[0].grade,null);
+ assert.equal((await mine()).review.comment,note.comment);
  attempt('testing',2,[0,null]);
  assert.equal((await mine()).scores[1].blank,1);
  assert.equal((await mine()).auto,'B');

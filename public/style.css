@@ -591,7 +591,7 @@ tbody tr.selected { background: var(--ui-selected); }
 .subject-dashboard .hero { position:relative; isolation:isolate; overflow:hidden; color:var(--green); }
 .subject-dashboard .hero:has(.subject-banner) :is(h1,p) { width:fit-content; margin-inline:auto; background:#fffaf0ed; padding:.2rem .6rem; border-radius:7px; }
 .subject-mascot { width:clamp(54px,8vw,100px); border-radius:50%; }
-.subject-dashboard .extras { grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); }
+.subject-dashboard .extras { grid-template-columns:repeat(auto-fit,minmax(min(100%,max(165px,45%)),1fr)); }
 .subject-dashboard.density-compact :is(.lesson,.hero,.utility) { padding:.5rem; }
 .subject-dashboard.density-airy :is(.lesson,.hero,.utility) { padding:1.25rem; }
 @media(min-width:761px){ .subject-dashboard[style*="--subject-cols:"] .lesson-grid {grid-template-columns:repeat(var(--subject-cols),minmax(0,1fr));} }
@@ -11407,7 +11407,10 @@ dialog.er-student[open][data-status-screen]{
 .tg [data-grade=B]{background:#dceaff;color:#154fcb}
 .tg [data-grade=C]{background:#fff0cb;color:#935000}
 .tg [data-grade=D],.tg [role=alert]{background:#ffe3e8;color:#af213f}
-.tg .tg-scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(133px,1fr));font-size:.86em;gap:8px;margin:10px 0}
+.tg .tg-scale span{flex-wrap:nowrap;line-height:1.4}
+.tg .tg-scale .tg-mark{flex:none}
+.tg .tg-scale span:first-child{grid-column:1/-1}
+.tg .tg-scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));font-size:.86em;gap:8px;margin:10px 0}
 .tg .tg-hero{background:linear-gradient(105deg,#eaf1ff,#e0f7ff);padding:16px 20px;border-radius:15px}
 .tg .tg-hero h2{font-size:1.45em;margin:4px 0}
 .tg .tg-hero img{width:80px;height:80px;object-fit:cover;border-radius:50%;margin-left:auto}

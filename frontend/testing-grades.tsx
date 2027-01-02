@@ -4,7 +4,7 @@ import type {AdminCourse} from './types';
 import {softIcon} from './admin-icons';
 
 type Score={lesson:number;correct:number;total:number;id:number;ended:number};
-type Student={id:number;name:string;username:string;room:string|null;average:number|null;auto:string|null;grade:string|null;revision:number|null;scores:Score[]};
+type Student={id:number;name:string;username:string;room:string|null;average:number|null;auto:string|null;effective:string;mode:'auto'|'manual';grade:string|null;revision:number|null;scores:Score[]};
 type List={lessons:number[];people:Student[]};
 type Review={id:number;author:string|null;stamp:number;comment:string;grade:string|null;average:number|null};
 type Miss={lesson:number;number:number|null;topic:string;body:string;image?:string;correct:string;common?:string;total:number;wrong:number;blank:number;explanation?:string};
@@ -14,7 +14,8 @@ const pct=(v:number|null)=>v===null?'—':v.toLocaleString('vi-VN',{maximumFract
 const percent=(s:Score)=>s.correct*100/s.total;
 const label=(m:Miss)=>'Bài '+m.lesson+(m.number?' · Câu '+m.number:'');
 const error=(e:unknown)=>e instanceof Error?e.message:'Không tải được bảng điểm.';
-const bands=['A','B','C','D'];
+const bands=['S','A','B','C','D'];
+const selection=(review?:Review)=>review?.grade??'';
 function Mark({grade}:{grade:string|null}){
  return <b className="tg-mark" data-grade={grade}>{grade||'—'}</b>;
 }
@@ -38,7 +39,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
  const rows=people.filter(p=>room==='*'||(p.room||'')===room);
  const p=rows.find(r=>r.id===chosen)??rows[0];
  const last=detail?.history[0];
- const dirty=!!detail&&(grade!==(last?.grade||'')||comment!==(last?.comment||''));
+ const dirty=!!detail&&(grade!==selection(last)||comment!==(last?.comment||''));
  function change(action:()=>void){
   if(saving||dirty&&!confirm('Bỏ thay đổi chưa lưu của học sinh này?'))return;
   notify(false);warn('');setDetail(undefined);action();
@@ -59,7 +60,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
   expand(false);
   api<Detail>(path,'POST',{course,student:p.id,action:'detail'}).then(d=>{
    if(!active)return;
-   setDetail(d);rate(d.history[0]?.grade||'');write(d.history[0]?.comment||'');
+   setDetail(d);rate(selection(d.history[0]));write(d.history[0]?.comment||'');
   }).catch(e=>{if(active)warn(error(e))});
   return ()=>{active=false};
  },[p,course,room,api]);
@@ -89,10 +90,10 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
     <div className="tg-row"><span>Học sinh</span><span>TB</span><span>Loại</span></div>
     <div className="tg-list">{rows.map(r=><button className="tg-row" key={r.id} disabled={saving} aria-pressed={p===r} onClick={()=>{if(p!==r)change(()=>choose(r.id))}}>
      <span>{r.name||r.username}<small>{r.room||'Chưa xếp lớp'} · {r.username}{r.grade?' · GV xếp loại':r.revision?' · Đã đánh giá':''}</small></span>
-     <span>{pct(r.average)}</span><Mark grade={r.grade||r.auto}/>
+     <span>{pct(r.average)}</span><Mark grade={r.effective}/>
     </button>)}</div>
     <h3>Thang xếp loại</h3>
-    <div className="tg-scale">{['Đúng tất cả các câu ở mọi bài','Từ 90%','75 đến dưới 90%','60 đến dưới 75%','Dưới 60%'].map((t,i)=><span key={t}><Mark grade={i===0?"S":bands[i-1]}/>{t}</span>)}</div>
+    <div className="tg-scale">{['Đúng 100% mọi bài Testing','Từ 90%','75 đến dưới 90%','60 đến dưới 75%','Dưới 60%'].map((t,i)=><span key={t}><Mark grade={bands[i]}/>{t}</span>)}</div>
     <small>Trung bình các bài Testing đã nộp, lấy lần gần nhất của từng bài. Bài chưa làm không tính điểm.</small>
    </section>
    {!p?<p>Chưa có học sinh trong lớp này.</p>:<section className="tg-card">
@@ -100,7 +101,7 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
      <div><small>{p.room?'Lớp '+p.room:'Chưa xếp lớp'} · {p.scores.length}/{lessons.length} bài Testing</small>
       <h2>{p.name||p.username}</h2>Trung bình <b>{pct(p.average)}</b></div>
      <img alt="" src="/assets/admin-cat-analyst.jpg"/>
-     <div><Mark grade={p.grade||p.auto}/><small>{p.grade?'Giáo viên':p.auto?'Tự động':'Chưa có điểm'}</small></div>
+     <div><Mark grade={p.effective}/><small>{p.mode==='manual'?'Giáo viên':'Tự động'}</small></div>
     </div>
     <div className="tg-scores">{lessons.map(n=>{
      const s=p.scores.find(r=>r.lesson===n);
@@ -118,8 +119,8 @@ export function TestingGrades({api,courses}:{api:Api;courses:AdminCourse[]}){
      </details>)}
      {detail.mistakes.length>3&&<button className="tg-link" aria-expanded={more} onClick={()=>expand(!more)}>{more?'Thu gọn':'Xem tất cả ('+detail.mistakes.length+')'}</button>}
      <div className="tg-flex tg-rating"><h2>{softIcon('book')}Đánh giá của giáo viên</h2>
-      <select aria-label="Xếp loại" disabled={!p.auto||saving} value={grade} onChange={e=>rate(e.target.value)}>
-       <option value="">Tự động · {p.auto||'—'}</option>{bands.map(g=><option key={g} value={g}>Giáo viên · {g}</option>)}
+      <select aria-label="Xếp loại" disabled={saving} value={grade} onChange={e=>rate(e.target.value)}>
+       <option value="">Tự động</option>{bands.map(g=><option key={g} value={g}>Thủ công · {g}</option>)}
       </select>
      </div>
      <div className="tg-hint"><div className="tg-flex"><b>Nhận xét tự động</b>
