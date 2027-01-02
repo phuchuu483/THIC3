@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {baseRow,useRoster} from './pet-roster'
+import {SpiritStage} from './spirit-stage'
 import {FriendStage} from './friend-stage'
 import {FighterStage} from './yokai-stage'
 import {CharacterCollection} from './character-collection'
@@ -64,6 +65,10 @@ export function HomeDuo({user}:{user:number}){
   const {reduced}=usePetMotion(user)
   useEffect(()=>{window.dispatchEvent(new Event('lumi-pet-layout'))},[pairKey,reduced])
   const cast=active.map((p,i)=>({fighter:p,lane:i,row:rows[i],reverting:reverting&&p.sheet==='Kurama',forms:forms[i],unlocked:forms[i].length>1,cycle:(shown?:number)=>cycle(i,shown)}))
+  if(active.some(p=>p.spirit))return <>{cast.map(m=>m.fighter.spirit?
+    <SpiritStage key={m.fighter.id+':'+m.row} species={m.fighter.spirit} row={m.row} lane={m.lane} reduced={reduced}/>:
+    m.fighter.team==='friends'?<FriendStage key={m.fighter.id} cast={[m]} quality={quality} reduced={reduced}/>:
+    <FighterStage key={m.fighter.id} cast={[m]} quality={quality} reduced={reduced}/>)}</>
   const friends=cast.filter(m=>m.fighter.team==='friends')
   if(friends.length)return <>
     <FriendStage key={pairKey} cast={friends} quality={quality} reduced={reduced}/>

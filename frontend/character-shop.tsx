@@ -56,7 +56,7 @@ export function CharacterShop({products,initial,ownedOnly,roster,controls}:Props
    <div className="pm-banner">
     <div><h2>{pet.name}</h2><span>{group(pet)} · {label(selected)}</span>
      {selected.owned&&<strong>✓ Đã sở hữu</strong>}
-     {entries.get(pet.id)?.owned&&controlsForHome()}
+     {roster.owned.includes(pet)&&controlsForHome()}
     </div>
     <img src={thumbnail(selected.image)} alt={label(selected)}/>
    </div>
@@ -74,7 +74,7 @@ export function CharacterShop({products,initial,ownedOnly,roster,controls}:Props
    </div>
    <div className="pm-actions" key={selected.id}>
     {missing?<p role="status">{icon('locked')} Cần sở hữu {missing} trước khi dùng {label(selected)}.</p>:
-     selected.owned&&selected.id===pet.id&&equipped!==pet.id?<button className="button primary" onClick={()=>roster.equip(pet.id,'')}>Dùng skin mặc định</button>:null}
+     selected.owned&&selected.id===pet.id&&equipped!==pet.id?<button className="button primary" onClick={()=>roster.equip(pet.id,'')}>{pet.spirit?'Dùng hệ Gió':'Dùng skin mặc định'}</button>:null}
     {!missing&&(!selected.owned||selected.id!==pet.id)&&controls(selected)}
     {selected.owned&&selected.id===pet.id&&<details><summary>Kỹ năng và thông tin</summary>{controls(selected,true)}</details>}
    </div>
