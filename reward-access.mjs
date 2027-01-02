@@ -42,7 +42,7 @@ export function rewardAccess({query,get,run,transact,fail,clock=Date.now}){
   if(!supported.has(id))fail(400,'Vật phẩm không hợp lệ.');
   return {issued:get('SELECT count(*) n FROM store_issues WHERE product=?',id).n,issues:query('SELECT owner,stamp,channel FROM store_issues WHERE product=? ORDER BY id DESC LIMIT 50',id),
    requests:query('SELECT owner,stamp FROM store_requests WHERE product=? ORDER BY stamp',id),
-   courses:query('SELECT id,name FROM courses ORDER BY name')};
+   courses:query('SELECT c.id,c.name FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=1 ORDER BY c.name')};
  }
  function reject(id,{owner,stamp}){
   if(!Number.isSafeInteger(owner)||!Number.isSafeInteger(stamp))fail(400,'Yêu cầu không hợp lệ.');
@@ -71,7 +71,7 @@ export function rewardAccess({query,get,run,transact,fail,clock=Date.now}){
     const row=get(`SELECT count(CASE WHEN mode='training' THEN 1 END) training,
      count(CASE WHEN mode='testing' THEN 1 END) testing,
      coalesce(max(CASE WHEN mode='testing' THEN percent END),0) score
-     FROM attempts WHERE user=? AND ended BETWEEN ? AND ? AND (?=0 OR course=?)`,owner,r.start,time,r.course,r.course);
+     FROM attempts a WHERE NOT EXISTS (SELECT 1 FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=a.course AND m.active=0) AND user=? AND ended BETWEEN ? AND ? AND (?=0 OR course=?)`,owner,r.start,time,r.course,r.course);
     stats.set(key,row??{});
    }
    return stats.get(key);
@@ -95,7 +95,7 @@ export function rewardAccess({query,get,run,transact,fail,clock=Date.now}){
    for(const k of Object.keys(targets))if(r[k])checks.push(k==='top'?!!values.top&&values.top<=r.top:values[k]>=r[k]);
    const reason=r.channel==='locked'?'Tạm khóa':r.start>time?'Chưa bắt đầu':r.end&&time>=r.end?'Đã kết thúc':
     r.limit&&r.issued>=r.limit?'Hết lượt phát hành':
-    r.course&&!get('SELECT 1 FROM grants WHERE user=? AND course=?',owner,r.course)?'Chưa được cấp môn học':
+    r.course&&!get('SELECT 1 FROM grants g JOIN courses c ON c.id=g.course JOIN majors m ON m.id=c.major WHERE g.user=? AND g.course=? AND m.active=1',owner,r.course)?'Chưa được cấp môn học':
     checks.length&&!(r.match==='any'?checks.some(Boolean):checks.every(Boolean))?'Chưa đủ điều kiện':'';
    return {values,reason};
   }
@@ -172,7 +172,8 @@ export function rewardAccess({query,get,run,transact,fail,clock=Date.now}){
    if(!r||p.owned)return [p];
    for(const boundary of [r.start,r.end])if(boundary>time)schedule.refreshAt=Math.min(schedule.refreshAt??Infinity,boundary);
    if(r.hidden)return [];
-   const courseName=r.course?get('SELECT name FROM courses WHERE id=?',r.course)?.name:'';
+   const courseName=r.course?get('SELECT c.name FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=? AND m.active=1',r.course)?.name:'';
+   if(r.course&&!courseName)return [];
    const state=r.channel==='auto'&&r.settled?{reason:'Đã chốt kết quả',values:{}}:at.evaluate(r,owner);
    const access={...r,...state,courseName,pending:pending.has(p.id)&&!state.reason};
    return [{...p,access,goal:p.goal&&r.channel==='buy',promo:r.channel==='buy'?p.promo:undefined}];

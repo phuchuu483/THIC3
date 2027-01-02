@@ -222,7 +222,7 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
  function student(user,method,url,d,t){
   if(method==='GET'&&url.searchParams.has('review')){
    const seat=get(`SELECT s.questions,s.answers,s.name,s.correct,r.total,r.passScore FROM exam_seats s JOIN exam_rooms r ON r.id=s.room
-    JOIN grants g ON g.user=s.student AND g.course=r.course JOIN courses c ON c.id=r.course AND c.active=1
+    JOIN grants g ON g.user=s.student AND g.course=r.course JOIN courses c ON c.id=r.course AND c.active=1 AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0)
     WHERE s.student=? AND r.id=? AND r.cancelled=0 AND r.released=1 AND r.ends<=?
     AND s.joined IS NOT NULL AND s.submitted IS NOT NULL`,user.id,Number(url.searchParams.get('review')),t);
    if(!seat)fail(403,'Chưa thể xem kết quả ca thi này.');
@@ -232,11 +232,11 @@ export function examRooms({get,query,run,transact,fail,now,access,studio,require
    return query(`SELECT r.*,(SELECT plan FROM exam_plans WHERE room=r.id) plan,s.joined,s.submitted,
     CASE WHEN r.released=1 AND s.joined IS NOT NULL THEN s.correct END correct
     FROM exam_rooms r JOIN exam_seats s ON s.room=r.id JOIN grants g ON g.user=s.student AND g.course=r.course
-    JOIN courses c ON c.id=r.course AND c.active=1 WHERE s.student=? ORDER BY r.starts DESC`,user.id)
+    JOIN courses c ON c.id=r.course AND c.active=1 AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0) WHERE s.student=? ORDER BY r.starts DESC`,user.id)
     .map(r=>({...r,plan:JSON.parse(r.plan),phase:phase(r,t)}));
   }
   const r=get(`SELECT r.*,(SELECT plan FROM exam_plans WHERE room=r.id) plan FROM exam_rooms r JOIN exam_seats s ON s.room=r.id
-    JOIN grants g ON g.user=s.student AND g.course=r.course JOIN courses c ON c.id=r.course AND c.active=1
+    JOIN grants g ON g.user=s.student AND g.course=r.course JOIN courses c ON c.id=r.course AND c.active=1 AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0)
     WHERE s.student=? AND r.cancelled=0 AND r.ends>?
     ORDER BY (r.ends>?) DESC,CASE WHEN r.ends>? THEN r.starts END ASC,r.ends DESC LIMIT 1`,user.id,t-86400000,t,t);
   if(!r){if(method!=='GET')fail(409,'Ca thi không còn mở.');return {room:null,now:t};}

@@ -1,6 +1,13 @@
 import {attachStreaks} from '../student-rewards.mjs';
 export const equippedAvatar = '(SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6) WHERE sr.owner=users.id AND sr.equipped=1 LIMIT 1) AS avatar';
 export const eventPrefix='HV-event:';
+// A hidden notification stays unread so it can be restored when the major reopens.
+export const visibleNotice=`NOT EXISTS (
+ SELECT 1 FROM courses nc JOIN majors nm ON nm.id=nc.major
+ WHERE nm.active=0 AND nc.id=CASE
+ WHEN n.training_note IS NOT NULL THEN (SELECT course FROM training_notes WHERE id=n.training_note)
+ WHEN n.history_id IS NULL AND substr(n.body,1,${eventPrefix.length})='${eventPrefix}' AND json_valid(substr(n.body,${eventPrefix.length+1}))
+ THEN json_extract(substr(n.body,${eventPrefix.length+1}),'$.course') END)`;
 export const onlineSql = 'active=1 AND seen>? AND EXISTS (SELECT 1 FROM sessions WHERE user=users.id AND expires>?)';
 
 // Only delivered messages between active classmates who are still friends.
@@ -52,22 +59,22 @@ function* read(url,user,fail,chatRoute,pending){
    const day=86400000, offset=7*3600000;
    const today=Math.floor((now()+offset)/day);
    const daily=yield* query(`SELECT CAST((ended+?)/? AS INTEGER) AS day,COUNT(*) AS total
-    FROM attempts WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
+    FROM attempts a JOIN courses c ON c.id=a.course JOIN majors m ON m.id=c.major AND m.active=1 WHERE ended>=? AND ended<? GROUP BY 1`,offset,day,(today-29)*day-offset,(today+1)*day-offset);
    const recent=yield* query(`SELECT a.id,u.first,u.last,u.username,c.name AS course,a.ended,a.percent
     FROM attempts a JOIN users u ON u.id=a.user JOIN courses c ON c.id=a.course
-    WHERE a.ended IS NOT NULL ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
+    WHERE a.ended IS NOT NULL AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0) ORDER BY a.ended DESC,a.id DESC LIMIT 4`);
    return {today,daily,recent};
   }
- if(pending)return yield* get('SELECT COUNT(*) AS pending FROM training_notes WHERE reply IS NULL');
+ if(pending)return yield* get('SELECT COUNT(*) AS pending FROM training_notes t JOIN courses c ON c.id=t.course JOIN majors m ON m.id=c.major WHERE reply IS NULL AND m.active=1');
  if(path==='/api/ranking'){
   const course=Number(url.searchParams.get('course'));
-  if(!Number.isSafeInteger(course)||course<1||!(yield* get(`SELECT 1 FROM courses c WHERE c.id=? AND c.active=1
+  if(!Number.isSafeInteger(course)||course<1||!(yield* get(`SELECT 1 FROM courses c WHERE c.id=? AND c.active=1 AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0)
     AND (?='admin' OR EXISTS(SELECT 1 FROM grants WHERE user=? AND course=c.id))`,course,user.role,user.id)))
     fail(404,'Không tìm thấy môn học được cấp quyền.');
   return yield* query(...rankingQuery(course,url.searchParams.get('period'),user.id,url.searchParams.has('all'),Date.now(),url.searchParams.has('levels')));
  }
  if (path==='/api/notices') {
-  const {unread,through}=yield* get('SELECT COUNT(*) AS unread,MAX(id) AS through FROM user_notices WHERE recipient=? AND seen=0',user.id);
+  const {unread,through}=yield* get(`SELECT COUNT(*) AS unread,MAX(id) AS through FROM user_notices n WHERE recipient=? AND seen=0 AND ${visibleNotice}`,user.id);
   const limit=url.searchParams.get('limit')==='100'?100:50;
   const before=Number(url.searchParams.get('before'));
   const filter=url.searchParams.get('filter');
@@ -84,7 +91,7 @@ function* read(url,user,fail,chatRoute,pending){
    FROM user_notices n LEFT JOIN gift_tickets t ON t.history=n.history_id
    LEFT JOIN gift_codes g ON g.id=t.gift AND g.code=t.code
    LEFT JOIN gift_options o ON o.gift=g.id
-   WHERE n.recipient=? AND (?=0 OR n.id<?)
+   WHERE n.recipient=? AND ${visibleNotice} AND (?=0 OR n.id<?)
    ${filter==='gift'?`AND (t.history IS NOT NULL OR (n.history_id IS NULL AND n.body LIKE 'HV-event:{"kind":"frame",%'))`:filter==='unread'?'AND n.seen=0':''}
    ORDER BY ${center?'':'n.seen,'}n.id DESC LIMIT ?`,user.id,before?1:0,Number.isSafeInteger(before)?before:0,limit+1))
    .map(({ticketCode,reward,expires,status,history_id,...item})=>{
@@ -137,11 +144,19 @@ function* read(url,user,fail,chatRoute,pending){
 }
 
 // Extended periods are opt-in. Keep the lightweight home podium and legacy clients unchanged.
-export const boardPeriod=/^(week|month|total)-(points|coins)-(course|global)$/;
+// Preserve manual adjustments while excluding the portion from locked majors.
+export function visibleTotals(points){
+ const hidden=points
+  ? "SELECT a.user owner,sum(coalesce(l.points,p.points)) amount FROM attempts a LEFT JOIN learning_log l ON l.attempt=a.id AND l.owner=a.user LEFT JOIN attempt_points p ON p.id=a.id WHERE a.mode='testing' AND a.ended IS NOT NULL"
+  : "SELECT a.owner,sum(a.amount) amount FROM student_rewards a WHERE a.amount>0 AND a.entry NOT LIKE 'play-refund:%'";
+ return 'SELECT r.owner,max(0,r.amount-coalesce(h.amount,0)) amount FROM '+(points?'rank_points':'rank_coins')+' r LEFT JOIN ('+hidden+
+  ' AND a.course IN (SELECT c.id FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=0) GROUP BY 1) h ON h.owner=r.owner';
+}
+export const boardPeriod=/^(week|month|total)-(points|coins)-(course|major|global)$/;
 function filteredTotals(course,period,time){
  const [,window,metric,scope]=period.match(boardPeriod);
- const local=scope==='course',timed=window!=='total';
- if(!timed&&!local)return {sql:'SELECT owner,amount coins,NULL previous FROM '+(metric==='points'?'rank_points':'rank_coins')+' WHERE amount>0',args:[]};
+ const local=scope!=='global',timed=window!=='total';
+ if(!timed&&!local)return {sql:'SELECT owner,amount coins,NULL previous FROM ('+visibleTotals(metric==='points')+') WHERE amount>0',args:[]};
  const day=86400000,tz=7*3600000,date=new Date(time+tz);
  const week=Math.floor((time+tz+3*day)/(7*day))*7*day-tz-3*day;
  const month=i=>Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+i,1)-tz;
@@ -155,7 +170,7 @@ function filteredTotals(course,period,time){
     ${timed?stamp+'>=?':'1'} AS current FROM ${source}
     ${local?'JOIN grants g ON g.user='+owner+' AND g.course=a.course':''}
     WHERE ${points?"a.mode='testing' AND a.ended IS NOT NULL":"a.amount>0 AND a.entry NOT LIKE 'play-refund:%'"}
-     ${local?'AND a.course=?':''} ${timed?'AND '+stamp+' BETWEEN ? AND ?':''}
+     ${scope==='major'?'AND a.course IN (SELECT id FROM courses WHERE major=(SELECT major FROM courses WHERE id=?) AND active=1)':local?'AND a.course=?':'AND NOT EXISTS (SELECT 1 FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=a.course AND m.active=0)'} ${timed?'AND '+stamp+' BETWEEN ? AND ?':''}
   ) GROUP BY owner`;
  return {sql,args:[...(timed?[start]:[]),...(local?[course]:[]),...(timed?[prior,time]:[])]};
 }
@@ -167,7 +182,7 @@ export function rankingQuery(course,period,viewer,all,time=Date.now(),levels=fal
  const totals=filter?filter.sql:weekly?`SELECT r.owner,SUM(r.amount) AS coins FROM student_rewards r
    JOIN grants g ON g.user=r.owner AND g.course=r.course
    WHERE r.course=? AND r.created>=? AND r.amount>0 GROUP BY r.owner`:
-   `SELECT owner,amount AS coins FROM ${period==='points'?'rank_points':'rank_coins'} WHERE amount>0`;
+   `SELECT owner,amount AS coins FROM (${visibleTotals(period==='points')}) WHERE amount>0`;
  return [`WITH totals AS (${totals}), ranked AS (
    SELECT u.id,trim(u.last||' '||u.first) AS name,t.coins,
    ${filter?'CASE WHEN t.previous>0 THEN ROW_NUMBER() OVER (ORDER BY t.previous DESC,u.id) END AS previousPosition,':''}
@@ -194,8 +209,8 @@ export async function directRead(db,key,url,fail){
   const friends=counter&&!admin&&url.searchParams.has('friends');
   const fields=counter
    ? '(SELECT COUNT(*) FROM chat_unread r JOIN chat_messages m ON m.id=r.message WHERE r.viewer=u.id AND m.reply=?) AS unread'+(friends?', '+friendCountsSQL+' AS friends':'')
-   : pending ? 'CASE WHEN u.role=\'admin\' THEN (SELECT COUNT(*) FROM training_notes WHERE reply IS NULL) END AS pending'
-   : '(SELECT COUNT(*) FROM user_notices WHERE recipient=u.id AND seen=0) AS unread,(SELECT MAX(id) FROM user_notices WHERE recipient=u.id AND seen=0) AS through';
+   : pending ? 'CASE WHEN u.role=\'admin\' THEN (SELECT COUNT(*) FROM training_notes t JOIN courses c ON c.id=t.course JOIN majors m ON m.id=c.major WHERE reply IS NULL AND m.active=1) END AS pending'
+   : `(SELECT COUNT(*) FROM user_notices n WHERE recipient=u.id AND seen=0 AND ${visibleNotice}) AS unread,(SELECT MAX(id) FROM user_notices n WHERE recipient=u.id AND seen=0 AND ${visibleNotice}) AS through`;
   const row=await db.prepare(`SELECT u.role,${fields} FROM sessions s JOIN users u ON s.user=u.id
     WHERE s.key=? AND s.expires>? AND u.active=1`).bind(...(counter?[Number(!admin)]:[]),key,time).first();
   if(!row)fail(401,'Phiên đăng nhập đã kết thúc.');

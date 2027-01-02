@@ -87,10 +87,12 @@ export function BoardDialog({initial,close,level}:{initial:string;close:()=>void
  const ref=useRef<HTMLDialogElement>(null);
  const [metric,change]=useState(initial==='points'?'points':'coins');
  const [time,when]=useState(initial==='week'?'week':'total');
- const [scope,choose]=useState(initial==='week'?state.course!.id:0);
+ const [picked,choose]=useState(initial==='week'?state.course!.id:0);
  const [selected,view]=useState<number>(),[term,search]=useState('');
- const course=scope||state.course!.id;
- const period=[time,metric,scope?'course':'global'].join('-');
+ const majors=new Map(state.courses.map(c=>[c.major,c]));
+ const scope=(picked<0?majors.has(-picked):state.courses.some(c=>c.id===picked))?picked:0;
+ const course=(scope<0?majors.get(-scope)?.id:scope)||state.course!.id;
+ const period=[time,metric,scope<0?'major':scope?'course':'global'].join('-');
  const {data,status}=useRead<Row[]>('/api/ranking?levels=1&all=1&course='+course+'&period='+period);
  const mine=state.user!.id,me=data?.find(p=>p.id===mine);
  const unit=metric==='points'?'điểm':'xu',q=fold(term);
@@ -116,9 +118,10 @@ export function BoardDialog({initial,close,level}:{initial:string;close:()=>void
      <select aria-label="Loại xếp hạng" value={metric} onChange={e=>change(e.target.value)}>
       <option value="points">🏅 Điểm tích lũy</option><option value="coins">🪙 Xu tích lũy</option>
      </select>
-     <select aria-label="Môn học" value={scope} onChange={e=>choose(Number(e.target.value))}>
+     <select aria-label="Ngành hoặc môn học" value={scope} onChange={e=>choose(Number(e.target.value))}>
       <option value={0}>Tất cả các môn</option>
-      {state.courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+      <optgroup label="Ngành học">{[...majors].map(([id,c])=><option key={id} value={-id}>Ngành · {c.majorName}</option>)}</optgroup>
+      <optgroup label="Môn học">{state.courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
      </select>
      <select aria-label="Thời gian" value={time} onChange={e=>when(e.target.value)}>
       <option value="week">Tuần này</option><option value="month">Tháng này</option><option value="total">Toàn thời gian</option>

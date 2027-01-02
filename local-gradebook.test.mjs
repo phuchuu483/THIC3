@@ -18,7 +18,7 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  const teacher=await login('admin'),kid=await login('minhan.demo');
  assert.equal(teacher.body.localGrades,true);
  const student=kid.body.id;
- const course=db.prepare("INSERT INTO courses(name,size) VALUES('IC3 Spark Level 1',4)").run().lastInsertRowid;
+ const course=db.prepare("INSERT INTO courses(name,size,major) VALUES('IC3 Spark Level 1',4,(SELECT min(id) FROM majors))").run().lastInsertRowid;
  db.prepare('INSERT INTO grants(user,course) VALUES(?,?)').run(student,course);
  assert.equal(kid.body.pupilGrades,true);
  async function mine(cookie=kid.cookie,status=200){
@@ -124,6 +124,11 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  assert.equal((await list()).grade,'D');
  assert.equal((await mine()).effective,'D');
  assert.deepEqual((await call('detail')).history.slice(0,2).map(r=>r.grade),['D','C']);
+ db.exec('UPDATE majors SET active=0');
+ assert.equal(await mine(),undefined);
+ await call('list',{},400);
+ db.exec('UPDATE majors SET active=1');
+ assert.equal((await mine()).effective,'D');
  db.prepare("DELETE FROM grants WHERE user=? AND course=?").run(student,course);
  assert.equal(await mine(),undefined);
 });

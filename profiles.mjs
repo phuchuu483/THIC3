@@ -117,7 +117,7 @@ export function profiles({clock=Date.now,get,query,run,transact,fail,rewardNotic
   const offset=7*3600000+3*day,week=Math.floor((time+offset)/(7*day))*7*day-offset;
   const ranks=user.role==='user'?query(`WITH scores AS (
     SELECT r.course,r.owner,SUM(r.amount) coins FROM student_rewards r JOIN grants g ON g.user=r.owner AND g.course=r.course
-    JOIN users u ON u.id=r.owner WHERE u.active=1 AND u.role='user' AND r.created>=? AND r.created<? AND r.amount>0 GROUP BY r.course,r.owner
+    JOIN users u ON u.id=r.owner JOIN courses c ON c.id=r.course JOIN majors m ON m.id=c.major AND m.active=1 WHERE u.active=1 AND u.role='user' AND r.created>=? AND r.created<? AND r.amount>0 GROUP BY r.course,r.owner
    ), ranked AS (SELECT owner,ROW_NUMBER() OVER(PARTITION BY course ORDER BY coins DESC,owner) pos FROM scores)
    SELECT DISTINCT pos FROM ranked WHERE owner=? AND pos<=3`,week-7*day,week,id).map(x=>x.pos):[];
   const streak=wallet.balances(id).streak;

@@ -68,6 +68,11 @@ export function MajorDirectory({data}:{data:AdminData}){
   function reset(value:boolean){state.tablePage=0;find('');onlyEmpty(value);renderPage(n=>n+1)}
   const [,renderPage]=useState(0);
   const actions=(m:Major)=><div className="cd-actions">
+    <button className="cd-status" data-action="toggle-status" data-id={m.id} data-open={!!m.active}
+      aria-label={(m.active?'Khóa ngành ':'Mở ngành ')+m.name}
+      title={m.active?'Khóa ngành và tạm dừng truy cập các môn bên trong':'Mở ngành và giữ trạng thái riêng của từng môn'}>
+      {m.active?'Mở':'Khóa'}
+    </button>
     {actionIcon('Sửa ngành','edit','edit-item',{'data-id':m.id})}
     {actionIcon('Xóa ngành','trash','delete-item',{'data-id':m.id})}
   </div>;
@@ -77,7 +82,7 @@ export function MajorDirectory({data}:{data:AdminData}){
   return <div className="course-directory">
     <div className="cd-stats md-stats">
       <button onClick={()=>reset(false)}><i>{softIcon('layers')}</i><span>Tổng số ngành<b>{data.majors.length}</b></span></button>
-      <button data-action="admin-tab" data-tab="courses"><i>{softIcon('book')}</i><span>Tổng số môn học<b>{data.courses.length}</b></span></button>
+      <button data-action="admin-tab" data-tab="courses"><i>{softIcon('book')}</i><span>Môn thuộc ngành đang mở<b>{data.courses.length}</b></span></button>
       <button aria-pressed={empty} onClick={()=>reset(!empty)}><i>{softIcon('folder')}</i><span>Ngành chưa có môn<b>{data.majors.filter(m=>!m.total).length}</b></span></button>
     </div>
     <section className="tile cd-panel md-panel" id="table-data">
@@ -93,13 +98,13 @@ export function MajorDirectory({data}:{data:AdminData}){
             <button key={c.id} className="cd-name" data-action="course-questions" data-id={c.id} title="Xem câu hỏi">
               <CourseLogo course={c}/><span>{c.name}{m.total===1&&<small>{c.size} câu/bài</small>}</span>›
             </button>)}
-            {m.total>3&&<button className="md-link" data-action="admin-tab" data-tab="courses" data-major={m.id}>+ {m.total-3} môn khác</button>}
-            {add(m)}
+            {!m.active?<small>Đã ẩn các môn học trong ngành này.</small>:m.total>3&&<button className="md-link" data-action="admin-tab" data-tab="courses" data-major={m.id}>+ {m.total-3} môn khác</button>}
+            {!!m.active&&add(m)}
           </div>
-          <div className="md-bottom">{open(m)}{actions(m)}</div>
+          <div className="md-bottom">{!!m.active&&open(m)}{actions(m)}</div>
         </article>)}</div>:
         <div className="md-list"><table><thead><tr><th>Tên ngành</th><th>Số môn học</th><th>Thao tác</th></tr></thead>
-          <tbody>{rows.map(m=><tr key={m.id}><td>{display(m.name)}</td><td>{m.total}</td><td><div className="md-bottom">{open(m)}{add(m)}{actions(m)}</div></td></tr>)}</tbody>
+          <tbody>{rows.map(m=><tr key={m.id}><td>{display(m.name)}</td><td>{m.total}</td><td><div className="md-bottom">{!!m.active&&open(m)}{!!m.active&&add(m)}{actions(m)}</div></td></tr>)}</tbody>
         </table></div>}
       <footer><span>Hiển thị {list.length?start+1:0}–{Math.min(start+size,list.length)} trong {list.length} ngành</span>
         <select aria-label="Số ngành mỗi trang" value={size} onChange={e=>{state.tablePage=0;limit(Number(e.target.value))}}>

@@ -767,7 +767,7 @@ function NoticeComposer({ catalog, userId }: { catalog: AdminData; userId?: numb
   const [scope, setScope] = useState(String(draft?.get('scope')??'user'));
   const [target, setTarget] = useState(userId ?? Number(draft?.get('recipient')??0));
   const users = catalog.users.filter(user => user.role === 'user');
-  const options = scope === 'major' ? catalog.majors : scope === 'course'
+  const options = scope === 'major' ? catalog.majors.filter(m=>m.active) : scope === 'course'
     ? catalog.courses.map(course => ({id:course.id, name:courseLabel(course)}))
     : users.map(user => ({id:user.id, name:user.last + ' ' + user.first + ' (' + user.username + ')'}));
   const majorCourses = new Set(catalog.courses.filter(course => course.major === target).map(course => course.id));
@@ -1867,7 +1867,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
       'number',
       { min: '1', max: '86400', step: '1', placeholder: '90 giây/câu' },
     );
-    const majors = state.adminData.majors;
+    const majors = state.adminData.majors.filter(m=>m.active);
     if (!majors.length) return flash('Hãy thêm ngành trước khi tạo môn học.', true);
     fields = (
       <>
@@ -2203,7 +2203,7 @@ function promptDelete(id: number) {
   const row = state.adminData[state.adminTab].find((x) => x.id === id);
   if (!row) return;
   if(state.adminTab==='majors'){
-    const total=state.adminData.courses.filter(c=>c.major===id).length;
+    const total=state.adminData.majors.find(m=>m.id===id)?.total;
     if(total)return flash('Ngành này còn '+total+' môn học. Hãy chuyển các môn sang ngành khác trước khi xóa.',true);
   }
   openModal(
@@ -2319,7 +2319,7 @@ function Learning() {
             refresh={loadAdmin}
           />
         ) : (
-          state.adminData && state.adminTab === 'packs' ? <adminPanels.ThemeStudio majors={state.adminData.majors} courses={state.adminData.courses} api={api} flash={flash}/> : <adminPanels.AdminView api={api} key={state.adminTab}/>
+          state.adminData && state.adminTab === 'packs' ? <adminPanels.ThemeStudio majors={state.adminData.majors.filter(m=>m.active)} courses={state.adminData.courses} api={api} flash={flash}/> : <adminPanels.AdminView api={api} key={state.adminTab}/>
         )}
       </Layout>
     );
@@ -2428,7 +2428,7 @@ async function loadAdmin(saved?:ReloadPosition) {
     state.adminTab=saved.adminTab;
     state.search=saved.search;
     state.limit=saved.limit;
-    state.questionMajor=state.adminData.majors.some(m=>m.id===saved.questionMajor)?saved.questionMajor:0;
+    state.questionMajor=state.adminData.majors.some(m=>m.active&&m.id===saved.questionMajor)?saved.questionMajor:0;
     state.questionStatus=['0','1'].includes(saved.questionStatus)?saved.questionStatus:'';
     state.questionAscending=saved.slotAscending!==false;
     if(saved.adminTab==='questions'&&saved.slotAscending===undefined)state.tablePage=0;
@@ -2436,7 +2436,7 @@ async function loadAdmin(saved?:ReloadPosition) {
     state.questionLesson=saved.questionLesson??0;
     state.questionType=Object.hasOwn(editors.questionTypes,saved.questionType)?saved.questionType:'';
   }
-  if(!state.adminData.majors.some(m=>m.id===state.questionMajor))state.questionMajor=0;
+  if(!state.adminData.majors.some(m=>m.active&&m.id===state.questionMajor))state.questionMajor=0;
   syncQuestionCourse(state.questionCourse);
   render();
 }
@@ -2811,7 +2811,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     case 'confirm-lock':
     case 'toggle-status': {
       const table = state.adminTab;
-      if (!state.adminData || !isTable(table) || table === 'majors') return;
+      if (!state.adminData || !isTable(table)) return;
       const row = state.adminData[table].find((item) => item.id === id);
       if (!row) return;
       if (table==='users') {
@@ -2832,6 +2832,11 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       });
       if (action==='confirm-lock') dialog.close();
       row.active = status.active;
+      if(table==='majors'){
+        await loadAdmin();
+        flash(status.active?'Đã mở ngành.':'Đã khóa ngành.');
+        break;
+      }
       const tableData = document.querySelector<HTMLElement>('#table-data');
       render();
       tableData

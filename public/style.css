@@ -3559,6 +3559,8 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .md-link:hover{text-decoration:underline}
 .md-add:hover{background:#eff8df}
 .md-bottom{justify-content:space-between;flex-wrap:wrap}
+.md-panel .md-bottom .cd-actions .cd-status{white-space:nowrap;background:#fff0d8;color:#924600;border:0}
+.md-panel .md-bottom .cd-actions .cd-status[data-open=true]{background:#e3f3d2;color:#236124}
 .md-grid .md-bottom{border-top:1px solid var(--line);padding:12px 0}
 .md-list .md-add{padding:6px}
 .md-list{overflow-x:auto}

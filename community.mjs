@@ -169,7 +169,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
   const latest=query(`SELECT author,peer,body,stamp FROM (SELECT author,peer,body,stamp,row_number() OVER(PARTITION BY CASE WHEN author=? THEN peer ELSE author END ORDER BY stamp DESC) n FROM club_posts WHERE room=? AND peer IS NOT NULL AND hidden=0 AND (author=? OR peer=?)) WHERE n=1`,me,room,me,me).filter(p=>friend(p.author===me?p.peer:p.author)&&visible.has(p.author)&&visible.has(p.peer));
   return {room,people,posts:posts.filter(p=>!p.root||(posts.some(r=>r.id===p.root&&!r.hidden)&&(!p.parent||posts.some(r=>r.id===p.parent&&!r.hidden)))),latest,greetings,bot:cfg.bot,gifts:cfg.gifts,muted:self.muted,days:weekDays(),weekCoins,earned:!!get('SELECT 1 FROM student_rewards WHERE owner=? AND entry=?',me,reward),points:score(me),
    products:cfg.gifts?query('SELECT id,title,coalesce(sale,original) price FROM shop_products WHERE active=1 AND archived=0 AND stock>0 AND id NOT IN (SELECT product FROM store_rules) AND coalesce(sale,original) BETWEEN 1 AND 100'):[],
-   results:query('SELECT a.id,c.name,a.percent,a.mode,a.lesson FROM attempts a JOIN courses c ON c.id=a.course WHERE a.user=? AND a.ended IS NOT NULL ORDER BY a.ended DESC LIMIT 10',me)};
+   results:query('SELECT a.id,c.name,a.percent,a.mode,a.lesson FROM attempts a JOIN courses c ON c.id=a.course JOIN majors m ON m.id=c.major AND m.active=1 WHERE a.user=? AND a.ended IS NOT NULL ORDER BY a.ended DESC LIMIT 10',me)};
  }
  if(act==='readChat'){
   const through=one(text(d.through,60));
@@ -263,7 +263,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  }
  let course=null;
  if(act==='chat'&&d.challenge){
-  const c=get('SELECT c.id,c.name FROM courses c JOIN grants g ON g.course=c.id AND g.user=? JOIN grants h ON h.course=c.id AND h.user=? WHERE c.active=1 AND EXISTS(SELECT 1 FROM questions WHERE course=c.id AND active=1) ORDER BY c.id LIMIT 1',me,peer);
+  const c=get('SELECT c.id,c.name FROM courses c JOIN grants g ON g.course=c.id AND g.user=? JOIN grants h ON h.course=c.id AND h.user=? WHERE c.active=1 AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0) AND EXISTS(SELECT 1 FROM questions WHERE course=c.id AND active=1) ORDER BY c.id LIMIT 1',me,peer);
   check(c,'Hai bạn chưa có môn học chung.');
   course=c.id;body='🏁 Cùng Training môn '+c.name+' nhé!';
  }

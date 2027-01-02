@@ -73,7 +73,7 @@ export function OnlineStudents({api,courses,onSync}:{onSync:(text:string)=>void;
  const [now,setNow]=useState(Date.now);
  const [error,setError]=useState('');
  const [refresh,setRefresh]=useState(0);
- const [filters,setFilters]=usePageState('online-students.filters',defaults);
+ const [filters,setFilters]=usePageState('online-students.filters.'+courses.map(c=>c.id).join('-'),defaults);
  const [page,setPage]=usePageState('online-students.page',0);
  const [limit,setLimit]=usePageState('online-students.limit',10);
  useEffect(()=>{

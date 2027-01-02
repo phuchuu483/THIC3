@@ -31,6 +31,7 @@ export interface AdminUser extends User {
   grants: number[];
 }
 export interface Major {
+  active: number;
   banner?: string|null;
   id: number;
   name: string;

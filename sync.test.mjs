@@ -10,12 +10,13 @@ function fixture(t){
  t.after(()=>db.close());
  db.exec(`CREATE TABLE attempts(id INTEGER PRIMARY KEY,user,course,mode,lesson,signature,questions,answers,marks,position,started,deadline,ended,correct,percent);
  CREATE TABLE users(id,username,created,active,role);
- CREATE TABLE courses(id,name,active,size);
+ CREATE TABLE majors(id INTEGER PRIMARY KEY,active); INSERT INTO majors VALUES(1,1);
+ CREATE TABLE courses(id,name,active,size,major DEFAULT 1);
  CREATE TABLE questions(id,course,slot,body,options,answer,active);
  CREATE TABLE grants(user,course);
  CREATE TABLE app_revision(id,revision CHECK(revision>=0));
  INSERT INTO app_revision VALUES(1,1);
- INSERT INTO courses VALUES(1,'IC3 Spark Level 3',1,30),(2,'Logistics',1,30);
+ INSERT INTO courses(id,name,active,size) VALUES(1,'IC3 Spark Level 3',1,30),(2,'Logistics',1,30);
  INSERT INTO questions VALUES(1,1,1,'Question','["Yes","No"]',0,1),(2,2,1,'Question','["Yes","No"]',0,1);
  CREATE TABLE awards(id);
  CREATE TRIGGER award AFTER UPDATE OF ended ON attempts BEGIN INSERT INTO awards VALUES(NEW.id); END;`);

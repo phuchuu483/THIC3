@@ -409,7 +409,7 @@ const shortDay=(local:string)=>local.slice(0,10).split('-').reverse().join('/');
 const searchKey=(v:string)=>v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d').trim();
 
 function Schedule({api,close}:{api:Api;close:(id?:number)=>void}){
- const courses=state.adminData?.courses.filter(c=>c.active&&c.total)??[];
+ const courses=state.adminData?.courses.filter(c=>c.active&&c.total&&state.adminData?.majors.some(m=>m.id===c.major&&m.active))??[];
  const [course,choose]=useState(courses[0]?.id);
  const [roster,set]=useState<Roster>();
  const [selected,pick]=useState<number[]>([]);

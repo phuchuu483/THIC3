@@ -68,7 +68,7 @@ export function classify(a,account,rows){
 const personSQL=`SELECT u.username,u.created,c.name,c.size,
  EXISTS(SELECT 1 FROM attempts a WHERE a.user=u.id AND a.course=c.id AND a.mode=? AND a.started=?) existing
  FROM users u JOIN grants g ON g.user=u.id JOIN courses c ON g.course=c.id
- WHERE u.active=1 AND u.role='user' AND c.active=1 AND u.id=? AND c.id=?`;
+ WHERE u.active=1 AND u.role='user' AND c.active=1 AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0) AND u.id=? AND c.id=?`;
 export function checks(a){
  const sql='SELECT q.id,q.body,q.options,q.answer FROM questions q JOIN courses c ON c.id=q.course WHERE q.active=1 AND q.course=? AND ';
  return [[personSQL,a.mode,a.started,a.user,a.course],

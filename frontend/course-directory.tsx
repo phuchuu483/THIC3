@@ -38,7 +38,7 @@ export function CourseDirectory({data}:{data:AdminData}){
   const opened=data.courses.filter(c=>c.active).length;
   return <div className="course-directory">
     <div className="cd-stats">{([
-      ['book','Tổng số môn',data.courses.length,''],['layers','Ngành học',data.majors.length,'major'],
+      ['book','Tổng số môn',data.courses.length,''],['layers','Ngành học',data.majors.filter(m=>m.active).length,'major'],
       ['unlocked','Đang mở',opened,'1'],['locked','Khóa',data.courses.length-opened,'0']
     ] as const).map(([symbol,title,n,key])=><button key={key} type="button" onClick={()=>{
       if(key==='major'){
@@ -55,7 +55,7 @@ export function CourseDirectory({data}:{data:AdminData}){
       <div className="cd-tools">
         <label className="directory-search">{icon('search')}<input type="search" value={search} aria-label="Tìm môn học" placeholder="Tìm tên môn hoặc mã môn…" onChange={e=>{first();find(e.target.value)}}/></label>
         <select id="cd-major" aria-label="Ngành học" value={major} onChange={e=>{first();group(Number(e.target.value))}}>
-          <option value={0}>Tất cả ngành</option>{data.majors.map(m=><option key={m.id} value={m.id}>{/^logictics$/i.test(m.name)?'Logistics':m.name}</option>)}</select>
+          <option value={0}>Tất cả ngành</option>{data.majors.filter(m=>m.active).map(m=><option key={m.id} value={m.id}>{/^logictics$/i.test(m.name)?'Logistics':m.name}</option>)}</select>
         <select aria-label="Trạng thái" value={status} onChange={e=>{first();filter(e.target.value)}}>
           <option value="">Tất cả trạng thái</option><option value="1">Mở</option><option value="0">Khóa</option></select>
         <button className="button" onClick={()=>reset()}>{icon('resetFilter')} Đặt lại</button>

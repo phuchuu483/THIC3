@@ -10,8 +10,8 @@ function fixture(){
  for(const sql of profileSchema.filter(s=>s.startsWith('CREATE TABLE IF NOT EXISTS store_')))db.exec(sql);
  db.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY,role TEXT);
  INSERT INTO users VALUES(1,'user'),(2,'user'),(3,'admin');
- CREATE TABLE majors(id INTEGER PRIMARY KEY,name TEXT);
- INSERT INTO majors VALUES(1,'Tin học quốc tế'),(2,'Logistics');
+ CREATE TABLE majors(id INTEGER PRIMARY KEY,name TEXT,active DEFAULT 1);
+ INSERT INTO majors(id,name) VALUES(1,'Tin học quốc tế'),(2,'Logistics');
  CREATE TABLE courses(id INTEGER PRIMARY KEY,major INTEGER,name TEXT);
  INSERT INTO courses VALUES(1,1,'IC3'),(2,1,'IC3 Spark'),(3,2,'Kho hàng');
  CREATE TABLE grants(user INTEGER,course INTEGER);

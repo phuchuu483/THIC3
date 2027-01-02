@@ -69,6 +69,18 @@ test('SQLite, API và các phiên bản giao diện độc lập theo môn', asy
           major: courses[0].major,
         })
       ).id;
+    const pathMajor='/admin/majors/'+courses[0].major;
+    await request(user,pathMajor,{active:false},403,'PATCH');
+    await request(admin,pathMajor,{active:0},400,'PATCH');
+    await request(admin,'/admin/courses/'+second,{active:false},200,'PATCH');
+    await request(admin,pathMajor,{active:false},200,'PATCH');
+    assert.equal((await request(admin,'/admin/data')).majors.find(m=>m.id===courses[0].major).active,0);
+    assert.ok(!(await request(user,'/courses')).some(c=>c.id===first));
+    await request(user,'/courses/'+first,null,404);
+    await request(admin,pathMajor,{active:true},200,'PATCH');
+    assert.ok((await request(user,'/courses')).some(c=>c.id===first));
+    await request(admin,'/courses/'+second,null,404);
+    await request(admin,'/admin/courses/'+second,{active:true},200,'PATCH');
     const save = (id, action, revision, config) =>
       request(admin, '/admin/ui/' + id + '/' + action, { revision, config });
     const send = (scope, recipient, status = 200) => request(admin, '/admin/notices', {scope,recipient,body:scope}, status);

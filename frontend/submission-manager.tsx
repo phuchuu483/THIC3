@@ -33,13 +33,23 @@ function Score({course,correct,size}:{course:string;correct:number;size:number})
 }
 
 const emptyFilters={room:'',search:'',course:'',lesson:'',mode:'',status:'active',from:'',to:'',sort:'time',direction:'desc'};
-export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:AdminCourse[];users:AdminUser[]}) {
-  const [filters,setFilters] = usePageState('submission-manager.filters.v5',emptyFilters);
+type ManagerProps={api:ReadApi;courses:AdminCourse[];users:AdminUser[]};
+export function SubmissionManager({api,courses,users}:ManagerProps) {
+  const openCourses=courses.filter(c=>c.active);
+  if(!openCourses.length)return <section className="submission-manager monitor"><p className="tile" role="status">Chưa có môn học nào đang mở.</p></section>;
+  // Never restore filters or a pinned attempt from a previously available course set.
+  const scope='submission-manager.v6.'+openCourses.map(c=>c.id).join('-');
+  return <CourseSubmissions key={scope} scope={scope} api={api} courses={openCourses} users={users}/>;
+}
+
+function CourseSubmissions({api,courses,users,scope}:ManagerProps & {scope:string}) {
+  const defaults={...emptyFilters,course:String(courses[0].id)};
+  const [filters,setFilters] = usePageState(scope+'.filters',defaults);
   const [dates,setDates]=useState(Boolean(filters.from||filters.to));
   const [exporting,setExporting]=useState(false);
   const [expanded,setExpanded]=useState(false);
   const invalid=!!(filters.from&&filters.to&&filters.from>filters.to);
-  const [page,setPage] = usePageState('submission-manager.page',0);
+  const [page,setPage] = usePageState(scope+'.page',0);
   const [limit,setLimit]=usePageState('submission-manager.limit',10);
   const [checked,setChecked]=useState(new Map<number,number>());
   const [selecting,setSelecting]=useState(false);
@@ -68,8 +78,8 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   const [list,setList] = useState<Page|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError] = useState('');
-  const [pin,setPin]=usePageState<Student|null>('submission-manager.pin',null);
-  const [mobileDetail,setMobileDetail] = usePageState('submission-manager.mobileDetail',false);
+  const [pin,setPin]=usePageState<Student|null>(scope+'.pin',null);
+  const [mobileDetail,setMobileDetail] = usePageState(scope+'.mobileDetail',false);
   const [refresh,setRefresh] = useState(0);
   const fetching=useRef(false);
 
@@ -151,7 +161,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
     {key:'done',label:'Đã nộp',count:counts?.done}
   ];
   const lessons=list?.lessons.filter(item=>
-    (!filters.course||String(item.id)===filters.course) &&
+    String(item.id)===filters.course &&
     item.lesson!==null
   )??[];
   const ownerName=owner && owner.last+' '+owner.first+' ('+owner.username+')';
@@ -208,14 +218,13 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
           onChange={e=>filter('search',e.target.value)}/></label>
         <button className="button" aria-expanded={dates} onClick={()=>setDates(!dates)}>{icon('calendar')}Ngày{(filters.from||filters.to)&&' •'}</button>
         <button className="button" aria-label="Xóa bộ lọc" title="Xóa bộ lọc" onClick={()=>{
-          resetChecks();setFilters({...emptyFilters,status:filters.status});changePage(0);setDates(false);setMessage('');
+          resetChecks();setFilters({...defaults,status:filters.status});changePage(0);setDates(false);setMessage('');
         }}>{icon('resetFilter')} Xóa bộ lọc</button>
         <button className="button" onClick={()=>setRefresh(n=>n+1)}>{icon('history')} Làm mới</button>
         <button className="button monitor-excel" title="Xuất tất cả lượt theo bộ lọc" disabled={exporting||!list?.total||loading||invalid} onClick={()=>void exportList()}>{icon('download')}{exporting?'Đang xuất…':'Xuất Excel'}</button>
       </div>
       <div className="monitor-tools">
         <select aria-label="Khóa học" value={filters.course} onChange={e=>filter('course',e.target.value)}>
-          <option value="">Tất cả khóa học</option>
           {courses.map(c=><option key={c.id} value={c.id}>{c.majorName} · {c.name}</option>)}
         </select>
         {(list?.withClasses||filters.room)&&<select aria-label="Lớp" value={filters.room} onChange={e=>filter('room',e.target.value)}>
@@ -226,7 +235,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
           <option value="">Tất cả bài</option>
           {lessons.map(l=>{
             const key=l.id+'-'+(l.lesson??0);
-            return <option key={key} value={key}>{lessonName(l.lesson)} · {l.minSize===l.maxSize?l.minSize:l.minSize+'–'+l.maxSize} câu{!filters.course&&' · '+l.course}</option>;
+            return <option key={key} value={key}>{lessonName(l.lesson)} · {l.minSize===l.maxSize?l.minSize:l.minSize+'–'+l.maxSize} câu</option>;
           })}
         </select>
         <select aria-label="Chế độ" value={filters.mode} onChange={e=>filter('mode',e.target.value)}>
@@ -385,7 +394,7 @@ function StudentMonitor({row,pin,defaultFirst,...props}:DetailProps & {defaultFi
     if(defaultFirst&&viewed&&viewed.id!==row.id)pin({...row,id:viewed.id});
   },[defaultFirst,viewed,row,pin]);
   if(!history)return <p role="status">{error||'Đang tải lịch sử…'}</p>;
-  const active=history.filter(h=>h.ended===null).sort((a,b)=>(b.reported??0)-(a.reported??0))[0];
+  const active=courseHistory.filter(h=>h.ended===null).sort((a,b)=>(b.reported??0)-(a.reported??0))[0];
   const lessonOptions=[...new Set(courseHistory.map(h=>h.lesson))].sort((a,b)=>(a??Infinity)-(b??Infinity));
   const modeOptions=[...new Set(byLesson.map(h=>h.mode))];
   const choose=(id:number)=>pin({...row,id});

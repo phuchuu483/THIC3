@@ -42,6 +42,13 @@ test('Quản lý bài làm · lọc ngày, sắp xếp, xuất và xóa theo b�
       if(i<8)await request(user,'/attempts/'+a.id+'/submit',{});
     }
     await request(user,path+'?export=1',null,403);
+    const majorPath='/admin/majors/'+(await request(admin,'/admin/data')).courses[0].major;
+    await request(admin,majorPath,{active:false},200,'PATCH');
+    const hidden=await request(admin,path+'?monitor=1&course='+course);
+    assert.equal(hidden.total,0);
+    assert.deepEqual(hidden.lessons,[]);
+    assert.deepEqual(await request(admin,path+'?export=1'),[]);
+    await request(admin,majorPath,{active:true},200,'PATCH');
     const page=await request(admin,path+'?limit=6&sort=progress&direction=asc');
     assert.equal(page.total,8);
     assert.deepEqual(page.rows.map(r=>r.answered),[1,2,3,4,5,6]);

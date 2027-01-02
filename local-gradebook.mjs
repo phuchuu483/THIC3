@@ -79,7 +79,7 @@ function assess(scores,plan){
  return {average,auto};
 }
 export function pupilGrades({query,get,transact},student){
- return transact(()=>query(`SELECT c.id,c.name,c.size,l.room FROM grants g JOIN courses c ON c.id=g.course
+ return transact(()=>query(`SELECT c.id,c.name,c.size,l.room FROM grants g JOIN courses c ON c.id=g.course JOIN majors m ON m.id=c.major AND m.active=1
   LEFT JOIN lookup_classes l ON l.owner=g.user WHERE g.user=? ORDER BY c.name`,student)
   .filter(c=>/IC3.*Spark.*Level\s*[123]\b/i.test(c.name)).map(({id,name,size,room})=>{
    const plan=lessonPlan(query,id,size);
@@ -96,7 +96,7 @@ export function pupilGrades({query,get,transact},student){
 }
 export function gradebook({get,query,run,transact,fail,now},teacher,data){
  const {course,student,action}=data;
- const c=Number.isSafeInteger(course)&&get('SELECT name,size FROM courses WHERE id=?',course);
+ const c=Number.isSafeInteger(course)&&get('SELECT c.name,c.size FROM courses c JOIN majors m ON m.id=c.major AND m.active=1 WHERE c.id=?',course);
  if(!c||!/IC3.*Spark.*Level\s*[123]\b/i.test(c.name))fail(400,'Môn học không hợp lệ.');
  if(action!=='list'&&(!Number.isSafeInteger(student)||!get('SELECT u.id '+eligible+' AND u.id=?',course,student)))
   fail(404,'Học sinh không còn trong danh sách môn học.');

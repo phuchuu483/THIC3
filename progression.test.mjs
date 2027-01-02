@@ -104,6 +104,14 @@ test('Điểm, EXP độc lập, giữ cấp cũ, thưởng theo lượt và c�
  assert.equal((await trail()).paid,true);
  assert.equal((await play('testing',0,2)).points,288);
  assert.equal(db.prepare("SELECT count(*) n FROM student_rewards WHERE owner=? AND entry LIKE 'weekly:%:trail2' AND amount=5").get(owner).n,1);
+ const majorPath='admin/majors/'+db.prepare('SELECT major FROM courses WHERE id=?').get(course).major;
+ const beforeLock=await wallet();
+ await call(admin,majorPath,{active:false},200,'PATCH');
+ const whileLocked=await call(user,'student-rewards?rankings=skip');
+ assert.ok(!whileLocked.missions.extra.some(m=>m.id==='trail2'));
+ assert.equal(whileLocked.balance,beforeLock.balance);
+ await call(admin,majorPath,{active:true},200,'PATCH');
+ assert.equal((await trail()).paid,true);
  const prior=await wallet();
  await call(user,'attempts',{course,mode:'mock',size:50},400);
  assert.deepEqual((await wallet()).experience,prior.experience);

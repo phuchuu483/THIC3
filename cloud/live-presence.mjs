@@ -8,14 +8,14 @@ const onlineStudentsSQL = `
  ), live AS (
    SELECT DISTINCT p.user,p.attempt
    FROM pages p JOIN attempts a ON a.id=p.attempt AND a.user=p.user
-   WHERE a.ended IS NULL AND (a.deadline IS NULL OR a.deadline>?)
+   WHERE NOT EXISTS (SELECT 1 FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=a.course AND m.active=0) AND a.ended IS NULL AND (a.deadline IS NULL OR a.deadline>?)
  ), students AS (
    SELECT u.id,u.username,u.first,u.last,MAX(u.seen,COALESCE(r.reported,0)) AS seen,
      (SELECT p.image FROM student_rewards sr JOIN shop_products p ON p.id=substr(sr.entry,6)
       WHERE sr.owner=u.id AND sr.equipped=1 AND p.image LIKE '/assets/%' LIMIT 1) AS avatar,
      (u.active=1 AND r.online IS NULL AND EXISTS (
        SELECT 1 FROM recent t JOIN attempts b ON b.id=t.attempt AND b.user=t.user
-       WHERE t.user=u.id AND t.reported=r.reported AND t.closed=0 AND b.ended IS NULL
+       WHERE t.user=u.id AND t.reported=r.reported AND t.closed=0 AND b.ended IS NULL AND NOT EXISTS (SELECT 1 FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=b.course AND m.active=0)
        AND (b.deadline IS NULL OR b.deadline>?)
      )) AS interrupted,
      (u.active=1 AND r.online IS NOT NULL) AS online

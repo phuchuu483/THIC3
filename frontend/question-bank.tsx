@@ -152,7 +152,7 @@ export function QuestionBank({scoped}:{scoped:AdminQuestion[]}){
       <div className="question-filters bank-tools">
         <label className="directory-search">{icon('search')}<input id="table-search" type="search" aria-label="Tìm nội dung hoặc ID" defaultValue={state.search} placeholder="Tìm nội dung hoặc ID…"/></label>
         <select aria-label="Ngành học" id="question-major" value={state.questionMajor} onChange={()=>{}}>
-          <option value={0}>Tất cả ngành</option>{data.majors.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
+          <option value={0}>Tất cả ngành</option>{data.majors.filter(m=>m.active).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
         <select aria-label="Môn học" id="question-course" value={state.questionCourse} onChange={()=>{}}>
           <option value={0}>Tất cả môn</option>{data.courses.filter(c=>!state.questionMajor||c.major===state.questionMajor).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}

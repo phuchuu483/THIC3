@@ -14,10 +14,13 @@ function fixture(t){
   CREATE TABLE sessions(key,user,expires);
   CREATE TABLE chat_messages(id INTEGER PRIMARY KEY,owner,sender,body,reply,sent);
   CREATE TABLE chat_unread(viewer,message);
-  CREATE TABLE user_notices(id INTEGER PRIMARY KEY,recipient,seen,revision);
-  CREATE TABLE training_notes(owner,reply,replied);
-  CREATE TABLE attempts(ended,id,user,course,percent);
-  CREATE TABLE courses(id INTEGER PRIMARY KEY,active,name);
+  CREATE TABLE user_notices(id INTEGER PRIMARY KEY,recipient,seen,revision,body,history_id,training_note);
+  CREATE TABLE training_notes(owner,reply,replied,id,course);
+  CREATE TABLE attempts(ended,id,user,course,percent,mode DEFAULT 'testing');
+  CREATE TABLE learning_log(attempt,owner,points);
+  CREATE TABLE attempt_points(id,points);
+  CREATE TABLE majors(id INTEGER PRIMARY KEY,active); INSERT INTO majors VALUES(1,1);
+  CREATE TABLE courses(id INTEGER PRIMARY KEY,active,name,major DEFAULT 1);
   CREATE TABLE grants(user INTEGER,course INTEGER);
   CREATE TABLE rank_points(owner,amount);
   CREATE TABLE rank_coins(owner,amount);
@@ -28,11 +31,11 @@ function fixture(t){
   CREATE TABLE Streak(owner,day);
   CREATE TABLE streak_adjustments(owner,day,value);
   INSERT INTO users VALUES(1,'admin','admin','A','B','',1,0,1);
-  INSERT INTO courses VALUES(1,1,'IC3'),(2,1,'Logistics');
+  INSERT INTO courses(id,active,name) VALUES(1,1,'IC3'),(2,1,'Logistics');
   INSERT INTO sessions VALUES('admin',1,9999999999999),('me',6,9999999999999),('expired',6,1);
   INSERT INTO chat_messages VALUES(1,2,2,'private',0,100),(2,6,1,'reply',1,101);
   INSERT INTO chat_unread VALUES(6,2),(1,1);
-  INSERT INTO user_notices VALUES(1,6,0,0),(2,2,0,0);
+  INSERT INTO user_notices(id,recipient,seen,revision) VALUES(1,6,0,0),(2,2,0,0);
  `);
  for(const [name,columns] of Object.entries(communityTables))db.exec(`CREATE TABLE ${name} (${columns})`);
  for(let id=2;id<=7;id++){
@@ -101,7 +104,7 @@ test('Dashboard is private and counters use one authenticated D1 query',async t=
  assert.equal((await read('session')).presence.online,1);
  assert.equal(sql.length-before,1);
  await assert.rejects(read('admin/chat-unread'),{status:403});
- db.prepare('INSERT INTO attempts VALUES(?,1,2,1,95)').run(Date.now());
+ db.prepare('INSERT INTO attempts(ended,id,user,course,percent) VALUES(?,1,2,1,95)').run(Date.now());
  const stats=await read('admin/dashboard','admin');
  assert.equal(stats.daily[0].total,1);
  assert.equal(stats.recent[0].course,'IC3');

@@ -1,3 +1,4 @@
+import {visibleTotals} from './cloud/reads.mjs';
 import {rewardAccess} from './reward-access.mjs';
 import {checkSkinPurchase,orderedPetProducts} from './pixel-pets.mjs';
 import {rewardGroup,rewardRule} from './reward-rules.mjs';
@@ -280,7 +281,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
    }
    // No course on bonus entries: bonus coins must not trigger another study-coins badge.
    run('INSERT INTO student_rewards(owner,entry,title,amount,created) VALUES(?,?,?,?,?)',owner,key,'Thành tích · '+badge.title,link.coins,now);
-   rewardNotice(owner,'award',badge.title+(badge.bonus?' · '+badge.bonus:''));
+   rewardNotice(owner,'award',badge.title+(badge.bonus?' · '+badge.bonus:''),progress.course);
   }
  }
  function awardBonuses(owner,course){
@@ -288,7 +289,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
  }
  function adminRewards(owner,course){
   const account=balances(owner);
-  const courses=query(`SELECT c.id,c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major
+  const courses=query(`SELECT c.id,c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major AND m.active=1
    JOIN users u ON u.id=? WHERE u.role='admin' OR EXISTS(SELECT 1 FROM grants g WHERE g.user=u.id AND g.course=c.id)
    ORDER BY c.id`,owner);
   const selected=course?courses.find(c=>c.id===course):courses[0];
@@ -392,7 +393,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
     FROM student_rewards r JOIN users u ON u.id=r.owner JOIN grants g ON g.user=u.id AND g.course=r.course
     WHERE r.course=? AND r.created>=? AND r.amount>0 AND u.active=1 AND u.role='user'
     GROUP BY u.id ORDER BY coins DESC,u.id`,course,week):[];
-  const log=query(`SELECT CASE WHEN amount=0 THEN 'Được tặng · '||title ELSE title END AS title,amount,created FROM student_rewards WHERE owner=? AND (amount<>0 OR entry LIKE 'shop:%')
+  const log=query(`SELECT CASE WHEN amount=0 THEN 'Được tặng · '||title ELSE title END AS title,amount,created FROM student_rewards WHERE owner=? AND (course IS NULL OR course NOT IN (SELECT c.id FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=0)) AND (amount<>0 OR entry LIKE 'shop:%')
     UNION ALL SELECT 'Hoàn xu · '||title,refund,created FROM reward_actions WHERE owner=? AND refund>0 ORDER BY created DESC LIMIT 30`,id,id);
   const opening=user.opening_coins??legacyWelcomeCoins;
   if(log.length<30&&opening>0)log.push({title:user.opening_coins==null?'Xu chào mừng':'Xu ban đầu',amount:opening,created:user.created});
@@ -400,7 +401,7 @@ export function rewards({clock=Date.now,get,query,run,transact,fail,rewardNotice
   const points=pointBalance(id)??0;
   const rankings=includeRankings?query(`SELECT u.id,trim(u.last||' '||u.first) AS name,c.amount AS coins,p.amount AS points,
    (SELECT product.image FROM student_rewards sr JOIN shop_products product ON product.id=substr(sr.entry,6) WHERE sr.owner=u.id AND sr.equipped=1) AS avatar
-   FROM users u JOIN rank_coins c ON c.owner=u.id JOIN rank_points p ON p.owner=u.id
+   FROM users u JOIN (${visibleTotals(false)}) c ON c.owner=u.id JOIN (${visibleTotals(true)}) p ON p.owner=u.id
    WHERE u.active=1 AND u.role='user' AND (p.amount>0 OR c.amount>0) ORDER BY u.id`):[];
   const subject=course&&get('SELECT c.name,m.name AS majorName FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=?',course);
   const showProgress=subject&&/logistics?|logictics|kho vận|kho hàng|\bic3\b|tin học quốc tế|\bthqt\b/i.test(subject.majorName+' '+subject.name);

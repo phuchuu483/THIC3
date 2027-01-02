@@ -16,7 +16,7 @@ function fixture(t){
  const local=new DatabaseSync(':memory:'),cloud=new DatabaseSync(':memory:');
  for(const db of [local,cloud]){
   t.after(()=>db.close());
-  db.exec(`CREATE TABLE majors(id INTEGER PRIMARY KEY,name UNIQUE);
+  db.exec(`CREATE TABLE majors(id INTEGER PRIMARY KEY,name UNIQUE,active INTEGER DEFAULT 1);
   CREATE TABLE courses(id INTEGER PRIMARY KEY,name,size,active,major);
   CREATE TABLE course_timing(course INTEGER PRIMARY KEY,testing_minutes);
   CREATE TABLE users(id INTEGER PRIMARY KEY,username UNIQUE,first,last,email,password,created,active,chat_allowed,role,seen);
@@ -32,7 +32,7 @@ function fixture(t){
  }
  setupRooms(local);
  cloud.exec(readFileSync(new URL('./storage/hybrid.sql',import.meta.url),'utf8'));
- cloud.exec(`INSERT INTO majors VALUES(1,'IT');
+ cloud.exec(`INSERT INTO majors(id,name) VALUES(1,'IT');
  INSERT INTO courses VALUES(2,'Spark',30,1,1);
  INSERT INTO course_timing VALUES(2,45);
  INSERT INTO users VALUES(1,'admin','','',NULL,'secret',1,1,1,'admin',0),(2,'student','Test','Mock',NULL,'hash',10,1,1,'user',0);

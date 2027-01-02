@@ -117,7 +117,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    makeup:rest.planned?null:makeup({get,run},owner,timeline(owner),rest.day),
    needed,current:level===100?needed:Math.floor(fraction*needed+1e-8),
    testing:r.testing,trainingXP:r.trainingXP,trainingCorrect:r.trainingCorrect,testingXP:r.testingXP,
-   rates:[100,r.second,r.third,r.later],history:query('SELECT stamp,title,points,xp,rate,details FROM learning_log WHERE owner=? ORDER BY id DESC LIMIT 20',owner)};
+   rates:[100,r.second,r.third,r.later],history:query('SELECT stamp,title,points,xp,rate,details FROM learning_log WHERE owner=? AND NOT EXISTS (SELECT 1 FROM attempts a JOIN courses c ON c.id=a.course JOIN majors m ON m.id=c.major WHERE a.id=learning_log.attempt AND m.active=0) ORDER BY id DESC LIMIT 20',owner)};
  }
  function grant(owner,entry,title,amount,time,course=null){
   return run('INSERT OR IGNORE INTO student_rewards(owner,entry,course,title,amount,created) VALUES(?,?,?,?,?,?)',owner,entry,course,title,amount,time).changes;
@@ -128,7 +128,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   run('UPDATE shop_products SET stock=stock-1,version=version+1 WHERE id=?',id);
   return p.title;
  }
- function advance(owner,s,amount,r,time){
+ function advance(owner,s,amount,r,time,course){
   let rest=amount,level=s.level,fraction=s.fraction;
   while(level<100&&rest>0){
    const required=cost(r,level),remaining=Math.ceil((1-fraction)*required-1e-8);
@@ -142,7 +142,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
     const item=giveItem(owner,bonus.product,time);
     if(item)text+=' · '+item;
    }
-   rewardNotice(owner,'award',title+text);
+   rewardNotice(owner,'award',title+text,course);
   }
   run('UPDATE learner_xp SET xp=xp+?,level=?,fraction=? WHERE owner=?',amount,level,fraction,owner);
  }
@@ -153,7 +153,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   const starts={day:today,week,month};
   const rows=query(`SELECT course,lesson,mode,started,ended,correct,percent,
    NOT EXISTS(SELECT 1 FROM json_each(a.answers) WHERE value IS NULL) answered
-   FROM attempts a WHERE user=? AND ended BETWEEN ? AND ? ORDER BY started`,owner,Math.min(week,month)*dayMs-offset,time);
+   FROM attempts a WHERE NOT EXISTS (SELECT 1 FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=a.course AND m.active=0) AND user=? AND ended BETWEEN ? AND ? ORDER BY started`,owner,Math.min(week,month)*dayMs-offset,time);
   const daily=rows.filter(a=>dayOf(a.ended)===today);
   const weekly=rows.filter(a=>dayOf(a.ended)>=week);
   const monthly=rows.filter(a=>dayOf(a.ended)>=month&&a.answered);
@@ -169,9 +169,9 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    perfect:daily.filter(a=>a.mode==='testing'&&a.percent===100).length,
    practice:distinct(weekly.filter(a=>a.mode==='training'&&a.answered)),
    passed:distinct(weekly.filter(a=>a.mode==='testing'&&a.percent>=90)),
-   fix:get('SELECT count(*) n FROM learning_fixes WHERE owner=? AND day=?',owner,today)?.n??0,
-   fixWeek:get('SELECT count(DISTINCT question) n FROM learning_fixes WHERE owner=? AND day BETWEEN ? AND ?',owner,week,today)?.n??0,
-   improve:get(`SELECT count(*) n FROM attempts a WHERE a.user=? AND mode='testing' AND a.ended BETWEEN ? AND ?
+   fix:get('SELECT count(*) n FROM learning_fixes WHERE course NOT IN (SELECT c.id FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=0) AND owner=? AND day=?',owner,today)?.n??0,
+   fixWeek:get('SELECT count(DISTINCT question) n FROM learning_fixes WHERE course NOT IN (SELECT c.id FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=0) AND owner=? AND day BETWEEN ? AND ?',owner,week,today)?.n??0,
+   improve:get(`SELECT count(*) n FROM attempts a WHERE NOT EXISTS (SELECT 1 FROM courses c JOIN majors m ON m.id=c.major WHERE c.id=a.course AND m.active=0) AND a.user=? AND mode='testing' AND a.ended BETWEEN ? AND ?
     AND a.percent>(SELECT max(p.percent) FROM attempts p WHERE p.user=a.user AND p.course=a.course AND p.mode=a.mode AND p.lesson=a.lesson AND (p.ended<a.ended OR (p.ended=a.ended AND p.id<a.id)))`,owner,today*dayMs-offset,time)?.n??0,
    aces:distinct(weekly.filter(a=>a.mode==='testing'&&a.percent===100)),
    days:new Set(monthly.map(a=>dayOf(a.ended))).size,courses:new Set(monthly.map(a=>a.course)).size
@@ -179,7 +179,10 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   const prefixes={day:'daily:',week:'weekly:',month:'monthly:'};
   const active=r.tasks.filter(t=>t.enabled);
   const keys=active.map(t=>prefixes[t.period]+starts[t.period]+':'+t.id);
-  const paid=new Set(query('SELECT entry FROM student_rewards WHERE owner=? AND entry IN (SELECT value FROM json_each(?))',owner,JSON.stringify(keys)).map(x=>x.entry));
+  const receipts=query(`SELECT r.entry,m.active FROM student_rewards r LEFT JOIN courses c ON c.id=r.course
+   LEFT JOIN majors m ON m.id=c.major WHERE r.owner=? AND r.entry IN (SELECT value FROM json_each(?))`,owner,JSON.stringify(keys));
+  const paid=new Set(receipts.map(r=>r.entry));
+  const hidden=new Set(receipts.filter(r=>r.active===0).map(r=>r.entry));
   const awards=[];
   const all=active.map((t,i)=>{
    const combo=t.id.endsWith('All');
@@ -191,11 +194,11 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    const title=t.title+' · '+t.target+' '+t.unit;
    if(source&&(combo||!!source.fix===t.id.startsWith('fix'))&&current>=t.target&&!paid.has(keys[i])&&grant(owner,keys[i],'Nhiệm vụ · '+title,t.coins,time,source.course)){
     paid.add(keys[i]);awards.push(t);
-    rewardNotice(owner,'coins',title+' · +'+t.coins+' xu · +'+t.xp+' EXP');
+    rewardNotice(owner,'coins',title+' · +'+t.coins+' xu · +'+t.xp+' EXP',source.course);
    }
    return {...t,title,current,reward:t.coins,paid:paid.has(keys[i])};
   });
-  return {endsAt:(today+1)*dayMs-offset,minutes:counts.minutes,items:all.filter(t=>t.period==='day'),extra:all.filter(t=>t.period!=='day'),awards};
+  return {endsAt:(today+1)*dayMs-offset,minutes:counts.minutes,items:all.filter((t,i)=>!hidden.has(keys[i])&&t.period==='day'),extra:all.filter((t,i)=>!hidden.has(keys[i])&&t.period!=='day'),awards};
  }
  function settle(a,correct,size,answered,time,s){
   const r=policy(get),{user:owner,course,mode,lesson}=a,perfect=correct===size;
@@ -246,7 +249,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
     if(item){
      const title=event.name+' · Nhận '+item;
      awards.push({title,xp:0,coins:0});
-     rewardNotice(owner,'award',title+' · Bật tại Trang chủ → Cài đặt → Nhân vật.');
+     rewardNotice(owner,'award',title+' · Bật tại Trang chủ → Cài đặt → Nhân vật.',course);
     }
    }
    const day=dayOf(time);
@@ -261,7 +264,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    }
   }
   const xp=study+awards.reduce((total,t)=>total+t.xp,0);
-  advance(owner,s,xp,r,time);
+  advance(owner,s,xp,r,time,course);
   const details=['Làm bài +'+study,...awards.map(t=>t.title+' +'+t.xp)].join(' · ');
   run('INSERT INTO learning_log(owner,attempt,stamp,title,points,xp,rate,details) VALUES(?,?,?,?,?,?,?,?)',owner,a.id,time,title,points,xp,rate,details);
   return ()=>{
@@ -277,7 +280,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    const {awards}=missions(owner,time,r,{course,fix:true});
    if(!awards.length)return;
    const xp=awards.reduce((n,t)=>n+t.xp,0);
-   advance(owner,s,xp,r,time);
+   advance(owner,s,xp,r,time,course);
    run('INSERT INTO learning_log(owner,stamp,title,points,xp,rate,details) VALUES(?,?,?,0,?,100,?)',owner,time,'Ôn câu sai',xp,awards.map(t=>t.title).join(' · '));
    return {xp,coins:awards.reduce((n,t)=>n+t.coins,0),level:experience(owner).level,from:s.level};
   }
@@ -285,7 +288,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    if(!['free','freeze','restore','shield'].includes(data.kind))fail(400,'Lựa chọn bảo vệ chuỗi không hợp lệ.');
    return transact(()=>protection({get,run,fail},owner,clock(),policy(get),data.kind,data));
   };
-  const admin=(days=30)=>({stats:economy(query,get,clock(),days),rooms:query('SELECT name FROM club_rooms ORDER BY name'),courses:query('SELECT id,name FROM courses'),majors:query('SELECT id,name FROM majors'),
+  const admin=(days=30)=>({stats:economy(query,get,clock(),days),rooms:query('SELECT name FROM club_rooms ORDER BY name'),courses:query('SELECT c.id,c.name FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=1'),majors:query('SELECT id,name FROM majors WHERE active=1'),
    history:query('SELECT * FROM learning_versions ORDER BY version DESC LIMIT 30').map(v=>({...v,body:JSON.parse(v.body)}))});
  const honor=(owner,course)=>transact(()=>claimHonor({get,query,run},owner,course,clock(),policy(get).honors));
  return {settings,freeze,experience,info,missions,settle,fix,rest,admin,honor};

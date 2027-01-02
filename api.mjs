@@ -7,7 +7,7 @@ import {profiles} from './profiles.mjs';
 import {lumiPlay} from './lumi-play.mjs';
 import {stationAdmin,stationRead,enroll,candidates,pilotProof} from './classroom.mjs';
 import {classroomViews} from './classroom-views.mjs';
-import {rankingQuery,readPlan,localRead,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
+import {rankingQuery,readPlan,localRead,visibleNotice,eventPrefix,onlineSql,equippedAvatar} from './cloud/reads.mjs';
 import {giftService} from './gift-codes.mjs';
 import {logos,suggestedLogo} from './course-logos.mjs';
 import {pushReady,mailReady,validDevice,sendDevicePush} from './admin-delivery.mjs';
@@ -68,8 +68,8 @@ function handoffStation(req){
   return {id,instance,secret:row.secret};
 }
 // System entries share the delivery/read lifecycle, but never interpret admin text as actions.
-function rewardNotice(owner,kind,body){
- run('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',owner,eventPrefix+json({kind,body}),now());
+function rewardNotice(owner,kind,body,course){
+ run('INSERT INTO user_notices(recipient,body,sent) VALUES(?,?,?)',owner,eventPrefix+json({kind,body,course}),now());
  notifyChat(owner,'notice');
 }
 const wallet=rewards({clock:now,query,get,run,transact,fail,rewardNotice});
@@ -105,7 +105,7 @@ const courseFields='c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS log
 const courseFrom=' FROM courses c LEFT JOIN course_timing t ON t.course=c.id';
 function access(user,id){
  const admin=user.role==='admin';
- const course=get('SELECT '+courseFields+courseFrom+' WHERE c.id=? AND c.active=1'+
+ const course=get('SELECT '+courseFields+courseFrom+' WHERE c.id=? AND c.active=1 AND NOT EXISTS (SELECT 1 FROM majors WHERE id=c.major AND active=0)'+
    (admin?'':' AND EXISTS (SELECT 1 FROM grants g WHERE g.course=c.id AND g.user=?)'),id,...(admin?[]:[user.id]));
  if(!course)fail(404,'Không tìm thấy môn học được cấp quyền.');
  return course;
@@ -393,19 +393,19 @@ function reviewItems(user,course,url) {
 }
 function adminQuestions() {
  const skills=rooms?.skills();
- return query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),skill:skills?.get(q.id),lesson:Math.ceil(q.slot/q.size)}));
+ return query('SELECT q.*,c.name AS courseName,m.name AS majorName,c.size FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major WHERE m.active=1 ORDER BY q.id').map(q=>({...q,...unpackOptions(q.options),skill:skills?.get(q.id),lesson:Math.ceil(q.slot/q.size)}));
 }
 function adminData(summary=false) {
  const grants=new Map();
- for(const row of query('SELECT user,course FROM grants ORDER BY user,course')){
+ for(const row of query('SELECT g.user,g.course FROM grants g JOIN courses c ON c.id=g.course JOIN majors m ON m.id=c.major WHERE m.active=1 ORDER BY g.user,g.course')){
   if(!grants.has(row.user))grants.set(row.user,[]);
   grants.get(row.user).push(row.course);
  }
  return {
   giftcodes:gifts.list(),
-  majors:query('SELECT m.id,m.name,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
-  courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
-  ...(summary?{questions:[],questionCount:get('SELECT COUNT(*) AS n FROM questions')?.n??0}:{questions:adminQuestions()}),
+  majors:query('SELECT m.id,m.name,m.active,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
+  courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course WHERE m.active=1 GROUP BY c.id ORDER BY c.id'),
+  ...(summary?{questions:[],questionCount:get('SELECT COUNT(*) AS n FROM questions q JOIN courses c ON c.id=q.course JOIN majors m ON m.id=c.major WHERE m.active=1')?.n??0}:{questions:adminQuestions()}),
   users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:grants.get(u.id)??[]}))
  };
 }
@@ -516,7 +516,7 @@ function questionCourse(data) {
 }
 // One delivery per import, even if a batch opens several lessons.
 function announceLessons(course,slot,length){
- if(!course.active)return;
+ if(!course.active||get('SELECT 1 FROM majors WHERE id=? AND active=0',course.major))return;
  const first=Math.ceil((slot-1)/course.size)+1,last=Math.ceil((slot+length-1)/course.size);
  if(first>last)return;
  const body=(first===last?'Bài '+first:'Bài '+first+' – '+last)+' đã mở · '+course.name;
@@ -625,7 +625,7 @@ async function userWrite(actor,data,id) {
  const username = accountName(data.username);
  if (!['admin','user'].includes(data.role)) fail(400,'Role không hợp lệ.');
  if (id===actor.id && (data.role!=='admin'||!flag(data.active))) fail(400,'Không thể tự gỡ quyền admin hoặc tự tắt tài khoản.');
- if (!Array.isArray(data.grants) || !data.grants.every(x=>Number.isSafeInteger(x)&&get('SELECT id FROM courses WHERE id=?',x))) fail(400,'Quyền môn học không hợp lệ.');
+ if (!Array.isArray(data.grants) || !data.grants.every(x=>Number.isSafeInteger(x)&&get('SELECT c.id FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=1 AND c.id=?',x))) fail(400,'Quyền môn học không hợp lệ.');
  const reset=data.resetPassword;
  if(reset!==undefined&&(!id||!['default','one'].includes(reset)||data.password||data.confirm))
   fail(400,'Lựa chọn cấp lại mật khẩu không hợp lệ.');
@@ -656,7 +656,7 @@ async function userWrite(actor,data,id) {
     if(id===actor.id)run('DELETE FROM sessions WHERE user=? AND key<>?',id,actor.sessionKey);
     else run('DELETE FROM sessions WHERE user=?',id);
    }
-   run('DELETE FROM grants WHERE user=?',id);
+   run('DELETE FROM grants WHERE user=? AND course IN (SELECT c.id FROM courses c JOIN majors m ON m.id=c.major WHERE m.active=1)',id);
   } else {
    id=get('SELECT MAX(COALESCE((SELECT MAX(id) FROM users),0),COALESCE((SELECT highest_deleted FROM user_id_watermark),0))+1 AS id').id;
    run('INSERT INTO users(id,username,first,last,password,role,created,opening_coins,email) VALUES (?,?,?,?,?,?,?,?,?)',id,username,first,last,encoded,data.role,now(),coins,email);
@@ -670,6 +670,7 @@ async function userWrite(actor,data,id) {
 function setAdminStatus(actor, table, id, open) {
  if (!open && table==='users' && id===actor.id) fail(400,'Không thể khóa tài khoản đang đăng nhập.');
  const sql={
+  majors:'UPDATE majors SET active=? WHERE id=?',
   courses:'UPDATE courses SET active=? WHERE id=?',
   questions:'UPDATE questions SET active=? WHERE id=?',
   users:'UPDATE users SET active=? WHERE id=?'
@@ -1058,8 +1059,8 @@ async function api(req,res,url,user,data) {
  }
  if (path==='/api/notices/read' && method==='POST') {
   const result=data.all===true
-   ?run('UPDATE user_notices SET seen=1 WHERE recipient=? AND seen=0 AND id<=?',user.id,count(data.through,1,Number.MAX_SAFE_INTEGER,'Thông báo'))
-   :run('UPDATE user_notices SET seen=1 WHERE recipient=? AND id=? AND seen=0',user.id,count(data.id,1,Number.MAX_SAFE_INTEGER,'Thông báo'));
+   ?run(`UPDATE user_notices AS n SET seen=1 WHERE recipient=? AND seen=0 AND id<=? AND ${visibleNotice}`,user.id,count(data.through,1,Number.MAX_SAFE_INTEGER,'Thông báo'))
+   :run(`UPDATE user_notices AS n SET seen=1 WHERE recipient=? AND id=? AND seen=0 AND ${visibleNotice}`,user.id,count(data.id,1,Number.MAX_SAFE_INTEGER,'Thông báo'));
   if(result.changes)notifyChat(user.id,'notice');
   return {};
  }
@@ -1277,7 +1278,7 @@ async function api(req,res,url,user,data) {
    const items=query(`SELECT a.id,a.ended,a.mode,a.lesson,a.correct,json_array_length(a.questions) AS total,
     c.name AS course,trim(u.last||' '||u.first) AS student,u.username,r.seen
     FROM admin_exam_alerts r JOIN attempts a ON a.id=r.attempt JOIN users u ON u.id=a.user
-    JOIN courses c ON c.id=a.course WHERE r.viewer=? ORDER BY r.seen,a.ended DESC,a.id DESC LIMIT 40`,user.id);
+    JOIN courses c ON c.id=a.course WHERE r.viewer=? AND NOT EXISTS (SELECT 1 FROM majors m WHERE m.id=c.major AND m.active=0) ORDER BY r.seen,a.ended DESC,a.id DESC LIMIT 40`,user.id);
    return {items,unread:get('SELECT count(*) AS n FROM admin_exam_alerts WHERE viewer=? AND seen=0',user.id).n,
     publicKey:pushReady(env)?env.VAPID_PUBLIC_KEY:null,mail:mailReady(env),
     pending:get('SELECT count(*) AS n FROM exam_mail m JOIN attempts a ON a.id=m.attempt WHERE m.sent IS NULL AND a.ended>=?',Number(env.EXAM_MAIL_FROM_MS||0)).n};
@@ -1313,7 +1314,7 @@ async function api(req,res,url,user,data) {
   if(path==='/api/admin/training-notes'&&method==='GET'){
    return query(`SELECT n.id,n.body,n.sent,n.reply,n.replied,n.lesson,c.name AS course,u.username,
     u.last || ' ' || u.first AS student FROM training_notes n JOIN users u ON u.id=n.owner
-    JOIN courses c ON c.id=n.course ORDER BY n.reply IS NULL DESC,n.id DESC`);
+    JOIN courses c ON c.id=n.course JOIN majors m ON m.id=c.major AND m.active=1 ORDER BY n.reply IS NULL DESC,n.id DESC`);
   }
   const replyNote=/^\/api\/admin\/training-notes\/(\d+)$/.exec(path);
   if((replyNote||path==='/api/admin/training-notes') && method==='DELETE'){
@@ -1424,7 +1425,7 @@ async function api(req,res,url,user,data) {
     const page=count(Number(url.searchParams.get('page')||0),0,10000000,'Trang');
     const pageSize=Number(url.searchParams.get('limit')||20);
     if (![10,20,50].includes(pageSize) && !(submissions && pageSize===6)) fail(400,'Số mục mỗi trang không hợp lệ.');
-    const where=[submissions?"1=1":'a.ended IS NOT NULL'], args=[];
+    const where=['NOT EXISTS (SELECT 1 FROM majors m WHERE m.id=c.major AND m.active=0)',submissions?"1=1":'a.ended IS NOT NULL'], args=[];
     if (submissions) {
      // A single start-date range applies to counts, selection, export and deletion.
      const from=url.searchParams.get('from'),to=url.searchParams.get('to');
@@ -1521,14 +1522,14 @@ async function api(req,res,url,user,data) {
        LEFT JOIN (SELECT t.attempt,MAX(t.reported) AS reported FROM live_study_tabs t
         JOIN sessions s ON s.key=t.session_key WHERE s.user=? AND s.expires>? AND t.closed=0 AND t.reported>?
         GROUP BY t.attempt) t ON t.attempt=a.id
-       WHERE a.user=? ORDER BY a.started DESC,a.id DESC`,owner,now(),now()-75000,owner);
+       WHERE a.user=? AND NOT EXISTS (SELECT 1 FROM majors m WHERE m.id=c.major AND m.active=0) ORDER BY a.started DESC,a.id DESC`,owner,now(),now()-75000,owner);
     }
     if(submissions && url.searchParams.get('export')==='1')return query(sql,...args);
     const rows=query(sql+' LIMIT ? OFFSET ?',...args,pageSize,current*pageSize);
     if (submissions) {
      const lessons=query(`SELECT c.id,c.name AS course,a.lesson,
       MIN(json_array_length(a.questions)) AS minSize,MAX(json_array_length(a.questions)) AS maxSize
-      FROM attempts a JOIN courses c ON c.id=a.course GROUP BY c.id,c.name,a.lesson ORDER BY c.name,c.id,a.lesson`);
+      FROM attempts a JOIN courses c ON c.id=a.course JOIN majors m ON m.id=c.major AND m.active=1 GROUP BY c.id,c.name,a.lesson ORDER BY c.name,c.id,a.lesson`);
      const changes=url.searchParams.get('monitor')==='1'?query(`
       SELECT a.id,a.user,u.first,u.last,u.username,u.role,c.name AS course,a.lesson,a.mode,a.started,a.ended,
        b.lesson AS previous,b.id AS previousId${withClasses?',lc.room AS room':''}
@@ -1540,7 +1541,7 @@ async function api(req,res,url,user,data) {
      return {rows,lessons,counts,changes,page:current,pageSize,total,...(monitor?{facets,withClasses}:{})};
     }
     const lessons=query(`SELECT DISTINCT c.id,c.name AS course,a.lesson FROM attempts a JOIN courses c ON c.id=a.course
-      WHERE a.ended IS NOT NULL ORDER BY c.name,c.id,a.lesson`);
+      WHERE a.ended IS NOT NULL AND NOT EXISTS (SELECT 1 FROM majors m WHERE m.id=c.major AND m.active=0) ORDER BY c.name,c.id,a.lesson`);
     return {rows,lessons,page:current,pageSize,total};
    }
    if (method==='DELETE' && resultRoute?.[2]) {
@@ -1584,6 +1585,10 @@ async function api(req,res,url,user,data) {
   const majorRoute=/^\/api\/admin\/majors(?:\/(\d+))?$/.exec(path);
   if (majorRoute) {
    const id=Number(majorRoute[1]);
+   if(method==='PATCH'&&id){
+    if(typeof data.active!=='boolean')fail(400,'Chọn trạng thái Mở hoặc Khóa.');
+    return setAdminStatus(user,'majors',id,data.active);
+   }
    if (id && !get('SELECT id FROM majors WHERE id=?',id)) fail(404,'Không tìm thấy ngành.');
    if (method==='DELETE' && id) {
     if (get('SELECT id FROM courses WHERE major=? LIMIT 1',id)) fail(409,'Hãy chuyển các môn sang ngành khác trước khi xóa ngành.');
@@ -1661,7 +1666,7 @@ async function api(req,res,url,user,data) {
   const fields=details?courseFields:'c.id,c.name,c.major,(SELECT logo FROM course_logos WHERE course=c.id) AS logo';
   return query('SELECT '+fields+',m.name AS majorName'+(details?courseFrom:' FROM courses c')+
    ' JOIN majors m ON m.id=c.major'+(admin?'':' JOIN grants g ON g.course=c.id')+
-   ' WHERE c.active=1'+(admin?'':' AND g.user=?')+' ORDER BY m.name,c.id',...(admin?[]:[user.id]));
+   ' WHERE c.active=1 AND m.active=1'+(admin?'':' AND g.user=?')+' ORDER BY m.name,c.id',...(admin?[]:[user.id]));
  }
  if(path==='/api/student-catalog' && method==='GET'){
   const courses=listCourses(user);

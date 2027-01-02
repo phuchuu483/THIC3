@@ -27,6 +27,7 @@ export function plan(objects,cols){
  if(!col('user_notices','training_note'))add('training-note-links');
  add('achievements','reward-actions','streak-adjustments');
  if(!col('users','email'))add('admin-alerts');
+ if(!col('majors','active'))add('major-status');
  add('major-ui');
  const ui=sql('subject-ui');
  const start=ui.indexOf('CREATE TABLE IF NOT EXISTS course_logos');

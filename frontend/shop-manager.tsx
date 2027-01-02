@@ -222,7 +222,9 @@ export function ShopManager({api,awards=false,courses=[],users=[]}:{api:Api;user
   const [busy,lock]=useState(false);
   const [revision,reload]=useState(0);
   const [search,find]=useState(''),[status,filter]=useState(''),[major,pick]=useState(''),[course,choose]=useState('');
-  const scopes:Record<string,string>={all:'Tất cả môn',ic3:'IC3',logistics:'Logistics'};
+  const scopes:Record<string,string>={all:'Tất cả môn'};
+  if(courses.some(c=>matchesCourse('ic3',c)))scopes.ic3='IC3';
+  if(courses.some(c=>matchesCourse('logistics',c)))scopes.logistics='Logistics';
   for(const c of courses)scopes['course:'+c.id]=c.majorName+' · '+c.name;
   const choices=courses.filter(c=>!major||c.majorName===major);
   useEffect(()=>{
@@ -245,7 +247,7 @@ export function ShopManager({api,awards=false,courses=[],users=[]}:{api:Api;user
   function panel(key:keyof Catalog){
     if(!data||tab!=='overview'&&tab!==key)return null;
     const award=key==='badges',name=award?'thành tích':'vật phẩm',overview=tab==='overview';
-    const rows=data[key].filter(p=>(!status||String(p.active)===status)&&
+    const rows=data[key].filter(p=>(!award||Object.hasOwn(scopes,p.scope??'all'))&&(!status||String(p.active)===status)&&
       normalize([p.title,p.category,p.description,scopes[p.scope??''],condition(p),kinds[p.kind]].join(' ')).includes(normalize(search))&&
       (!award||tab!=='badges'||(!major&&!course)||choices.some(c=>(!course||c.id===Number(course))&&matchesCourse(p.scope!,c))));
     const visible=overview?rows.slice(0,award?4:3):rows;

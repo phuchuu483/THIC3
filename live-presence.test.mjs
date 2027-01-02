@@ -10,7 +10,7 @@ function presenceDB(){
    CREATE TABLE sessions(key,user,expires);
    CREATE TABLE live_study_tabs(session_key,attempt,reported,closed);
    CREATE TABLE attempts(id,user,ended,deadline,position,questions,answers,course,lesson,mode,started);
-   CREATE TABLE courses(id,name);
+   CREATE TABLE majors(id,active); CREATE TABLE courses(id,name,major);
    CREATE TABLE student_rewards(owner,entry,equipped);
    CREATE TABLE shop_products(id,image);
   `);
@@ -31,6 +31,10 @@ test('Chỉ cảnh báo khi mất tín hiệu trên bài đang làm, tự gỡ k
    const row=db.prepare(sql).get(...args);
    return [row.online,row.interrupted,row.attempt];
   }
+  db.exec("INSERT INTO majors VALUES(1,0); INSERT INTO courses VALUES(1,'Hidden',1)");
+  assert.deepEqual(read(75000),[1,0,null]);
+  assert.deepEqual(read(77000),[0,0,null]);
+  db.exec('UPDATE majors SET active=1');
   assert.deepEqual(read(75000),[1,0,1]);
   assert.deepEqual(read(77000),[0,1,null]);
   assert.deepEqual(read(602000),[0,0,null]);
