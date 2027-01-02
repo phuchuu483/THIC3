@@ -4,7 +4,7 @@ import {Insights,type ReviewTopic} from './learning-insights';
 import {fmtPercent,icon,state} from './shared';
 
 type Score={lesson:number;correct:number;total:number;blank:number;ended:number};
-type Course={effective:string|null;mode:'auto'|'manual'|null;id:number;name:string;room:string|null;lessons:number[];scores:Score[];average:number|null;auto:string|null;
+type Course={rank:{position:number;total:number}|null;effective:string|null;mode:'auto'|'manual'|null;id:number;name:string;room:string|null;lessons:number[];scores:Score[];average:number|null;auto:string|null;
  review:{grade:string|null;comment:string;stamp:number;author:string|null}|null};
 const percent=(s:Score)=>100*s.correct/s.total;
 const date=(stamp:number)=>new Date(stamp).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
@@ -52,7 +52,7 @@ function Report({c,first,api,onReview,picker}:{c:Course;first:string;api:Api;onR
  const {review,scores,average}=c;
  const admin=state.user?.role==='admin';
  const grade=!admin&&c.effective==='D'?null:c.effective;
- const best=scores.reduce<Score|undefined>((a,b)=>!a||percent(b)>percent(a)?b:a,undefined);
+ const {rank}=c;
  const lessons=[...new Set([...c.lessons,...scores.map(s=>s.lesson)])].sort((a,b)=>a-b);
  return <>
   {!onReview&&picker}
@@ -64,7 +64,9 @@ function Report({c,first,api,onReview,picker}:{c:Course;first:string;api:Api;onR
      {onReview&&<div>{icon('clipboard')}<b>{scores.length}/{lessons.length}</b><small>Bài Testing đã nộp</small>
       <progress aria-label="Số bài Testing đã nộp" value={scores.length} max={lessons.length||1}/></div>}
      <div>{onReview&&icon('chart')}<b>{average===null?'—':fmtPercent(average)}</b><small>Điểm trung bình</small></div>
-     <div>{onReview&&icon('trophy')}<b>{best?fmtPercent(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
+     <div title={c.room?'Theo điểm trung bình Testing của các bạn đã có điểm trong lớp '+c.room:'Chưa có lớp'}>
+      {onReview&&icon('podium')}<b>{rank?rank.position+'/'+rank.total:'—'}</b><small>Xếp hạng lớp</small>
+     </div>
     </div>
    </div>{onReview?<img className="pg-reader" src="/assets/grades-reader.webp" alt=""/>:<Mascot/>}
   </div>

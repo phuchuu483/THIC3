@@ -30,8 +30,10 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  const personal=await mine(teacher.cookie);
  assert.deepEqual(personal.scores,[]);
  assert.equal(personal.room,null);
+ assert.equal(personal.rank,null);
  for(let i=1;i<=6;i++)db.prepare("INSERT INTO questions(course,slot,body,options,answer,explanation) VALUES(?,?,'Q','[]',0,'')").run(course,i);
  assert.equal((await mine()).auto,null);
+ assert.equal((await mine()).rank,null);
  const path='admin/testing-grades';
  const call=async(action,args={},status=200)=>(await post(path,{action,course,student,...args},teacher.cookie,status)).body;
  await post(path,{course,action:'list'},kid.cookie,403);
@@ -156,6 +158,21 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  await post(reviewPath,{question:ids[0].id,choice:0},kid.cookie,404);
  await post(reviewPath,{question:ids[1].id,choice:0},kid.cookie);
  assert.deepEqual(await (await review()).json(),[]);
+ // Compare only the latest Testing scores in the same class and course.
+ const peer=db.prepare("INSERT INTO users(username,first,last,password,role,created) VALUES('peer.demo','Demo','Peer','disabled','user',1)").run().lastInsertRowid;
+ db.prepare("INSERT INTO lookup_classes VALUES(?,'4/2')").run(peer);
+ db.prepare('INSERT INTO grants(user,course) VALUES(?,?)').run(peer,course);
+ attempt('testing',1,[0,1],false,student);
+ attempt('testing',1,[0,0],false,peer);
+ assert.deepEqual((await mine()).rank,{position:1,total:1});
+ db.prepare('UPDATE lookup_classes SET room=(SELECT room FROM lookup_classes WHERE owner=?) WHERE owner=?').run(student,peer);
+ assert.deepEqual((await mine()).rank,{position:2,total:2});
+ assert.deepEqual((await call('list')).people.find(p=>p.id===student).rank,{position:2,total:2});
+ attempt('testing',1,[0,1],false,peer);
+ attempt('training',1,[0,0],false,peer);
+ assert.deepEqual((await mine()).rank,{position:1,total:2});
+ db.prepare('UPDATE users SET active=0 WHERE id=?').run(peer);
+ assert.deepEqual((await mine()).rank,{position:1,total:1});
  db.prepare("DELETE FROM grants WHERE user=? AND course=?").run(student,course);
  assert.equal(await mine(),undefined);
 });

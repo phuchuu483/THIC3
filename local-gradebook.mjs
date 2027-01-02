@@ -63,17 +63,46 @@ function mistakes(query,course,student,size){
   .sort((a,b)=>b.wrong-a.wrong||b.wrong/b.total-a.wrong/a.total||b.blank-a.blank||a.lesson-b.lesson)
   .map(({choices,...r})=>({...r,common:[...choices].sort((a,b)=>b[1]-a[1])[0]?.[0]}));
 }
-function latestScores(query,course,student){
- return query(`SELECT user,lesson,correct,total,ended,id FROM (
-   SELECT user,lesson,correct,json_array_length(questions) total,ended,id,
-   row_number() OVER(PARTITION BY user,lesson ORDER BY ended DESC,id DESC) pos
-   FROM attempts WHERE ${finished} AND correct IS NOT NULL ${student==null?"":"AND user=?"}) WHERE pos=1 AND total>0 ORDER BY lesson`,course,...(student==null?[]:[student]));
+function latestScores(query,course,student,room){
+ const scope=room?'AND user IN (SELECT u.id '+eligible+' AND l.room=?)':student==null?'':'AND user=?';
+ const params=room?[course,room]:student==null?[]:[student];
+ return query(`WITH latest AS (
+   SELECT id,row_number() OVER(PARTITION BY user,lesson ORDER BY ended DESC,id DESC) pos
+   FROM attempts WHERE ${finished} AND correct IS NOT NULL ${scope})
+   SELECT user,lesson,correct,json_array_length(questions) total,ended,id FROM latest JOIN attempts USING(id)
+   WHERE pos=1 AND json_array_length(questions)>0 ORDER BY lesson`,course,...params);
+}
+function groupScores(latest){
+ const scores=new Map();
+ for(const {user,...row} of latest){
+  if(!scores.has(user))scores.set(user,[]);
+  scores.get(user).push(row);
+ }
+ return scores;
+}
+function classRanks(people){
+ const rooms=new Map(),ranks=new Map();
+ for(const p of people){
+  if(!p.room||p.average==null)continue;
+  if(!rooms.has(p.room))rooms.set(p.room,[]);
+  rooms.get(p.room).push(p);
+ }
+ for(const group of rooms.values()){
+  group.sort((a,b)=>b.average-a.average);
+  let position=1;
+  group.forEach((p,i)=>{
+   if(i&&Math.abs(p.average-group[i-1].average)>1e-10)position=i+1;
+   ranks.set(p.id,{position,total:group.length});
+  });
+ }
+ return ranks;
 }
 function lessonPlan(query,course,size){
  return query('SELECT CAST((slot-1)/? AS INTEGER)+1 lesson,count(*) total FROM questions WHERE course=? AND active=1 GROUP BY lesson ORDER BY lesson',size,course);
 }
+const meanScore=scores=>scores.length?scores.reduce((s,r)=>s+r.correct*100/r.total,0)/scores.length:null;
 function assess(scores,plan){
- const average=scores.length?scores.reduce((s,r)=>s+r.correct*100/r.total,0)/scores.length:null;
+ const average=meanScore(scores);
  const perfect=plan.length>0&&plan.every(p=>scores.some(s=>s.lesson===p.lesson&&s.total===p.total&&s.correct===s.total));
  const auto=average===null?null:perfect?'S':average>=80?'A':average>=60?'B':'C';
  return {average,auto};
@@ -86,7 +115,9 @@ export function pupilGrades({query,get,transact},student,role='user'){
   LEFT JOIN lookup_classes l ON l.owner=g.user WHERE g.user=? ORDER BY c.name`,student))
   .filter(c=>/IC3.*Spark.*Level\s*[123]\b/i.test(c.name)).map(({id,name,size,room})=>{
    const plan=lessonPlan(query,id,size);
-   const scores=latestScores(query,id,student).map(({lesson,correct,total,ended,id:attempt})=>{
+   const grouped=groupScores(latestScores(query,id,student,room));
+   const rank=room?classRanks(Array.from(grouped,([id,rows])=>({id,room,average:meanScore(rows)}))).get(student)??null:null;
+   const scores=(grouped.get(student)??[]).map(({lesson,correct,total,ended,id:attempt})=>{
     const {blank}=get("SELECT count(*) blank FROM attempts a,json_each(a.answers) j WHERE a.id=? AND a.user=? AND j.type='null'",attempt,student);
     return {lesson,correct,total,ended,blank};
    });
@@ -95,7 +126,7 @@ export function pupilGrades({query,get,transact},student,role='user'){
    const assessment=assess(scores,plan);
    const hidden=role!=='admin'&&review?.grade==='D';
    const rating=hidden?{mode:null,effective:null}:ratingFor(review?.grade,assessment.auto);
-   return {id,name,room,lessons:plan.map(p=>p.lesson),scores,...assessment,...rating,
+   return {id,name,room,rank,lessons:plan.map(p=>p.lesson),scores,...assessment,...rating,
     review:hidden?{...review,grade:null}:review??null};
   }));
 }
@@ -113,12 +144,7 @@ export function gradebook({get,query,run,transact,fail,now},teacher,data){
  if(!['list','save'].includes(action))fail(400,'Thao tác không hợp lệ.');
  return transact(()=>{
   const plan=lessonPlan(query,course,c.size);
-  const latest=latestScores(query,course);
-  const scores=new Map();
-  for(const {user,...row} of latest){
-   if(!scores.has(user))scores.set(user,[]);
-   scores.get(user).push(row);
-  }
+  const scores=groupScores(latestScores(query,course));
   const people=query(`SELECT u.id,u.username,trim(u.last||' '||u.first) name,l.room,
     (SELECT max(id) FROM testing_reviews WHERE course=g.course AND student=u.id) revision ${eligible}`,course);
   const reviews=new Map(query(`SELECT id,${reviewGrade} grade FROM testing_reviews r WHERE id IN
@@ -141,6 +167,8 @@ export function gradebook({get,query,run,transact,fail,now},teacher,data){
    return {ok:true};
   }
   const lessons=plan.map(p=>p.lesson);
+  const ranks=classRanks(people);
+  for(const p of people)p.rank=ranks.get(p.id)??null;
   return {people,lessons};
  });
 }

@@ -5,7 +5,7 @@ import {fmtPercent,icon} from './shared';
 import {softIcon} from './admin-icons';
 
 type Score={lesson:number;correct:number;total:number;id:number;ended:number};
-type Student={id:number;name:string;username:string;room:string|null;average:number|null;auto:string|null;effective:string;mode:'auto'|'manual';grade:string|null;revision:number|null;scores:Score[]};
+type Student={rank:{position:number;total:number}|null;id:number;name:string;username:string;room:string|null;average:number|null;auto:string|null;effective:string;mode:'auto'|'manual';grade:string|null;revision:number|null;scores:Score[]};
 type List={lessons:number[];people:Student[]};
 type Review={id:number;author:string|null;stamp:number;comment:string;grade:string|null;average:number|null};
 type Miss={lesson:number;number:number|null;topic:string;body:string;image?:string;correct:string;common?:string;total:number;wrong:number;blank:number;explanation?:string};
@@ -139,6 +139,7 @@ export function TestingGrades({api,courses,initial}:{api:Api;courses:AdminCourse
      <div className="tg-person"><h2>{p.name||'Chưa có tên'}</h2><small>{roomName(p)} · {levels.find(c=>c.id===course)?.name}</small></div>
      <div><small>Đã làm</small><b>{p.scores.length}/{lessons.length} bài</b></div>
      <div><small>Điểm TB</small><b>{pct(p.average)}</b></div>
+     <div><small>Xếp hạng lớp</small><b>{p.rank?p.rank.position+'/'+p.rank.total:'—'}</b></div>
      <div><small>Xếp loại</small><Mark grade={p.effective}/></div>
     </div>
     <h2>{softIcon('book')}Kết quả Testing</h2>
