@@ -3491,7 +3491,8 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
  .cd-panel td:nth-child(3):before,.cd-panel td:nth-child(4):before,.cd-panel td:nth-child(5):before{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
  .cd-panel td:nth-child(3):before{content:"Số câu/bài"}
  .cd-panel:not(.md-panel) td:nth-child(4):before{content:"Testing"}
- .cd-panel td:nth-child(5):before{content:"Thi thử"}
+ .cd-panel:not(.md-panel) td:nth-child(5):before{content:"Trạng thái"}
+ .cd-panel:not(.md-panel) td:last-child{grid-column:1/-1}
 }
 @container (max-width:500px){
  .cd-stats button{font-size:13px;gap:7px}
@@ -8161,7 +8162,8 @@ body.admin-theme .pc-value:has(small) input[type=number]{padding-right:2.8em;app
 .course-edit .course-fields label:has(input:not(:placeholder-shown)[name=testingSeconds])::after {content:"giây/câu"}
 .course-edit .course-summary {display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--soft);border-radius:12px;line-height:1.4}
 .course-edit .course-summary svg {width:30px;height:30px;flex:none}
-.course-edit .course-summary p {margin:0;padding-left:14px;border-left:1px solid #b8bfed}
+.course-edit .course-summary p {margin:0}
+.course-edit .course-summary>div {padding-left:14px;border-left:1px solid #b8bfed}
 .course-edit .course-summary strong {display:block}
 .course-edit .dialog-footer .primary {min-height:44px;padding:8px 20px;border-radius:12px;gap:9px}
 @media(min-width:701px) and (max-height:850px) {
@@ -8183,7 +8185,7 @@ body.admin-theme .pc-value:has(small) input[type=number]{padding-right:2.8em;app
  .course-edit .logo-picker {padding:10px}
  .course-edit .logo-actions>.button {flex:1 1 auto;font-size:14px;padding-inline:6px;min-height:44px}
  .course-edit .course-summary {font-size:14px;padding:10px;gap:8px}
- .course-edit .course-summary p {padding-left:8px}
+ .course-edit .course-summary>div {padding-left:8px}
 }
 .admin-theme dialog:has(.ue-form) {
  --ue-gap:clamp(10px,1.8vh,20px); --ue-control:clamp(38px,5.4vh,48px);

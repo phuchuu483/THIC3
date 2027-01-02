@@ -91,7 +91,7 @@ export function MajorDirectory({data}:{data:AdminData}){
           <Cover name={m.name} banner={m.banner} major={m}/>
           <div className="md-subjects">{data.courses.filter(c=>c.major===m.id).slice(0,3).map(c=>
             <button key={c.id} className="cd-name" data-action="course-questions" data-id={c.id} title="Xem câu hỏi">
-              <CourseLogo course={c}/><span>{c.name}{m.total===1&&<small>{c.size} câu/bài · Thi thử {c.mock_minutes??60} phút</small>}</span>›
+              <CourseLogo course={c}/><span>{c.name}{m.total===1&&<small>{c.size} câu/bài</small>}</span>›
             </button>)}
             {m.total>3&&<button className="md-link" data-action="admin-tab" data-tab="courses" data-major={m.id}>+ {m.total-3} môn khác</button>}
             {add(m)}

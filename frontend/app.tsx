@@ -1793,16 +1793,11 @@ function coursePreview(item?: AdminCourse) {
     total === extent && total && remainder
       ? (next - 1 > 0 ? next - 1 + ' bài × ' + size + ' câu và ' : '') + '1 bài × ' + remainder + ' câu.'
       : '';
-  if (div.closest('.course-edit')) {
-    const heading = document.createElement('strong');
-    const count = document.createElement('b');
-    count.textContent = next + ' bài';
-    heading.append(total + ' câu đang mở · ' + (old !== next ? old + ' bài → ' : ''), count);
-    div.replaceChildren(heading, detail ? ' ' + detail : '');
-    return;
-  }
-  div.textContent =
-    total + ' câu đang mở · ' + (item && old !== next ? old + ' bài → ' : '') + next + ' bài. ' + detail;
+  const heading = document.createElement('strong');
+  const count = document.createElement('b');
+  count.textContent = next + ' bài';
+  heading.append(total + ' câu đang mở · ' + (old !== next ? old + ' bài → ' : ''), count);
+  div.replaceChildren(heading, detail ? ' ' + detail : '');
 }
 function resetQuestionList(){
   state.questionAscending=true;
@@ -1854,7 +1849,7 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
   if (!isTable(tab) || !state.adminData) return;
   const t = tables[tab];
   const item = state.adminData[tab].find((x) => x.id === id);
-  const editingCourse = tab === 'courses' && !!item && !copy;
+  const courseForm = tab === 'courses';
   const draftKey=tab+':'+(questionCopy?'copy-'+questionCopy.id:copy?'copy-'+copy.id:majorId?'add-'+majorId:item?.id??'add');
   const draft=readDraft(draftKey);
   let fields: ReactNode = '';
@@ -1862,47 +1857,32 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
     fields = <editors.MajorEditor major={state.adminData.majors.find(x=>x.id===id)} api={api} draft={draft}/>;
   else if (tab === 'courses') {
     const item = copy?{...copy,name:copy.name+' (bản sao)',logo:copy.logo||suggestedLogo(copy.name)}:state.adminData.courses.find((x) => x.id === id);
-    const sizeField = input(editingCourse ? 'Số câu mỗi bài' : 'Số câu mỗi bài (20–50)', 'size', item?.size || 20, 'number', {
+    const sizeField = input('Số câu mỗi bài', 'size', item?.size || 20, 'number', {
       required: true,
       min: '20',
       max: '50',
       step: '1',
     });
     const testingField = input(
-      editingCourse ? 'Thời gian Testing' : 'Thời gian Testing (giây/câu)',
+      'Thời gian Testing',
       'testingSeconds',
       item?.testing_seconds ?? '',
       'number',
       { min: '1', max: '86400', step: '1', placeholder: '90 giây/câu' },
     );
-    const mockField = input('Thời gian thi thử (phút)', 'mockMinutes', item?.mock_minutes ?? 60, 'number', {
-      required: true,
-      min: '1',
-      max: '1440',
-      step: '1',
-    });
-    const majors = state.adminData.majors;
-    if (!majors.length) return flash('Hãy thêm ngành trước khi tạo môn học.', true);
-    const majorField = (
-      <label>
-        Tên ngành
-        <select name="major" defaultValue={item?.major??majorId} required>
-          {renderList(majors.map((m) => <option value={m.id}>{m.name ?? ''}</option>))}
-        </select>
-      </label>
-    );
     fields = (
       <>
         {majorField}
-        <signed.LogoPicker course={item} draft={draft} api={api} editing={editingCourse}/>
-        {copy&&<small>Chỉ sao chép cấu hình và biểu tượng. Môn mới chưa có câu hỏi hay học viên.</small>}
+        <signed.LogoPicker course={item} draft={draft} api={api}/>
+        <input type="hidden" name="mockMinutes" value={item?.mock_minutes ?? 60}/>
         <div className="course-fields">
           {sizeField}
           {testingField}
-          {editingCourse ? <input type="hidden" name="mockMinutes" value={item?.mock_minutes ?? 60}/> : mockField}
         </div>
-        {editingCourse ? <div className="course-summary">{icon('layers')}<p id="course-preview" aria-live="polite"/></div>
-          : <p className="feedback" id="course-preview"></p>}
+        <div className="course-summary">{icon('layers')}<div>
+          <p id="course-preview" aria-live="polite"/>
+          {copy&&<small>Chỉ sao chép cấu hình và biểu tượng. Môn mới chưa có câu hỏi hay học viên.</small>}
+        </div></div>
       </>
     );
   } else if (tab === 'questions') {
@@ -2013,15 +1993,15 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
   }
   const editingUser=tab==='users' && !!item;
   openModal(
-    editingCourse ? <>{icon('book')}Chỉnh sửa môn học</> :
-    editingUser ? <>{signed.softIcon('edit')}Chỉnh sửa người dùng</> : questionCopy?'Sao chép câu hỏi':copy?'Sao chép cấu hình môn học':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
-    <form className={editingCourse?'course-edit':editingUser?'ue-form':undefined} data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
+    courseForm ? <>{icon(copy?'layers':'book')}{copy?'Sao chép môn học':item?'Chỉnh sửa môn học':'Thêm môn học'}</> :
+    editingUser ? <>{signed.softIcon('edit')}Chỉnh sửa người dùng</> : questionCopy?'Sao chép câu hỏi':(item ? 'Chỉnh sửa ' : 'Thêm ') + t.name,
+    <form className={courseForm?'course-edit':editingUser?'ue-form':undefined} data-form="admin-item" data-draft={draftKey} data-tab={tab} data-id={item?.id || ''}>
       <div className="form-stack modal-fields">
         {fields}
         <p className="form-error" aria-live="polite"></p>
       </div>
-      {editingCourse ? <div className="dialog-footer">
-        <button type="submit" className="button primary">{icon('check')}Lưu thay đổi</button>
+      {courseForm ? <div className="dialog-footer">
+        <button type="submit" className="button primary">{icon('check')}{copy?'Sao chép môn học':item?'Lưu thay đổi':'Thêm môn học'}</button>
       </div> : editingUser ? <div className="dialog-footer">{button('Hủy','close-modal')}
         <button type="submit" className="button primary">✓　Lưu thay đổi</button>
       </div> : editFooter()}

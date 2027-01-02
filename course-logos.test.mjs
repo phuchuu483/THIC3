@@ -119,6 +119,8 @@ test('Trang quản trị, chọn khóa và trang học dùng cùng biểu tượ
       assert.ok(render(MajorEditor,{major:{name,banner:'/api/ui-image/987'}}).includes('src="/api/ui-image/987"'));
     }
     const directory=render(CourseDirectory,{data:{courses:[course],majors:[{id:1,name:course.majorName}]}});
+    assert.doesNotMatch(directory+cards,/Thi thử/i);
+    assert.match(directory,/Testing/);
     for(const action of ['toggle-status','course-questions','copy-course','edit-item','delete-item'])
       assert.ok(directory.includes('data-action="'+action+'"'));
     for(const view of [directory,render(LogoPicker,{course}),render(Catalog,{details:[home],levels:true}),render(Home,{home})])

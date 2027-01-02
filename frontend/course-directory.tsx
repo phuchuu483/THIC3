@@ -4,13 +4,13 @@ import type {AdminCourse,AdminData} from './types';
 import {icon,actionIcon,state} from './shared';
 import {CourseLogo} from './course-logo';
 
-const columns=[['name','Môn học'],['majorName','Ngành học'],['size','Số câu/bài'],['testing_seconds','Testing'],['mock_minutes','Thi thử'],['active','Trạng thái']] as const;
+const columns=[['name','Môn học'],['majorName','Ngành học'],['size','Số câu/bài'],['testing_seconds','Testing'],['active','Trạng thái']] as const;
 type Sort=typeof columns[number][0]|'id';
 const normalize=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d');
 const industry=(c:AdminCourse)=>/^logictics$/i.test(c.majorName)?'Logistics':c.majorName;
 function field(c:AdminCourse,key:Sort){
   if(key==='majorName')return industry(c);
-  return c[key]??(key==='testing_seconds'?90:60);
+  return key==='testing_seconds' ? c.testing_seconds??90 : c[key];
 }
 export function CourseDirectory({data}:{data:AdminData}){
   const [search,find]=useState('');
@@ -68,7 +68,7 @@ export function CourseDirectory({data}:{data:AdminData}){
           <td><button className="cd-name" data-action="course-questions" data-id={c.id} title="Mở danh sách câu hỏi">
             <CourseLogo course={c}/><span>{c.name}<small>ID: {c.id}</small></span></button></td>
           <td><span className="cd-chip" data-warehouse={/logistics?|kho vận/i.test(industry(c))}>{industry(c)}</span></td>
-          <td>{c.size} câu</td><td>{icon('clock')} {c.testing_seconds??90} giây/câu</td><td>{icon('clock')} {c.mock_minutes??60} phút</td>
+          <td>{c.size} câu</td><td>{icon('clock')} {c.testing_seconds??90} giây/câu</td>
           <td><button className="cd-status" data-action="toggle-status" data-id={c.id} data-open={!!c.active} title={c.active?'Bấm để khóa':'Bấm để mở'}
             aria-label={(c.active?'Khóa ':'Mở ')+c.name}>{c.active?'Mở':'Khóa'}</button></td>
           <td><div className="cd-actions">{actionIcon('Chỉnh sửa','edit','edit-item',{'data-id':c.id})}
