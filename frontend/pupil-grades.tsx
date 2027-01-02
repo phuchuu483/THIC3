@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Api} from './studio-model';
 import {icon} from './shared';
 
@@ -81,6 +81,23 @@ function Report({c,first}:{c:Course;first:string}){
    </aside>
   </div>
  </>
+}
+
+export function PersonalGrades({api,first,initial,close}:{api:Api;first:string;initial?:number;close:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ useLayoutEffect(()=>{
+  const el=dialog.current!;
+  el.showModal();
+  return ()=>el.close();
+ },[]);
+ return <dialog className="er er-student er-grades" ref={dialog} aria-label="Bảng điểm cá nhân"
+   onCancel={e=>{e.preventDefault();close()}}>
+  <header className="er-bar er-panel grade-head">
+   <h2><img src="/assets/lumi-192.png" alt="Lumi"/>Bảng điểm cá nhân</h2>
+   <button onClick={close}>Đóng {icon('cross')}</button>
+  </header>
+  <PupilGrades api={api} first={first} initial={initial}/>
+ </dialog>
 }
 
 export function PupilGrades({api,first,initial}:{api:Api;first:string;initial?:number}){

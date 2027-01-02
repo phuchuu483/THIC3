@@ -43,10 +43,11 @@ export function BellIcon() {
 type Props = {
   api:Api;
   name: string;
+  openGrades:()=>void;
   fetchHistory: () => Promise<SentNotice[]>;
 };
 
-export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
+export function AdminHeaderTools({ api,name, fetchHistory,openGrades }: Props) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const alerts=useExamAlerts(api,panel==='notifications');
   useEffect(()=>{
@@ -134,6 +135,7 @@ export function AdminHeaderTools({ api,name, fetchHistory }: Props) {
     {<section hidden={panel!=='account'} inert={panel!=='account'} className="admin-flyout" id="admin-account-panel" aria-label="Tài khoản">
       <strong>{name}</strong>
       <button data-action="admin-tab" data-tab="profile" onClick={()=>setPanel(null)}>{icon('gear')}Thông tin admin</button>
+      {state.user?.localGrades&&<button onClick={()=>{setPanel(null);openGrades()}}>{icon('clipboard')}Bảng điểm</button>}
       <button data-action="logout" onClick={()=>setPanel(null)}>{icon('logout')}Đăng xuất</button>
     </section>}
     {<section hidden={panel!=='notifications'} inert={panel!=='notifications'} className="admin-flyout" id="admin-notifications" aria-label="Thông báo">

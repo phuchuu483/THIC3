@@ -1212,8 +1212,8 @@ async function api(req,res,url,user,data) {
   return {png:row.url.slice(22)};
  }
  if(path==='/api/my-testing-grades'&&method==='GET'){
-  if(!lookupAccounts||user.role!=='user')fail(403,'Chỉ dành cho học sinh trên hệ thống local.');
-  return {courses:lookupAccounts.myGrades(user.id)};
+  if(!lookupAccounts||!['user','admin'].includes(user.role))fail(403,'Bảng điểm cá nhân chỉ có trên hệ thống local.');
+  return {courses:lookupAccounts.myGrades(user)};
  }
  if (path.startsWith('/api/admin/')) {
   if (user.role!=='admin') fail(403,'Trang này dành cho Admin.');

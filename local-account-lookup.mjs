@@ -174,5 +174,5 @@ export function localLookup({query,get,run,transact,fail,hash,matches,digest,pin
   return result;
  }
  const inRoster=id=>!!get('SELECT 1 FROM lookup_classes WHERE owner=?',id);
- return {handle,consume,clientScope,inRoster,myGrades:student=>pupilGrades({query,get,transact},student),grades:(teacher,data)=>gradebook({get,query,run,transact,fail,now},teacher,data)};
+ return {handle,consume,clientScope,inRoster,myGrades:user=>pupilGrades({query,get,transact},user.id,user.role),grades:(teacher,data)=>gradebook({get,query,run,transact,fail,now},teacher,data)};
 }
