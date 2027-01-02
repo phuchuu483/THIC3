@@ -14918,13 +14918,13 @@
       art.wall(row, pos, dir, s, mode, phase, u);
     } else if (mode === "hang") {
       const anchor = { x: a.dest.x, y: top + 1 };
-      const ankle = art.wall(row, pos, dir, s, "hang", phase, u);
+      const ankle2 = art.wall(row, pos, dir, s, "hang", phase, u);
       if (u < 0.82) {
         const reach = smooth4(u / 0.085);
-        const pin = { x: anchor.x + (ankle.x - anchor.x) * (1 - reach), y: anchor.y + (ankle.y - anchor.y) * (1 - reach) };
+        const pin = { x: anchor.x + (ankle2.x - anchor.x) * (1 - reach), y: anchor.y + (ankle2.y - anchor.y) * (1 - reach) };
         c2.save();
         c2.globalCompositeOperation = "destination-over";
-        thread(c2, pin, ankle, 0);
+        thread(c2, pin, ankle2, 0);
         c2.restore();
       }
     } else if (mode === "recover") {
@@ -14981,8 +14981,8 @@
     function rig(row, p, dir, s, state, anchorsOnly = false) {
       const { mode, time: t, slot = 0, aim, phase = 0, angle = 0, open = 1 } = state;
       if (mode === "climb" || mode === "cling" || mode === "hang") {
-        const ankle = wall(row, p, dir, s, mode, phase, 0.5);
-        return { right: p, left: p, tips: [], ankle };
+        const ankle2 = wall(row, p, dir, s, mode, phase, 0.5);
+        return { right: p, left: p, tips: [], ankle: ankle2 };
       }
       const black = row === 1, iron = row === 2, cosmic = row === 3;
       const body = ["#214db4", "#202e52", "#d21632", "#5137c4"][row], light = ["#5589fa", "#596e9e", "#ff6454", "#9d8aff"][row];
@@ -15339,7 +15339,7 @@
       c2.restore();
       web(c2, aim, s * 0.12, colors2[row]);
     }
-    function swing(p, dir, s, aim, t, b) {
+    function swing2(p, dir, s, aim, t, b) {
       const q = swingPoint(p, aim, t, b);
       const hand3 = rig(0, q, dir, s, { mode: t < castTime ? "charge" : "swing", time: t, aim, angle: t < castTime ? 0 : clamp(q.angle * 0.32, -0.6, 0.6) * sin4(pi * q.u) }).right;
       thread(c2, hand3, along(hand3, aim, clamp(t / castTime, 0, 1)));
@@ -15463,7 +15463,7 @@
       c2.restore();
       return q;
     }
-    return { rig, wall, morph: morph2, attack, charge, swing };
+    return { rig, wall, morph: morph2, attack, charge, swing: swing2 };
   }
   async function yyyPreview(c2, row, mode) {
     const art = await yyyArt(c2);
@@ -16337,8 +16337,8 @@
       const bob = Math.sin(time * 4e-3) * 2;
       const by = y2 - 122 + bob;
       const guard2 = k2 === "star" ? ease5(t2 / 230) * (1 - ease5((t2 - 580) / 310)) : 0;
-      const swing = k2 === "black" ? ease5((t2 - 610) / 390) * (1 - ease5((t2 - 1340) / 480)) : 0;
-      const tx = x2 - 55 + 102 * swing, ty = by + 12 - 28 * swing;
+      const swing2 = k2 === "black" ? ease5((t2 - 610) / 390) * (1 - ease5((t2 - 1340) / 480)) : 0;
+      const tx = x2 - 55 + 102 * swing2, ty = by + 12 - 28 * swing2;
       const sx = x2 + 63 + 12 * guard2, sy = by + 24 - 5 * guard2;
       g.save();
       g.globalAlpha *= unit7(p * 4);
@@ -16368,7 +16368,7 @@
         let angle = m2 ? Math.atan2(m2.y - ty, m2.x - tx) + Math.PI / 2 : 0;
         let rot = -0.36 + 0.06 * Math.sin(time * 4e-3);
         if (k2 === "black") rot -= 0.13 * ease5(t2 / 610);
-        rot += (angle - rot) * swing;
+        rot += (angle - rot) * swing2;
         if (k2 === "black" && m2 && t2 >= 920 && t2 < 1480) {
           let reach = ease5((t2 - 920) / 290) * (1 - ease5((t2 - 1270) / 210));
           let ex = tx + (m2.x - tx) * reach, ey = ty + (m2.y - ty) * reach;
@@ -17198,8 +17198,8 @@
       c2.save();
       if (!plunge) c2.globalAlpha *= 1 - sat((after - 0.12) * 3);
       const top = raised[f];
-      const swing = code === 11 ? 0 : smooth2(sat((age - release + 45) / 105));
-      const startX = mix2(top[0], hand[f], swing), startY = mix2(top[1] - 10, -51, swing);
+      const swing2 = code === 11 ? 0 : smooth2(sat((age - release + 45) / 105));
+      const startX = mix2(top[0], hand[f], swing2), startY = mix2(top[1] - 10, -51, swing2);
       const px = mix2(startX, dx, u), py = mix2(startY + y, dy, u);
       const radius = orbRadius(code, charge);
       switch (code) {
@@ -17851,7 +17851,7 @@
     c2.shadowBlur = 8;
     c2.lineWidth = 0.036;
     c2.lineCap = "round";
-    const tau14 = Math.PI * 2;
+    const tau15 = Math.PI * 2;
     if (row === 5) {
       c2.scale(0.46, 0.46);
       c2.lineWidth = 0.085;
@@ -17893,10 +17893,10 @@
       const n = row === 0 ? 1 : row === 1 ? 3 : 8;
       for (let i = 0; i < n; i++) {
         c2.save();
-        c2.rotate(i * tau14 / n + t * (row === 1 ? -8 : 5));
+        c2.rotate(i * tau15 / n + t * (row === 1 ? -8 : 5));
         c2.strokeStyle = row === 7 && i % 2 ? "#fff" : aura[row];
         c2.beginPath();
-        c2.arc(0, 0, 0.36 + 0.35 * power, 0, tau14 * 0.72 / n);
+        c2.arc(0, 0, 0.36 + 0.35 * power, 0, tau15 * 0.72 / n);
         c2.stroke();
         c2.restore();
       }
@@ -19819,16 +19819,16 @@
         if (q > 0) arc(c2, ax, ay, 9, -1, PI4 * 1.3, color);
       } else {
         c2.translate(x, y);
-        const swing = clamp3((flight - 0.56) / 0.44);
+        const swing2 = clamp3((flight - 0.56) / 0.44);
         c2.globalAlpha *= 1 - clamp3((fade - 0.04) * 5);
         if (variant === 0) {
-          const angle = lerp(0.58, -0.38, swing);
+          const angle = lerp(0.58, -0.38, swing2);
           arc(c2, 4, -20, 44, angle, angle + 0.69, color);
         }
         if (variant === 1 && pose === 12) {
-          for (let i = -1; i <= 1; i++) arc(c2, tipX - 32, tipY + 5 * i, 32, -0.95, swing * 0.95, color);
+          for (let i = -1; i <= 1; i++) arc(c2, tipX - 32, tipY + 5 * i, 32, -0.95, swing2 * 0.95, color);
         }
-        if (variant === 2 && pose === 10) glow(c2, tipX, tipY, 12 + 12 * swing, color);
+        if (variant === 2 && pose === 10) glow(c2, tipX, tipY, 12 + 12 * swing2, color);
         if (variant === 3) {
           const [bx, by] = bites[pose - 11];
           glow(c2, bx, by, 16 * clamp3(1 - Math.abs(flight * 3 - (pose - 11) - 0.8)), color);
@@ -20690,7 +20690,7 @@
     }
     function stride2(i, x, y) {
       frame = i;
-      const z = form === 2 ? 1.14 : form === 1 ? 0.9 : 1;
+      const z = form === 1 ? 0.9 : 1;
       g.drawImage(imgs[2], i % 6 * 224, Math.floor(i / 6) * 192, 224, 192, x - 112 * z, y - 188 * z, 224 * z, 192 * z);
     }
     function board(x, y, d = 0) {
@@ -21006,8 +21006,8 @@
         };
         var path2 = path3;
         body(t < l * 0.38 ? 8 : t < l ? 9 : u < 0.49 ? 10 : v < 0.28 ? 11 : v < 0.55 ? 8 : 0, X, Y, true);
-        const swing = ease3((q - 0.65) / 0.35);
-        const footX = X + (27 + 55 * swing) * shinichiScale, footY = Y - 14 - 61 * swing * shinichiScale;
+        const swing2 = ease3((q - 0.65) / 0.35);
+        const footX = X + (27 + 55 * swing2) * shinichiScale, footY = Y - 14 - 61 * swing2 * shinichiScale;
         if (t < h) {
           if (u > 0) for (let j = 1; j <= 9; j++) {
             let [x2, y2] = path3(clamp5(u - j * 0.022));
@@ -21060,11 +21060,13 @@
       attack({ t: shot.age, slot: shot.slot, mark });
     } else if (o.frame === 30 || o.frame === 31 || o.melee && o.frame === 28) {
       if (form === 1) board(X, Y);
-      stride2(form === 2 ? 23 : 20, X, Y - (form === 1 ? 28 : 0));
+      if (form === 2) body(13, X, Y, true);
+      else stride2(20, X, Y - (form === 1 ? 28 : 0));
     } else if (o.melee && o.frame !== 4 && o.frame !== 5 && o.frame !== 6 && o.frame !== 7) {
       const kick = o.frame === 13 || o.frame === 14;
       if (form === 1) board(X, Y);
-      stride2(form === 2 ? kick ? 22 : 21 : kick ? 19 : form === 1 ? 15 : 18, X, Y - (form === 1 ? 27 : 0) - (kick && form !== 2 ? 20 : 0));
+      if (form === 2) body(kick ? 10 : 12, X, Y, true);
+      else stride2(kick ? 19 : form === 1 ? 15 : 18, X, Y - (form === 1 ? 27 : 0) - (kick ? 20 : 0));
     } else if (o.frame >= 4 && o.frame <= 7) {
       const d = o.distance ?? 0, remaining = o.remaining ?? Infinity;
       if (form === 1) {
@@ -21076,14 +21078,24 @@
         board(0, 27, d * 184);
         stride2(pose, 0, 0);
         g.restore();
+      } else if (form === 2) {
+        const unit7 = 220 * shinichiScale / 192;
+        const cycle = d * 184 / (unit7 * 68 / 0.36) % 1;
+        frame = 6 + Math.floor(cycle * 6);
+        g.save();
+        g.translate(X, Y - 188 * unit7);
+        g.scale(unit7, unit7);
+        runShinichi(g, imgs[1], cycle, ease3(Math.min(d, remaining) / 0.28));
+        g.restore();
       } else {
-        const phase = d / (form === 2 ? 1.36 : 1.11);
+        const phase = d / 1.11;
         const step = Math.floor(phase * 6) % 6;
         const lift = 7 * Math.max(0, Math.cos(phase * 4 * PI7)) ** 2;
-        stride2((form === 2 ? 6 : 0) + step, X, Y - lift);
+        stride2(step, X, Y - lift);
       }
     } else if (o.frame === 9) {
-      stride2(form === 2 ? 8 : 17, X, Y);
+      if (form === 2) body(9, X, Y, true);
+      else stride2(17, X, Y);
       if (form === 1) board(X, Y + 24);
     } else if (form === 1) {
       rider(8, X, Y);
@@ -21093,6 +21105,98 @@
     }
     g.restore();
     return { frame, x: pos.x + offsetX * scale * dir, y: pos.y + offsetY * scale };
+  }
+  var tau9 = Math.PI * 2;
+  var swing = [[-34, 63], [-48, 45], [-45, 30], [-30, 27], [-9, 33], [14, 39], [32, 47], [40, 56], [34, 63]];
+  function ankle(t) {
+    if (t < 0.36) return [34 - 68 * t / 0.36, 63];
+    const f = (t - 0.36) * 12.5, i = Math.min(7, Math.floor(f)), u = f - i;
+    const [x, y] = swing[i], [a, b] = swing[i + 1];
+    return [x + (a - x) * u, y + (b - y) * u];
+  }
+  function runShinichi(g, img, phase, drive) {
+    const ink3 = "#101634", blue = "#304580", dark = "#1c295a";
+    function patch(x, y, w, h) {
+      g.drawImage(img, 192 + x, 384 + y, w, h, x, y, w, h);
+    }
+    function shape2(color, ...p) {
+      g.beginPath();
+      g.moveTo(p[0], p[1]);
+      for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+      g.closePath();
+      g.fillStyle = color;
+      g.fill();
+    }
+    function segment(x, y, a, b, w, far) {
+      const d = Math.hypot(a - x, b - y);
+      g.save();
+      g.translate(x, y);
+      g.rotate(Math.atan2(y - b, x - a) + Math.PI / 2);
+      shape2(ink3, -w, -3, 0, -w, w, -3, w - 1, d - 3, w, d + 3, 0, d + 6, -w, d + 3, -w + 1, d - 5);
+      shape2(far ? "#263770" : blue, 1 - w, -2, 0, 1 - w, w - 1, -2, w - 2, d - 3, w - 1, d + 2, 0, d + 5, 1 - w, d + 2, 2 - w, d - 5);
+      shape2(dark, 1 - w, -2, 1, d * 0.42, 2 - w, d - 5, 1 - w, d + 2, 0, d + 5, w - 1, d + 2, 1, d - 4);
+      shape2(far ? blue : "#4962a0", w - 2, 0, w - 3, d - 7, w - 6, d - 13);
+      g.restore();
+    }
+    const bounce2 = Math.sin((phase - 0.18) * tau9) ** 2;
+    const hip = 105 + drive * (7 - 5 * bounce2);
+    const spread = 0.34 + 0.66 * drive;
+    function leg(t, far) {
+      const side = far ? 1 : -1;
+      const [dx, dy] = ankle(t);
+      const x = side * 5, a = dx * spread + side * 7 * (1 - drive);
+      const b = 175 - hip - (63 - dy) * drive;
+      const length = Math.hypot(a - x, b);
+      const bend = Math.sqrt(Math.max(0, 37 ** 2 - length ** 2 / 4)) / length;
+      const k = (x + a) / 2 + b * bend, l = b / 2 - (a - x) * bend;
+      g.save();
+      g.translate(0, hip);
+      segment(x, 0, k, l, 10, far);
+      segment(k, l, a, b, 8.8, far);
+      g.translate(a, b);
+      g.rotate(Math.min(1.15, Math.max(0, (k - a) / 32)) * drive * Math.min(1, (63 - dy) / 12));
+      g.translate(-82, -175);
+      g.beginPath();
+      g.moveTo(70, 169);
+      g.lineTo(81, 173);
+      g.lineTo(93, 171);
+      g.lineTo(104, 181);
+      g.lineTo(104, 188);
+      g.lineTo(70, 188);
+      g.closePath();
+      g.clip();
+      patch(70, 169, 34, 19);
+      g.restore();
+    }
+    function arm(far) {
+      const stride2 = Math.cos((phase + 0.07) * tau9) * (far ? 1 : -1) * spread;
+      const x = far ? 121 : 95, y = 70;
+      const a = x + stride2 * 23 - 6, b = y + Math.sqrt(30 ** 2 - (a - x) ** 2);
+      segment(x, y, a, b, 8, far);
+      g.save();
+      g.translate(a, b);
+      g.rotate(-stride2 * 1.03 - 0.07);
+      g.translate(-127, -92);
+      patch(128, 82, 29, 19);
+      g.restore();
+    }
+    leg((phase + 0.5) % 1, true);
+    leg(phase, false);
+    g.save();
+    g.translate(0, hip);
+    g.rotate(-0.17 * (1 - drive) - 0.025 * Math.sin(phase * tau9 * 2));
+    g.translate(-97, -105);
+    arm(true);
+    g.save();
+    g.beginPath();
+    g.moveTo(83, 10);
+    for (const [x, y] of [[155, 10], [155, 70], [128, 69], [121, 90], [119, 121], [113, 121], [110, 108], [103, 116], [77, 104], [92, 89], [88, 64], [83, 58]]) g.lineTo(x, y);
+    g.closePath();
+    g.clip();
+    patch(77, 10, 78, 111);
+    g.restore();
+    arm(false);
+    g.restore();
   }
 
   // frontend/meal.ts
@@ -21176,7 +21280,7 @@
   }
 
   // frontend/pet-effects.ts
-  var tau9 = Math.PI * 2;
+  var tau10 = Math.PI * 2;
   function wake(c2, sheet, row, distance, air) {
     const heavy = sheet === "Broly", round = !heavy && row === 0;
     const cycle = heavy ? 0.92 : round ? 0.63 : row === 5 ? 0.48 : 0.74;
@@ -21202,7 +21306,7 @@
         c2.globalAlpha = 0.76 * (1 - v);
         c2.fillStyle = heavy ? i % 2 ? "#95806b" : "#c4b094" : round ? "#ffbbdb" : "#f088c6";
         c2.beginPath();
-        c2.ellipse(x, y, (heavy ? 5 : 3) * (1 - v) + 1, 2 + v, i + v * 4, 0, tau9);
+        c2.ellipse(x, y, (heavy ? 5 : 3) * (1 - v) + 1, 2 + v, i + v * 4, 0, tau10);
         c2.fill();
       }
       if (heavy || round) {
@@ -21211,7 +21315,7 @@
         c2.lineWidth = 2;
         c2.strokeStyle = heavy ? "#b6a185" : "#e388be";
         c2.beginPath();
-        c2.ellipse(-8 - v * 22, -3, 6 + 28 * v, 2 + 4 * v, 0, 0, tau9);
+        c2.ellipse(-8 - v * 22, -3, 6 + 28 * v, 2 + 4 * v, 0, 0, tau10);
         c2.stroke();
       }
     }
@@ -21232,7 +21336,7 @@
       c2.strokeStyle = i % 2 ? "#ff8b1c" : "#ffdd7b";
       c2.lineWidth = 4 - i * 0.5;
       c2.beginPath();
-      c2.ellipse(v * distance, 0, r * 0.33, r, 0, 0, tau9);
+      c2.ellipse(v * distance, 0, r * 0.33, r, 0, 0, tau10);
       c2.stroke();
       c2.strokeStyle = "white";
       c2.lineWidth = 1.3;
@@ -21251,7 +21355,7 @@
     c2.strokeStyle = "#d992ff";
     c2.lineWidth = 2;
     c2.beginPath();
-    c2.arc(0, 0, r, 0, tau9);
+    c2.arc(0, 0, r, 0, tau10);
     c2.fill();
     c2.stroke();
     for (let i = 0; i < 2; i++) {
@@ -21274,7 +21378,7 @@
     c2.lineWidth = 3;
     if (heavy) {
       for (let i = 0; i < 8; i++) {
-        c2.rotate(tau9 / 8);
+        c2.rotate(tau10 / 8);
         const d = radius * (1 + 0.17 * Math.sin(i * 7));
         c2.beginPath();
         c2.moveTo(d * 0.14, 0);
@@ -21287,15 +21391,15 @@
       }
     } else {
       for (let i = 0; i < 9; i++) {
-        const a = i * tau9 / 9, d = radius * (1 + 0.2 * Math.sin(i * 3));
+        const a = i * tau10 / 9, d = radius * (1 + 0.2 * Math.sin(i * 3));
         const size = (i % 3 + 2) * (1.4 - phase);
         c2.fillStyle = i % 2 ? color : "#ffce8a";
         c2.beginPath();
-        c2.arc(Math.cos(a) * d, Math.sin(a) * d + 28 * phase * phase, size, 0, tau9);
+        c2.arc(Math.cos(a) * d, Math.sin(a) * d + 28 * phase * phase, size, 0, tau10);
         c2.fill();
       }
       c2.beginPath();
-      c2.ellipse(0, 0, radius * 0.86, radius * 0.55, phase * 2, 0, tau9);
+      c2.ellipse(0, 0, radius * 0.86, radius * 0.55, phase * 2, 0, tau10);
       c2.stroke();
     }
     c2.restore();
@@ -21313,7 +21417,7 @@
   }
 
   // frontend/friend-art.ts
-  var tau10 = Math.PI * 2;
+  var tau11 = Math.PI * 2;
   var unit5 = (n) => Math.max(0, Math.min(1, n));
   function star(c2, x, y, r, color, angle = 0) {
     c2.beginPath();
@@ -21347,7 +21451,7 @@
     c2.stroke();
     c2.fillStyle = "#ffdd45";
     c2.beginPath();
-    c2.arc(-41, 3, 4, 0, tau10);
+    c2.arc(-41, 3, 4, 0, tau11);
     c2.fill();
     c2.restore();
   }
@@ -21387,7 +21491,7 @@
         return;
       }
       for (let i = 0; i < 6; i++) {
-        const a = age * 6e-3 + i * tau10 / 6, r = 28 - 15 * charge;
+        const a = age * 6e-3 + i * tau11 / 6, r = 28 - 15 * charge;
         star(c2, x + r * Math.sin(a), y + r * Math.cos(a), 3 + charge * 2, color, a);
       }
       return;
@@ -21420,7 +21524,7 @@
         const v = u - i * 0.075;
         if (v < 0) continue;
         c2.beginPath();
-        c2.ellipse(v * len, 0, 6 + 7 * v, 11 + 16 * v, 0, 0, tau10);
+        c2.ellipse(v * len, 0, 6 + 7 * v, 11 + 16 * v, 0, 0, tau11);
         c2.lineWidth = 5;
         c2.strokeStyle = color;
         c2.stroke();
@@ -21459,7 +21563,7 @@
     if (age >= contact) {
       if (cat && slot === 2) portal(c2, tx, ty, fade);
       for (let i = 0; i < 9; i++) {
-        const a = i * tau10 / 9, r = 10 + 54 * (1 - fade);
+        const a = i * tau11 / 9, r = 10 + 54 * (1 - fade);
         star(c2, tx + r * Math.cos(a), ty + r * Math.sin(a), 8 * fade, color, a);
       }
     }
@@ -21500,7 +21604,7 @@
   }
   function oval(c2, x, y, r, h, color, fill = true) {
     c2.beginPath();
-    c2.ellipse(x, y, r, h, 0, 0, tau10);
+    c2.ellipse(x, y, r, h, 0, 0, tau11);
     if (fill) {
       c2.fillStyle = color;
       c2.fill();
@@ -21618,7 +21722,7 @@
       c2.restore();
     }
     for (let j = 0; j < 9; j++) {
-      const a = j * tau10 / 9 + age / 630, r = 30 + 30 * reveal;
+      const a = j * tau11 / 9 + age / 630, r = 30 + 30 * reveal;
       star(c2, Math.sin(a) * r, -52 + Math.cos(a) * r, 7 * Math.sin(progress(1510, 890) * Math.PI), "#ffbc2f", a);
     }
   }
@@ -21710,7 +21814,7 @@
     } else {
       const count = row === 1 && slot !== 2 || row === 4 && slot === 2 && cat ? 7 : row === 3 && slot === 2 || row === 2 && slot === 2 ? 5 : 1;
       for (let j = 0; j < count; j++) {
-        const v = u * (1 - (1 - u) * j * 0.14), angle = a + tau10 * j / count;
+        const v = u * (1 - (1 - u) * j * 0.14), angle = a + tau11 * j / count;
         c2.save();
         c2.translate(X2 * v, Y2 * v);
         if (count > 1) c2.translate(19 * Math.cos(angle), 24 * Math.sin(angle));
@@ -21722,7 +21826,7 @@
             oval(c2, -2, -3, 2, 2, "white");
           } else if (slot === 1) {
             for (let i = 0; i < (cat ? 2 : 5); i++) {
-              c2.rotate(cat ? Math.PI : tau10 / 5);
+              c2.rotate(cat ? Math.PI : tau11 / 5);
               oval(c2, 6, 0, 5, cat ? 9 : 5, cat ? "#ac64ff" : "#ff679a");
             }
             oval(c2, 0, 0, 3, 3, "#ffce28");
@@ -21824,7 +21928,7 @@
       sprite2(c2, o.art[3], index, 5);
     } else if (!shot && !o.rest && frame === 0 && time > 0) {
       const beat = (time + (cat ? 0 : 630)) % 2360;
-      c2.scale(1, 1 + 0.018 * Math.sin(beat * tau10 / 2360));
+      c2.scale(1, 1 + 0.018 * Math.sin(beat * tau11 / 2360));
       sprite2(c2, beat > 1890 ? o.art[3] : o.art[0], index, 5);
     } else if (shot && shot.age < (row === 2 ? 100 : row === 4 ? 240 : !cat && !row && !shot.slot ? 245 : 165)) {
       if (!row && cat) actor(c2, o.art, true, 0, "fetch", time);
@@ -21883,7 +21987,7 @@
 
   // frontend/majin-combat.ts
   var { sin: sin9, cos: cos9, PI: PI8 } = Math;
-  var tau11 = PI8 * 2;
+  var tau12 = PI8 * 2;
   var clamp6 = (v) => Math.max(0, Math.min(1, v));
   var ease4 = (v) => v * v * (3 - 2 * v);
   var palm = [[42, -65], [33, -66], [32, -61], [31, -61], [31, -62], [32, -59], [35, -56], [35, -56], [35, -56], [35, -56]];
@@ -21942,7 +22046,7 @@
       g.addColorStop(1, "white");
       c2.fillStyle = g;
       c2.beginPath();
-      c2.arc(X2, Y2, r, 0, tau11);
+      c2.arc(X2, Y2, r, 0, tau12);
       c2.fill();
     };
     function line3(ink3, w, ...ps) {
@@ -21957,7 +22061,7 @@
       c2.strokeStyle = ink3;
       c2.lineWidth = width2;
       c2.beginPath();
-      c2.ellipse(X2, Y2, r, r * ratio, rot, 0, tau11);
+      c2.ellipse(X2, Y2, r, r * ratio, rot, 0, tau12);
       c2.stroke();
     }
     function sprite3(i, X2, Y2) {
@@ -22023,7 +22127,7 @@
       if (radius) glow3(hx, hy, radius * charge);
       const cx = radius ? hx : 0, cy = radius ? hy : -45;
       for (let j = 0; j < 9; j++) {
-        const a = t * 4e-3 + j * tau11 / 9, r = (radius ?? 38) * charge + 5 + (1 - (j * 0.33 + t * 3e-3) % 1) * 21;
+        const a = t * 4e-3 + j * tau12 / 9, r = (radius ?? 38) * charge + 5 + (1 - (j * 0.33 + t * 3e-3) % 1) * 21;
         line3(color, 1.6, cx + cos9(a) * r, cy + sin9(a) * r, cx + cos9(a) * (r + charge * 7), cy + sin9(a) * (r + charge * 7));
       }
     } else if (path2) {
@@ -22127,7 +22231,7 @@
             c2.globalAlpha *= 0.34;
             c2.fillStyle = i === 1 ? "#ffcd55" : color;
             c2.beginPath();
-            c2.arc(0, -45, r, 0, tau11);
+            c2.arc(0, -45, r, 0, tau12);
             c2.fill();
             c2.restore();
             ring4(0, -45, r, 1, 0, "#fff", 3);
@@ -22217,7 +22321,7 @@
           const y2 = Y2 - 13 * sin9(PI8 * u);
           glow3(X2, y2, r, planet ? "#fe2842" : "#53df16");
           for (let i = 0; i < 9; i++) {
-            const q = i * tau11 / 9 + t * 9e-3;
+            const q = i * tau12 / 9 + t * 9e-3;
             if (planet) line3("#f95509", 4, X2 + r * cos9(q), y2 + r * sin9(q), X2 + (r + 14) * cos9(q + 0.11), y2 + (r + 14) * sin9(q + 0.11));
             else glow3(X2 + cos9(q) * r * 1.4, y2 + sin9(q) * r * 1.4, 6, "#caff25");
           }
@@ -22258,7 +22362,7 @@
           glow3(X2, Y2, 30);
           ring4(X2, Y2, 33, 1, 0, "#a0dd19", 3);
           for (let i = 0; i < 10; i++) {
-            const q = i * tau11 / 10 + t * 0.014;
+            const q = i * tau12 / 10 + t * 0.014;
             line3(color, 3, X2 + cos9(q) * 33, Y2 + sin9(q) * 33, X2 + cos9(q + 0.28) * 43, Y2 + sin9(q + 0.28) * 43);
           }
           break;
@@ -22269,7 +22373,7 @@
   // frontend/yokai.ts
   init_pet_scale();
   var unit6 = (x) => Math.max(0, Math.min(1, x));
-  var tau12 = Math.PI * 2;
+  var tau13 = Math.PI * 2;
   async function loadArt(sheet) {
     return Promise.all([0, 1].map(async (row) => {
       const im = new Image();
@@ -22285,14 +22389,14 @@
     c2.scale(dir, 1);
     c2.fillStyle = "#23386438";
     c2.beginPath();
-    c2.ellipse(0, -1, size * 0.31, size * 0.036, 0, 0, tau12);
+    c2.ellipse(0, -1, size * 0.31, size * 0.036, 0, 0, tau13);
     c2.fill();
     c2.drawImage(im, frame % 4 * 160, (frame >> 2) * 160, 160, 160, -size * 0.5, -size * 0.969, size, size);
     c2.restore();
   }
   function ring3(c2, x, y, r, color, width2) {
     c2.beginPath();
-    c2.arc(x, y, r, 0, tau12);
+    c2.arc(x, y, r, 0, tau13);
     c2.strokeStyle = color;
     c2.lineWidth = width2;
     c2.stroke();
@@ -22313,10 +22417,10 @@
     c2.globalAlpha = power;
     glow2(c2, 0, -0.46, 0.83, color);
     for (let i = 0; i < 16; i++) {
-      const phase = (i * 0.37 + t * 2) % 1, a = i * tau12 / 16 + t * 5;
+      const phase = (i * 0.37 + t * 2) % 1, a = i * tau13 / 16 + t * 5;
       c2.fillStyle = i % 2 ? color : "#fff";
       c2.beginPath();
-      c2.ellipse(Math.cos(a) * 0.49, -phase * 1.2, 0.018, 0.045 + phase * 0.14, Math.sin(a) * 0.25, 0, tau12);
+      c2.ellipse(Math.cos(a) * 0.49, -phase * 1.2, 0.018, 0.045 + phase * 0.14, Math.sin(a) * 0.25, 0, tau13);
       c2.fill();
     }
     c2.scale(1, 0.23);
@@ -22340,7 +22444,7 @@
     g.addColorStop(0.94, "#27114e");
     g.addColorStop(1, "#a654ff");
     c2.beginPath();
-    c2.arc(0, 0, 1, 0, tau12);
+    c2.arc(0, 0, 1, 0, tau13);
     c2.fillStyle = g;
     c2.fill();
     c2.shadowColor = "#962dff";
@@ -22455,7 +22559,7 @@
       c2.translate(len * u, 0);
       if (code === 5) {
         for (let i = 0; i < 14; i++) {
-          c2.rotate(tau12 / 14);
+          c2.rotate(tau13 / 14);
           const tip = r * (0.43 + burst2 * 1.65) * (0.84 + 0.22 * Math.sin(t * 29 + i));
           c2.beginPath();
           c2.moveTo(0, 0);
@@ -22466,9 +22570,9 @@
         }
       } else {
         for (let i = 0; i < 5; i++) {
-          c2.rotate(tau12 / 5 + 0.2 * t);
+          c2.rotate(tau13 / 5 + 0.2 * t);
           c2.beginPath();
-          c2.ellipse(0, 0, r * (0.55 + burst2 * 1.6), r * 0.23, 0, 0, tau12);
+          c2.ellipse(0, 0, r * (0.55 + burst2 * 1.6), r * 0.23, 0, 0, tau13);
           line3(3, i % 2 ? "white" : color);
         }
       }
@@ -22505,7 +22609,7 @@
       for (let i = 0; i < 9; i++) {
         if (i * r * 0.16 > len * u) break;
         c2.beginPath();
-        c2.ellipse(-i * r * 0.16, 0, r * 0.21, r * (1 - i * 0.08), 0.28 + Math.sin(t * 23 + i) * 0.12, 0, tau12);
+        c2.ellipse(-i * r * 0.16, 0, r * 0.21, r * (1 - i * 0.08), 0.28 + Math.sin(t * 23 + i) * 0.12, 0, tau13);
         line3(4, i % 2 ? color : "white");
       }
     } else if (code === 2) {
@@ -22564,7 +22668,7 @@
       c2.translate(code === 0 || code === 1 || code === 3 || code === 4 || code === 9 ? 0 : len, 0);
       glow2(c2, 0, 0, r * (1 + p), color);
       for (let i = 0; i < 12; i++) {
-        c2.rotate(tau12 / 12);
+        c2.rotate(tau13 / 12);
         c2.fillStyle = i % 2 ? "white" : color;
         c2.fillRect(r * p * 1.75, 0, r * 0.3, 3);
       }
@@ -22573,7 +22677,7 @@
   }
 
   // frontend/fighter-art.ts
-  var tau13 = 2 * Math.PI;
+  var tau14 = 2 * Math.PI;
   var { cos: cos10, sin: sin10 } = Math;
   var holdRadius = 29;
   var forms2 = ["ssj2", "ssj3", "ssj4", "ui", "god", "blue"];
@@ -22689,7 +22793,7 @@
   }
   function loop(c2, x, y, r, color, w, ratio = 1) {
     c2.beginPath();
-    c2.ellipse(x, y, r, r * ratio, 0, 0, tau13);
+    c2.ellipse(x, y, r, r * ratio, 0, 0, tau14);
     c2.lineWidth = w;
     c2.strokeStyle = color;
     c2.stroke();
@@ -22951,7 +23055,7 @@
         const k = (j * 0.37 + t * 4e-4) % 1;
         c2.fillStyle = "#ff76bd";
         c2.beginPath();
-        c2.ellipse(-24 - 26 * k, -k * 99 + sin10(k * 9 + j) * 8, 3, 1.6, t * 3e-3 + j, 0, tau13);
+        c2.ellipse(-24 - 26 * k, -k * 99 + sin10(k * 9 + j) * 8, 3, 1.6, t * 3e-3 + j, 0, tau14);
         c2.fill();
       }
     }
@@ -23120,7 +23224,7 @@
       if (!cell2) {
         c2.fillStyle = "#1d072b";
         c2.beginPath();
-        c2.ellipse(57, -64, 14, 72, 0.2, 0, tau13);
+        c2.ellipse(57, -64, 14, 72, 0.2, 0, tau14);
         c2.fill();
         c2.strokeStyle = color;
         c2.lineWidth = 4;
@@ -23144,7 +23248,7 @@
         projectile(c2, m, x, y + (j - 1) * 10, 24, t, angle + (j - 1) * 0.58);
     } else if (kind === "rings") {
       for (let i = 0; i < 3; i++) {
-        const an = i * tau13 / 3 + t * 8e-3;
+        const an = i * tau14 / 3 + t * 8e-3;
         loop(c2, x + cos10(an) * 21, y + sin10(an) * 21, 8, color, 6);
         line2(c2, color, 5, x + cos10(an) * 29, y + sin10(an) * 29, x + cos10(an + 0.67) * 29, y + sin10(an + 0.67) * 29);
       }
@@ -23194,7 +23298,7 @@
       if (name === "Meteor Explosion" && u > 0.7) {
         const spread = unit6((u - 0.7) * 0.8 + after * 1.6);
         for (let j = 0; j < 8; j++) {
-          const theta = j * tau13 / 8 + 0.2;
+          const theta = j * tau14 / 8 + 0.2;
           ray(c2, dx + cos10(theta) * 23, dy + sin10(theta) * 23, dx + cos10(theta) * (23 + 56 * spread), dy + sin10(theta) * (23 + 56 * spread), j % 2 ? "#ff9345" : color, 4);
         }
         loop(c2, dx, dy, 20 + spread * 72, "#fff7bf", 3, 0.38);
@@ -24382,6 +24486,20 @@
   var canvas = document.querySelector("#proof");
   var c = canvas.getContext("2d");
   async function runs() {
+    if (qs.has("shinichi")) {
+      canvas.width = 960;
+      canvas.height = 260;
+      const teen = new Image();
+      teen.src = "/assets/conan-teen.webp";
+      await teen.decode();
+      const dir = qs.has("flip") ? -1 : 1;
+      c.fillStyle = "#a0bcde";
+      c.fillRect(0, 237, 960, 2);
+      for (const [i, frame] of [0, 4, 4, 4, 4, 30].entries()) {
+        paintConan(c, { art: [null, teen], row: 2, dir, size: 165, frame, time: 0, distance: 0.36 + i * 0.21, pos: { x: 80 + i * 160, y: 240 } });
+      }
+      return;
+    }
     const tmp = document.createElement("canvas");
     tmp.width = 640;
     tmp.height = 360;

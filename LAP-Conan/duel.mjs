@@ -5,6 +5,7 @@ const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),loader:'tsx',co
 import {createRoot} from 'react-dom/client'
 import {flushSync} from 'react-dom'
 import {FighterStage} from './frontend/yokai-stage'
+import {paintConan} from './frontend/conan'
 import {preview} from './frontend/fighter-art'
 import {fighters} from './pixel-pets.mjs'
 const qs=new URLSearchParams(location.search)
@@ -25,6 +26,18 @@ const bySheet=s=>cast.find(m=>m.fighter.sheet===s)
 const canvas=document.querySelector('#proof')
 const c=canvas.getContext('2d')
 async function runs(){
+ if(qs.has('shinichi')){
+  canvas.width=960;canvas.height=260
+  const teen=new Image()
+  teen.src='/assets/conan-teen.webp'
+  await teen.decode()
+  const dir=qs.has('flip')?-1:1
+  c.fillStyle='#a0bcde';c.fillRect(0,237,960,2)
+  for(const [i,frame] of [0,4,4,4,4,30].entries()){
+   paintConan(c,{art:[null,teen],row:2,dir,size:165,frame,time:0,distance:.36+i*.21,pos:{x:80+i*160,y:240}})
+  }
+  return
+ }
  const tmp=document.createElement('canvas');tmp.width=640;tmp.height=360
  for(let i=0;i<3;i++){
   const draw=await preview(tmp.getContext('2d'),bySheet('Conan').fighter,i,'Di chuyển')

@@ -60,7 +60,7 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
  // The stride atlas is anchored at the pelvis horizontally and sole vertically.
  function stride(i:number,x:number,y:number){
   frame=i
-  const z=form===2?1.14:form===1 ? .9 : 1
+  const z=form===1 ? .9 : 1
   g.drawImage(imgs[2],i%6*224,Math.floor(i/6)*192,224,192,x-112*z,y-188*z,224*z,192*z)
  }
  function board(x:number,y:number,d=0){
@@ -366,11 +366,13 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
   attack({t:shot.age,slot:shot.slot,mark})
  }else if(o.frame===30||o.frame===31||o.melee&&o.frame===28){
   if(form===1)board(X,Y)
-  stride(form===2?23:20,X,Y-(form===1?28:0))
+  if(form===2)body(13,X,Y,true)
+  else stride(20,X,Y-(form===1?28:0))
  }else if(o.melee&&o.frame!==4&&o.frame!==5&&o.frame!==6&&o.frame!==7){
   const kick=o.frame===13||o.frame===14
   if(form===1)board(X,Y)
-  stride(form===2?(kick?22:21):kick?19:form===1?15:18,X,Y-(form===1?27:0)-(kick&&form!==2?20:0))
+  if(form===2)body(kick?10:12,X,Y,true)
+  else stride(kick?19:form===1?15:18,X,Y-(form===1?27:0)-(kick?20:0))
  }else if(o.frame>=4&&o.frame<=7){
   const d=o.distance??0,remaining=o.remaining??Infinity
   if(form===1){
@@ -381,14 +383,22 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
    board(0,27,d*184)
    stride(pose,0,0)
    g.restore()
+  }else if(form===2){
+   const unit=220*shinichiScale/192
+   const cycle=(d*184/(unit*68/.36))%1
+   frame=6+Math.floor(cycle*6)
+   g.save();g.translate(X,Y-188*unit);g.scale(unit,unit)
+   runShinichi(g,imgs[1],cycle,ease(Math.min(d,remaining)/.28))
+   g.restore()
   }else{
-   const phase=d/(form===2?1.36:1.11)
+   const phase=d/1.11
    const step=Math.floor(phase*6)%6
    const lift=7*Math.max(0,Math.cos(phase*4*PI))**2
-   stride((form===2?6:0)+step,X,Y-lift)
+   stride(step,X,Y-lift)
   }
  }else if(o.frame===9){
-  stride(form===2?8:17,X,Y)
+  if(form===2)body(9,X,Y,true)
+  else stride(17,X,Y)
   if(form===1)board(X,Y+24)
  }else if(form===1){
   rider(8,X,Y)
@@ -398,4 +408,80 @@ export function paintConan(g:CanvasRenderingContext2D,o:Params&{from?:number;to?
  }
  g.restore()
  return {frame,x:pos.x+offsetX*scale*dir,y:pos.y+offsetY*scale}
+}
+
+type Joint=[number,number]
+const tau=Math.PI*2
+// Ankle relative to the pelvis. The supporting foot travels back at ground
+// speed for 36% of the cycle. The free foot folds up, then reaches forward.
+const swing:Joint[]=[[-34,63],[-48,45],[-45,30],[-30,27],[-9,33],[14,39],[32,47],[40,56],[34,63]]
+function ankle(t:number):Joint{
+ if(t<.36)return [34-68*t/.36,63]
+ const f=(t-.36)*12.5,i=Math.min(7,Math.floor(f)),u=f-i
+ const [x,y]=swing[i],[a,b]=swing[i+1]
+ return [x+(a-x)*u,y+(b-y)*u]
+}
+
+// Frame 9 of the same 192px sheet as the standing pose supplies the head,
+// jacket, cuffs, fists and shoes. Rotate each joint in local sheet units.
+function runShinichi(g:CanvasRenderingContext2D,img:CanvasImageSource,phase:number,drive:number){
+ const ink='#101634',blue='#304580',dark='#1c295a'
+ function patch(x:number,y:number,w:number,h:number){
+  g.drawImage(img,192+x,384+y,w,h,x,y,w,h)
+ }
+ function shape(color:string,...p:number[]){
+  g.beginPath();g.moveTo(p[0],p[1])
+  for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1])
+  g.closePath();g.fillStyle=color;g.fill()
+ }
+ function segment(x:number,y:number,a:number,b:number,w:number,far:boolean){
+  const d=Math.hypot(a-x,b-y)
+  g.save();g.translate(x,y);g.rotate(Math.atan2(y-b,x-a)+Math.PI/2)
+  shape(ink,-w,-3,0,-w,w,-3,w-1,d-3,w,d+3,0,d+6,-w,d+3,-w+1,d-5)
+  shape(far?'#263770':blue,1-w,-2,0,1-w,w-1,-2,w-2,d-3,w-1,d+2,0,d+5,1-w,d+2,2-w,d-5)
+  shape(dark,1-w,-2,1,d*.42,2-w,d-5,1-w,d+2,0,d+5,w-1,d+2,1,d-4)
+  shape(far?blue:'#4962a0',w-2,0,w-3,d-7,w-6,d-13)
+  g.restore()
+ }
+ const bounce=Math.sin((phase-.18)*tau)**2
+ const hip=105+drive*(7-5*bounce)
+ const spread=.34+.66*drive
+ function leg(t:number,far:boolean){
+  const side=far?1:-1
+  const [dx,dy]=ankle(t)
+  const x=side*5,a=dx*spread+side*7*(1-drive)
+  const b=175-hip-(63-dy)*drive
+  const length=Math.hypot(a-x,b)
+  const bend=Math.sqrt(Math.max(0,37**2-length**2/4))/length
+  const k=(x+a)/2+b*bend,l=b/2-(a-x)*bend
+  g.save();g.translate(0,hip)
+  segment(x,0,k,l,10,far)
+  segment(k,l,a,b,8.8,far)
+  g.translate(a,b);g.rotate(Math.min(1.15,Math.max(0,(k-a)/32))*drive*Math.min(1,(63-dy)/12))
+  g.translate(-82,-175)
+  g.beginPath();g.moveTo(70,169);g.lineTo(81,173);g.lineTo(93,171);g.lineTo(104,181);g.lineTo(104,188);g.lineTo(70,188);g.closePath();g.clip()
+  patch(70,169,34,19)
+  g.restore()
+ }
+ function arm(far:boolean){
+  const stride=Math.cos((phase+.07)*tau)*(far?1:-1)*spread
+  const x=far?121:95,y=70
+  const a=x+stride*23-6,b=y+Math.sqrt(30**2-(a-x)**2)
+  segment(x,y,a,b,8,far)
+  g.save();g.translate(a,b)
+  g.rotate(-stride*1.03-.07)
+  // Forearm and fist from the leading sleeve.
+  g.translate(-127,-92)
+  patch(128,82,29,19)
+  g.restore()
+ }
+ leg((phase+.5)%1,true);leg(phase,false)
+ g.save();g.translate(0,hip);g.rotate(-.17*(1-drive)-.025*Math.sin(phase*tau*2))
+ g.translate(-97,-105)
+ arm(true)
+ g.save();g.beginPath();g.moveTo(83,10)
+ for(const [x,y] of [[155,10],[155,70],[128,69],[121,90],[119,121],[113,121],[110,108],[103,116],[77,104],[92,89],[88,64],[83,58]])g.lineTo(x,y)
+ g.closePath();g.clip();patch(77,10,78,111);g.restore()
+ arm(false)
+ g.restore()
 }

@@ -113,7 +113,7 @@ test('APTX-4869 chỉ đổi sang thân Shinichi sau khi uống và khuỵu gố
  }
 })
 
-test('Shinichi tăng 15% ở dáng đứng và ra chiêu, giữ chân trụ và kích thước trúng đòn',()=>{
+test('Shinichi tăng 15% ở dáng đứng và ra chiêu, giữ chân trụ và đồng nhất các thế chiến đấu',()=>{
  const art=['child','teen','stride']
  let draw
  const g=new Proxy({drawImage(...args){draw=args}},{get:(o,k)=>o[k]??(()=>{})})
@@ -127,9 +127,33 @@ test('Shinichi tăng 15% ở dáng đứng và ra chiêu, giữ chân trụ và 
    assert.equal(x+w/2,154)
    assert.ok(Math.abs(y+188*h/192-300)<1e-6)
   }
-  paintConan(g,{...opts,frame:30})
-  assert.equal(draw[8],192*1.14)
+  for(const frame of [9,13,14,28,30,31]){
+   paintConan(g,{...opts,frame,melee:frame!==9})
+   assert.equal(draw[0],'teen')
+   assert.ok(Math.abs(draw[8]-253)<1e-6)
+  }
   paintConan(g,{...opts,row:0})
   assert.equal(draw[8],184)
+ }
+})
+
+test('Shinichi chạy liên tục bằng bộ hình gốc ở cả hai hướng, không đổi sang đầu chibi',()=>{
+ for(const dir of [-1,1])for(const size of [85,165]){
+  let depth=0,heads=0
+  const poses=new Set()
+  const g=new Proxy({
+   save(){depth++},restore(){depth--},
+   drawImage(img,x,y){
+    assert.equal(img,'teen')
+    if(x===192+77&&y===384+10)heads++
+   },
+   rotate(angle){assert.ok(Number.isFinite(angle));poses.add(angle)}
+  },{get:(o,k)=>o[k]??(()=>{})})
+  for(let i=0;i<=120;i++){
+   paintConan(g,{art:['child','teen','stride'],row:2,frame:4,dir,size,time:i*10,distance:i/40,remaining:(120-i)/40,pos:{x:200,y:300}})
+   assert.equal(depth,0)
+  }
+  assert.equal(heads,121)
+  assert.ok(poses.size>120)
  }
 })
