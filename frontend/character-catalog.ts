@@ -15,7 +15,7 @@ export function group(p:Fighter){
   if(p.team==='friends')return 'Doraemon'
   if(p.team==='yokai')return 'Inuyasha'
   if(p.sheet==='Ichigo')return 'Bleach'
-  if(p.team==='founders'||['Naruto','Sasuke','Kurama','Susanoo','Minato','Obito','Tobirama'].includes(p.sheet))return 'Naruto'
+  if(p.team==='founders'||p.team==='ninja'||['Kurama','Susanoo'].includes(p.sheet))return 'Naruto'
   return 'Dragon Ball'
 }
-export const baseNames:Record<string,string>={Spirit:'Gió',Yyy:'Normal',Obito:'Song Mangekyō Sharingan',Nobita:'Thường',Doraemon:'Thường',Buu:'Buu mập',Broly:'Thường',Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}
+export const baseNames:Record<string,string>={Itachi:'Akatsuki',Spirit:'Gió',Yyy:'Normal',Obito:'Song Mangekyō Sharingan',Nobita:'Thường',Doraemon:'Thường',Buu:'Buu mập',Broly:'Thường',Inuyasha:'Thường',Sesshomaru:'Dạng người',Vegeto:'SSJ2',Gogeta:'SSJ2',Cell:'Dạng 1',Ichigo:'Shikai',Frieza:'Final Form'}

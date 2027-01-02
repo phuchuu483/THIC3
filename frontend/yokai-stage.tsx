@@ -17,11 +17,12 @@ import {fencingTime,sparks,striker,swordBeat} from './yokai-swords'
 import {actor,castPose,castEnd,impactAt,releaseAt,loadArt,morph,scaleFor,technique,unit} from './yokai'
 
 import {ninja,loadNinja,clash} from './shinobi'
+import {itachiTiming} from './itachi'
 import {ninjaSkill,release,contact,end,finishers} from './ninjaSkills'
 type Member={fighter:Fighter;reverting?:boolean;lane:number;row:number;unlocked:boolean;forms:number[];cycle:(shown?:number)=>boolean}
 type Props={cast:Member[];reduced:boolean;quality:number}
 type Point={x:number;y:number}
-type Shot={charged?:boolean;special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;clash?:boolean}
+type Shot={charged?:boolean;special?:ReturnType<typeof moveFor>;start:number;slot:number;target:Point;hit:boolean;landed?:boolean;clash?:boolean}
 type Press={path:MotionPath;duel:boolean;id:number;start:number;from:Point;aim:Point;drag:boolean;dx:number;dy:number}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
 
@@ -55,11 +56,12 @@ function StandardStage(props:Props){
   const pets=cast.map(({fighter,lane,row},i)=>({
    fighter,flight:null as Flight|null,rage:-1,daze:-1,visibleX:0,visibleY:0,
    sheet:fighter.sheet,button:node.querySelectorAll('button')[i],art:[] as HTMLImageElement[],
-   x:0,y:0,dir:lane?-1:1,lane,row,saved:row,to:row,change:-2000,hit:-2000,hp:100,candyUntil:0,healUntil:0,
+   x:0,y:0,dir:lane?-1:1,lane,row,saved:row,from:row,to:row,change:-2000,hit:-2000,hp:100,candyUntil:0,healUntil:0,
    press:null as Press|null,shot:null as Shot|null,tap:-1000,taps:0,running:false,restStart:-1,duelSlots:new Map<number,number>(),slot:0,step:0,distance:0,remaining:0
   }))
   type Pet=typeof pets[number]
   function hitTime(p:Pet,slot:number){
+   if(p.sheet==='Itachi')return itachiTiming(p.row,slot)[1]
    if(p.sheet==="Minato"&&p.row===0&&slot===2)return release+impactTime
    return standard||shinobi?contact:impactAt(form(p),slot)
   }
@@ -101,6 +103,7 @@ function StandardStage(props:Props){
   }
   function change(p:Pet,to:number){
    if(p.to===to)return
+   p.from=p.row
    if(standard&&!p.art[to])void loadForm(p.fighter,to,p.art).catch(error=>{if(p.to===to)p.to=p.row;console.warn('Không tải được dạng biến hình',error)})
    p.distance=0;p.shot=null;delete p.button.dataset.skill;p.tap=-1000;p.change=clock;p.to=to;p.running=false
    if(reduced&&p.art[to]){p.row=to;p.change=-2000}
@@ -262,6 +265,7 @@ function StandardStage(props:Props){
     if(elapsed>=end)attacker.shot=null
     else if(attacker.shot)attacker.shot.start=clock-elapsed
     if(age>=finishHit&&!finish.landed){
+     if(attacker.shot)attacker.shot.landed=true
      finish.landed=true;victim.hp=0;victim.hit=clock;victim.button.dataset.action='ko'
      const id=victim.press?.id
      victim.press=null
@@ -314,6 +318,7 @@ function StandardStage(props:Props){
       shot.hit=true
       const other=pets[1-i]
       if(Math.abs(shot.target.x-other.x)<size(other)*.56&&Math.abs(shot.target.y-other.y+size(other)*.42)<size(other)*.56){
+       shot.landed=true
        other.hit=clock
        if(p.sheet==='Buu'&&p.row===0&&shot.slot===0)other.candyUntil=clock+1200
        if(beat>=0){
@@ -323,7 +328,8 @@ function StandardStage(props:Props){
        }
       }
      }
-     if(elapsed>(shinobi||standard?end:castEnd)){p.shot=null;delete p.button.dataset.skill}
+     const duration=p.sheet==='Itachi'?itachiTiming(p.row,shot.slot)[2]:shinobi||standard?end:castEnd
+     if(elapsed>duration){p.shot=null;delete p.button.dataset.skill}
     }
    }
    if(busy||reduced||pets.some(p=>p.press||clock-p.change<1000))return
@@ -598,7 +604,7 @@ function StandardStage(props:Props){
     }
     const drawn=standard?paintFighter(c,{fighter:p.fighter,art:p.art,row:p.row,pos:{x,y},dir:p.dir,size:s,time:reduced?0:clock,
       frame,kaijuPose:grip?.pose,kaijuSpin:grip?.spin,kaijuBolt:grip?.bolt,distance:p.running?p.distance:undefined,travel:motion?.index,reverse:p.to===0,melee:combo>=0,shot:cast,morph:changing?phase:-1,quality:latest.current.quality,hp:p.hp,
-      rest:resting,restAge}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0)
+      rest:resting,restAge}):ninja(c,p.art,p.sheet,p.row,{x,y},p.dir,s,reduced?0:clock,frame,cast,changing?phase:-1,combo>=0,p.from,p.to,p.running?p.distance:0)
     x=drawn.x;y=drawn.y;frame=drawn.frame
     if(hold&&aim){
      c.strokeStyle=skill(p.sheet,p.row,2).color;c.lineWidth=2

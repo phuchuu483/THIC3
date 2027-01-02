@@ -36,6 +36,7 @@ export const fighters=[
  {id:'pet-destoroyah',name:'Destoroyah',sheet:'Destoroyah',team:'kaiju',skill:'Vi oxy',color:'#ff4245'},
  {id:'pet-zzz',name:'Batman',sheet:'Zzz',team:'solo',skill:'Grappling Hook',color:'#5073ab'},
  {id:'pet-yyy',name:'Spider-Man',sheet:'Yyy',team:'solo',skill:'Web Catapult',color:'#ec2846'},
+ {id:'pet-itachi',name:'Itachi',sheet:'Itachi',team:'ninja',skill:'Phân Thân Quạ',color:'#c92b44'},
  ...species.map(([species,name])=>({id:'pet-spirit-'+species,name,sheet:'Spirit',team:'solo',
   spirit:species,skill:'Tự phóng nguyên tố',color:'#20af91'}))
 ];
@@ -67,6 +68,7 @@ const forms={
  Frieza:[['Golden Frieza',1],['Black Frieza',2]],
  Cell:[['Dạng 2',1],['Super Perfect Cell',2]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
+ Itachi:[['Mangekyou Sharingan',1],['Susanoo',2]],
  Sasuke:[['Rinne Sharingan',0],['Susanoo',2]],
  Vegeto:[['SSJ4',1,1],['SSJ God',3,3],['SSJ Blue',2,2]],
  Rose:[['Rosé Tím',1],['Hắc Ám',2],['Rosé Bạch Kim',3]]
@@ -148,6 +150,7 @@ const catalog=fighters.map(p=>{
  const rivals=opponentLists.get(p.id);
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));
+ if(p.sheet==='Itachi')return [p.id,'Itachi · Akatsuki',p.id,'Nhân vật','Bật cùng Sasuke hoặc Naruto để giao đấu.'];
  if(p.sheet==='Gogeta')return [p.id,'Gogeta · SSJ2',p.id,'Nhân vật','Bấm, bấm đúp hoặc giữ để tung 3 chiêu riêng mỗi dạng · Giao đấu với Vegeto hoặc Black Goku.'];
  if(p.sheet==='Frieza')return [p.id,'Frieza · Final Form',p.id,'Nhân vật','Death Beam · Death Saucer · Giữ để tụ Supernova · Bật cùng Goku hoặc Vegeta để giao đấu.'];
  const description=p.sheet==='Ichigo'?'Bấm để chém · Bấm đúp để tung chiêu thứ hai · Giữ và thả để dùng tuyệt chiêu · Chuột phải để biến hình.':p.sheet==='Cell'?'Bật cùng Goku hoặc Vegeta để giao đấu.':p.sheet==='Susanoo'?'Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu.':' · Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.');
@@ -183,6 +186,7 @@ export function petCardNote(id,text){
  if(!row)return text;
  if((id==='pet-godzilla'||id==='pet-ghidorah')&&text===row[4])return row[4].split(' · ').at(-1);
  if(id==='pet-obito'&&text===row[4])return 'Bật cùng Minato để giao đấu.';
+ if(id==='pet-itachi'&&text===row[4])return text;
  if(oldDuelNote(id,text)||row[4]===text&&(id==='pet-doraemon'||id==='pet-nobita'))return row[4];
  if(opponentLists.has(id)&&text===row[4])return text;
  if(text===row[4]&&row[4].includes('20 phát'))return text.slice(text.indexOf('.')+1).trim();

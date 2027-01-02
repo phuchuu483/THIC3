@@ -1,17 +1,24 @@
 import {obito} from './obito'
+import {itachi} from './itachi'
 import {markedStrike,blinkTime,impactTime,returnTime} from './marked-strike'
 import {waterDragon} from './water-dragon'
 import {sageMotion} from './sage-assets'
 import {orbRadius,contact,end,ninjaForm,ninjaMoves,release} from './ninjaSkills'
 type C=CanvasRenderingContext2D
 type Point={x:number;y:number}
-type Cast={age:number;slot:number;target:Point;clash?:boolean;ground?:number}
+type Cast={age:number;slot:number;target:Point;clash?:boolean;ground?:number;landed?:boolean}
 const tau=Math.PI*2, sin=Math.sin, cos=Math.cos
 const sat=(v:number)=>Math.max(0,Math.min(1,v))
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 const smooth=(t:number)=>t*t*(3-2*t)
 const colors=['#fa9521','#ffc815','#fc381b','#1eafff','#932aff','#b73aff','#ffbb10','#ff850b','#28baff']
 export function loadNinja(sheet:string){
+ if(sheet==='Itachi')return Promise.all(['base','run','forms'].map(async layer=>{
+  const image=new Image()
+  image.src='/assets/shinobi-itachi-'+layer+'.webp'
+  await image.decode()
+  return image
+ }))
  const files=sheet==='Obito'?['obito-0','obito-1','obito-2']:sheet==='Minato'?['minato','minato-kcm','minato-dive']:sheet==='Tobirama'?['tobirama','water-dragon']:null
  if(files)return Promise.all(files.map(async name=>{
   const im=new Image()
@@ -257,7 +264,8 @@ function windClones(c:C,im:HTMLImageElement,age:number,time:number,orbY:number){
 }
 
 export function ninja(c:C,art:HTMLImageElement[],sheet:string,row:number,pos:Point,dir:number,size:number,
- time:number,pose:number,shot?:Cast,morph=-1,melee=false){
+ time:number,pose:number,shot?:Cast,morph=-1,melee=false,from=row,to=row,distance=0){
+ if(sheet==='Itachi')return itachi(c,art,row,pos,dir,size,time,pose,shot,morph,melee,from,to,distance)
  if(sheet==='Obito')return obito(c,art[row],row,pos,dir,size,time,pose,shot,morph,melee)
  const f=ninjaForm(sheet,row),code=shot?f*3+shot.slot:-1
  const ink=shot?ninjaMoves[code][1]:colors[f],age=shot?.age??0
@@ -583,7 +591,7 @@ export async function previewNinja(c:C,sheet:string,row:number,mode:string){
   const pos={x:skills?137:move?117+405*sat(phase/1900):320,y:320-(moving?96*sin(Math.PI*sat((phase-1320)/390)):0)}
   const large=skills&&slot===2&&((sheet==='Naruto'&&row===0)||sheet==='Minato')
   ninja(c,art,sheet,form,pos,1,skills?(large&&sheet!=='Minato'?106:116):154,t,pose,
-   skills&&phase<end?{age:phase,slot,target:{x:505,y:large?185:245}}:undefined,morph)
+   skills&&phase<end?{age:phase,slot,target:{x:505,y:large?185:245},landed:phase>=contact}:undefined,morph,false,0,row)
   if(skills){
    c.fillStyle='#161932';c.textAlign='center';c.font='bold 21px sans-serif'
    c.fillText(ninjaMoves[ninjaForm(sheet,row)*3+slot][0],320,348)
