@@ -11473,9 +11473,8 @@ dialog.er-student[open][data-status-screen]{
 
 /* Local Testing gradebook */
 .tg{color:#142750;font-size:15px;line-height:1.45;min-width:0;container-type:inline-size;font-variant-numeric:tabular-nums}
-.tg .tg-bar,.tg .tg-flex,.tg h2,.tg-scale span{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tg .tg-flex,.tg h2,.tg-scale span{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tg .tg-flex{justify-content:space-between}
-.tg .tg-bar{justify-content:flex-end;align-items:flex-end;margin:0 0 14px}
 .tg label{display:grid;gap:5px;font-weight:700}
 .tg :is(button,select,textarea){font:inherit;padding:9px 12px;color:inherit;background:white;border:1px solid #cbdaf6;border-radius:11px;max-width:100%;width:auto;min-width:0}
 .tg :is(button,select){cursor:pointer;font-weight:650}
@@ -11529,18 +11528,33 @@ dialog.er-student[open][data-status-screen]{
 @container(max-width:810px){
  .tg .tg-board{grid-template-columns:minmax(0,1fr)}
  .tg .tg-list{max-height:222px}
- .tg .tg-bar{justify-content:flex-start}
  .tg :is(select,textarea){font-size:16px}
 }
 @container(max-width:450px){
  .tg .tg-scores:has(>:nth-child(6)){grid-template-columns:repeat(2,minmax(0,1fr))}
  .tg .tg-hero img{display:none}
- .tg .tg-bar label{max-width:100%}
  .tg .tg-hero{padding:12px}
  .tg .tg-row{grid-template-columns:minmax(0,1fr) 62px 35px}
 }
 
-.tg .tg-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,33%);gap:8px;margin:14px 0 6px}
+.tg .tg-roster{container:roster / inline-size}
+.tg .tg-heading{display:flex;gap:9px;align-items:center}
+.tg .tg-heading button{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;padding:0;flex:none;color:#5a3be4}
+.tg .tg-bar{display:grid;grid-template-columns:58% 42%;align-items:center;border:1px solid #cbdaf6;border-radius:12px;margin-top:12px;background:white}
+.tg .tg-bar label,.tg .tg-search{position:relative;min-width:0;display:block}
+.tg .tg-bar label+label:before{content:"";position:absolute;inset:9px auto 9px 0;border-left:1px solid #d6ddf0}
+.tg .tg-roster svg{width:19px;height:19px}
+.tg .tg-roster label svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none;color:#6746eb;z-index:1}
+.tg .tg-bar select{width:100%;border:0;background-color:transparent;box-shadow:none;padding-left:37px;min-height:42px;text-overflow:ellipsis}
+.tg .tg-tools .tg-search input{padding-left:37px}
+.tg .tg-tools .tg-search svg{color:#687da4}
+@container roster (max-width:390px){
+ .tg .tg-heading h2{font-size:16px;gap:6px}
+ .tg .tg-heading{gap:5px}
+ .tg .tg-bar select{font-size:14px;padding-left:8px;padding-right:20px}
+ .tg .tg-bar label svg{display:none}
+}
+.tg .tg-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,33%);gap:8px;margin:9px 0 6px}
 .tg .tg-tools input{min-width:0;width:100%;font:inherit;padding:9px 12px;border-radius:11px;border:1px solid #d5dcf1;background:#fafbff;color:inherit}
 .tg .tg-count{background:#efeaff;color:#5533cf;border-radius:12px;padding:4px 10px}
 .tg .tg-pages,.tg .tg-scores small,.tg .tg-legend summary{display:flex;gap:10px;align-items:center}
