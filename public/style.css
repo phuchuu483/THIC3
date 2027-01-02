@@ -11492,10 +11492,14 @@ dialog.er-student[open][data-status-screen]{
 .tg .tg-row span:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .tg .tg-row[aria-pressed=true]{background:#eeeaff;color:#292061;border-color:transparent;box-shadow:inset 4px 0 #6242e7}
 .tg .tg-mark{display:inline-grid;place-items:center;background:#eef2f9;border-radius:9px;width:32px;height:30px;font-size:1.1em;justify-self:center}
-.tg [data-grade=A]{background:#d9f8e9;color:#007445}
-.tg [data-grade=B]{background:#dceaff;color:#154fcb}
-.tg [data-grade=C]{background:#fff0cb;color:#935000}
-.tg [data-grade=D],.tg [role=alert]{background:#ffe3e8;color:#af213f}
+/* Shared grade palette for the admin roster, scale and pupil medals. */
+:is(.tg,#lumi-pupil) [data-grade=S]{--grade-bg:#fff0b9;--grade-ink:#854400;--grade-rim:#f6b823}
+:is(.tg,#lumi-pupil) [data-grade=A]{--grade-bg:#d4f8e8;--grade-ink:#006849;--grade-rim:#34ca94}
+:is(.tg,#lumi-pupil) [data-grade=B]{--grade-bg:#deeeff;--grade-ink:#144eac;--grade-rim:#77b7ff}
+:is(.tg,#lumi-pupil) [data-grade=C]{--grade-bg:#ffe7d1;--grade-ink:#9a4009;--grade-rim:#ff9b55}
+:is(.tg,#lumi-pupil) [data-grade=D]{--grade-bg:#ebe5ff;--grade-ink:#5433ac;--grade-rim:#a68cf5}
+.tg .tg-mark[data-grade]{background:var(--grade-bg);color:var(--grade-ink)}
+.tg [role=alert]{background:#ffe3e8;color:#af213f}
 .tg .tg-scale span{flex-wrap:nowrap;line-height:1.4}
 .tg .tg-scale .tg-mark{flex:none}
 .tg .tg-scale span:first-child{grid-column:1/-1}
@@ -11551,7 +11555,6 @@ dialog.er-student[open][data-status-screen]{
 .tg .tg-legend summary:after{content:'›';font-size:20px;color:#533dd6}
 .tg .tg-legend[open] summary:after{transform:rotate(90deg)}
 .tg .tg-legend summary .tg-mark{width:25px;height:26px;font-size:14px}
-.tg [data-grade=E]{color:#6042aa;background:#eee8ff}
 .tg .tg-scale span:last-child{grid-column:1/-1}
 .tg .tg-person{flex:1 1 175px}
 .tg .tg-person~div{text-align:center;padding:0 10px;border-left:1px solid #cdd5f1}
@@ -11570,7 +11573,6 @@ dialog.er-student[open][data-status-screen]{
 }
 
 /* Student Testing gradebook */
-.tg .tg-mark[data-grade="S"]{background:#ffedaf;color:#884308;border:1px solid #ffc339}
 .er.er-grades .pupil-tabs{display:flex;gap:4px;background:#edf5ff;padding:4px;border-radius:16px}
 .er.er-grades .er-bar .pupil-tabs button[aria-pressed=true]{background:linear-gradient(#1984ff,#0657dc);color:white}
 
@@ -11585,7 +11587,7 @@ dialog.er-student[open][data-status-screen]{
 #lumi-pupil .pg-course{font-weight:750;display:flex;align-items:center;gap:8px;color:var(--blue)}
 #lumi-pupil .pg-hero{margin:15px 0;position:relative;overflow:hidden;background:linear-gradient(108deg,var(--pale),var(--sky));border:1px solid #b7defc;border-radius:20px;display:flex;align-items:center;gap:18px;padding:22px;min-height:178px}
 #lumi-pupil .pg-award{flex:none;width:112px;position:relative;display:grid;place-items:center}
-#lumi-pupil .pg-award b{position:absolute;font-size:48px;line-height:1;top:21px;color:#92450c;letter-spacing:-2px}
+#lumi-pupil .pg-award b{position:absolute;font-size:48px;line-height:1;top:21px;color:var(--grade-ink);letter-spacing:-2px}
 #lumi-pupil .pg-hero h2{font-size:23px;letter-spacing:-.65px;line-height:1.25;margin-bottom:5px}
 #lumi-pupil .pg-hero .pg-numbers{display:flex;gap:23px;margin-top:15px}
 #lumi-pupil .pg-numbers div+div{padding-left:22px;border-left:1px solid #accfea}
@@ -11618,7 +11620,7 @@ dialog.er-student[open][data-status-screen]{
 #lumi-pupil .pg-scale{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
 #lumi-pupil .pg-scale summary{color:var(--blue);display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:8px}
 #lumi-pupil .pg-scale p{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:13px}
-#lumi-pupil .pg-scale p b{border-radius:6px;background:var(--pale);color:var(--blue);padding:0 8px}
+#lumi-pupil .pg-scale p b{border-radius:6px;background:var(--grade-bg);color:var(--grade-ink);padding:0 8px}
 #lumi-pupil .pg-foot{display:flex;gap:7px;align-items:flex-start;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--soft)}
 #lumi-pupil .pg-foot svg{flex:none;margin-top:2px}
 @container(max-width:850px){#lumi-pupil .pg-panels{grid-template-columns:1fr}#lumi-pupil .pg-mascot{width:29%}}
