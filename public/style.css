@@ -1620,11 +1620,22 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
   border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-text); font-weight: 700; white-space: nowrap;
   transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
 }
-.reward-store .shop-tab:hover { background: var(--c-primary-soft); }
-.reward-store .shop-tab[aria-pressed='true'] { background: linear-gradient(180deg, var(--c-secondary), var(--c-primary)); color: #fff; border-color: transparent; box-shadow: var(--shadow); }
+/* Shop selections share the course palette. A fill can be a gradient,
+   so borders and keyboard focus use a separate solid color. */
+.reward-store {
+ --store-fill:var(--study-accent,linear-gradient(180deg,var(--c-secondary),var(--c-primary)));
+ --store-on:var(--study-on-accent,white);
+ --store-edge:var(--study-accent,var(--c-primary));
+ --store-soft:var(--study-soft,var(--c-primary-soft));
+ --store-ring:var(--study-link,var(--c-primary));
+}
+.reward-store .shop-tab:hover { background: var(--store-soft); }
+.reward-store .shop-tab[aria-pressed='true'] { background: var(--store-fill); color: var(--store-on); border-color: transparent; box-shadow: var(--shadow); }
 .reward-store .shop-tab-ic { width: 34px; height: 28px; object-fit: contain; }
 .reward-store .shop-tab svg { margin-left: 6px; }
-.reward-store .shop-tab:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.reward-store :is(.shop-tab,.shop-history button,.pet-market button,.pm-filter input,.pm-filter select,.store-search):focus-visible {
+ outline:3px solid var(--store-ring);outline-offset:2px
+}
 .reward-store .shop-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; min-width: 0; }
 .reward-store .shop-grid-state { grid-column: 1 / -1; }
 
@@ -6316,15 +6327,22 @@ dialog[data-type=study-result]{width:min(94vw,560px);border:0;border-radius:22px
  --c-primary:var(--study-link,#064fb8);--c-primary-soft:var(--study-soft,#e6f3ff);
  --c-text:var(--forest,#092353);--c-card:white;
  --c-border:color-mix(in srgb,var(--study-accent,#006aff) 22%,white);
- --store-fill:var(--study-accent,#0061e7);--store-on:var(--study-on-accent,white);
+ --store-fill:var(--study-accent,#0061e7);--store-edge:var(--study-accent,#0061e7);
  --store-panel:var(--c-card);--store-price:#ab4800;--line:var(--c-border);--muted:#486080;
  display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;
  color:var(--c-text);min-width:0;align-content:start;
 }
+.layout[data-phone][data-scene] .reward-store {
+ --store-fill:var(--ph-fill);--store-on:white;--store-edge:var(--ph-blue);
+ --store-soft:var(--ph-soft);--store-ring:var(--ph-blue)
+}
+.layout[data-festival] .reward-store {
+ --store-fill:var(--ember);--store-on:var(--fest-deep,#350e36);
+ --store-edge:var(--fest-light,#ffdb84);--store-soft:var(--c-primary-soft);--store-ring:var(--c-primary)
+}
 .layout[data-festival] .spark-store {
  --c-primary:var(--fest-light,#ffdb84);--c-primary-soft:var(--fest-tile,#542069);
  --c-text:white;--c-card:var(--fest-panel,#411350);--c-border:var(--orchid);
- --store-fill:var(--ember);--store-on:var(--fest-deep,#350e36);
  --store-panel:var(--night);--store-price:var(--c-primary);--muted:var(--fest-text,#f2d7ff);
 }
 .spark-store>*{grid-column:1/-1;min-width:0}
@@ -7796,7 +7814,8 @@ body.admin-theme #main-content .policy-results table.lp-example thead th{backgro
 .goal-steps [data-earned=true]{background:#def8eb;color:#11643c;border-color:#98daba}
 .goal-steps [data-earned=true] span{color:inherit}
 @media(max-width:600px){.goal-steps>div{padding:8px 3px}.goal-steps span{display:block;font-size:12px}.savings-goal{font-size:14px}.savings-goal .goal-head .button{min-height:42px}}
-.port-store .reward-store :is(.button.primary,.shop-tab[aria-pressed=true]){background:linear-gradient(#158849,#095231);color:white}
+.port-store .reward-store{--store-fill:var(--study-accent,linear-gradient(#158849,#095231));--store-edge:var(--study-accent,#095231)}
+.port-store .reward-store .button.primary{background:var(--store-fill);color:var(--store-on)}
 @media(max-width:760px){
  .store-policy .store-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .store-policy .store-row>:is(:first-child,:last-child){grid-column:1/-1}
@@ -8842,7 +8861,7 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 /* Redeem, balance and product views */
 .layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store{
  --c-primary:var(--snow-green);--c-primary-soft:var(--snow-soft);--c-text:var(--snow-ink);--c-card:white;--c-border:transparent;
- --store-fill:var(--snow-green);--store-on:white;--store-panel:white;--store-price:#8e4804;--muted:var(--snow-muted);--shadow:var(--snow-shadow)
+ --store-fill:var(--snow-green);--store-on:white;--store-edge:var(--snow-green);--store-ring:var(--snow-green);--store-soft:var(--snow-soft);--store-panel:white;--store-price:#8e4804;--muted:var(--snow-muted);--shadow:var(--snow-shadow)
 }
 .layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store .shop-hero{background:var(--snow-banner);border:0;color:white}
 .layout:is([data-festival=christmas],[data-phone][data-scene="6"]) .reward-store .shop-hero-art:has(.course-companion){background:none}
@@ -11067,8 +11086,9 @@ dialog.er-student[open][data-status-screen]{
 @container(max-width:540px){.pet-market .pm-forms.pm-outfits{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pet-market :is(.pm-list,.pm-forms,.pm-pages,.pm-banner) button{border-radius:14px;border:1px solid var(--c-border);color:inherit;background:var(--c-card);padding:6px;cursor:pointer;font:inherit;font-weight:700}
 .pet-market :is(.pm-list,.pm-forms) button{display:flex;align-items:center;flex-direction:column;gap:4px;overflow-wrap:anywhere;position:relative;padding-bottom:9px;font-size:clamp(.88rem,1.22cqw,1.2rem)}
-.pet-market :is(.pm-list,.pm-forms) button:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 2px #0973fa;border-color:#0876f9;background:var(--c-primary-soft)}
-.pet-market :is(.pm-list,.pm-forms) button[aria-pressed=true]:after{content:"✓";position:absolute;right:7px;top:7px;background:#0664df;color:white;border-radius:50%;width:22px;line-height:22px;font-size:14px}
+.pet-market :is(.pm-list,.pm-forms) button:hover{border-color:var(--store-edge);background:var(--store-soft)}
+.pet-market :is(.pm-list,.pm-forms) button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--store-edge);border-color:var(--store-edge);background:var(--store-soft)}
+.pet-market :is(.pm-list,.pm-forms) button[aria-pressed=true]:after{content:"✓";position:absolute;right:7px;top:7px;background:var(--store-fill);color:var(--store-on);border-radius:50%;width:22px;line-height:22px;font-size:14px}
 .pet-market :is(.pm-list,.pm-forms) img{width:100%;height:clamp(88px,min(12cqw,17vh),190px);object-fit:contain;border-radius:10px;background:radial-gradient(ellipse at bottom,#fff,#d4ebff)}
 .pet-market :is(.pm-list,.pm-forms) button:nth-child(3n+2) img{background:linear-gradient(#e2dbff,#f8f6ff)}
 .pet-market :is(.pm-list,.pm-forms) button:nth-child(3n) img{background:linear-gradient(#ffe8be,#fff9ef)}
@@ -11088,7 +11108,11 @@ dialog.er-student[open][data-status-screen]{
 .pet-market .pm-forms small{display:flex;align-items:center;justify-content:center;gap:4px;background:#ffedbd;color:#864500;border-radius:12px;padding:3px 7px;font-size:.86em;margin-top:auto}
 .pet-market [data-mode=locked] img{opacity:.48;filter:grayscale(.45)}
 .pet-market [data-mode=locked] small{background:#edf1f7;color:#485772}
-.pet-market [data-mode=using] small{background:#0869df;color:white}
+.pet-market [data-mode=using] small,.pet-market .pm-banner button[aria-pressed=true],
+.reward-store .market-head .button[aria-expanded=true],
+.reward-store .shop-history button:is([aria-pressed=true],[aria-current=page]){
+ background:var(--store-fill);color:var(--store-on);border-color:transparent
+}
 .pet-market [data-mode=owned] small{background:#dcf9e9;color:#06603e}
 .pm-actions{justify-content:center;font-size:.92rem;margin-top:10px}
 .pm-actions p{margin:0}
@@ -11118,14 +11142,13 @@ dialog.er-student[open][data-status-screen]{
 .shop-history :is(header,footer){justify-content:space-between;flex-wrap:wrap;gap:12px}
 .shop-history h2,.shop-history h3,.shop-history ul{margin:0;padding:0}
 .reward-store .shop-history h2{font-size:clamp(1.15rem,1.7cqw,1.55rem);color:inherit}
-.shop-history h2 svg{width:1.7em;height:1.7em;background:#e2f1ff;color:#0966d7;border-radius:12px;padding:6px}
+.shop-history h2 svg{width:1.7em;height:1.7em;background:var(--store-soft);color:var(--store-ring);border-radius:12px;padding:6px}
 .reward-store .shop-history h3{font-size:.95rem;margin:14px 0 10px;color:inherit}
 .shop-history h3 svg{width:19px;height:19px;color:var(--c-primary)}
 .shop-history h3:after{content:'';flex:1;border-top:1px solid var(--c-border)}
-.shop-history [role=group]{padding:4px;border-radius:18px;background:var(--c-primary-soft);gap:3px}
+.shop-history [role=group]{padding:4px;border-radius:18px;background:var(--store-soft);gap:3px}
 .shop-history button{border:0;background:none;color:inherit;font:inherit;font-size:.93rem;font-weight:750;padding:8px 16px;border-radius:14px;justify-content:center;cursor:pointer}
 .shop-history button:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--c-primary)}
-.shop-history button:is([aria-pressed=true],[aria-current]){background:linear-gradient(#1288fa,#0653d4);color:white}
 .shop-history ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none}
 .shop-history li{gap:12px;padding:10px;border-radius:15px;border:1px solid var(--c-border);background:color-mix(in srgb,var(--c-primary-soft) 34%,transparent)}
 .shop-history li>img{width:clamp(54px,5cqw,78px);aspect-ratio:1;object-fit:contain;border-radius:12px;background:linear-gradient(#cbeaff,#f4faff)}
@@ -11141,7 +11164,7 @@ dialog.er-student[open][data-status-screen]{
 .shop-history [role=status]{flex-wrap:wrap;font-size:.94rem}
 .shop-history [role=status] span:before{content:'·';margin-right:8px}
 .shop-history [role=status] b{display:inline}
-.shop-history nav button{padding:0;background:var(--c-primary-soft);width:36px;height:36px;border-radius:10px}
+.shop-history nav button{padding:0;background:var(--store-soft);width:36px;height:36px;border-radius:10px}
 .shop-history nav button:disabled{opacity:.42;cursor:default}
 @container(max-width:1050px){.shop-history ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:680px){
