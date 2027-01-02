@@ -5,7 +5,7 @@ import {icon} from './shared';
 
 type Exam={id:number;student:string;username:string;course:string;lesson:number|null;mode:string;correct:number;total:number;ended:number;seen:number};
 type Feed={items:Exam[];unread:number;publicKey:string|null;mail:boolean;pending:number};
-const mode=(a:Exam)=>a.mode==='mock'?'Thi thử':'Testing · Bài '+a.lesson;
+const mode=(a:Exam)=>'Testing · Bài '+a.lesson;
 const changed='submissions-refresh';
 
 export function useExamAlerts(api:Api,open:boolean){
@@ -52,7 +52,7 @@ export function ExamAlerts({api,alerts}:{api:Api;alerts:ReturnType<typeof useExa
   {feed&&!feed.mail&&<span className="mail-status">Email chưa cấu hình · {feed.pending} thư chờ gửi</span>}
   {feed?.mail&&feed.pending===0&&<span className="mail-status">Đã cấu hình email nhận kết quả.</span>}
   {feed?.mail&&feed.pending>0&&<span className="mail-status">{feed.pending} email chờ gửi</span>}
-  {feed&&!feed.items.length&&<small>Chưa có bài Testing hoặc Thi thử mới.</small>}
+  {feed&&!feed.items.length&&<small>Chưa có bài Testing mới.</small>}
   <div className="exam-alert-list">
    {feed?.items.map(a=><article key={a.id} data-new={!a.seen}>
     <strong>{a.student} · {a.username}</strong>

@@ -100,18 +100,13 @@ export function ThemeHero({theme,title,subject,course,caption,children,emblem}:{
 export function ThemeModules({subject,color,course,flags={},widgets}:{
   subject:string;color:string;course?:number;flags?:Record<string,boolean>;widgets?:string[]
 }){
-  const art=freight(subject)?['stock','scanner','champion','mission']:['computer','charts','champion','book'];
-  const labels=['Training','Testing','Thi thử','Ôn câu sai'];
-  return <div className="tp-modes">{['training','testing','mock','review'].map((mode,i)=>{
+  const art=freight(subject)?['stock','scanner','mission']:['computer','charts','book'];
+  const labels=['Training','Testing','Ôn câu sai'];
+  return <div className="tp-modes">{['training','testing','review'].map((mode,i)=>{
     if(flags[mode]===false || widgets&&!widgets.includes(i<2?'lessons':'extras'))return null;
     const style={background:'linear-gradient(white,'+color+'22)'};
     const content=<><img alt="" src={thumbnail('/assets/hv-'+art[i]+'.png')}/>{labels[i]}</>;
     if(!course)return <div key={mode} style={style}>{content}</div>;
-    if(mode==='mock')return <button key={mode} style={style} onClick={()=>{
-      const start=document.querySelector<HTMLButtonElement>('[data-action="start"][data-mode="mock"]');
-      start?.closest('section')?.scrollIntoView({block:'center'});
-      (document.getElementById('mock-size')??start)?.focus({preventScroll:true});
-    }}>{content}</button>;
     return <button key={mode} style={style} data-action={mode==='review'?'review-overview':'course'}
       data-mode={mode} data-id={course}>{content}</button>;
   })}</div>;

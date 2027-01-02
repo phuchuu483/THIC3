@@ -7,16 +7,16 @@ import type {Api} from './studio-model';
 
 const percent=(value:number)=>Math.floor(value*10)/10+'%';
 export function InsightReport({data:d}:{data:LearningInsights}){
- const count=d.testing+d.mock;
- if(!count)return <p>Em chưa có kết quả môn này. Hãy hoàn thành một bài Testing hoặc Thi thử để xem phần cần ôn.</p>;
+ const count=d.testing;
+ if(!count)return <p>Em chưa có kết quả môn này. Hãy hoàn thành một bài Testing để xem phần cần ôn.</p>;
  const weak=(t:LearningInsights['topics'][number])=>t.total>=3&&100*t.correct/t.total<d.threshold;
  const first=d.topics.find(weak);
  const name=(t:LearningInsights['topics'][number])=>t.skill?skillNames[t.skill]:t.lesson?'Bài '+t.lesson:'Chưa phân loại';
  return <>
-  <p>{d.testing} lượt Testing · {d.mock} lượt Thi thử · {d.total} câu</p>
+  <p>{d.testing} lượt Testing · {d.total} câu</p>
   <section className="li-estimate">
    <h3>Khả năng đạt mốc {d.threshold}%</h3>
-   {d.estimate===null?<p>Cần ít nhất 3 lượt đã nộp với tổng cộng 30 câu, trong đó có ít nhất 1 lượt Thi thử để dự đoán.</p>:<>
+   {d.estimate===null?<p>Cần ít nhất 3 lượt Testing đã nộp với tổng cộng ít nhất 30 câu để dự đoán.</p>:<>
     <strong>{d.estimate>=d.threshold?'Có khả năng đạt':'Cần luyện thêm'}</strong>
     <p>Điểm dự kiến <b>{percent(d.estimate)}</b> · Đạt mốc ở {d.passed}/{count} lượt</p>
     <small>Ước tính theo điểm trung bình các lượt gần đây. Kết quả thi thực tế có thể khác.</small>
@@ -32,7 +32,7 @@ export function InsightReport({data:d}:{data:LearningInsights}){
     <small>Đúng {t.correct}/{t.total}{t.blank?' · Bỏ trống '+t.blank:''} · {t.total<3?'Chưa đủ 3 câu':weak(t)?'Cần ôn':'Đạt mốc'}</small>
    </li>;
   })}</ul>
-  <small>Tính tối đa 5 lượt Testing và 5 lượt Thi thử mới nhất của môn này. Câu chưa có chủ đề được nhóm theo bài.</small>
+  <small>Tính tối đa 5 lượt Testing mới nhất của môn này. Câu chưa có chủ đề được nhóm theo bài.</small>
  </>;
 }
 

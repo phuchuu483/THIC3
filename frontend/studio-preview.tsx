@@ -18,7 +18,6 @@ export function StudioPreview({
     ui,
     calendar: {},
     wrong: [],
-    mockPending: false,
     bank: course.total,
     lessons: Array.from({ length: Math.min(6, Math.ceil(course.total / course.size)) }, (_, i) => ({
       number: i + 1,

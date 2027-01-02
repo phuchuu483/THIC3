@@ -1032,7 +1032,7 @@ function Layout({ children,activityStatus }: { children: ReactNode;activityStatu
   const insights=course&&!state.admin&&(page==='home'||page==='lessons')&&
     <signed.Insights key={state.user?.id+':'+course.id} course={course} api={api}/>;
   const takingExam=page==='attempt' && state.attempt?.ended===null &&
-    (state.attempt.mode==='testing'||state.attempt.mode==='mock');
+    state.attempt.mode==='testing';
   return (
     <PhoneStudy.Provider value={phone}>
     {state.admin&&state.user?.role==='admin'&&<RecoveryAdmin api={api}/>}
@@ -1485,7 +1485,7 @@ async function displayResult(a: FinishedAttempt) {
   const pass = a.percent >= 90;
   const message = pass ? 'Òi ơi, ' + titleName() + ' giỏi quá taaa' : 'Chưa đạt, Làm lại nhe';
   openModal(
-    a.mode === 'mock' ? 'Kết quả Thi Thử' : 'Kết quả Testing · Bài ' + a.lesson,
+    'Kết quả Testing · Bài ' + a.lesson,
     <div className="result">{spell}
       <strong className="score">{fmtPercent(a.percent)}</strong>
       <div className={'result-message ' + String(pass ? 'success' : 'retry')}>
@@ -1727,8 +1727,6 @@ async function updateAttempt(suffix: string, method: string, body: object) {
 let clockOffset = 0;
 async function start(mode: string | undefined, lesson: number | null) {
   if (!state.course) return;
-  const sizeInput = mode === 'mock' && document.querySelector<HTMLInputElement>('#mock-size');
-  if (sizeInput && !sizeInput.reportValidity()) return;
   const focus=signed.isIc3Course(state.courses.find(c=>c.id===state.course?.id));
   const entering=focus&&document.fullscreenEnabled&&!document.fullscreenElement
     ? document.documentElement.requestFullscreen().then(()=>true,()=>false) : false;
@@ -1737,7 +1735,6 @@ async function start(mode: string | undefined, lesson: number | null) {
     course: state.course.id,
     mode,
     lesson,
-    size: sizeInput ? sizeInput.valueAsNumber : undefined,
   });
   if (dialog.open && dialog.classList.contains('spark-chat')) dialog.close();
   state.attempt = result;
@@ -1870,11 +1867,17 @@ function editItem(id: number,copy?:AdminCourse,majorId?:number,questionCopy?:Adm
       'number',
       { min: '1', max: '86400', step: '1', placeholder: '90 giây/câu' },
     );
+    const majors = state.adminData.majors;
+    if (!majors.length) return flash('Hãy thêm ngành trước khi tạo môn học.', true);
     fields = (
       <>
-        {majorField}
+        <label>
+          Tên ngành
+          <select name="major" defaultValue={item?.major??majorId} required>
+            {renderList(majors.map((m) => <option key={m.id} value={m.id}>{m.name ?? ''}</option>))}
+          </select>
+        </label>
         <signed.LogoPicker course={item} draft={draft} api={api}/>
-        <input type="hidden" name="mockMinutes" value={item?.mock_minutes ?? 60}/>
         <div className="course-fields">
           {sizeField}
           {testingField}
@@ -2437,9 +2440,9 @@ async function loadAdmin(saved?:ReloadPosition) {
   syncQuestionCourse(state.questionCourse);
   render();
 }
-async function loadHistory(lesson: number, mode?: string, saved?:ReloadPosition) {
-  state.lesson = mode === 'mock' ? null : lesson;
-  state.history = await openRead<HistoryItem[]>(historyPath(lesson, mode));
+async function loadHistory(lesson: number, saved?:ReloadPosition) {
+  state.lesson = lesson;
+  state.history = await openRead<HistoryItem[]>(historyPath(lesson));
   state.historyPage=saved?.historyPage??0;
   state.historyLimit=saved?.historyLimit??10;
   state.historySearch=saved?.historySearch??'';
@@ -2465,7 +2468,7 @@ async function resumeStudy(saved:ReloadPosition){
   }
   if(!state.course)return false;
   if(saved.page==='history'||saved.page==='readback'){
-    await loadHistory(saved.lesson??0,saved.lesson===null?'mock':'testing',saved);
+    await loadHistory(saved.lesson??0,saved);
     const selected=state.selected;
     if(selected && selected.id===saved.selected && selected.started===saved.started && saved.page==='readback'){
       const a=await api<AttemptDataUnion>('/attempts/'+selected.id);
@@ -2885,7 +2888,7 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
       dialog.close();
       break;
     case 'history':
-      return loadHistory(lesson, element.dataset.mode);
+      return loadHistory(lesson);
     case 'history-page':
       state.historyPage = index;
       render();
@@ -3027,9 +3030,9 @@ async function handleAction(action: string | undefined, element: HTMLElement) {
     }
   }
 }
-function historyPath(lesson: number | string | undefined, mode?: string) {
+function historyPath(lesson: number | string | undefined) {
   if (!state.course) throw Error('Chưa chọn môn học.');
-  return '/courses/' + state.course.id + '/history?' + (mode === 'mock' ? 'mode=mock' : 'lesson=' + lesson);
+  return '/courses/' + state.course.id + '/history?lesson=' + lesson;
 }
 let preparedRead: { path: string; time: number; request: Promise<unknown> } | null;
 let courseHover:number|undefined;
@@ -3064,7 +3067,7 @@ function prepareRead(event: SyntheticEvent) {
     return;
   }
   let path;
-  if (action === 'history') path = historyPath(lesson, mode);
+  if (action === 'history') path = historyPath(lesson);
   else if (action === 'read-attempt') path = '/attempts/' + id;
   else if (action === 'review-lesson' || action === 'review-attempt')
     path =
@@ -3200,7 +3203,6 @@ document.addEventListener('keydown', (event) => {
   if (event.target.isContentEditable || (!answerControl && event.target.closest('input,textarea,select'))) return;
   if (
     attemptPage &&
-    state.attempt?.mode !== 'mock' &&
     event.key === 'Enter' &&
     !event.target.closest?.('.sidebar,.topbar,.chat-control,.structured-answer,.choice,.device-choice,.training-notes,.focus-stage button')
   ) {
@@ -3425,7 +3427,6 @@ function handleSubmit(event: FormEvent) {
         Object.assign(data, {
           major: Number(data.major),
           size: Number(data.size),
-          mockMinutes: Number(data.mockMinutes),
           testingSeconds: data.testingSeconds ? Number(data.testingSeconds) : null,
         });
       if (tab === 'questions') {

@@ -48,7 +48,7 @@ export function LogoPicker({course,draft,api}:{course?:Identity;draft?:FormData;
         <MediaPicker api={api} disabled={busy} pick={a=>{choose(a.url);report('')}}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h1"/></svg>
         </MediaPicker>
-        <button type="button" className="button" disabled={busy} onClick={()=>file.current?.click()}>icon('upload')Tải ảnh lên</button>
+        <button type="button" className="button" disabled={busy} onClick={()=>file.current?.click()}>{icon('upload')}Tải ảnh lên</button>
         <button type="button" className="button" disabled={busy} onClick={()=>{choose('');report('')}}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>Khôi phục mặc định
         </button>

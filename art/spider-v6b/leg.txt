@@ -1,0 +1,27 @@
+function leg(hip,knee,ankle,angle,flip){
+ const vector=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])
+ const thigh=vector(hip,knee),shin=vector(knee,ankle)
+ const bend=Math.atan2(Math.sin(shin-thigh),Math.cos(shin-thigh))
+ const offset=(origin,r,normal,t)=>[origin[0]+r*Math.cos(t)-normal*Math.sin(t),origin[1]+r*Math.sin(t)+normal*Math.cos(t)]
+ const h=(r,n)=>offset(hip,r,n,thigh)
+ const k=(r,n)=>offset(knee,r,n,thigh+bend/2)
+ const low=(r,n)=>offset(knee,r,n,shin)
+ const a=(r,n)=>offset(ankle,r,n,shin)
+ const q=(r,n)=>offset(knee,r,n,thigh)
+ const profile=side=>{
+  const inside=side*bend>0
+  const width=inside?20+8*(1-Math.cos(bend)):23
+  return [h(0,side*27),h(17,side*31),q(-18,side*23),k(0,side*width),
+    low(12,side*24),a(-18,side*23),a(2,side*16)]
+ }
+ const [b,c,d,e,f,g,j]=profile(-1),[B,C,D,E,F,G,J]=profile(1)
+ const outline='M'+b+'C'+c+' '+d+' '+e+'C'+f+' '+g+' '+j+'Q'+a(20,0)+' '+J+'C'+G+' '+F+' '+E+'C'+D+' '+C+' '+B+'Q'+h(-38,0)+' '+b+'Z'
+ const id=flip===1?'frontLeg':'backLeg'
+ const shade='M'+h(-6,21)+'Q'+q(-13,5)+' '+k(0,8)+'Q'+low(20,6)+' '+a(4,-3)+'L'+a(14,32)+'L'+k(0,52)+'L'+h(-8,42)+'Z'
+ const gleam='M'+h(2,-18)+'Q'+h(19,-27)+' '+q(-6,-11)+'L'+h(17,-13)+'Z'
+ const crease='M'+k(0,-19)+'Q'+low(1,-11)+' '+low(7,-7)
+ return '<clipPath id="'+id+'">'+p(outline,'white')+'</clipPath>'+p(outline,blue)+
+ '<g clip-path="url(#'+id+')">'+p(shade,dark)+p(gleam,ice)+l(crease,'#142e68',2)+
+ p('M'+low(8,-17)+'Q'+low(14,-18)+' '+a(-15,-10)+'L'+low(12,-10)+'Z','#4986e7')+'</g>'+
+ l(outline,ink,6)+at(...ankle,at(0,27,boot),angle,flip*.9,.9)
+}

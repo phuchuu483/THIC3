@@ -14,7 +14,7 @@ type Member={level?:number;id:number;name:string;coins:number;avatar:string|null
 export type RewardBadge={bonus?:string|null;image:string;src:string;description:string;youtube:string;manual:boolean;canGrant:boolean;title:string;goal:number;current:number;rule:string;earned:boolean;mode:'grant'|'deny'|'auto';version:number};
 type BadgeProgress={course:number;items:RewardBadge[];training:number;testing:number;coins:number;streak:number};
 import {EventStrip,type Extra} from './journey';
-export type Learning=Extra & {needed:number;current:number;testing:number;mock:number;testingXP:number;mockXP:number;trainingXP:number;trainingCorrect:number;rates:number[];history:{stamp:number;title:string;points:number;xp:number;rate:number;details:string}[]};
+export type Learning=Extra & {needed:number;current:number;testing:number;testingXP:number;trainingXP:number;trainingCorrect:number;rates:number[];history:{stamp:number;title:string;points:number;xp:number;rate:number;details:string}[]};
 type Mission={period:string;xp:number;id:string;title:string;target:number;unit:string;reward:number;current:number;paid?:boolean};
 export type Wallet={
  refreshAt?:number;
@@ -312,8 +312,8 @@ export function MissionList(){
   {!rows.length&&<p>Chưa có nhiệm vụ trong kỳ này.</p>}
   <details><summary>EXP làm bài và cách nhận thưởng</summary>
   <p>Mỗi nhiệm vụ nhận thưởng tự động một lần mỗi kỳ khi kết thúc bài. Tuần bắt đầu vào thứ Hai, theo giờ Việt Nam.</p>
-  <p>Hoàn thành Training nhận {r.trainingXP} EXP và {r.trainingCorrect} EXP mỗi câu đúng. Testing nhận {r.testingXP}, thi thử nhận {r.mockXP} EXP mỗi câu đúng.</p>
-  <p>Testing và thi thử đúng toàn bộ nhân đôi điểm và EXP. Tỷ lệ thưởng làm lại trong ngày là {r.rates.join('% → ')}%. Lượt tuyệt đối tính riêng.</p>
+  <p>Hoàn thành Training nhận {r.trainingXP} EXP và {r.trainingCorrect} EXP mỗi câu đúng. Testing nhận {r.testingXP} mỗi câu đúng.</p>
+  <p>Testing đúng toàn bộ nhân đôi điểm và EXP. Tỷ lệ thưởng làm lại trong ngày là {r.rates.join('% → ')}%. Lượt tuyệt đối tính riêng.</p>
   </details>
  </dialog>,document.body)}</>;
 }

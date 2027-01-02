@@ -13,7 +13,7 @@ function activityTime(seen:number){
 }
 
 type Student={avatar:string|null; interrupted:number; started:number;deadline:number|null;position:number;size:number;answered:number;id:number; username:string; first:string; last:string; seen:number; online:number; attempt:number|null; courseId:number|null; course:string|null; mode:Mode|null; lesson:number|null};
-const modes={training:'Training',testing:'Testing',mock:'Thi thử'};
+const modes={training:'Training',testing:'Testing'};
 const defaults={search:'',course:'',mode:'',status:'',connection:''};
 const normalize=(text:string)=>text.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').trim();
 

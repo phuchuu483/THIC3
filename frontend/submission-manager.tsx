@@ -14,7 +14,7 @@ type Row = {room?:string|null;id:number;user:number;answered:number; percent:num
 type Student=Pick<Row,'id'|'user'|'first'|'last'|'username'|'role'|'started'|'room'>;
 type Change=Student & {lesson:number|null;previous:number|null;previousId:number;course:string};
 type HistoryItem=Pick<Row,'id'|'user'|'course'|'lesson'|'mode'|'started'|'ended'|'size'> & {courseId:number;turn:number;reported:number|null;answered:number|null};
-const lessonName=(lesson:number|null)=>lesson===null?'Thi thử':'Bài '+lesson;
+const lessonName=(lesson:number|null)=>lesson===null?'—':'Bài '+lesson;
 function since(start:number){
   const seconds=Math.max(0,Math.floor((Date.now()-start)/1000));
   return seconds<60?seconds+' giây trước':Math.floor(seconds/60)+' phút trước';
@@ -24,7 +24,7 @@ type Page = {changes:Change[];rows:Row[]; lessons:(ResultLesson & {minSize:numbe
 const dayFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'});
 const timeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const fmtDate=(stamp:number)=>dayFormat.format(stamp)+' '+timeFormat.format(stamp);
-const modes = { training:'Training', testing:'Testing', mock:'Thi thử' };
+const modes = { training:'Training', testing:'Testing' };
 
 const classLabel=(student:Student)=>student.room===undefined?'':student.room?'Lớp '+student.room:'Chưa có lớp';
 function Score({course,correct,size}:{course:string;correct:number;size:number}){
@@ -128,7 +128,6 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
     if(filters[key]===value)return;
     const next={...filters,[key]:value};
     if(key==='course' && value && !next.lesson.startsWith(value+'-'))next.lesson='';
-    if(key==='mode' && value && (value==='mock')!==next.lesson.endsWith('-0'))next.lesson='';
     resetChecks();
     setFilters(next);
     changePage(0);
@@ -138,7 +137,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   const owner=users.find(u=>String(u.id)===deleteTarget);
   const counts=list?.counts;
   const rooms=new Map<string,number>();
-  const modeTotals={training:0,testing:0,mock:0};
+  const modeTotals={training:0,testing:0};
   for(const {mode,room,amount} of list?.facets??[]){
     const key=room||'none';
     if(!filters.room||filters.room===key)modeTotals[mode]+=amount;
@@ -153,7 +152,7 @@ export function SubmissionManager({api,courses,users}:{api:ReadApi; courses:Admi
   ];
   const lessons=list?.lessons.filter(item=>
     (!filters.course||String(item.id)===filters.course) &&
-    (!filters.mode||(filters.mode==='mock')===(item.lesson===null))
+    item.lesson!==null
   )??[];
   const ownerName=owner && owner.last+' '+owner.first+' ('+owner.username+')';
   async function remove(scope:'all'|'owner'|'one'|'checked',item?:Row){
@@ -400,12 +399,12 @@ function StudentMonitor({row,pin,defaultFirst,...props}:DetailProps & {defaultFi
       {active&&active.id!==row.id&&<button className="button" onClick={()=>choose(active.id)}>{active.reported?'Xem trực tiếp':'Xem bài đang làm'}</button>}
     </div>
     {viewed&&<div className="monitor-history">
-      <label>Bài<select value={viewed.lesson??'mock'} onChange={e=>{
-        const items=courseHistory.filter(h=>String(h.lesson??'mock')===e.target.value);
+      <label>Bài<select value={viewed.lesson??''} onChange={e=>{
+        const items=courseHistory.filter(h=>String(h.lesson??'')===e.target.value);
         const first=items.find(h=>h.mode===viewed.mode&&h.turn===1)??items.find(h=>h.turn===1);
         if(first)choose(first.id);
       }}>
-        {lessonOptions.map(n=><option key={n??'mock'} value={n??'mock'}>{lessonName(n)}</option>)}
+        {lessonOptions.map(n=><option key={n??''} value={n??''}>{lessonName(n)}</option>)}
       </select></label>
       <label>Chế độ<select value={viewed.mode} onChange={e=>{
         const first=byLesson.find(h=>h.mode===e.target.value&&h.turn===1);

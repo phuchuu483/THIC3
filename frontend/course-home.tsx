@@ -36,7 +36,7 @@ export function CourseHome({home:h,ranking,ic3}:Props){
   const active=(wallet?.ongoing??[]).filter(a=>modes.includes(a.mode)&&
     h.lessons.some(l=>l.number===a.lesson&&l.pending.includes(a.mode)));
   const pending=(l:Lesson)=>active.find(a=>a.lesson===l.number)?.mode??
-    l.pending.find(mode=>mode!=='mock'&&flags[mode]!==false);
+    l.pending.find(mode=>flags[mode]!==false);
   const next=h.lessons.find(l=>l.number===active[0]?.lesson)??h.lessons.find(pending)??
     h.lessons.find(l=>!l.completed)??h.lessons[0];
   const rows=h.lessons.slice(0,ic3&&festival(h.ui?.theme?.scene)?6:5);
@@ -180,7 +180,7 @@ export function CourseHome({home:h,ranking,ic3}:Props){
         <div className="ic3-pair">
           {!christmas&&flags.points!==false&&flags.wallet!==false&&<section className="wh-panel ic3-exchange">
             <h2><img alt="" src={thumbnail('/assets/hv-coins.png')}/>Điểm → Xu</h2>
-            <p>Nhận điểm khi làm bài Testing và thi thử. Đổi điểm tại cửa hàng để mở khóa vật phẩm.</p>
+            <p>Nhận điểm khi làm bài Testing. Đổi điểm tại cửa hàng để mở khóa vật phẩm.</p>
             <strong>10 điểm = 1 xu</strong>
             <button data-action="rewards-shop">Đổi điểm tại cửa hàng →</button>
           </section>}

@@ -30,7 +30,6 @@ export type Api = <T>(path: string, method?: string, data?: unknown) => Promise<
 export const features: Record<string, string> = {
   training: 'Training',
   testing: 'Testing',
-  mock: 'Thi thử',
   review: 'Ôn câu sai',
   stats: 'Thống kê học tập',
   calendar: 'Lịch Training',
@@ -48,7 +47,7 @@ export const features: Record<string, string> = {
   streak: 'Chuỗi ngày học',
   assistant: 'Trợ lý hướng dẫn',
 };
-export const available = ['training', 'testing', 'mock', 'review', 'stats', 'calendar', 'ranking'];
+export const available = ['training', 'testing', 'review', 'stats', 'calendar', 'ranking'];
 export const widgets: Record<string, string> = {
   stats: 'Thẻ thống kê',
   lessons: 'Danh sách bài học',

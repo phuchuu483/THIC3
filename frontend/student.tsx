@@ -1,5 +1,5 @@
 import {isDevicePuzzle} from './matching-puzzle';
-import {ChristmasMistakes,ChristmasSize} from './christmas';
+import {ChristmasMistakes} from './christmas';
 import {Companion} from './companion';
 import {DeviceChoices,hasDeviceChoices,QuestionImage} from './device-choices';
 import {CourseLogo} from './course-logo';
@@ -116,7 +116,7 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
   const widgets: Record<string, ReactNode> = {
     hero: h.ui?.theme ? <div className="tp-demo">
       <ThemeHero theme={h.ui.theme} title={h.course.name} subject={subject} course={h.course.id} emblem={<CourseLogo course={h.course}/>}/>
-      <ThemeModules subject={subject} color={h.ui.theme.color} course={h.course.id} flags={state.admin?ui?.flags:{...ui?.flags,mock:false,review:false}} widgets={ui?.widgets}/>
+      <ThemeModules subject={subject} color={h.ui.theme.color} course={h.course.id} flags={state.admin?ui?.flags:{...ui?.flags,review:false}} widgets={ui?.widgets}/>
     </div> : <section className="tile hero">
         {ui?.banner && <img className="subject-banner" src={ui.banner} alt="" />}
         {ui?.mascot && <img className="subject-mascot" src={ui.mascot} alt="" />}
@@ -173,35 +173,6 @@ function Home({home = state.home}: {home?: HomeData | null} = {}) {
             symbol: 'book',
             kind: 'primary',
             attrs: disabled(!h.wrong.length),
-          })}
-        </CourseUtility>}
-        {ui?.flags.mock !== false && <CourseUtility compact={warehouse} kind="exam" title="Thi Thử" summary={h.mockPending?'Đang làm':(h.course.mock_minutes??60)+' phút'}>
-          <p>Thời gian làm bài: {h.course.mock_minutes ?? 60} phút</p>
-          <p className="muted">{h.bank} câu đang mở trong ngân hàng</p>
-          {!h.mockPending && h.bank ? christmas ? <ChristmasSize bank={h.bank}/> : (
-            <label>
-              Số câu thi thử
-              <input
-                id="mock-size"
-                type="number"
-                min="1"
-                max={h.bank}
-                step="1"
-                defaultValue={Math.min(50, h.bank)}
-                required
-              />
-            </label>
-          ) : (
-            ''
-          )}
-          {button(h.mockPending ? 'Tiếp tục' : 'Bắt đầu làm', 'start', {
-            kind: 'primary',
-            attrs: { 'data-mode': 'mock', ...disabled(!h.bank && !h.mockPending) },
-          })}
-          {button('Lịch sử Thi Thử', 'history', {
-            symbol: 'history',
-            kind: 'link',
-            attrs: { 'data-mode': 'mock' },
           })}
         </CourseUtility>}
         </>}
@@ -310,7 +281,7 @@ function Readback() {
         <div>
           <h1>{state.readBookmarks ? 'Câu đã đánh dấu' : 'Xem lại câu đã chọn'}</h1>
           <p>
-            {state.course?.name ?? ''} · {a.mode === 'mock' ? 'Thi thử' : 'Testing · Bài ' + a.lesson} ·{' '}
+            {state.course?.name ?? ''} · {'Testing · Bài ' + a.lesson} ·{' '}
             {fmtDate(a.ended)}
           </p>
         </div>
@@ -351,7 +322,7 @@ function History() {
     <div className="stage-head">
       {button('Về trang môn học', 'home', { symbol: 'left' })}
       <div>
-        <h1>{state.lesson ? 'Lịch sử Testing' : 'Lịch sử Thi Thử'}</h1>
+        <h1>{'Lịch sử Testing'}</h1>
         <p>
           {state.lesson ? 'Bài ' + state.lesson + ' · ' : ''}
           {state.course?.name ?? ''}
@@ -834,7 +805,7 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
   const a = state.attempt;
   if (!a) return null;
   if(focus){
-    const title=a.mode==='mock'?'Thi thử':(a.mode==='training'?'Training':'Testing')+' · Bài '+a.lesson;
+    const title=(a.mode==='training'?'Training':'Testing')+' · Bài '+a.lesson;
     const answered=a.answers.filter((answer,i)=>(pendingChoices.has(i)?pendingChoices.get(i):answer)!=null).length;
     const topic=port&&a.lesson&&/quản trị kho hàng/i.test(course?.name??'')?warehouseTopics[a.lesson-1]:undefined;
     return <section className="stage focus-stage" data-mode={a.mode}>
@@ -855,11 +826,11 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
         {a.deadline?timerMarkup():null}
       </div>:<div className="focus-progress">{progress(answered,a.size)}<b>{answered}/{a.size}{!phone&&' câu đã làm'}</b></div>}
       </div>
-      {attemptContent(a,api,onAnswer,picker,phone,port?(a.mode==='mock'?'Đề thi thử':topic||'Bài '+a.lesson):undefined,ic3&&wide)}
+      {attemptContent(a,api,onAnswer,picker,phone,port?(topic||'Bài '+a.lesson):undefined,ic3&&wide)}
     </section>;
   }
   const title =
-    a.mode === 'mock' ? 'Thi Thử' : (a.mode === 'training' ? 'Training' : 'Testing') + ' · Bài ' + a.lesson;
+    (a.mode === 'training' ? 'Training' : 'Testing') + ' · Bài ' + a.lesson;
   return (
     <section className="tile stage">
       <div className="stage-head">
@@ -880,13 +851,13 @@ function Attempt({onAnswer,api}:{api:Api;onAnswer:(index:number|null)=>void}) {
 export { Home, Readback, History, ReviewOverview, Review, Attempt };
 
 function CourseUtility({compact,kind,title,summary,children}:{
-  compact:boolean;kind:'lessons'|'review'|'exam';title:string;summary:string;children:ReactNode;
+  compact:boolean;kind:'lessons'|'review';title:string;summary:string;children:ReactNode;
 }){
   if(!compact)return <section className="tile utility" data-utility={kind}><h2>{title}</h2>{children}</section>;
   return <details className={'tile utility ocean-tool ocean-'+kind}>
     <summary>
       <span aria-hidden="true"/>
-      <strong>{kind==='review'?'Ôn câu sai':kind==='exam'?'Thi thử':title}<small>{summary}</small></strong>
+      <strong>{kind==='review'?'Ôn câu sai':title}<small>{summary}</small></strong>
     </summary>
     {children}
   </details>;

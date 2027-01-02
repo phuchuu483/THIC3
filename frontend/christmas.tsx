@@ -50,21 +50,6 @@ export function ChristmasMistakes({rows}:{rows:{lesson:number;total:number}[]}){
   </div>)}</div>;
 }
 
-export function ChristmasSize({bank}:{bank:number}){
-  function change(step:number){
-    const input=document.getElementById('mock-size') as HTMLInputElement|null;
-    if(!input)return;
-    if(step<0)input.stepDown();else input.stepUp();
-    input.dispatchEvent(new Event('input',{bubbles:true}));
-  }
-  return <div className="noel-size">
-    <label htmlFor="mock-size">Số câu thi thử</label>
-    <div><button type="button" aria-label="Giảm số câu" onClick={()=>change(-1)}>−</button>
-      <input id="mock-size" type="number" min="1" max={bank} step="1" defaultValue={Math.min(50,bank)} required/>
-      <button type="button" aria-label="Tăng số câu" onClick={()=>change(1)}>+</button></div>
-  </div>;
-}
-
 export function ChristmasPreview({portrait}:{portrait:ReactNode}){
   return <section className="noel-demo" aria-label="Xem trước Giáng sinh">
     <strong>Giáng sinh · Dữ liệu mẫu</strong>
@@ -74,7 +59,6 @@ export function ChristmasPreview({portrait}:{portrait:ReactNode}){
       <div><b>⏰ Hoạt động gần đây</b><p>Testing bài 1</p></div>
       <div><b>📚 Bài cần hoàn thành</b><p>Đạt 90% để qua bài</p></div>
       <div><b>🔍 Câu sai</b><ChristmasMistakes rows={[{lesson:1,total:12},{lesson:2,total:5}]}/></div>
-      <div><b>⏳ Thi thử</b><p>50 câu · 60 phút</p></div>
     </div>
     <ChristmasShelf portrait={portrait} preview/>
   </section>;

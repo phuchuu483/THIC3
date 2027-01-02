@@ -1045,7 +1045,6 @@ button.admin-brand {width:100%;background:transparent;border:0;border-bottom:1px
 .live-progress {gap:.72em;font-variant-numeric:tabular-nums}
 .live-progress progress {flex:1;min-width:0;width:100%;height:.72em;border:0;border-radius:16px;overflow:hidden;background:#e4e4d9;appearance:none;--bar:#287fe6}
 .live-progress[data-mode=training] progress {--bar:#499c24}
-.live-progress[data-mode=mock] progress {--bar:#9363cd}
 .live-progress progress::-webkit-progress-bar {background:#e4e4d9}
 .live-progress progress::-webkit-progress-value {background:var(--bar);border-radius:16px}
 .live-progress progress::-moz-progress-bar {background:var(--bar);border-radius:16px}
@@ -2491,7 +2490,9 @@ fieldset.tp{border:0;padding:0;display:grid;grid-template-columns:repeat(2,minma
 .tp .tp-majors button{flex:1 1 auto}
 .tp .tp-majors button[aria-pressed=true]{background:#e8f6d4;color:#164232;border-color:#67a24a}
 .tp-majors img{height:1.7em;width:2em;object-fit:contain}
-.tp-grid,.tp-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,.65vw,12px)}
+.tp-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tp-grid,.tp-modes{display:grid;gap:clamp(5px,.65vw,12px)}
 .tp-g3,.tp-g4{grid-template-columns:repeat(5,minmax(0,1fr))}
 .tp .tp-grid button{position:relative;overflow:hidden;border:1px solid #e7e2d6;display:block;padding:0;background:linear-gradient(#eee2ff,#fff8e9);min-width:0}
 .tp-grid button:nth-child(even){background:linear-gradient(#ffe4e2,#fff8e9)}
@@ -8685,11 +8686,6 @@ img.tp-face:is([src="/assets/noel-lumi.webp"],[src^="/assets/opt-noel-lumi-web-"
 .noel-mistakes b{text-align:right}
 .noel-mistakes i{display:block;background:#e6e9e8;border-radius:10px;height:.65em}
 .noel-mistakes i i{background:linear-gradient(#ef372e,#b5040e)}
-.noel-size{display:grid;gap:6px;font-weight:700}
-.noel-size>div{display:flex;align-items:center;gap:8px;padding:4px;background:#f0f6f2;border-radius:12px}
-.noel-size button{width:38px;height:38px;background:#006342;color:white;border:0;font-size:22px;border-radius:10px;cursor:pointer}
-.noel-size #mock-size{width:5em;font-size:1.1em;font-weight:bold;text-align:center;background:white;border:none;margin:0;appearance:textfield}
-.noel-size input::-webkit-inner-spin-button{appearance:none}
 .study-theme .layout[data-festival=christmas] .extras .utility .button{min-height:40px;margin:0;border:0;border-radius:12px;box-shadow:none;background:#eff6ee;color:#063f29}
 .study-theme .layout[data-festival=christmas] .extras .utility .button.primary{background:#006047;color:white;margin-top:auto}
 .study-theme .layout[data-festival=christmas] .extras [data-utility=exam] .button.primary{background:var(--xmas-red)}

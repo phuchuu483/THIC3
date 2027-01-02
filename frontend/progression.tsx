@@ -5,8 +5,8 @@ import type {Product} from './shop-manager';
 import {HonorPopup,type HonorConfig} from './honors';
 
 const fields={
- testing:'Điểm mỗi câu Testing',mock:'Điểm mỗi câu thi thử',
- testingXP:'EXP mỗi câu Testing',mockXP:'EXP mỗi câu thi thử',
+ testing:'Điểm mỗi câu Testing',
+ testingXP:'EXP mỗi câu Testing',
  trainingXP:'EXP khi hoàn thành Training',trainingCorrect:'EXP mỗi câu Training đúng',
  second:'Lần thứ 2 (%)',third:'Lần thứ 3 (%)',later:'Từ lần thứ 4 (%)',
  trainingCoins:'Xu hoàn thành Training',testingCoins:'Xu Testing đạt 90%',weekCoins:'Xu học đủ 7 ngày trong Cộng đồng',
@@ -50,8 +50,6 @@ function ScoreSettings({rules:r,saved,update}:{rules:Rules;saved?:Rules;update:(
     <p>Điểm dùng để đổi xu và xếp hạng. EXP dùng để lên cấp. Training cần trả lời đủ các câu để nhận EXP.</p>
     <div className="policy-row"><strong><PolicyIcon index={8}/>Testing</strong>
      {field('testing','Điểm mỗi câu',11)}{field('testingXP','EXP mỗi câu',12)}</div>
-    <div className="policy-row"><strong><PolicyIcon index={9}/>Thi thử</strong>
-     {field('mock','Điểm mỗi câu',11)}{field('mockXP','EXP mỗi câu',12)}</div>
     <div className="policy-row"><strong><PolicyIcon index={10}/>Training</strong>
      {field('trainingXP','EXP làm đủ bài',12)}{field('trainingCorrect','EXP mỗi câu đúng',12)}</div>
    </section>
@@ -59,7 +57,7 @@ function ScoreSettings({rules:r,saved,update}:{rules:Rules;saved?:Rules;update:(
     <h2><PolicyIcon index={14}/>Thưởng khi làm lại</h2>
     <p>Tính riêng từng bài và chế độ trong ngày, theo giờ Việt Nam.</p>
     <div className="policy-rates">{field('second','Lần thứ 2')}{field('third','Lần thứ 3')}{field('later','Từ lần thứ 4')}</div>
-    <details className="policy-tip"><summary>Testing và thi thử đúng toàn bộ được nhân đôi điểm và EXP.</summary>
+    <details className="policy-tip"><summary>Testing đúng toàn bộ được nhân đôi điểm và EXP.</summary>
      <p>Lần đầu đạt điểm tuyệt đối luôn nhận đủ thưởng. Các lần sau tính theo số lần đạt tuyệt đối. Lượt chưa đạt tuyệt đối tính theo tổng số lần làm bài.</p>
     </details>
    </section>
@@ -264,7 +262,7 @@ export function Progression({api}:{api:Api}){
   </section></div>:tab===7?<div className="pc-grid honor-config"><section>
    <h2><Art i={9}/>Vinh danh học sinh</h2>
    <label className="lp-check"><input type="checkbox" checked={h.enabled} onChange={x=>editHonor({enabled:x.target.checked})}/> Hiện trên trang chủ từng khóa học</label>
-   <p>Tính điểm Testing và thi thử đã ghi nhận trong kỳ vừa kết thúc, theo giờ Việt Nam. Các bạn bằng điểm cao nhất cùng được vinh danh.</p>
+   <p>Tính điểm Testing đã ghi nhận trong kỳ vừa kết thúc, theo giờ Việt Nam. Các bạn bằng điểm cao nhất cùng được vinh danh.</p>
    <div className="lp-fields">
     <label>Chu kỳ<select value={h.period} onChange={x=>editHonor({period:x.target.value==='week'?'week':'month',days:x.target.value==='week'?Math.min(7,h.days):h.days})}>
      <option value="week">Tuần trước (thứ Hai – Chủ nhật)</option><option value="month">Tháng trước</option>
@@ -319,7 +317,7 @@ function Comparison({old,next,expanded}:{old:Rules;next:Rules;expanded?:boolean}
 function Versions({history,current,apply}:{history:Report['history'];current:Rules;apply:(body:Rules)=>void}){
  const [page,go]=useState(0),[index,pick]=useState(0);
  const selected=history[page*4+index]??history[page*4];
- const keys:Field[]=['testing','testingXP','second','third','later','mock','mockXP','trainingXP','trainingCorrect','trainingCoins','testingCoins','weekCoins','levelCoins'];
+ const keys:Field[]=['testing','testingXP','second','third','later','trainingXP','trainingCorrect','trainingCoins','testingCoins','weekCoins','levelCoins'];
  return <div className="pc-grid pc-history">
   <section><header><Art i={18}/><h2>Lịch sử cấu hình</h2></header>
    {!history.length&&<p>Chưa có lần thay đổi nào.</p>}

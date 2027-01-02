@@ -1,4 +1,4 @@
-export type Mode = 'training' | 'testing' | 'mock';
+export type Mode = 'training' | 'testing';
 export type Page = 'community' | 'profile' | 'shop' | 'catalog' | 'lessons' | 'home' | 'attempt' | 'history' | 'readback' | 'review' | 'reviewOverview';
 export type Table = 'majors' | 'courses' | 'questions' | 'users';
 export type AdminTab = 'rooms' | 'play' | 'progression' | 'community' | Table | 'achievements' | 'shop-manager' | 'home' | 'profile' | 'giftcodes' | 'packs' | 'online' | 'submissions' | 'grades';
@@ -47,7 +47,6 @@ export interface CourseDetails extends Omit<Course, 'majorName'> {
   size: number;
   active: number;
   testing_seconds: number | null;
-  mock_minutes: number | null;
 }
 export interface AdminCourse extends CourseDetails {
   majorName: string;
@@ -115,7 +114,7 @@ export interface SubjectUI {
 }
 export interface ThemeChoice {scene:number|string; mascot:number|string; color:string; auto:boolean}
 export type LearningInsights = {
- threshold:number; testing:number; mock:number; passed:number; total:number; estimate:number|null;
+ threshold:number; testing:number; passed:number; total:number; estimate:number|null;
  topics:{skill:number;lesson:number;total:number;correct:number;blank:number}[];
 };
 export interface HomeData {
@@ -126,7 +125,6 @@ export interface HomeData {
   wrong: { lesson: number; total: number }[];
   calendar: Record<string, number>;
   bank: number;
-  mockPending: boolean;
   stats: { count: number; attempts?: number; completionPercent: number; studyHours: number };
 }
 export interface Summary {
