@@ -2,28 +2,21 @@ import {useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {effect,clamp,nextEffect,palettes} from './spirit-effects'
 
-// Origin in the approved, bottom-aligned 240px portrait. Anchor on paw, muzzle or horns.
-const anchors:Record<string,number[]>={
- mouse:[29,-51],buffalo:[23,-75],tiger:[37,-48],rabbit:[35,-52],cat:[38,-47],
- dragon:[31,-46],snake:[30,-59],horse:[41,-57],goat:[36,-62],
- monkey:[35,-55],rooster:[20,-64],dog:[39,-47],pig:[36,-54]
-}
+import {drawRig,pose,strideScale,wings,type Action} from './spirit-rig'
+import {headPart} from './spirit-heads'
+
 type C=CanvasRenderingContext2D
-const wings=(s:string,e:number)=>s==='rooster'||s==='dragon'&&(e===0||e===2)
-const backwards=(s:string,e:number)=>s==='dragon'&&(e===2||e===4)||s==='pig'&&(e===1||e===4)
 function picture(s:string,e:number){
  const img=new Image()
  img.src='/assets/'+(e?'skin-spirit-'+s+'-'+e:'pet-spirit-'+s)+'.webp'
- return img
+ return {img,head:headPart(s,e),origins:new Map<number,DOMMatrix>(),previous:-1,mode:-1}
 }
-function paint(c:C,img:HTMLImageElement,s:string,e:number,time:number,phase:number,mode:number,age:number,
-               range:number,rotation:number,dizzy:boolean,moving:boolean){
- const [x,y]=anchors[s],fly=wings(s,e),[dark,light]=palettes[e]
- const stride=Math.sin(phase),charge=age>=0&&age<400?age/400:0
- const recoil=age>=400&&age<700?Math.sin((age-400)*Math.PI/300):0
- const jump=moving&&!fly&&s!=='snake'?Math.abs(stride)*(s==='rabbit'?14:5):0
+export function paintSpirit(c:C,model:ReturnType<typeof picture>,s:string,e:number,time:number,phase:number,mode:number,age:number,
+               range:number,rotation:number,action:Action){
+ const state=pose(s,e,time,phase,mode,age,action)
+ const [dark,light]=palettes[e]
  c.save()
- if(moving){
+ if(state.walk){
   for(let i=0;i<6;i++){
    const u=(i/6+time/780)%1
    c.globalAlpha=1-u;c.fillStyle=i%2?light:dark
@@ -31,39 +24,28 @@ function paint(c:C,img:HTMLImageElement,s:string,e:number,time:number,phase:numb
   }
   c.globalAlpha=1
  }
- c.translate(-recoil*5,-jump-50);c.rotate(rotation+(moving?stride*.045:0)-.09*charge+.07*recoil)
- c.translate(0,50)
- c.save()
- if(backwards(s,e))c.scale(-1,1)
- const lift=charge*.08+(moving?0.02*Math.sin(time/160):0)
- c.scale(1+lift,1-lift)
- if(img.naturalWidth){
-  // Leave the painted contact shadow on the ground when the pet takes flight.
-  const crop=fly ? (s==='rooster' ? 5 : 7) : 0
-  c.drawImage(img,0,0,img.naturalWidth,img.naturalHeight-crop,-50,-100,100,100-crop*100/img.naturalHeight)
- }
- c.restore()
- if(dizzy){
-  for(let j=0;j<3;j++){
-   c.fillStyle='#ffc320';c.font='bold 18px sans-serif'
-   c.fillText('★',Math.sin(time/135+j*2.094)*29-8,-88+Math.cos(time/135+j*2.094)*8)
-  }
- }
+ c.translate(0,-50);c.rotate(rotation);c.translate(0,50)
+ const {x,y}=drawRig(c,model.img,model.head,s,e,time,state)
+ if(age<0||age<model.previous||mode!==model.mode)model.origins.clear()
+ model.previous=age;model.mode=mode
  if(age>=0){
   c.translate(x,y)
-  effect(c,e,mode,age,range,-y+jump,fly)
+  effect(c,e,mode,age,range,-y,state.fly,model.origins)
  }
  c.restore()
 }
 export async function previewSpirit(c:C,s:string,e:number,mode:string){
  const img=picture(s,e)
- await img.decode()
+ await img.img.decode()
  return (ms:number)=>{
   const skills=mode==='Kỹ năng'
   c.clearRect(0,0,640,360);c.save()
-  c.translate(skills?124:320-183*Math.cos(ms/1050),274-(wings(s,e)?54*Math.sin(ms/560):0))
+  const distance=183*(1-Math.cos(ms/1050))
+  c.translate(skills?119:137+distance,279-(wings(s,e)?36*Math.sin(ms/560):0))
   c.scale(!skills&&Math.sin(ms/1050)<0?-1.9:1.9,1.9)
-  paint(c,img,s,e,ms,ms/113,Math.floor(ms/3400)%3,skills?ms%3400:-1,196,0,false,true)
+  const stride=strideScale(s)
+  const phase=skills?ms/156:distance/(190*stride)
+  paintSpirit(c,img,s,e,ms,phase,Math.floor(ms/3400)%3,skills?ms%3400:-1,196,0,'move')
   c.restore()
  }
 }
@@ -89,6 +71,7 @@ export function SpiritStage({species:s,row:e,lane,reduced}:Props){
    x=old?x*w/old:w*(lane ? .76 : .24)
    if(!old||(!drag&&!fall&&!fly))y=floor()
    bounds()
+   img.origins.clear()
    const dpr=Math.min(devicePixelRatio||1,1.5)
    node.width=w*dpr;node.height=h*dpr
    node.style.width=w+'px';node.style.height=h+'px'
@@ -166,7 +149,7 @@ export function SpiritStage({species:s,row:e,lane,reduced}:Props){
     const pace=fly ? .107 : s==='snake' ? .047 : s==='rabbit' ? .092 : .073
     // Keep the complete burst in front of a walking pet on narrow screens.
     const speed=started<0?pace:Math.min(pace,size*.00037)
-    x+=dir*speed*dt;phase+=dt*speed/(size*.09)
+    x+=dir*speed*dt;phase+=dt*speed/(size*strideScale(s))
     if(x<=size/2||x>=w-size/2)dir=x<=size/2?1:-1
     const target=fly?floor()-(h-size)*(.48+.39*Math.sin(2*Math.PI*x/w+lane)+.055*Math.sin(time/300)):floor()
     y+=clamp(target-y,-dt*.32,dt*.32)
@@ -182,7 +165,7 @@ export function SpiritStage({species:s,row:e,lane,reduced}:Props){
    if(started>=0&&time-started>3100)started=-1
    c.clearRect(0,0,w,h);c.save()
    c.translate(x,y+size/2);c.scale(dir*size/100,size/100)
-   paint(c,img,s,e,time,phase,mode,started<0?-1:time-started,range,angle,time<dizzyUntil,moving)
+   paintSpirit(c,img,s,e,time,phase,mode,started<0?-1:time-started,range,angle,reduced?'still':drag?'held':fall?'thrown':time<dizzyUntil?'dizzy':'move')
    c.restore()
    button.style.transform='translate3d('+(x-size*.4)+'px,'+(y-size*.4)+'px,0)'
    frame=requestAnimationFrame(tick)
