@@ -35,7 +35,7 @@ test('Hokage use the same ninja stage, three slots and spin gesture as Naruto',(
  for(const [sheet,row,file,expected] of cases){
   const pet=fighters.find(f=>f.sheet===sheet)
   assert.equal(pet.team,'ninja')
-  assert.deepEqual(fighters.filter(other=>canDuel(pet,other)).map(q=>q.sheet),sheet==='Minato'?['Obito']:[])
+  assert.deepEqual(fighters.filter(other=>canDuel(pet,other)).map(q=>q.sheet).sort(),sheet==='Minato'?['Madara','Obito']:['Madara'])
   assert.deepEqual([0,1,2].map(slot=>ninjaSkill(sheet,row,slot).name),expected)
   assert.equal(volleySize(sheet,row),volleySize('Naruto',0))
   assert.ok(existsSync(new URL('./public/assets/shinobi-'+file+'.webp',import.meta.url)))
@@ -143,4 +143,13 @@ test('Obito chỉ đấu với Minato, hai skin mua tuần tự và có chín ch
   for(const slot of [0,1,2])moves.add(ninjaSkill('Obito',row,slot).name)
  }
  assert.equal(moves.size,9)
+})
+
+test('Madara đấu với đúng năm đối thủ theo cả hai thứ tự chọn',()=>{
+ const madara=fighters.find(p=>p.sheet==='Madara')
+ const rivals=['Hashirama','Minato','Naruto','Sasuke','Tobirama']
+ for(const reverse of [false,true]){
+  const matches=fighters.filter(p=>reverse?canDuel(p,madara):canDuel(madara,p))
+  assert.deepEqual(matches.map(p=>p.sheet).sort(),rivals)
+ }
 })

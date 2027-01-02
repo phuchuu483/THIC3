@@ -138,13 +138,14 @@ test('Rasenshuriken kết ấn, gọi đúng hai phân thân và thu phân thân
   }
 });
 
-test('Hashirama và Madara có cặp riêng, mỗi dạng dùng đúng chiêu giữ và ảnh',async()=>{
+test('Hashirama và Madara vẫn đấu với nhau, mỗi dạng dùng đúng chiêu giữ và ảnh',async()=>{
  const {existsSync}=await import('node:fs')
  const {volleySize,volleyDuration}=await import('./frontend/fighter-motion.ts')
  const pair=fighters.filter(p=>p.team==='founders')
  assert.deepEqual(pair.map(p=>p.sheet),['Hashirama','Madara'])
  for(const [i,p] of pair.entries()){
-  assert.deepEqual(fighters.filter(q=>canDuel(p,q)),[pair[1-i]])
+  assert.ok(canDuel(p,pair[1-i]))
+  if(p.sheet==='Hashirama')assert.deepEqual(fighters.filter(q=>canDuel(p,q)),[pair[1-i]])
   const skin=skins.find(s=>s.owner===p.id)
   assert.deepEqual(skin.requires,[p.id])
   for(const [row,id] of [p.id,skin.id].entries()){

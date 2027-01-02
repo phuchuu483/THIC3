@@ -119,10 +119,12 @@ const opponentLists=new Map([
  ['pet-majin-buu',['pet-vegeto','pet-goku','pet-vegeta']],
  ['pet-broly',['pet-gogeta','pet-goku','pet-vegeta']]
 ]);
+const madaraRivals=new Set(['Hashirama','Naruto','Sasuke','Tobirama','Minato']);
 export function canDuel(a,b){
  if(a.spirit||b.spirit)return false;
  if(a.sheet==='Byakuya'||b.sheet==='Byakuya')
   return (a.sheet==='Byakuya'?b:a).sheet==='Ichigo';
+ if(a.sheet==='Madara'||b.sheet==='Madara')return madaraRivals.has(a.sheet==='Madara'?b.sheet:a.sheet);
  if(a.sheet==='Itachi'||b.sheet==='Itachi'){
   const rival=a.sheet==='Itachi'?b:a;
   return rival.team==='ninja'&&(rival.sheet==='Naruto'||rival.sheet==='Sasuke');
