@@ -540,6 +540,7 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
  c.restore()
 }
 export async function preview(c:C,fighter:Fighter,row:number,mode:string){
+ if(fighter.sheet==='Yyy')return (await import('./yyy-art')).yyyPreview(c,row,mode)
  if(fighter.sheet==='Zzz')return (await import('./shadow-art')).shadowPreview(c,row,mode)
  const art:HTMLImageElement[]=[]
  await loadForm(fighter,row,art)
