@@ -57,24 +57,14 @@ function Report({c,first,api,onReview,picker}:{c:Course;first:string;api:Api;onR
  return <>
   {!onReview&&picker}
   <div className="pg-hero">
-<<<<<<< HEAD
    <Medal grade={grade}/>
-   <div>{onReview&&picker}<h2>{first||'Em'}{grade&&' · Xếp loại '+grade}</h2>
-=======
-   {grade&&<Medal grade={grade}/>}
-   <div className="pg-overview"><div className="pg-identity">{onReview&&picker}<h2>{first||'Em'} · Xếp loại {grade}</h2></div>
->>>>>>> 451b06f8cc8206b391c1fc5e39404f98a3a37900
+   <div className="pg-overview"><div className="pg-identity">{onReview&&picker}<h2>{first||'Em'}{grade&&' · Xếp loại '+grade}</h2></div>
     {!onReview&&<p>Em đã nộp {scores.length} trong {lessons.length} bài Testing.</p>}
     <div className="pg-numbers">
      {onReview&&<div>{icon('clipboard')}<b>{scores.length}/{lessons.length}</b><small>Bài Testing đã nộp</small>
       <progress aria-label="Số bài Testing đã nộp" value={scores.length} max={lessons.length||1}/></div>}
-<<<<<<< HEAD
-     <div><b>{average===null?'—':fmtPercent(average)}</b><small>Điểm trung bình</small></div>
-     <div><b>{best?fmtPercent(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
-=======
-     <div>{onReview&&icon('chart')}<b>{average===null?'—':pct(Math.ceil(average))}</b><small>Điểm trung bình</small></div>
-     <div>{onReview&&icon('trophy')}<b>{best?pct(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
->>>>>>> 451b06f8cc8206b391c1fc5e39404f98a3a37900
+     <div>{onReview&&icon('chart')}<b>{average===null?'—':fmtPercent(average)}</b><small>Điểm trung bình</small></div>
+     <div>{onReview&&icon('trophy')}<b>{best?fmtPercent(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
     </div>
    </div>{onReview?<img className="pg-reader" src="/assets/grades-reader.webp" alt=""/>:<Mascot/>}
   </div>
