@@ -890,7 +890,7 @@ async function api(req,res,url,user,data) {
  }
  if(rooms&&(path==='/api/exam-rooms'||path==='/api/exam-rooms/admin'))return rooms.handle(user,method,url,data);
  if(method==='GET'){
-  const plan=readPlan(url,user,fail);
+  const plan=readPlan(url,user,fail,!!lookupAccounts);
   if(plan)return localRead(plan,query);
  }
  if(path==='/api/play' && ['GET','POST'].includes(method)){
