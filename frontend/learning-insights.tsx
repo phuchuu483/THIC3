@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {icon,state} from './shared';
+import {fmtPercent,icon,state} from './shared';
 import {skillNames} from './exam-source';
 import type {HomeData,LearningInsights,Question} from './types';
 import type {Api} from './studio-model';
@@ -8,7 +8,6 @@ export type ReviewTopic=(home:HomeData,items:Question[],filter:string)=>void;
 type Topic=LearningInsights['topics'][number];
 const name=(t:Topic)=>t.skill?skillNames[t.skill]:t.lesson?'Bài '+t.lesson:'Chưa phân loại';
 const rate=(t:Topic)=>100*t.correct/t.total;
-const percent=(n:number)=>(Math.floor(n*10)/10).toLocaleString('vi-VN')+'%';
 const symbols=['book','monitor','globe','search','edit','chat','group','shield'];
 
 export function Insights({api,course,revision,onReview}:{api:Api;course:number;revision:string;onReview:ReviewTopic}){
@@ -66,13 +65,13 @@ export function Insights({api,course,revision,onReview}:{api:Api;course:number;r
    <div className="pg-flex pg-between"><strong>Kết quả theo chủ đề</strong><small>Tỷ lệ đúng ↑</small></div>
    <ul>{d.topics.slice(0,all?undefined:3).map(t=><li key={t.skill+':'+t.lesson}>
     <div className="pg-topic"><span>{t.skill===2?<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>:icon(symbols[t.skill])}</span>
-     <b>{name(t)}</b><i aria-hidden="true"><i style={{width:rate(t)+'%',background:rate(t)>=d.threshold?'var(--mint)':undefined}}/></i><b>{percent(rate(t))}</b>
+     <b>{name(t)}</b><i aria-hidden="true"><i style={{width:rate(t)+'%',background:rate(t)>=d.threshold?'var(--mint)':undefined}}/></i><b>{fmtPercent(rate(t))}</b>
     </div>
     {all&&<small>Đúng {t.correct}/{t.total} · Bỏ trống {t.blank} · {t.total<3?'Chưa đủ 3 câu':rate(t)<d.threshold?'Cần ôn':'Đạt mốc'}</small>}
    </li>)}</ul>
    <button aria-expanded={all} onClick={()=>expand(!all)}>{all?'Thu gọn':d.topics.length>3?'Xem tất cả chủ đề':'Xem chi tiết'} {icon(all?'chevron':'right')}</button>
    {d.estimate===null?<small className="pg-estimate">Cần ít nhất 3 lượt Testing và 30 câu để dự đoán.</small>:all&&
-    <small className="pg-estimate">Điểm dự kiến {percent(d.estimate)} · Đạt mốc ở {d.passed}/{d.testing} lượt. Ước tính từ tối đa 5 lượt Testing gần nhất, kết quả thực tế có thể khác.</small>}
+    <small className="pg-estimate">Điểm dự kiến {fmtPercent(d.estimate)} · Đạt mốc ở {d.passed}/{d.testing} lượt. Ước tính từ tối đa 5 lượt Testing gần nhất, kết quả thực tế có thể khác.</small>}
   </>}
  </section>
 }

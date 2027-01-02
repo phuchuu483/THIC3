@@ -7,7 +7,7 @@ import {CourseLogo} from './course-logo';
 import {useContext,useState,type ReactNode} from 'react';
 import {PhoneStudy} from './phone';
 import type {HomeData,Lesson} from './types';
-import {titleName,fmtPercent,icon} from './shared';
+import {titleName,fmtPercent,fmtProgress,icon} from './shared';
 import {Ranking,DailyMissions,MissionList,AwardsPanel,Ic3RewardBlock,useWallet} from './rewards';
 import {ThemeHero} from './theme-art';
 import {Ic3Art,type Ic3Image} from './ic3-art';
@@ -73,7 +73,7 @@ export function CourseHome({home:h,ranking,ic3}:Props){
       {showLessons&&<section className="port-path">
         <header><h2>{icon('book')} Hành trình học tập</h2><button data-action="course" data-id={h.course.id}>Xem tất cả ›</button></header>
         {total?<><span>Đã hoàn thành <b>{done}/{total} bài</b></span>
-          <div className="port-meter"><progress aria-label="Tiến độ khóa học" value={done} max={total}/>{fmtPercent(100*done/total)}</div></>:<p>Chưa có bài học đang mở.</p>}
+          <div className="port-meter"><progress aria-label="Tiến độ khóa học" value={done} max={total}/>{fmtProgress(100*done/total)}</div></>:<p>Chưa có bài học đang mở.</p>}
         {visible.map(l=>{
           const session=active.find(a=>a.lesson===l.number);
           const count=session?.total||l.count;
@@ -172,7 +172,7 @@ export function CourseHome({home:h,ranking,ic3}:Props){
               <div><strong>{l.number}</strong>{l.completed&&icon('check')}</div>
               <b>Bài {l.number}</b>
               <small>{practice!=null?practice+'/'+l.count+' câu đã làm':l.count+' câu · '+(pending(l)?'Đang làm':l.completed||l.tested?'Đã làm':'Chưa làm')}</small>
-              <div className="ic3-meter"><progress value={pct} max={100} aria-label={(practice!=null?'Tiến độ Training':session?'Tiến độ':'Điểm cao nhất')+' bài '+l.number}/><span>{fmtPercent(pct)}</span></div>
+              <div className="ic3-meter"><progress value={pct} max={100} aria-label={(practice!=null?'Tiến độ Training':session?'Tiến độ':'Điểm cao nhất')+' bài '+l.number}/><span>{practice!=null||session?.total?fmtProgress(pct):fmtPercent(pct)}</span></div>
               {action(l)}
             </article>;
           })}</div>
@@ -203,7 +203,7 @@ export function CourseHome({home:h,ranking,ic3}:Props){
             <div className="wh-progress">
               <b>Bài {l.number}</b>
               <small>{answered!=null?answered+'/'+total+' câu đã làm':l.tested?'Điểm cao nhất':pending(l)?'Đang làm':('0/'+total+' câu đã làm')}</small>
-              <div title={label}><progress value={pct} max={100} aria-label={label+' bài '+l.number}/>{fmtPercent(pct)}</div>
+              <div title={label}><progress value={pct} max={100} aria-label={label+' bài '+l.number}/>{answered!=null&&total?fmtProgress(pct):fmtPercent(pct)}</div>
             </div>
             {action(l)}
           </article>;

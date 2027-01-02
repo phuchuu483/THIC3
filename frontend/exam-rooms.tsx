@@ -23,7 +23,7 @@ type Roster=Bank&{students:User[]};
 type Paper={room:Room|null;questions?:Question[];answers?:(number|null)[];version:number;submitted:number;answered:number;now:number;correct?:number;absent?:boolean;report?:Report};
 type MyRoom=Room&{joined:number;submitted:number;correct:number|null};
 type Review={questions:(Question&{answer:number})[];answers:(number|null)[];report:Report};
-const percent=(value:number,total:number)=>Math.round(value*100/total);
+const percent=(value:number,total:number)=>Math.ceil(value*100/total);
 const published=(x:MyRoom)=>!!(x.released&&x.joined&&x.submitted&&x.correct!=null);
 const resultText=(x:MyRoom)=>!x.joined?'Vắng':published(x)?x.correct+'/'+x.total+' câu đúng':'Chờ công bố điểm';
 const grades=['Đúng','Sai','Bỏ trống'] as const;

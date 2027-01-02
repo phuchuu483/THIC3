@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {fmtPercent} from './shared';
 import {Certificate} from './exam-certificate';
 import {sourceName,skillNames} from './exam-source';
 
@@ -29,7 +30,7 @@ export function ExamReport({room,report,close,compact}:{compact?:boolean;room:Re
  const analysis=<>
     {!!rows.length&&<table><thead><tr><th>Nhóm kỹ năng</th><th>Đúng</th><th>Tỷ lệ</th></tr></thead>
      <tbody>{rows.map(g=><tr key={g.id}><td>{skillNames[g.id]}</td><td>{g.total?g.correct+'/'+g.total:'—'}</td>
-      <td>{g.rate===null?'—':<><span className="lr-mini"><i style={{width:g.rate*100+'%'}}/></span><b>{Math.round(g.rate*100)}%</b></>}</td></tr>)}</tbody>
+      <td>{g.rate===null?'—':<><span className="lr-mini"><i style={{width:g.rate*100+'%'}}/></span><b>{fmtPercent(g.correct*100/g.total)}</b></>}</td></tr>)}</tbody>
     </table>}
     <div className="lr-advice"><b>Nhận xét và hướng ôn tập</b>
      {!passed&&<p>Em cần đạt ít nhất {room.passScore} điểm để nhận chứng chỉ Lumi.</p>}
@@ -41,7 +42,7 @@ export function ExamReport({room,report,close,compact}:{compact?:boolean;room:Re
  </>;
  if(compact)return <details className="lr-panel grade-skills">
   <summary><b>Kỹ năng và nhận xét</b>
-   <span>{weak?'Cần ôn thêm: '+skillNames[weak.id]+' ('+Math.round(weak.rate!*100)+'%)':correct===room.total?'Em đã trả lời đúng tất cả các câu!':correct+'/'+room.total+' câu đúng'}</span>
+   <span>{weak?'Cần ôn thêm: '+skillNames[weak.id]+' ('+fmtPercent(weak.correct*100/weak.total)+')':correct===room.total?'Em đã trả lời đúng tất cả các câu!':correct+'/'+room.total+' câu đúng'}</span>
    <strong><span>Xem chi tiết</span><span>Thu gọn</span></strong>
   </summary>
   <div className="grade-analysis">{analysis}</div>

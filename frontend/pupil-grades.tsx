@@ -1,22 +1,21 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Api} from './studio-model';
 import {Insights,type ReviewTopic} from './learning-insights';
-import {icon} from './shared';
+import {fmtPercent,icon,state} from './shared';
 
 type Score={lesson:number;correct:number;total:number;blank:number;ended:number};
-type Course={effective:string;mode:'auto'|'manual';id:number;name:string;room:string|null;lessons:number[];scores:Score[];average:number|null;auto:string|null;
+type Course={effective:string|null;mode:'auto'|'manual'|null;id:number;name:string;room:string|null;lessons:number[];scores:Score[];average:number|null;auto:string|null;
  review:{grade:string|null;comment:string;stamp:number;author:string|null}|null};
-const pct=(n:number)=>n.toLocaleString('vi-VN',{maximumFractionDigits:2})+'%';
 const percent=(s:Score)=>100*s.correct/s.total;
 const date=(stamp:number)=>new Date(stamp).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
 
-function Medal({grade}:{grade:string}){
- return <div className="pg-award" data-grade={grade} aria-hidden="true">
+function Medal({grade}:{grade:string|null}){
+ return <div className="pg-award" data-grade={grade??undefined} aria-hidden="true">
  <svg width="100%" viewBox="0 0 112 123"><defs><linearGradient id="lp-medal" x2=".4" y2="1"><stop stopColor="#fff"/><stop offset=".57" stopColor="var(--grade-bg)"/><stop offset="1" stopColor="var(--grade-rim)"/></linearGradient></defs>
 <path d="M29 65 12 118l21-7 13 12 13-47m24-11 17 53-21-7-13 12-13-47" fill="#1859ce"/><path d="M34 75 23 111l10-4 12-30m33-2 11 36-10-4-12-30" fill="#479bff"/>
 <circle cx="56" cy="49" r="47" fill="url(#lp-medal)" stroke="var(--grade-rim)" strokeWidth="2"/><circle cx="56" cy="48" r="39" fill="var(--grade-bg)" stroke="#fff" strokeWidth="4"/><circle cx="56" cy="48" r="36" fill="url(#lp-medal)" stroke="var(--grade-rim)" strokeWidth="2"/>
 <path fill="#fff" d="m19 6 3 10 10 3-10 3-3 10-3-10-10-3 10-3zm75 48 2 6 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg>
- <b>{grade}</b></div>
+ {grade&&<b>{grade}</b>}</div>
 }
 function Mascot(){
  return <svg className="pg-mascot" viewBox="0 0 300 178" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
@@ -45,26 +44,27 @@ function Lesson({lesson,s}:{lesson:number;s?:Score}){
  if(!s)return <div className="pg-row pg-lesson">{title}<em/><strong>—</strong></div>;
  const n=percent(s);
  return <details className="pg-lesson">
-  <summary className={n>=90?'pg-row pass':'pg-row'}>{title}<em><i style={{width:n+'%'}}/></em><strong>{pct(n)}</strong><span className="arr">⌄</span></summary>
+  <summary className={n>=90?'pg-row pass':'pg-row'}>{title}<em><i style={{width:n+'%'}}/></em><strong>{fmtPercent(n)}</strong><span className="arr">⌄</span></summary>
   <div className="pg-detail"><b>Nộp ngày {date(s.ended)}</b><br/>Đúng {s.correct} câu · Sai {s.total-s.correct-s.blank} câu · Bỏ trống {s.blank} câu</div>
  </details>
 }
 function Report({c,first,api,onReview,picker}:{c:Course;first:string;api:Api;onReview?:ReviewTopic;picker:React.ReactNode}){
  const {review,scores,average}=c;
- const grade=c.effective;
+ const admin=state.user?.role==='admin';
+ const grade=!admin&&c.effective==='D'?null:c.effective;
  const best=scores.reduce<Score|undefined>((a,b)=>!a||percent(b)>percent(a)?b:a,undefined);
  const lessons=[...new Set([...c.lessons,...scores.map(s=>s.lesson)])].sort((a,b)=>a-b);
  return <>
   {!onReview&&picker}
   <div className="pg-hero">
-   {grade&&<Medal grade={grade}/>}
-   <div>{onReview&&picker}<h2>{first||'Em'} · Xếp loại {grade}</h2>
+   <Medal grade={grade}/>
+   <div>{onReview&&picker}<h2>{first||'Em'}{grade&&' · Xếp loại '+grade}</h2>
     {!onReview&&<p>Em đã nộp {scores.length} trong {lessons.length} bài Testing.</p>}
     <div className="pg-numbers">
      {onReview&&<div><b>{scores.length}/{lessons.length}</b><small>Bài Testing đã nộp</small>
       <progress aria-label="Số bài Testing đã nộp" value={scores.length} max={lessons.length||1}/></div>}
-     <div><b>{average===null?'—':pct(Math.ceil(average))}</b><small>Điểm trung bình</small></div>
-     <div><b>{best?pct(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
+     <div><b>{average===null?'—':fmtPercent(average)}</b><small>Điểm trung bình</small></div>
+     <div><b>{best?fmtPercent(percent(best)):'—'}</b><small>Bài tốt nhất {best&&'· Bài '+best.lesson}</small></div>
     </div>
    </div><Mascot/>
   </div>
@@ -79,10 +79,10 @@ function Report({c,first,api,onReview,picker}:{c:Course;first:string;api:Api;onR
    <aside className="pg-panel"><h2>{onReview&&icon('chat')}Giáo viên nhận xét</h2>
     {review?.comment?<><div className="pg-teacher"><span className="pg-avatar">✎</span><div><b>{review.author||'Giáo viên'}</b><small>Ngày {date(review.stamp)}</small></div></div>
      <div className="pg-letter">{review.comment}</div></>:<p className="pg-teacher">Thầy cô chưa có nhận xét.</p>}
-    <div className={onReview?'pg-comment-meta':undefined}><p>{c.mode==='manual'?'Giáo viên xếp loại '+grade+'.':!c.auto?'Em được xếp loại B cho đến khi nộp bài Testing đầu tiên.':'Xếp loại tự động theo điểm Testing.'}</p>
+    <div className={onReview?'pg-comment-meta':undefined}>{grade&&<p>{c.mode==='manual'?'Giáo viên xếp loại '+grade+'.':!c.auto?'Em được xếp loại B cho đến khi nộp bài Testing đầu tiên.':'Xếp loại tự động theo điểm Testing.'}</p>}
     <details className="pg-scale"><summary>Thang xếp loại<span className="arr">⌄</span></summary>
      <p><b data-grade="S">S</b>Đúng mọi câu ở tất cả các bài Testing</p>
-     <p><b data-grade="A">A</b>Từ 80% khi chưa đạt S</p><p><b data-grade="B">B</b>Từ 60% đến dưới 80%</p><p><b data-grade="C">C</b>Dưới 60%</p><p><b data-grade="D">D</b>Do giáo viên chọn thủ công</p>
+     <p><b data-grade="A">A</b>Từ 80% khi chưa đạt S</p><p><b data-grade="B">B</b>Từ 60% đến dưới 80%</p><p><b data-grade="C">C</b>Dưới 60%</p>{admin&&<p><b data-grade="D">D</b>Do giáo viên chọn thủ công</p>}
      <small>Hệ thống dùng lần nộp gần nhất của từng bài, trước khi làm tròn. Giáo viên có thể điều chỉnh xếp loại.</small>
     </details></div>
    </aside>

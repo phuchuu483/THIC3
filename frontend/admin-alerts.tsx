@@ -1,7 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import type {Api} from './studio-model';
-import {icon} from './shared';
+import {fmtPercent,icon} from './shared';
 
 type Exam={id:number;student:string;username:string;course:string;lesson:number|null;mode:string;correct:number;total:number;ended:number;seen:number};
 type Feed={items:Exam[];unread:number;publicKey:string|null;mail:boolean;pending:number};
@@ -57,7 +57,7 @@ export function ExamAlerts({api,alerts}:{api:Api;alerts:ReturnType<typeof useExa
    {feed?.items.map(a=><article key={a.id} data-new={!a.seen}>
     <strong>{a.student} · {a.username}</strong>
     <span>{a.course} · {mode(a)}</span>
-    <b>{a.correct}/{a.total} câu đúng · {Math.round(a.correct*100/a.total)}%</b>
+    <b>{a.correct}/{a.total} câu đúng · {fmtPercent(a.correct*100/a.total)}</b>
     <time>{new Date(a.ended).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</time>
     {!a.seen&&<button type="button" onClick={()=>void read(a.id)}>Đánh dấu đã đọc</button>}
    </article>)}

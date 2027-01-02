@@ -1,7 +1,7 @@
 import {warehouseCourse} from './warehouse-docks';
 import {usePageState} from './reload-position';
 import {useWallet} from './rewards';
-import {fmtPercent,icon,state} from './shared';
+import {fmtPercent,fmtProgress,icon,state} from './shared';
 import {useContext} from 'react';
 import {PhoneStudy} from './phone';
 import {CourseLogo} from './course-logo';
@@ -82,7 +82,7 @@ export function Voyage({home:h,modes,tab,search,setSearch,levels}:Props){
     {h.ui?.enabled&&h.ui.illustration?<img alt="" src={h.ui.illustration}/>:<span className={art(active.number)} aria-hidden="true"/>}
     <div><h2>Bài {active.number}{topic?' · '+topic:''}</h2>
     {mobile&&tab!=='history'&&count>0&&(answered!=null||(!pending&&!active.tested&&active.practiceScore==null))?<div className="port-meter">
-      <progress aria-label="Tiến độ bài đang chọn" value={answered??0} max={count}/>{answered??0}/{count} câu <b>{fmtPercent(100*(answered??0)/count)}</b>
+      <progress aria-label="Tiến độ bài đang chọn" value={answered??0} max={count}/>{answered??0}/{count} câu <b>{fmtProgress(100*(answered??0)/count)}</b>
     </div>:answered!=null&&count>0?<><span>{answered}/{count} câu đã làm</span>
       <div><progress aria-label="Tiến độ bài đang chọn" value={answered} max={count}/> {Math.round(100*answered/count)}%</div></>:
       <span>{active.count} câu hỏi {pending?' · Đang làm':mobile&&tab==='training'&&active.practiceScore!=null?' · Training '+fmtPercent(active.practiceScore):active.tested?' · Điểm cao nhất '+fmtPercent(active.best):tab==='history'?' · Chưa làm Testing':''}</span>}

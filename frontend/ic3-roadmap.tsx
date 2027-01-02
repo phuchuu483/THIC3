@@ -6,7 +6,7 @@ import {useContext,useState,useRef, type ReactNode} from 'react';
 import {Ic3Art} from './ic3-art';
 import {usePageState} from './reload-position';
 import {useWallet} from './rewards';
-import {fmtPercent,icon,state} from './shared';
+import {fmtPercent,fmtProgress,icon,state} from './shared';
 import type {HomeData,Lesson} from './types';
 
 export const sparkTopics=['Kiến thức máy tính','Công dân số và ứng dụng','Dữ liệu và an toàn trên Internet','Giao tiếp và cộng tác'];
@@ -70,7 +70,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       {home.ui?.theme&&<span className="ph-mascot"><Companion theme={home.ui.theme}/></span>}
       <h1>Lộ trình học <small>{home.bank} câu hỏi</small></h1>
       <p>Hoàn thành {done}/{total} bài</p>
-      {total>0&&<div><progress max={total} value={done} aria-label="Tiến độ khóa học"/>{fmtPercent(done*100/total)}</div>}
+      {total>0&&<div><progress max={total} value={done} aria-label="Tiến độ khóa học"/>{fmtProgress(done*100/total)}</div>}
     </section>
     {(total>7||query)&&<input type="search" placeholder="Tìm bài học" aria-label="Tìm bài học" value={query} onChange={e=>{search(e.target.value);fold(false)}}/>}
     {visible.map(l=>{
@@ -89,7 +89,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
             <small>{l.lockedBy?'Cần trên 70% Testing ở Bài '+l.lockedBy:showTesting?'Điểm Testing cao nhất':l.completed?'Đã hoàn thành':count||pending(l)?(count??0)+'/'+l.count+' câu':l.tested?'Đã làm Testing':l.practiceScore!=null?'Đã làm Training':'Chưa học'}</small>
           </span>{icon('chevron')}
         </button>
-        <div className="ph-meter"><progress aria-label={'Tiến độ bài '+l.number} value={pct} max="100"/>{fmtPercent(pct)}</div>
+        <div className="ph-meter"><progress aria-label={'Tiến độ bài '+l.number} value={pct} max="100"/>{!showTesting&&count!=null?fmtProgress(pct):fmtPercent(pct)}</div>
         {open&&<div className="ph-actions">
           {flags.training!==false&&<button data-action="lesson-notes" data-lesson={l.number}>{icon('book')}Ghi chú</button>}
           {modes.map(mode=><button key={mode} disabled={!!l.lockedBy} data-action="start" data-mode={mode} data-lesson={l.number}>
@@ -110,7 +110,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
       <section ref={path} className="road-path" aria-label="Lộ trình học">
         <header><h2>Lộ trình học</h2>{sparkPractice&&!christmas?<b>{home.bank} câu hỏi</b>:<b>{done}/{total} bài</b>}</header>
         {sparkPractice&&!christmas&&total>0&&<strong className="road-total">Đã hoàn thành {done}/{total} bài</strong>}
-        {total>0&&<div className="road-meter"><progress max={total} value={done} aria-label="Bài đã hoàn thành"/>{fmtPercent(done*100/total)}</div>}
+        {total>0&&<div className="road-meter"><progress max={total} value={done} aria-label="Bài đã hoàn thành"/>{fmtProgress(done*100/total)}</div>}
         {total>0&&<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Tìm bài học" aria-label="Tìm bài học"/>}
         {showTesting&&!christmas&&total>0&&<h3>Tiến độ Testing</h3>}
         <ol>{visible.map(l=>{
@@ -125,7 +125,7 @@ export function Ic3Roadmap({home,coursePicker}:{home:HomeData;coursePicker?:Reac
                   <span className="road-count"><b>Bài {l.number}</b><span>{l.lockedBy?'Chưa mở':l.count+' câu'}</span></span>
                   <TestingMeter lesson={l}/>
                 </span>:<span><b>{label(l)}</b>
-                  {progress!==null?<span className="road-meter"><progress max={100} value={progress} aria-label="Tiến độ lượt đang làm"/>{fmtPercent(progress)}</span>:
+                  {progress!==null?<span className="road-meter"><progress max={100} value={progress} aria-label="Tiến độ lượt đang làm"/>{fmtProgress(progress)}</span>:
                     <small>{icon(l.completed?'check':'clock')}{l.completed?'Đã hoàn thành':pending(l)?'Đang làm':l.tested?'Điểm cao nhất '+fmtPercent(l.best):l.practiceScore!=null?'Đã làm Training':'Chưa học'}</small>}
                 </span>}
               </span>

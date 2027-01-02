@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {Api} from './studio-model';
 import type {AdminCourse} from './types';
-import {icon} from './shared';
+import {fmtPercent,icon} from './shared';
 import {softIcon} from './admin-icons';
 
 type Score={lesson:number;correct:number;total:number;id:number;ended:number};
@@ -11,7 +11,7 @@ type Review={id:number;author:string|null;stamp:number;comment:string;grade:stri
 type Miss={lesson:number;number:number|null;topic:string;body:string;image?:string;correct:string;common?:string;total:number;wrong:number;blank:number;explanation?:string};
 type Detail={history:Review[];mistakes:Miss[]};
 const path='/admin/testing-grades';
-const pct=(v:number|null)=>v===null?'—':v.toLocaleString('vi-VN',{maximumFractionDigits:2})+'%';
+const pct=(v:number|null)=>v===null?'—':fmtPercent(v);
 const percent=(s:Score)=>s.correct*100/s.total;
 const label=(m:Miss)=>'Bài '+m.lesson+(m.number?' · Câu '+m.number:'');
 const error=(e:unknown)=>e instanceof Error?e.message:'Không tải được bảng điểm.';

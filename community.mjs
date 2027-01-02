@@ -259,7 +259,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  let kind=act==='post'&&['Hỏi đáp','Mẹo học tập','Chia sẻ'].includes(d.kind)?d.kind:act;
  if(act==='post'&&d.attempt){
   const result=get('SELECT a.percent,c.name FROM attempts a JOIN courses c ON a.course=c.id WHERE a.id=? AND a.user=? AND a.ended IS NOT NULL',d.attempt,me);
-  check(result);body='🏆 '+result.name+' · '+Math.round(result.percent)+'%\n'+body;kind='Thành tích';
+  check(result);body='🏆 '+result.name+' · '+Math.ceil(result.percent)+'%\n'+body;kind='Thành tích';
  }
  let course=null;
  if(act==='chat'&&d.challenge){

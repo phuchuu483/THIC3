@@ -229,7 +229,7 @@ function finish(candidate, time = now()) {
     const course=get('SELECT name FROM courses WHERE id=?',a.course).name;
     const mode='Testing · Bài '+a.lesson;
     const ended=Math.min(time,a.deadline??time);
-    const summary=[student.name+' ('+student.username+')',course+' · '+mode,'Đúng '+correct+'/'+questions.length+' câu ('+Math.round(100*correct/questions.length)+'%)',
+    const summary=[student.name+' ('+student.username+')',course+' · '+mode,'Đúng '+correct+'/'+questions.length+' câu ('+Math.ceil(100*correct/questions.length)+'%)',
       'Nộp lúc '+new Date(ended).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' · Mã bài làm #'+a.id].join('\n');
     run('INSERT INTO exam_mail(id,attempt,summary,due) VALUES(?,?,?,?)',randomBytes(16).toString('hex'),a.id,summary,now());
    }

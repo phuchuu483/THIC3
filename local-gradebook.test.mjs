@@ -57,7 +57,11 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  await call('save',manualD);
  assert.equal((await list()).effective,'D');
  assert.equal((await mine()).auto,null);
- assert.equal((await mine()).effective,'D');
+ const hidden=await mine();
+ assert.equal(hidden.effective,null);
+ assert.equal(hidden.mode,null);
+ assert.equal(hidden.review.grade,null);
+ assert.doesNotMatch(JSON.stringify(hidden),/:"D"/);
  const initial=attempt('testing',1,[1,1,1,null]);
  const adminReport=await mine(teacher.cookie);
  assert.equal(adminReport.average,75);
@@ -113,10 +117,10 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  assert.equal((await mine()).auto,'A');
  await call('save',{...manualD,revision:(await list()).revision,attempts:(await list()).scores.map(s=>s.id)});
  assert.equal((await list()).effective,'D');
- assert.equal((await mine()).review.grade,'D');
+ assert.equal((await mine()).review.grade,null);
  assert.equal((await call('detail')).history[0].grade,'D');
  attempt('testing',2,[0,0]);
- assert.equal((await mine()).effective,'D');
+ assert.equal((await mine()).effective,null);
  assert.equal((await list()).auto,'S');
  await call('save',{revision:(await list()).revision,attempts:(await list()).scores.map(s=>s.id),grade:null,comment:''});
  assert.equal((await list()).effective,'S');
@@ -133,13 +137,15 @@ test('Local admin Testing grades, shuffled choices, overrides and history',async
  assert.equal((await mine()).effective,'C');
  legacy.run(student,course,teacher.body.id,null,'E','old E');
  assert.equal((await list()).grade,'D');
- assert.equal((await mine()).effective,'D');
+ assert.equal((await mine()).review.grade,null);
+ assert.equal((await mine()).review.comment,'old E');
+ assert.equal((await mine()).effective,null);
  assert.deepEqual((await call('detail')).history.slice(0,2).map(r=>r.grade),['D','C']);
  db.exec('UPDATE majors SET active=0');
  assert.equal(await mine(),undefined);
  await call('list',{},400);
  db.exec('UPDATE majors SET active=1');
- assert.equal((await mine()).effective,'D');
+ assert.equal((await mine()).effective,null);
  // The gradebook shortcut must stay inside the selected course and topic.
  const ids=db.prepare('SELECT id FROM questions WHERE course=? ORDER BY slot LIMIT 2').all(course);
  const addWrong=db.prepare('INSERT OR REPLACE INTO mistakes(user,course,question,lesson,snapshot,choice) VALUES(?,?,?,1,?,1)');

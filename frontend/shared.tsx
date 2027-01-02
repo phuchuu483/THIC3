@@ -146,7 +146,9 @@ export function fullNameInput(user?:{first:string;last:string}){
   return input('Họ và tên','fullName',fullName(user),'text',{required:true,maxLength:141,autoComplete:'name'});
 }
 const titleName = () => fullName(state.user);
-const fmtPercent = (n: number | null) => Math.round(n ?? 0) + '%';
+const fmtProgress = (n: number | null) => Math.round(n ?? 0) + '%';
+// Ignore floating-point noise in averages without changing the underlying score.
+const fmtPercent = (n: number | null) => Math.ceil((n ?? 0) - 1e-10) + '%';
 const hourFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1, roundingMode: 'ceil' });
 const fmtTime = (n: number) =>
   [Math.floor(n / 60), n % 60].map((v) => String(Math.max(0, v)).padStart(2, '0')).join(':');
@@ -223,7 +225,7 @@ export {
   actionIcon,
   progress,
   titleName,
-  fmtPercent,
+  fmtPercent, fmtProgress,
   hourFormat,
   fmtTime,
   fmtDate,

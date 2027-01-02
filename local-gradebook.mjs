@@ -93,8 +93,10 @@ export function pupilGrades({query,get,transact},student,role='user'){
    const review=get(`SELECT ${reviewGrade} grade,r.comment,r.stamp,trim(u.last||' '||u.first) author
     FROM testing_reviews r LEFT JOIN users u ON u.id=r.teacher WHERE r.student=? AND r.course=? ORDER BY r.id DESC LIMIT 1`,student,id);
    const assessment=assess(scores,plan);
-   return {id,name,room,lessons:plan.map(p=>p.lesson),scores,...assessment,
-    ...ratingFor(review?.grade,assessment.auto),review:review??null};
+   const hidden=role!=='admin'&&review?.grade==='D';
+   const rating=hidden?{mode:null,effective:null}:ratingFor(review?.grade,assessment.auto);
+   return {id,name,room,lessons:plan.map(p=>p.lesson),scores,...assessment,...rating,
+    review:hidden?{...review,grade:null}:review??null};
   }));
 }
 export function gradebook({get,query,run,transact,fail,now},teacher,data){

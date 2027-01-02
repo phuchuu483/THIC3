@@ -11686,6 +11686,7 @@ dialog.er-student[open][data-status-screen]{
 #lumi-pupil .pg-between{justify-content:space-between}
 #lumi-pupil .pg-course{font-weight:750;display:flex;align-items:center;gap:8px;color:var(--blue)}
 #lumi-pupil .pg-hero{margin:15px 0;position:relative;overflow:hidden;background:linear-gradient(108deg,var(--pale),var(--sky));border:1px solid #b7defc;border-radius:20px;display:flex;align-items:center;gap:18px;padding:22px;min-height:178px}
+#lumi-pupil .pg-award:not([data-grade]){--grade-bg:#e8f3ff;--grade-rim:#91b9e5}
 #lumi-pupil .pg-award{flex:none;width:112px;position:relative;display:grid;place-items:center}
 #lumi-pupil .pg-award b{position:absolute;font-size:48px;line-height:1;top:21px;color:var(--grade-ink);letter-spacing:-2px}
 #lumi-pupil .pg-hero h2{font-size:23px;letter-spacing:-.65px;line-height:1.25;margin-bottom:5px}

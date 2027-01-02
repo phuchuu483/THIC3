@@ -1,7 +1,7 @@
 import {Companion} from './companion';
 import {LumiOpen,LumiAdmin} from './lumi27';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
-import {state,icon} from './shared';
+import {fmtPercent,state,icon} from './shared';
 import {MemberAvatar} from './frames';
 import {StudentOverview} from './student-overview';
 import type {Api} from './studio-model';
@@ -401,7 +401,7 @@ function Classroom({data,send,api,attempt,error,E,load,onMessage,messenger}:{dat
  {tab===0?<div className="lu-grid"><div className="lu-stack">
  <section className="lu-card lu-row lu-compose">{avatar(me)}<button onClick={()=>{E('');W(true)}}>Bạn muốn chia sẻ điều gì?</button><button className="lu-main" onClick={()=>{E('');W(true)}}>✎ Tạo bài viết</button></section>
  {compose&&<Popup title="Tạo bài viết" close={close} error={error}><div className="lu-scroll lu-writing"><div className="lu-row">{avatar(me)}<select aria-label="Loại bài" value={kind} onChange={e=>K(e.target.value)}>{['Hỏi đáp','Mẹo học tập','Chia sẻ'].map(k=><option key={k}>{k}</option>)}</select>
- {!!results.length&&<select aria-label="Kèm kết quả" value={score} onChange={e=>S(+e.target.value)}><option value="0">🏆 Kèm kết quả</option>{results.map(r=><option key={r.id} value={r.id}>{r.name} · {r.mode} {r.lesson} · {Math.round(r.percent)}%</option>)}</select>}</div>
+ {!!results.length&&<select aria-label="Kèm kết quả" value={score} onChange={e=>S(+e.target.value)}><option value="0">🏆 Kèm kết quả</option>{results.map(r=><option key={r.id} value={r.id}>{r.name} · {r.mode} {r.lesson} · {fmtPercent(r.percent)}</option>)}</select>}</div>
  <Editor hint="Bạn muốn hỏi hoặc chia sẻ điều gì với lớp?" bot={data.bot} allowEmpty={!!score} send={async(body,photo)=>{const ok=await send('post',{body,photo,kind,attempt:score});if(ok){S(0);F(0);W(false)}return ok}}/></div></Popup>}
  <Tabs list={['Tất cả','Hỏi đáp','Mẹo học tập','Thành tích','Đã lưu']} value={filter} set={F}/>
  {feed.length?feed.map(entry):<section className="lu-card">Chưa có bài viết ở đây. Bạn có thể mở đầu bằng một câu hỏi nhé!</section>}</div>

@@ -1,7 +1,7 @@
 import {usePlayPage} from './play-pages';
 import {useEffect,useState,useRef} from 'react';
 import {portalName} from '../play-embed.mjs';
-import {icon} from './shared';
+import {fmtPercent,icon} from './shared';
 import {softIcon} from './admin-icons';
 import {Person,PlaySearch,playClock} from './play-person';
 import {Settings} from './play-settings';
@@ -109,7 +109,7 @@ export function PlayAdmin({api}:{api:PlayApi}){
     </tr>)}</tbody></table>{past.pager}
    </>}
    {tab===4&&(detail?<><table><thead><tr>{['Học sinh','Lớp','Bài đã làm','Điểm TB','Lượt chơi','Thời gian','Xu đã chi'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-    <tbody>{scores.visible.map(s=><tr key={s.id}><td data-label="Học sinh">{students.get(s.id)?.name}</td><td data-label="Lớp">{students.get(s.id)?.room}</td><td data-label="Bài đã làm">{s.done}</td><td data-label="Điểm TB">{s.score==null?'—':s.score+'%'}</td><td data-label="Lượt chơi">{s.plays}</td><td data-label="Thời gian">{clock(s.minutes*60000)}</td><td data-label="Xu đã chi">{s.cost}</td></tr>)}</tbody></table>{scores.pager}</>:
+    <tbody>{scores.visible.map(s=><tr key={s.id}><td data-label="Học sinh">{students.get(s.id)?.name}</td><td data-label="Lớp">{students.get(s.id)?.room}</td><td data-label="Bài đã làm">{s.done}</td><td data-label="Điểm TB">{s.score==null?'—':fmtPercent(s.score)}</td><td data-label="Lượt chơi">{s.plays}</td><td data-label="Thời gian">{clock(s.minutes*60000)}</td><td data-label="Xu đã chi">{s.cost}</td></tr>)}</tbody></table>{scores.pager}</>:
     <Charts stats={stats} usage={(d.usage??[]).filter(u=>students.has(u.owner))}/>)}
   </section>}
  </section>
