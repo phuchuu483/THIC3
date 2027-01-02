@@ -25,7 +25,7 @@ function validate(p){
  check(idOK(p?.event)&&integer(p.seq)&&p.seq>0&&typeof p.payload==='string'&&hash(p.payload)===p.digest);
  const a=JSON.parse(p.payload),questions=JSON.parse(a.questions),answers=JSON.parse(a.answers);
  check(integer(a.user)&&integer(a.created)&&integer(a.course)&&typeof a.username==='string'&&typeof a.courseName==='string');
- check(['training','testing','mock'].includes(a.mode)&&integer(a.started)&&integer(a.ended)&&a.ended>=a.started);
+ check(['training','testing'].includes(a.mode)&&integer(a.started)&&integer(a.ended)&&a.ended>=a.started);
  check(Array.isArray(questions)&&questions.length>0&&Array.isArray(answers)&&answers.length===questions.length);
  check(questions.every((q,i)=>integer(q.id)&&integer(q.answer)&&q.answer<choiceCount(q)&&
   (answers[i]===null||(integer(answers[i])&&answers[i]<choiceCount(q)))));
@@ -53,7 +53,7 @@ export function classify(a,account,rows){
  const questions=JSON.parse(a.questions);
  const selected=new Set(questions.map(q=>q.id));
  if(selected.size!==questions.length||rows.length!==questions.length)return 'questions';
- if(a.mode!=='mock'&&(!integer(a.lesson)||!a.lesson||hash(JSON.stringify(rows.map(r=>r.id)))!==a.signature))return 'questions';
+ if((!integer(a.lesson)||!a.lesson||hash(JSON.stringify(rows.map(r=>r.id)))!==a.signature))return 'questions';
  const byId=new Map(rows.map(r=>[r.id,r]));
  for(const q of questions){
   const r=byId.get(q.id);
@@ -69,11 +69,9 @@ const personSQL=`SELECT u.username,u.created,c.name,c.size,
  FROM users u JOIN grants g ON g.user=u.id JOIN courses c ON g.course=c.id
  WHERE u.active=1 AND u.role='user' AND c.active=1 AND u.id=? AND c.id=?`;
 export function checks(a){
- const ids=JSON.stringify(JSON.parse(a.questions).map(q=>q.id));
  const sql='SELECT q.id,q.body,q.options,q.answer FROM questions q JOIN courses c ON c.id=q.course WHERE q.active=1 AND q.course=? AND ';
- return [[personSQL,a.mode,a.started,a.user,a.course],a.mode==='mock'
-  ?[sql+'q.id IN (SELECT value FROM json_each(?))',a.course,ids]
-  :[sql+'q.slot BETWEEN (? - 1)*c.size+1 AND ?*c.size ORDER BY q.slot',a.course,a.lesson,a.lesson]];
+ return [[personSQL,a.mode,a.started,a.user,a.course],
+  [sql+'q.slot BETWEEN (? - 1)*c.size+1 AND ?*c.size ORDER BY q.slot',a.course,a.lesson,a.lesson]];
 }
 const pending="SELECT event,payload FROM lumi_inbox WHERE state='pending' ORDER BY received LIMIT 10";
 const decide="UPDATE lumi_inbox SET state=? WHERE event=? AND state='pending'";

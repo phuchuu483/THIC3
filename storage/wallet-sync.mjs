@@ -54,7 +54,7 @@ function settle(db,a){
  }
  const legacy=get('SELECT points FROM attempt_points WHERE id=?',id)?.points;
  if(legacy&&!draft)for(const table of ['point_balance','rank_points'])run('UPDATE '+table+' SET amount=amount+? WHERE owner=?',legacy,user);
- if(answered&&mode!=='mock')run('INSERT OR IGNORE INTO Streak VALUES(?,?)',user,day);
+ if(answered)run('INSERT OR IGNORE INTO Streak VALUES(?,?)',user,day);
  const receipt=wallet.learning.settle({...a,id},correct,size,answered,ended,baseline);
  wallet.awardBonuses(user,course);
  receipt();

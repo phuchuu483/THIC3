@@ -32,7 +32,7 @@ export async function saveProgress(db,id,key,data) {
  }
  const now=Date.now();
  const update=db.prepare(`UPDATE attempts SET ${changes.join(',')} WHERE id=? AND started=? AND signature=?
-  AND ended IS NULL AND (deadline IS NULL OR deadline>?) AND ${bounds.join(' AND ')}
+  AND mode IN ('training','testing') AND ended IS NULL AND (deadline IS NULL OR deadline>?) AND ${bounds.join(' AND ')}
   AND EXISTS (SELECT 1 FROM sessions s JOIN users u ON u.id=s.user JOIN courses c ON c.id=attempts.course
    WHERE s.key=? AND s.expires>? AND u.active=1 AND c.active=1 AND u.id=attempts.user
    AND (u.role='admin' OR EXISTS (SELECT 1 FROM grants g WHERE g.user=u.id AND g.course=c.id)))

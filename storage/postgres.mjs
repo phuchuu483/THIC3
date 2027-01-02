@@ -212,11 +212,11 @@ export async function migrate(db,pg,schema){
    }
    // Only translate the known scoring rule. A changed rule requires review.
    const view=db.prepare("SELECT sql FROM sqlite_schema WHERE type='view' AND name='attempt_points'").get();
-   if(view?.sql.replace(/\s+/g,' ').trim()===`CREATE VIEW attempt_points AS SELECT id,user,correct * CASE WHEN correct=json_array_length(questions) THEN 20 ELSE 10 END AS points FROM attempts WHERE ended IS NOT NULL AND mode IN ('testing','mock')`){
+   if(view?.sql.replace(/\s+/g,' ').trim()===`CREATE VIEW attempt_points AS SELECT id,user,correct * CASE WHEN correct=json_array_length(questions) THEN 20 ELSE 10 END AS points FROM attempts WHERE ended IS NOT NULL AND mode='testing'`){
     await pg.query(`CREATE VIEW ${target('attempt_points')} AS
      SELECT id,"user",correct * CASE WHEN correct=CASE WHEN json_typeof(questions::json)='array'
       THEN json_array_length(questions::json) WHEN questions IS NOT NULL THEN 0 END THEN 20 ELSE 10 END AS points
-     FROM ${target('attempts')} WHERE ended IS NOT NULL AND mode IN ('testing','mock')`);
+     FROM ${target('attempts')} WHERE ended IS NOT NULL AND mode='testing'`);
     const source=db.prepare('SELECT * FROM attempt_points ORDER BY id');
     source.setReadBigInts(true);
     const digest=r=>hash([r.id,r.user,r.points].map(v=>v===null?null:String(v)));

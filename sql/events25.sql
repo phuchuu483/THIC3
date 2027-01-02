@@ -7,7 +7,7 @@ BEGIN
  INSERT INTO lumi_outbox25(uid,rev) VALUES(NEW.a,CAST(unixepoch('subsec')*1000 AS INTEGER)),(NEW.b,CAST(unixepoch('subsec')*1000 AS INTEGER))
  ON CONFLICT(uid) DO UPDATE SET rev=max(rev+1,excluded.rev);
 END;
-CREATE TRIGGER IF NOT EXISTS lumi27_exam AFTER INSERT ON attempts WHEN NEW.ended IS NULL AND NEW.mode IN ('testing','mock')
+CREATE TRIGGER IF NOT EXISTS lumi27_exam AFTER INSERT ON attempts WHEN NEW.ended IS NULL AND NEW.mode='testing'
 BEGIN
  INSERT INTO lumi_outbox25(uid,rev) VALUES(NEW.user,CAST(unixepoch('subsec')*1000 AS INTEGER))
  ON CONFLICT(uid) DO UPDATE SET rev=max(rev+1,excluded.rev);

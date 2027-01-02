@@ -54,7 +54,7 @@ db.exec([
  'CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users(id), sender INTEGER NOT NULL REFERENCES users(id), reply INTEGER NOT NULL, body TEXT NOT NULL, sent INTEGER NOT NULL);',
  'CREATE INDEX IF NOT EXISTS chat_messages_owner ON chat_messages(owner,id);',
  'CREATE TABLE IF NOT EXISTS courses (id INTEGER PRIMARY KEY, name TEXT NOT NULL, size INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);',
- 'CREATE TABLE IF NOT EXISTS course_timing (course INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE, mock_minutes INTEGER NOT NULL DEFAULT 60, testing_minutes INTEGER);',
+ 'CREATE TABLE IF NOT EXISTS course_timing (course INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE, testing_minutes INTEGER);',
  'CREATE TABLE IF NOT EXISTS grants (user INTEGER REFERENCES users(id), course INTEGER REFERENCES courses(id), PRIMARY KEY(user,course));',
  "CREATE TABLE IF NOT EXISTS questions (id INTEGER PRIMARY KEY, course INTEGER REFERENCES courses(id), slot INTEGER NOT NULL, body TEXT NOT NULL, options TEXT NOT NULL, answer INTEGER NOT NULL, explanation TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1, UNIQUE(course,slot));",
  'CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, user INTEGER REFERENCES users(id), course INTEGER REFERENCES courses(id), lesson INTEGER, signature TEXT NOT NULL, mode TEXT NOT NULL, questions TEXT NOT NULL, answers TEXT NOT NULL, marks TEXT NOT NULL, position INTEGER NOT NULL, started INTEGER NOT NULL, deadline INTEGER, ended INTEGER, correct INTEGER, percent REAL);',
@@ -94,7 +94,7 @@ db.exec(readFileSync(new URL('storage/exchange.sql',root),'utf8'));
 // Some restored databases have settlement triggers but no supporting view.
 db.exec(`CREATE VIEW IF NOT EXISTS attempt_points AS
  SELECT id,user,correct * CASE WHEN correct=json_array_length(questions) THEN 20 ELSE 10 END AS points
- FROM attempts WHERE ended IS NOT NULL AND mode IN ('testing','mock')`);
+ FROM attempts WHERE ended IS NOT NULL AND mode='testing'`);
 if (!get('SELECT id FROM users LIMIT 1')) {
  const custom = lookupDemo?randomBytes(32).toString('hex'):process.env.STUDY_ADMIN_PASSWORD;
  if (!localOnly && (!custom || custom.length < 12)) {

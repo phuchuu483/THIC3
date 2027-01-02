@@ -17,7 +17,7 @@ const bands=[1,5,10,15,20,30,40,50,75];
 const defaults={
  honors:honorDefaults,
  ...extraDefaults,
- testing:10,mock:10,trainingXP:20,trainingCorrect:2,testingXP:10,mockXP:10,
+ testing:10,trainingXP:20,trainingCorrect:2,testingXP:10,
  second:50,third:25,later:10,trainingCoins:3,testingCoins:10,levelCoins:0,weekCoins:50,
  costs:[100,150,200,250,350,500,700,1000,1500],
  gifts:[5,10,15,20,30,40,50,75,100].map(level=>({level,coins:level*2,product:''})),
@@ -116,7 +116,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    event:liveEvent(get,r.event,owner,course,clock()),rest,wrong,honorsEnabled:r.honors.enabled,
    makeup:rest.planned?null:makeup({get,run},owner,timeline(owner),rest.day),
    needed,current:level===100?needed:Math.floor(fraction*needed+1e-8),
-   testing:r.testing,mock:r.mock,trainingXP:r.trainingXP,trainingCorrect:r.trainingCorrect,testingXP:r.testingXP,mockXP:r.mockXP,
+   testing:r.testing,trainingXP:r.trainingXP,trainingCorrect:r.trainingCorrect,testingXP:r.testingXP,
    rates:[100,r.second,r.third,r.later],history:query('SELECT stamp,title,points,xp,rate,details FROM learning_log WHERE owner=? ORDER BY id DESC LIMIT 20',owner)};
  }
  function grant(owner,entry,title,amount,time,course=null){
@@ -156,7 +156,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    FROM attempts a WHERE user=? AND ended BETWEEN ? AND ? ORDER BY started`,owner,Math.min(week,month)*dayMs-offset,time);
   const daily=rows.filter(a=>dayOf(a.ended)===today);
   const weekly=rows.filter(a=>dayOf(a.ended)>=week);
-  const monthly=rows.filter(a=>dayOf(a.ended)>=month&&a.answered&&a.mode!=='mock');
+  const monthly=rows.filter(a=>dayOf(a.ended)>=month&&a.answered);
   let end=today*dayMs-offset,total=0;
   for(const a of daily){total+=Math.max(0,a.ended-Math.max(end,a.started));end=Math.max(end,a.ended)}
   const distinct=arr=>new Set(arr.map(a=>a.course+':'+a.lesson)).size;
@@ -200,7 +200,7 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
  function settle(a,correct,size,answered,time,s){
   const r=policy(get),{user:owner,course,mode,lesson}=a,perfect=correct===size;
   const since=get('SELECT coalesce(max(rowid),0) n FROM student_rewards').n;
-  if(answered&&mode!=='mock')protection({get,run,fail},owner,time,r,'auto');
+  if(answered)protection({get,run,fail},owner,time,r,'auto');
   // settle runs once inside the transaction that closes the attempt.
   const recovery=answered&&mode==='training'&&lesson!=null
    ?makeup({get,run},owner,timeline(owner),dayOf(time),true):null;
@@ -218,11 +218,11 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
    if(points!==legacy)for(const table of ['point_balance','rank_points'])
     run('UPDATE '+table+' SET amount=amount+? WHERE owner=?',points-legacy,owner);
   }
-  const title=(training?'Training':mode==='mock'?'Thi thử':'Testing')+(lesson?' · Bài '+lesson:'');
+  const title=(training?'Training':'Testing')+(lesson?' · Bài '+lesson:'');
   if(lesson!=null&&((training&&answered)||(mode==='testing'&&correct*100>=size*90)))
    grant(owner,'earn:'+course+':'+lesson+':'+mode,title,training?r.trainingCoins:r.testingCoins,time,course);
   const base=training?(answered?r.trainingXP+correct*r.trainingCorrect:0):correct*r[mode+'XP']*factor;
-  if(answered&&mode!=='mock'&&lesson!=null){
+  if(answered&&lesson!=null){
    const welcome=welcomeBonus(get,owner,a.id);
    if(welcome)grant(owner,'welcome:lesson','Hoàn thành bài đầu tiên',welcome,time,course);
   }
@@ -230,9 +230,9 @@ export function progression({get,query,run,fail,transact,rewardNotice,clock,stre
   const {awards}=missions(owner,time,r,a);
   const days=streak(owner).current;
   if(recovery&&recovery.done===recovery.target)recovery.restored=days;
-  if(answered&&(mode==='testing'&&perfect||mode!=='mock'&&(s.newDay||recovery?.restored)))
-   awardPlay(get,run,owner,time,mode==='testing'&&perfect,mode!=='mock'&&(s.newDay||recovery?.restored)?days:0);
-  if(answered&&mode!=='mock'&&days>0&&(s.newDay||recovery?.restored)){
+  if(answered&&(mode==='testing'&&perfect||(s.newDay||recovery?.restored)))
+   awardPlay(get,run,owner,time,mode==='testing'&&perfect,(s.newDay||recovery?.restored)?days:0);
+  if(answered&&days>0&&(s.newDay||recovery?.restored)){
    const mark=r.marks.find(m=>m.days===days);
    if(mark&&grant(owner,'streak:'+days,'Chuỗi '+days+' ngày',mark.coins,time)){
     if(mark.product)giveItem(owner,mark.product,time);

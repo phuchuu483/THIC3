@@ -17,7 +17,6 @@ const featureKeys = [
   'calendar',
   'training',
   'testing',
-  'mock',
   'review',
   'stats',
   'assistant',

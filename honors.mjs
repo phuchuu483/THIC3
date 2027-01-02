@@ -34,7 +34,7 @@ export function claimHonor({get,query,run},owner,course,time,h){
    JOIN grants g ON g.user=a.user AND g.course=a.course
    LEFT JOIN learning_log l ON l.attempt=a.id AND l.owner=a.user
    LEFT JOIN attempt_points p ON p.id=a.id AND l.points IS NULL
-   WHERE a.course=? AND a.mode IN ('testing','mock') AND a.ended>=? AND a.ended<?
+   WHERE a.course=? AND a.mode='testing' AND a.ended>=? AND a.ended<?
    GROUP BY a.user
   ) SELECT s.id,trim(u.last||' '||u.first) name,s.points FROM scores s JOIN users u ON u.id=s.id
   WHERE s.points>0 AND s.points=(SELECT max(points) FROM scores) ORDER BY name,s.id`,course,start,end);

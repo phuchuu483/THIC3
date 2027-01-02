@@ -178,7 +178,7 @@ export function stationAdmin({run,get,fail},data,now){
 // The device response never contains names, cookies, identifiers or other stations.
 const select=`SELECT m.id,m.name,m.owner,m.until_ms,p.stamp,a1.instance,a1.stamp agentStamp,x.instance exitInstance,x.until_ms exitUntil,s.expires,s.id ticket,s.device,(SELECT station FROM play_windows WHERE id=s.id) bound,s.title,s.game,c.room,
  (SELECT enabled FROM play_auto WHERE station=m.id) automatic,
- EXISTS(SELECT 1 FROM attempts a WHERE a.user=m.owner AND a.mode IN ('testing','mock') AND a.ended IS NULL AND (a.deadline IS NULL OR a.deadline>?)) testing,
+ EXISTS(SELECT 1 FROM attempts a WHERE a.user=m.owner AND a.mode='testing' AND a.ended IS NULL AND (a.deadline IS NULL OR a.deadline>?)) testing,
  (SELECT json_extract(body,'$.enabled') FROM play_config WHERE id=1) enabled,
  (SELECT value FROM play_config,json_each(body,'$.games') WHERE play_config.id=1 AND json_extract(value,'$.id')=s.game LIMIT 1) definition,
  EXISTS(SELECT 1 FROM play_config,json_each(body,'$.locked') WHERE play_config.id=1 AND value=coalesce(c.room,'')) locked

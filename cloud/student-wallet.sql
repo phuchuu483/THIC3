@@ -28,7 +28,7 @@ INSERT OR IGNORE INTO rank_coins
 -- Score the question snapshot for each attempt, even after the course size changes.
 CREATE VIEW IF NOT EXISTS attempt_points AS
  SELECT id,user,correct * CASE WHEN correct=json_array_length(questions) THEN 20 ELSE 10 END AS points
- FROM attempts WHERE ended IS NOT NULL AND mode IN ('testing','mock');
+ FROM attempts WHERE ended IS NOT NULL AND mode='testing';
 
 INSERT OR IGNORE INTO rank_points SELECT id,0 FROM users;
 INSERT OR IGNORE INTO point_balance SELECT id,0 FROM users;
@@ -56,7 +56,7 @@ END;
 
 DROP TRIGGER IF EXISTS wallet_completed;
 CREATE TRIGGER IF NOT EXISTS wallet_exam_points AFTER UPDATE OF ended ON attempts
-WHEN OLD.ended IS NULL AND NEW.ended IS NOT NULL AND NEW.mode IN ('testing','mock') BEGIN
+WHEN OLD.ended IS NULL AND NEW.ended IS NOT NULL AND NEW.mode='testing' BEGIN
  UPDATE point_balance SET amount=amount+(SELECT points FROM attempt_points WHERE id=NEW.id) WHERE owner=NEW.user;
  UPDATE rank_points SET amount=amount+(SELECT points FROM attempt_points WHERE id=NEW.id) WHERE owner=NEW.user;
 END;

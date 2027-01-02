@@ -18,7 +18,7 @@ const values=a=>columns.split(',').map(n=>a[n]);
 const same=(a,b)=>a.signature===b.signature&&a.lesson===b.lesson&&a.deadline===b.deadline&&a.questions===b.questions;
 
 function verify(db,a){
- ensure(['training','testing','mock'].includes(a.mode)&&Number.isSafeInteger(a.started)&&a.started<=Date.now()+300000);
+ ensure(['training','testing'].includes(a.mode)&&Number.isSafeInteger(a.started)&&a.started<=Date.now()+300000);
  ensure(a.mode==='training'?a.deadline===null:Number.isSafeInteger(a.deadline)&&a.deadline>Date.now());
  const qs=JSON.parse(a.questions),answers=JSON.parse(a.answers),marks=JSON.parse(a.marks);
  const index=i=>Number.isSafeInteger(i)&&i>=0&&i<qs.length;

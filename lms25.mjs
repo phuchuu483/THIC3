@@ -14,7 +14,7 @@ const claimsSQL=`SELECT u.id,trim(u.last||' '||u.first) AS display,p.room, v.id 
  AND p.muted=0 AND q.muted=0 AND length(trim(p.room))>0
  AND NOT EXISTS (SELECT 1 FROM club_config WHERE id=1 AND COALESCE(json_extract(data,'$.enabled'),0)<>1)
  AND NOT EXISTS (SELECT 1 FROM attempts WHERE user IN (u.id,v.id) AND ended IS NULL
- AND mode IN ('testing','mock') AND (deadline IS NULL OR deadline>?))`;
+ AND mode='testing' AND (deadline IS NULL OR deadline>?))`;
 const school={issuer:'lumi-lms-school-27',audience:'lumi-chat-school-27',revoke:'lumi-revoke-school-27',origin:'https://lumi-school27.mkhoi3241.workers.dev'};
 export async function onRequestPost({request,env,body},contract=school){
  const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'};

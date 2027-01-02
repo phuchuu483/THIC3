@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 export const catalog=[
  ['majors','id,name','id'],
  ['courses','id,name,size,active,major','id'],
- ['course_timing','course,mock_minutes,testing_minutes','course'],
+ ['course_timing','course,testing_minutes','course'],
  ['users','id,username,first,last,email,password,created,active,chat_allowed','id'," WHERE role='user'"],
  ['questions','id,course,slot,body,options,answer,explanation,source,active','id'],
  ['grants','user,course','user,course'," WHERE user IN (SELECT id FROM users WHERE role='user')"]

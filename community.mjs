@@ -96,7 +96,7 @@ export function community({get,query,run,fail,now,notifyChat,access,wallet,guard
  }
  const self=get('SELECT * FROM club_people WHERE id=?',me);
  const room=self?.room;
- const exam=id=>get("SELECT 1 FROM attempts WHERE user=? AND ended IS NULL AND mode IN ('testing','mock') AND (deadline IS NULL OR deadline>? ) LIMIT 1",id,t);
+ const exam=id=>get("SELECT 1 FROM attempts WHERE user=? AND ended IS NULL AND mode='testing' AND (deadline IS NULL OR deadline>? ) LIMIT 1",id,t);
  const lock=!cfg.enabled?'Cộng đồng đang tạm đóng.':!room?'Bạn chưa được xếp lớp. Hãy nhờ giáo viên thêm bạn vào lớp.':exam(me)?'Chế độ tập trung · Hãy hoàn tất bài Testing trước khi vào Cộng đồng.':'';
  if(!d&&url.searchParams.has('student')){
   const id=Number(url.searchParams.get('student')),course=Number(url.searchParams.get('course'));

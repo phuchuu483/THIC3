@@ -101,7 +101,7 @@ function userOf(req) {
 }
 const cleanUser = user => ({ ...(lookupFactory&&user.role==="admin"?{localGrades:true}:{}), ...(lookupFactory&&user.role==="user"?{pupilGrades:true}:{}), ...(rooms?{examRooms:true}:{}),id:user.id, first:user.first, last:user.last, username:user.username, email:user.email, role:user.role });
 const publicCookie = (value, seconds) => 'study_session=' + value + '; Path=/; HttpOnly; SameSite=Lax' + (seconds === null ? '' : '; Max-Age=' + seconds) + (secureCookie ? '; Secure' : '');
-const courseFields='c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds';
+const courseFields='c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds';
 const courseFrom=' FROM courses c LEFT JOIN course_timing t ON t.course=c.id';
 function access(user,id){
  const admin=user.role==='admin';
@@ -203,7 +203,7 @@ function summary(a,size) {
 }
 function attemptOf(user,id) {
  const row = get('SELECT * FROM attempts WHERE id=? AND user=?',id,user.id);
- if (!row) fail(404,'Không tìm thấy lượt làm.');
+ if (!row || !['training','testing'].includes(row.mode)) fail(404,'Không tìm thấy lượt làm.');
  access(user,row.course);
  return row;
 }
@@ -221,12 +221,12 @@ function finish(candidate, time = now()) {
   changed=true;
   const correct = questions.filter((q,i)=>answers[i] === q.answer).length;
   run('UPDATE attempts SET ended=?,correct=?,percent=? WHERE id=?',Math.min(time,a.deadline ?? time),correct,100*correct/questions.length,a.id);
-  if (a.mode === 'testing' || a.mode === 'mock') {
+  if (a.mode === 'testing') {
    const student=get("SELECT trim(last||' '||first) AS name,username FROM users WHERE id=? AND role='user'",a.user);
    if(student){
     run("INSERT INTO admin_exam_alerts(viewer,attempt) SELECT id,? FROM users WHERE role='admin' AND active=1",a.id);
     const course=get('SELECT name FROM courses WHERE id=?',a.course).name;
-    const mode=a.mode==='mock'?'Thi thử':'Testing · Bài '+a.lesson;
+    const mode='Testing · Bài '+a.lesson;
     const ended=Math.min(time,a.deadline??time);
     const summary=[student.name+' ('+student.username+')',course+' · '+mode,'Đúng '+correct+'/'+questions.length+' câu ('+Math.round(100*correct/questions.length)+'%)',
       'Nộp lúc '+new Date(ended).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' · Mã bài làm #'+a.id].join('\n');
@@ -259,7 +259,7 @@ function finish(candidate, time = now()) {
 }
 function expire(a) { return !a.ended && a.deadline && a.deadline <= now() ? finish(a) : a; }
 function expireDue(user, course) {
- for (const a of query('SELECT * FROM attempts WHERE user=? AND course=? AND ended IS NULL AND deadline<=?',user.id,course.id,now())) finish(a);
+ for (const a of query('SELECT * FROM attempts WHERE user=? AND course=? AND mode=\'testing\' AND ended IS NULL AND deadline<=?',user.id,course.id,now())) finish(a);
 }
 function visibleQuestion(q, mode, graded) {
  const { answer, explanation, source, previous, ...visible } = q;
@@ -280,8 +280,8 @@ function visibleAttempt(a) {
 function start(user,data) {
  const course = access(user,data.course);
  studio.requireFeature(course.id,data.mode);
- if (!['training','testing','mock'].includes(data.mode)) fail(400,'Chế độ làm bài không hợp lệ.');
- const lesson = data.mode === 'mock' ? null : count(data.lesson,1,100000,'Số bài');
+ if (!['training','testing'].includes(data.mode)) fail(400,'Chế độ làm bài không hợp lệ.');
+ const lesson = count(data.lesson,1,100000,'Số bài');
  if(lesson>1 && user.role!=='admin' && usesSparkPractice(course)){
   const target=skillHome(user,course).lessons.find(l=>l.number===lesson);
   if(target?.lockedBy)fail(403,'Cần đạt trên 70% Testing ở Bài '+target.lockedBy+' để học tiếp.');
@@ -293,23 +293,14 @@ function start(user,data) {
   const previous=resume();
   if(previous)return visibleAttempt(expire(previous));
  }
- let chosen;
- if (data.mode === 'mock') {
-  const total=get('SELECT COUNT(*) AS n FROM questions WHERE course=? AND active=1',course.id).n;
-  if (!total) fail(400,'Môn này chưa có câu hỏi đang mở.');
-  const size=count(data.size===undefined?Math.min(50,total):data.size,1,total,'Số câu thi thử');
-  chosen=query('SELECT * FROM questions WHERE id IN (SELECT id FROM questions WHERE course=? AND active=1 ORDER BY random() LIMIT ?)',course.id,size).map(q=>snapshot(q,course.size));
-  shuffle(chosen);
- } else {
-  chosen=query('SELECT * FROM questions WHERE course=? AND active=1 AND slot BETWEEN ? AND ? ORDER BY slot',course.id,(lesson-1)*course.size+1,lesson*course.size).map(q=>snapshot(q,course.size));
- }
+ let chosen=query('SELECT * FROM questions WHERE course=? AND active=1 AND slot BETWEEN ? AND ? ORDER BY slot',course.id,(lesson-1)*course.size+1,lesson*course.size).map(q=>snapshot(q,course.size));
  if (!chosen.length) fail(400,'Bài này chưa có câu hỏi đang mở.');
  const signature=signatureFor(chosen);
  if(scopedPractice){
   const previous=resume(signature);
   if(previous)return visibleAttempt(previous);
  }
- if(data.mode!=='mock'){
+ {
   const last=get(`SELECT questions FROM attempts WHERE user=? AND course=? AND mode=? AND lesson=? AND ended IS NOT NULL
    ORDER BY started DESC,id DESC LIMIT 1`,user.id,course.id,data.mode,lesson);
   const prior=last?parse(last.questions):undefined;
@@ -326,7 +317,7 @@ function start(user,data) {
   marks=chosen.flatMap((q,i)=>saved.has(q.id)?[i]:[]);
  }
  const started = now();
- const duration = data.mode === 'mock' ? (course.mock_minutes??60)*60 : data.mode === 'testing' ? chosen.length*(course.testing_seconds??90) : null;
+ const duration = data.mode === 'testing' ? chosen.length*(course.testing_seconds??90) : null;
  const id = Number(run('INSERT INTO attempts(user,course,lesson,signature,mode,questions,answers,marks,position,started,deadline) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
   user.id,course.id,lesson,signature,data.mode,json(chosen),json(chosen.map(()=>null)),json(marks),0,started,duration ? started+duration*1000 : null).lastInsertRowid);
  notifyChat(null,'submission');
@@ -343,7 +334,7 @@ function skillHome(user, course) {
   WHERE a.user=? AND a.course=? AND a.mode='training'
   AND json_extract(a.answers,'$['||item.key||']') IS NOT NULL
  `,user.id,course.id).map(row=>row.id)):null;
- const sessions = query('SELECT mode,lesson,started,ended,percent,signature FROM attempts WHERE user=? AND course=? ORDER BY id DESC',user.id,course.id);
+ const sessions = query('SELECT mode,lesson,started,ended,percent,signature FROM attempts WHERE user=? AND course=? AND mode IN (\'training\',\'testing\') ORDER BY id DESC',user.id,course.id);
  const tests = sessions.filter(a=>a.ended && a.mode === 'testing');
  const lessons = Array.from(groupsFor(items),([number,questions])=>{
   const signature=signatureFor(questions);
@@ -361,7 +352,7 @@ function skillHome(user, course) {
   LEFT JOIN questions q ON q.id=m.question AND q.course=m.course WHERE m.user=? AND m.course=? GROUP BY 1 ORDER BY 1`,course.size,course.size,user.id,course.id);
  const allDays = new Map();
  const calendar = {};
- for (const a of sessions.filter(a=>a.ended && a.mode!=='mock')) {
+ for (const a of sessions.filter(a=>a.ended)) {
   const day = dateOf(a.ended);
   const key = day + ':' + a.lesson;
   const number = (allDays.get(key)||0)+1;
@@ -378,16 +369,15 @@ function skillHome(user, course) {
  }
  const ranking=ui?.flags?.ranking && ui.widgets.includes('ranking') ? query(
   "SELECT u.first AS name,ROUND(AVG(a.percent),1) AS score FROM attempts a JOIN users u ON u.id=a.user WHERE a.course=? AND a.ended IS NOT NULL AND a.mode='testing' AND u.active=1 GROUP BY u.id ORDER BY score DESC,COUNT(*) DESC,u.id LIMIT 10",course.id) : [];
- return { ui, ranking, course, lessons, wrong, calendar, bank:items.length, mockPending:sessions.some(a=>a.mode==='mock'&&!a.ended),
+ return { ui, ranking, course, lessons, wrong, calendar, bank:items.length,
   stats:{ count:tests.length, attempts:sessions.filter(a=>a.ended).length, best:tests.reduce((best,a)=>Math.max(best,a.percent),0), reviewCount:wrong.reduce((sum,item)=>sum+item.total,0),
    completionPercent:lessons.length?100*lessons.filter(l=>l.completed).length/lessons.length:0,
    studyHours:sessions.reduce((ms,a)=>ms+(a.ended?Math.max(0,a.ended-a.started):0),0)/3_600_000 } };
 }
 function attemptsHistory(user,course,url) {
  expireDue(user,course);
- const mock = url.searchParams.get('mode')==='mock';
- const lesson = mock ? null : Number(url.searchParams.get('lesson'));
- return query('SELECT id,course,lesson,mode,started,ended,correct,percent,json_array_length(marks) AS bookmarkCount,json_array_length(answers) AS size FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ? AND ended IS NOT NULL ORDER BY ended DESC,id DESC',user.id,course.id,mock?'mock':'testing',lesson).map(a=>({...summary(a,a.size),bookmarkCount:a.bookmarkCount}));
+ const lesson = Number(url.searchParams.get('lesson'));
+ return query('SELECT id,course,lesson,mode,started,ended,correct,percent,json_array_length(marks) AS bookmarkCount,json_array_length(answers) AS size FROM attempts WHERE user=? AND course=? AND mode=? AND lesson IS ? AND ended IS NOT NULL ORDER BY ended DESC,id DESC',user.id,course.id,'testing',lesson).map(a=>({...summary(a,a.size),bookmarkCount:a.bookmarkCount}));
 }
 function reviewItems(user,course,url) {
  const attempt = url.searchParams.get('attempt');
@@ -414,7 +404,7 @@ function adminData(summary=false) {
  return {
   giftcodes:gifts.list(),
   majors:query('SELECT m.id,m.name,(SELECT banner FROM major_banners WHERE major=m.id) AS banner,COUNT(c.id) AS total FROM majors m LEFT JOIN courses c ON c.major=m.id GROUP BY m.id ORDER BY m.name'),
-  courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.mock_minutes,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
+  courses:query('SELECT c.*,(SELECT logo FROM course_logos WHERE course=c.id) AS logo,m.name AS majorName,t.testing_minutes,CAST(ROUND(t.testing_minutes*60) AS INTEGER) AS testing_seconds, COUNT(CASE WHEN q.active=1 THEN 1 END) AS total, COALESCE(MAX(q.slot),0) AS extent FROM courses c JOIN majors m ON m.id=c.major LEFT JOIN course_timing t ON t.course=c.id LEFT JOIN questions q ON c.id=q.course GROUP BY c.id ORDER BY c.id'),
   ...(summary?{questions:[],questionCount:get('SELECT COUNT(*) AS n FROM questions')?.n??0}:{questions:adminQuestions()}),
   users:wallet.withStreaks(query('SELECT id,username,first,last,email,role,created,active,seen,('+onlineSql+') AS online, (SELECT amount FROM point_balance WHERE owner=users.id) AS points, (SELECT amount FROM coin_balance WHERE owner=users.id) AS coins, '+equippedAvatar+' FROM users ORDER BY id',now()-90_000,now())).map(u=>({...u, grants:grants.get(u.id)??[]}))
  };
@@ -422,8 +412,7 @@ function adminData(summary=false) {
 function courseWrite(data,id) {
  const name = required(data.name,'Tên môn học');
  const size = count(data.size,20,50,'Số câu mỗi bài');
- const timing=data.mockMinutes!==undefined || data.testingMinutes!==undefined || data.testingSeconds!==undefined;
- const mock=timing?count(data.mockMinutes,1,1440,'Thời gian thi thử'):60;
+ const timing=data.testingMinutes!==undefined || data.testingSeconds!==undefined;
  // Keep existing minute-based records readable and accept older clients.
  let testing=null;
  if (data.testingSeconds!=null) testing=count(data.testingSeconds,1,86400,'Thời gian Testing (giây/câu)')/60;
@@ -446,7 +435,7 @@ function courseWrite(data,id) {
  if (!get('SELECT id FROM courses WHERE id=?',id)) fail(404,'Không tìm thấy môn học.');
  if(logo===undefined)run('INSERT OR IGNORE INTO course_logos(course,logo) VALUES(?,?)',id,suggestedLogo(previous?.name??name));
  else run('INSERT INTO course_logos(course,logo) VALUES(?,?) ON CONFLICT(course) DO UPDATE SET logo=excluded.logo',id,logo);
- if (timing) run('INSERT INTO course_timing(course,mock_minutes,testing_minutes) VALUES (?,?,?) ON CONFLICT(course) DO UPDATE SET mock_minutes=excluded.mock_minutes,testing_minutes=excluded.testing_minutes',id,mock,testing);
+ if (timing) run('INSERT INTO course_timing(course,testing_minutes) VALUES (?,?) ON CONFLICT(course) DO UPDATE SET testing_minutes=excluded.testing_minutes',id,testing);
  return { id };
  });
 }
@@ -722,7 +711,7 @@ function restoreMistakes(owner,course,wrong){
      ROW_NUMBER() OVER (PARTITION BY item.value->>'$.id' ORDER BY a.ended DESC,a.id DESC) AS rank
     FROM attempts a JOIN courses c ON c.id=a.course JOIN json_each(a.questions) item
     JOIN json_each(a.answers) ans ON ans.key=item.key LEFT JOIN questions q ON q.id=item.value->>'$.id'
-    WHERE a.user=? AND a.course=? AND a.ended IS NOT NULL AND a.mode IN ('testing','mock')
+    WHERE a.user=? AND a.course=? AND a.ended IS NOT NULL AND a.mode='testing'
      AND item.value->>'$.id' IN (SELECT value FROM json_each(?)) AND ans.value IS NOT (item.value->>'$.answer')
    ) WHERE rank=1`,owner,course,owner,course,ids);
 
@@ -1463,7 +1452,7 @@ async function api(req,res,url,user,data) {
     if (search) {
      const term=searchText(search);
      const candidates=query(`SELECT a.id,u.last||' '||u.first||' '||u.username||' '||c.name||' '||
-      CASE WHEN a.lesson IS NULL THEN 'Thi thử' ELSE 'Bài '||a.lesson END||' '||a.mode AS label
+      'Bài '||a.lesson||' '||a.mode AS label
       FROM attempts a JOIN courses c ON c.id=a.course JOIN users u ON u.id=a.user WHERE `+where.join(' AND '),...args);
      where.push('a.id IN (SELECT value FROM json_each(?))');
      args.push(json(candidates.filter(row=>searchText(row.label).includes(term)).map(row=>row.id)));
@@ -1755,7 +1744,7 @@ async function api(req,res,url,user,data) {
  }
  fail(404,'Không tìm thấy chức năng.');
 }
-function expireAll(){ rooms?.sweep(); for (const a of query('SELECT * FROM attempts WHERE ended IS NULL AND deadline<=?',now())) finish(a); }
+function expireAll(){ rooms?.sweep(); for (const a of query('SELECT * FROM attempts WHERE mode=\'testing\' AND ended IS NULL AND deadline<=?',now())) finish(a); }
 if(localReady){
  const runtime={get,run,query,transact,userOf,expireAll,queuePush};
  const ready=localReady;

@@ -17,7 +17,7 @@ export function awardPlay(get,run,owner,time,perfect,streak){
 
 export function settings(data,integer,check){
  const {progressive,mode,refund,milestones,windows}=data;
- check(typeof progressive==='boolean'&&typeof refund==='boolean'&&['all','training','testing','mock'].includes(mode));
+ check(typeof progressive==='boolean'&&typeof refund==='boolean'&&['all','training','testing'].includes(mode));
  check(Array.isArray(milestones)&&milestones.length===6);
  const minutes=n=>{check(n%5===0,'Số phút tặng phải chia hết cho 5.');return integer(n,0,15)};
  check(Array.isArray(windows)&&windows.length<=60,'Tối đa 60 khung giờ.');
@@ -45,12 +45,12 @@ export function schedule(cfg,owner,room,time){
 export function offers({get,query},cfg,owner,time,dayStart,room,trial){
  const slot=trial?{}:schedule(cfg,owner,room,time);
  const perks=trial?[]:query('SELECT source,kind,value,expires FROM play_perks WHERE owner=? AND used IS NULL AND expires>? ORDER BY expires,source',owner,time);
- const pass=cfg.progressive?get(`SELECT count(DISTINCT course||':'||coalesce(lesson,'mock')) n FROM attempts
-  WHERE user=? AND ended BETWEEN ? AND ? AND percent>=? AND (?='all' OR mode=?)`,owner,dayStart,time,cfg.score,cfg.mode,cfg.mode).n:
-  get("SELECT count(*) n FROM attempts WHERE user=? AND ended BETWEEN ? AND ? AND percent>=? AND (?='all' OR mode=?)",owner,dayStart,time,cfg.score,cfg.mode,cfg.mode).n;
+ const pass=cfg.progressive?get(`SELECT count(DISTINCT course||':'||lesson) n FROM attempts
+  WHERE user=? AND mode IN ('training','testing') AND ended BETWEEN ? AND ? AND percent>=? AND (?='all' OR mode=?)`,owner,dayStart,time,cfg.score,cfg.mode,cfg.mode).n:
+  get("SELECT count(*) n FROM attempts WHERE user=? AND mode IN ('training','testing') AND ended BETWEEN ? AND ? AND percent>=? AND (?='all' OR mode=?)",owner,dayStart,time,cfg.score,cfg.mode,cfg.mode).n;
  const spent=cfg.progressive?get('SELECT coalesce(sum(t.units),0) n FROM play_sessions s JOIN play_tickets t ON t.id=s.id WHERE s.owner=? AND s.started>=?',owner,dayStart).n:0;
  const passed=Math.max(0,pass-spent);
- const bonus=cfg.discount&&get("SELECT 1 FROM attempts WHERE user=? AND ended BETWEEN ? AND ? AND mode='testing' AND percent>=?",owner,dayStart,time,cfg.threshold)?cfg.discount:0;
+ const bonus=cfg.discount&&get("SELECT 1 FROM attempts WHERE user=? AND mode IN ('training','testing') AND ended BETWEEN ? AND ? AND mode='testing' AND percent>=?",owner,dayStart,time,cfg.threshold)?cfg.discount:0;
  const voucher=perks.find(p=>p.kind==='discount'&&p.value>bonus);
  const discount=slot.free?100:voucher?.value??bonus;
  const prices=cfg.prices.map(p=>Math.ceil(p*(100-discount)/100));

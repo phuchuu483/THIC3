@@ -8,7 +8,7 @@ const initial={
  games:[{id:'pairs',title:'Lật thẻ trí nhớ'},{id:'focus',title:'Nhanh tay lẹ mắt'}].map(g=>({...g,active:true,room:'',kind:'native'}))
 };
 const minute=60000;
-const exam="ended IS NULL AND mode IN ('testing','mock') AND (deadline IS NULL OR deadline>?)";
+const exam="ended IS NULL AND mode='testing' AND (deadline IS NULL OR deadline>?)";
 const students=" FROM users u LEFT JOIN club_people c ON c.id=u.id WHERE u.role='user' AND u.active=1";
 const audience=" AND (?='' OR c.room=?) AND (?=0 OR u.id=?)";
 
