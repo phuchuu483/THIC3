@@ -14640,15 +14640,21 @@
   function formSkill(sheet, row, slot) {
     const kit = kits[sheet]?.[row];
     if (!kit?.[slot + 1]) return;
-    const [name, kind, ink2] = kit[slot + 1];
+    const [name, kind, ink3] = kit[slot + 1];
     const shape2 = kind === "bow" ? "arrow" : kind === "sword" || kind === "claw" ? "crescent" : kind === "nova" ? "spirit" : kind === "blast" ? "bang" : kind === "beam" ? "beam" : kind === "hakai" ? "blackfire" : "ki";
-    return { name, color: ink2 ?? kit[0], shape: shape2, kind };
+    return { name, color: ink3 ?? kit[0], shape: shape2, kind };
   }
   var kits;
   var init_fighter_kits = __esm({
     "frontend/fighter-kits.ts"() {
       "use strict";
       kits = {
+        Byakuya: {
+          0: ["#97dfff", ["Ki\u1EBFm tr\u1EA3m", "sword"], ["Thu\u1EA5n b\u1ED9 li\xEAn tr\u1EA3m", "rush"], ["Byakurai", "beam"]],
+          1: ["#fa84c5", ["Phi hoa", "volley"], ["L\u1ED1c anh \u0111\xE0o", "rings"], ["B\xE3o ki\u1EBFm hoa", "blast"]],
+          2: ["#ed51a7", ["S\xF3ng hoa ki\u1EBFm", "sword"], ["G\u014Dkei", "bind"], ["Senkei", "sword"]],
+          3: ["#c8eeff", ["B\u1EA1ch ki\u1EBFm tr\u1EA3m", "sword"], ["Thi\xEAn d\u1EF1c li\xEAn k\xEDch", "twin"], ["B\u1EA1ch \u0110\u1EBF Ki\u1EBFm", "nova"]]
+        },
         Kid: {
           0: ["#3e6ddd", ["\xC1t c\u01A1", "bow"], ["\u1EA2o \u1EA3nh tam b\xE0i", "split"], ["Ph\xE1o b\xE0i \xE1nh tr\u0103ng", "blast", "#ffd471"]],
           1: ["#49c8ef", ["Phi b\xE0i l\u01B0\u1EE3n", "twin"], ["C\xFA b\u1ED5 nh\xE0o", "meteor"], ["M\u01B0a sao b\u1EA1c", "volley"]]
@@ -14959,18 +14965,18 @@
       const hanging = mode === "hang";
       const frame = mode === "climb" ? Math.round(phase / tau6 * 32) % 32 : hanging ? 33 : 32;
       const cell2 = row * 34 + frame;
-      const unit6 = s / 352;
+      const unit7 = s / 352;
       const angle = hanging ? pi * (ease(u / 0.22) + ease((u - 0.81) / 0.19) - 1) + 0.045 * sin4(u * tau6 * 2) : 0;
       const x = hanging ? 180 : 302 - 0.39 * 352;
       const y = hanging ? 210 : mode === "cling" ? 183 : 210;
       const center = p.y - s / 2 + (hanging ? 0.075 * s * sin4(pi * ease(u / 0.22)) : 0);
       c2.save();
       c2.translate(p.x, center);
-      c2.scale(dir * unit6, unit6);
+      c2.scale(dir * unit7, unit7);
       c2.rotate(angle);
       c2.drawImage(atlas2, cell2 % 8 * 180, Math.floor(cell2 / 8) * 210, 180, 210, -x, -y, 360, 420);
       c2.restore();
-      return point(p.x + dir * unit6 * 148 * sin4(angle), center - unit6 * 148 * cos4(angle));
+      return point(p.x + dir * unit7 * 148 * sin4(angle), center - unit7 * 148 * cos4(angle));
     }
     function rig(row, p, dir, s, state, anchorsOnly = false) {
       const { mode, time: t, slot = 0, aim, phase = 0, angle = 0, open = 1 } = state;
@@ -14980,7 +14986,7 @@
       }
       const black = row === 1, iron = row === 2, cosmic = row === 3;
       const body = ["#214db4", "#202e52", "#d21632", "#5137c4"][row], light = ["#5589fa", "#596e9e", "#ff6454", "#9d8aff"][row];
-      const ink2 = "#080e23", unit6 = s / 320, u = t / durations[slot], wave = sin4(t * 4e-3);
+      const ink3 = "#080e23", unit7 = s / 320, u = t / durations[slot], wave = sin4(t * 4e-3);
       let tilt = 0, hip = -90, head = 0, spread = 1, fold = 0, strike2 = 0, spin = angle;
       let left = [-35, -107], right = [84, -142], foot = [-58, -37], toe = [58, -37];
       let shoot = true, second = false;
@@ -15194,7 +15200,7 @@
         tilt = mix3(tilt, black ? 0.17 : 0, settle);
         spread = mix3(spread, 1, settle);
       }
-      const world = (x, y) => point(p.x + dir * unit6 * (x * cos4(spin) - (y + 160) * sin4(spin)), p.y - s / 2 + unit6 * (x * sin4(spin) + (y + 160) * cos4(spin)));
+      const world = (x, y) => point(p.x + dir * unit7 * (x * cos4(spin) - (y + 160) * sin4(spin)), p.y - s / 2 + unit7 * (x * sin4(spin) + (y + 160) * cos4(spin)));
       const shoulder = [34 + 54 * sin4(tilt), hip - 54];
       let aimAngle = 0;
       if (aim && !row && (mode === "charge" || mode === "swing" || slot === 2)) {
@@ -15207,7 +15213,7 @@
       c2.lineCap = "round";
       c2.lineJoin = "round";
       c2.translate(p.x, p.y - s / 2);
-      c2.scale(dir * unit6, unit6);
+      c2.scale(dir * unit7, unit7);
       c2.rotate(spin);
       c2.translate(0, 160);
       function stamp2(col, [x, y], r = 0, flip = 1, scale = 1) {
@@ -15227,7 +15233,7 @@
         c2.stroke();
       }
       function pipe(a, b, width2, color = body) {
-        line3(a, b, width2 + 6, ink2);
+        line3(a, b, width2 + 6, ink3);
         line3(a, b, width2, color);
         line3([a[0] - 2, a[1] - width2 * 0.2], [b[0] - 2, b[1] - width2 * 0.2], width2 * 0.17, iron ? "#ffdb66" : light);
       }
@@ -15249,13 +15255,13 @@
           c2.bezierCurveTo(joint[0], joint[1] - side * 28, joint[0], hip + 57, base2[0], base2[1] + 24);
           c2.fillStyle = body;
           c2.fill();
-          c2.strokeStyle = ink2;
+          c2.strokeStyle = ink3;
           c2.lineWidth = 4;
           c2.stroke();
         } else {
           pipe(base2, joint, 13, "#ffac25");
           pipe(joint, tip, 8, "#ffd56b");
-          line3(joint, joint, 22, ink2);
+          line3(joint, joint, 22, ink3);
           line3(joint, joint, 16, "#fa982e");
           line3(joint, joint, 8, "#84ffff");
         }
@@ -15598,7 +15604,7 @@
     const atlas2 = new Image();
     atlas2.src = "/assets/zzz-motion.webp";
     await atlas2.decode();
-    const u = (x) => max(0, min(1, x)), E = (x) => u(x) ** 2 * (3 - 2 * u(x)), L = (a, b, q) => a + (b - a) * q, blue = "#6ae8ff", gold3 = "#ffc158", ink2 = "#0f1220";
+    const u = (x) => max(0, min(1, x)), E = (x) => u(x) ** 2 * (3 - 2 * u(x)), L = (a, b, q) => a + (b - a) * q, blue = "#6ae8ff", gold3 = "#ffc158", ink3 = "#0f1220";
     function g(x, y, s, r, f, sy = s) {
       c2.save();
       c2.translate(x, y);
@@ -15626,7 +15632,7 @@
       }
       if (w) {
         c2.lineWidth = w;
-        c2.strokeStyle = edge ?? ink2;
+        c2.strokeStyle = edge ?? ink3;
         c2.stroke();
       }
     }
@@ -15642,7 +15648,7 @@
       }
       if (b) {
         c2.lineWidth = b;
-        c2.strokeStyle = e ?? ink2;
+        c2.strokeStyle = e ?? ink3;
         c2.stroke();
       }
     }
@@ -15677,7 +15683,7 @@
       }, sy);
     }
     function bar(x, y, X2, Y2, w) {
-      line3(x, y, X2, Y2, ink2, w + 9);
+      line3(x, y, X2, Y2, ink3, w + 9);
       line3(x, y, X2, Y2, "#333342", w);
       line3(x - 3, y - 6, X2 - 3, Y2 - 6, "#525569", w * 0.5);
     }
@@ -15692,7 +15698,7 @@
         function leg(x2, y2, X2, Y2, R, hip) {
           bar(hip, 308, x2, y2, 51);
           bar(x2, y2, X2, Y2 - 30, 39);
-          oval2(x2, y2, 31, 24, "#44485b", 4, ink2);
+          oval2(x2, y2, 31, 24, "#44485b", 4, ink3);
           line3(x2 - 19, y2 - 9, x2 + 11, y2 - 14, "#969cb1", 4);
           piece("boot", 0, -32, X2, Y2 - 30, R);
         }
@@ -15702,7 +15708,7 @@
           bar(ax, ay, ex, ey, 47);
           bar(ex, ey, fx, fy, 44);
           g(ex, ey, 1, Math.atan2(fy - ey, fx - ex), () => {
-            path2([-5, 18, -33, 26, -13, 4, -30, 1, -6, -19, 32, -21, 38, 18], "#303143", 4, ink2);
+            path2([-5, 18, -33, 26, -13, 4, -30, 1, -6, -19, 32, -21, 38, 18], "#303143", 4, ink3);
             line3(0, -12, 29, -13, "#82879a", 5);
           });
           piece("fist", 0, 0, fx, fy, flip * 0.4, flip * 1.04, 1.04);
@@ -15751,21 +15757,21 @@
           }, ry);
           if (lit) for (let X2 of [306, 470]) for (let Y2 of [190, 215]) alpha(lit * 0.65, () => glow3(X2, Y2, 25));
           if (gun > 0) g(285, 81, gun, aim, () => {
-            path2([-66, 3, -40, -54, 19, -54, 64, 5], "#363e54", 7, ink2);
-            path2([0, -57, 161, -57, 181, -44, 181, -21, 0, -21], "#454962", 6, ink2);
+            path2([-66, 3, -40, -54, 19, -54, 64, 5], "#363e54", 7, ink3);
+            path2([0, -57, 161, -57, 181, -44, 181, -21, 0, -21], "#454962", 6, ink3);
             line3(13, -39, 176, -39, blue, 6);
-            for (let i = 0; i < 4; i++) line3(35 + i * 24, -60, 25 + i * 24, -20, ink2, 8);
+            for (let i = 0; i < 4; i++) line3(35 + i * 24, -60, 25 + i * 24, -20, ink3, 8);
             glow3(181, -39, 19);
           });
           if (pods) for (let X2 of [100, 339]) g(X2, 62, pods, 0, () => {
-            path2([-35, 23, -48, -33, 28, -48, 49, -9, 44, 24], "#454962", 5, ink2);
+            path2([-35, 23, -48, -33, 28, -48, 49, -9, 44, 24], "#454962", 5, ink3);
             for (let i = -1; i <= 1; i++) {
-              oval2(i * 22, 0, 10, 12, ink2);
+              oval2(i * 22, 0, 10, 12, ink3);
               glow3(i * 22, 0, 8, "#ff7541");
             }
           });
           if (spray) for (let X2 of [320, 470]) {
-            line3(X2, 236, X2 + 58, 236, ink2, 18);
+            line3(X2, 236, X2 + 58, 236, ink3, 18);
             line3(X2, 232, X2 + 58, 232, "#747c95", 6);
           }
         } else if (open) {
@@ -15814,7 +15820,7 @@
         }
         g(...pt(q), 1, Math.atan2(drop - PI3 * H * cos5(PI3 * q), 2 * (end2 - X2) * q), () => {
           glow3(-16, 0, 17, gold3);
-          path2([-12, -6, 8, -6, 19, 0, 8, 6, -12, 6], "#d8e8fe", 2, ink2);
+          path2([-12, -6, 8, -6, 19, 0, 8, 6, -12, 6], "#d8e8fe", 2, ink3);
           path2([8, -6, 19, 0, 8, 6], "#f55542");
         });
       }
@@ -15876,9 +15882,9 @@
           const sx = x - 16 + 74 * m, sy = y - 100 - 31 * m, z = E((t - 0.39) / 0.43) * (1 - E((t - 1.35) / 0.3));
           if (z > 0) {
             const X2 = L(sx, dx, z), Y2 = L(sy, dy, z);
-            line3(sx, sy, X2, Y2, ink2, 7);
+            line3(sx, sy, X2, Y2, ink3, 7);
             line3(sx, sy, X2, Y2, blue, 2);
-            g(X2, Y2, 1, Math.atan2(Y2 - sy, X2 - sx), () => path2([-18, -13, 9, 0, -18, 13, -9, 0], "#a9cff2", 3, ink2));
+            g(X2, Y2, 1, Math.atan2(Y2 - sy, X2 - sx), () => path2([-18, -13, 9, 0, -18, 13, -9, 0], "#a9cff2", 3, ink3));
           }
           flash(dx, dy, (t - 0.81) / 0.34, 45, blue);
           flash(dx, dy, (t - 1.58) / 0.42);
@@ -16095,19 +16101,19 @@
   var { sin, cos, PI } = Math;
   var unit = (v) => Math.max(0, Math.min(1, v));
   var mix = (a, b, t) => a + (b - a) * t;
-  function sphere(c2, x, y, r, ink2) {
+  function sphere(c2, x, y, r, ink3) {
     if (r <= 0) return;
     const g = c2.createRadialGradient(x - r * 0.3, y - r * 0.45, 0, x, y, r);
     g.addColorStop(0, "#d7faff");
-    g.addColorStop(0.26, ink2);
+    g.addColorStop(0.26, ink3);
     g.addColorStop(0.91, "#110a25");
-    g.addColorStop(1, ink2);
+    g.addColorStop(1, ink3);
     c2.fillStyle = g;
     c2.beginPath();
     c2.arc(x, y, r, 0, 2 * PI);
     c2.fill();
   }
-  function vortex(c2, x, y, r, t, ink2) {
+  function vortex(c2, x, y, r, t, ink3) {
     if (r < 1) return;
     c2.save();
     c2.translate(x, y);
@@ -16122,7 +16128,7 @@
       c2.moveTo(0, 0);
       c2.bezierCurveTo(-r * 0.36, -r * 0.5, r * 0.22, -r, r, -r * 0.3);
       c2.bezierCurveTo(r * 0.2, -r * 0.54, -r * 0.16, -r * 0.26, 0, 0);
-      c2.fillStyle = i % 2 ? ink2 : "#eedaff";
+      c2.fillStyle = i % 2 ? ink3 : "#eedaff";
       c2.fill();
     }
     c2.restore();
@@ -16292,14 +16298,14 @@
       }
       g.restore();
     }
-    const unit6 = (v) => Math.max(0, Math.min(1, v));
+    const unit7 = (v) => Math.max(0, Math.min(1, v));
     function ease5(v) {
-      v = unit6(v);
+      v = unit7(v);
       return v * v * (3 - 2 * v);
     }
     function part(i, x2, y2, w, angle = 0, alpha = 1, anchor = 0.5) {
       g.save();
-      g.globalAlpha *= unit6(alpha);
+      g.globalAlpha *= unit7(alpha);
       g.translate(x2, y2);
       g.rotate(angle);
       g.drawImage(art, i % 3 * 384, Math.floor(i / 3) * 384, 384, 384, -w / 2, -w * anchor, w, w);
@@ -16335,7 +16341,7 @@
       const tx = x2 - 55 + 102 * swing, ty = by + 12 - 28 * swing;
       const sx = x2 + 63 + 12 * guard2, sy = by + 24 - 5 * guard2;
       g.save();
-      g.globalAlpha *= unit6(p * 4);
+      g.globalAlpha *= unit7(p * 4);
       if (p < 0.75) {
         for (let j = 0; j < 5; j++) {
           let r = ease5((p - j * 0.05) * 6);
@@ -16395,7 +16401,7 @@
       g.restore();
     }
     function skillFX(k2, t2, m2, x2, y2) {
-      let [l, c2, e, r] = timing3, p = m2, u = unit6((t2 - l) / (c2 - l)), fade = unit6((e - t2) / 220);
+      let [l, c2, e, r] = timing3, p = m2, u = unit7((t2 - l) / (c2 - l)), fade = unit7((e - t2) / 220);
       if (k2 === "black" && t2 < c2 && !shot?.clash) {
         circle(p.x, p.y, r * 0.65 + Math.sin(t2 * 0.01) * 2, form === 2 ? "#ff7921" : "#b51e40", 2);
         circle(p.x, p.y, 4, "#fff6cd");
@@ -16781,7 +16787,7 @@
     }
     c2.restore();
   }
-  function flame(c2, x, y, r, t, ink2, core2) {
+  function flame(c2, x, y, r, t, ink3, core2) {
     c2.save();
     c2.translate(x, y);
     for (let j = -4; j <= 4; j++) {
@@ -16790,7 +16796,7 @@
       c2.moveTo(xx - r * 0.32, 0);
       c2.bezierCurveTo(xx - r * 0.7, -h * 0.4, xx + r * 0.28, -h * 0.46, xx + r * 0.13, -h);
       c2.quadraticCurveTo(xx + r * 0.63, -h * 0.36, xx + r * 0.3, 0);
-      c2.strokeStyle = ink2;
+      c2.strokeStyle = ink3;
       c2.lineWidth = 2;
       c2.stroke();
       c2.fillStyle = core2;
@@ -16837,16 +16843,16 @@
     }
     c2.restore();
   }
-  function markedKunai(c2, dx, dy, flight, ink2) {
+  function markedKunai(c2, dx, dy, flight, ink3) {
     const u = smooth2(sat(flight / 0.58));
     const x = mix2(30, dx, u), y = mix2(-49, dy, u) - 34 * sin3(u * Math.PI);
-    kunai(c2, x, y, Math.atan2(dy + 49, dx - 30) + tau * u, ink2);
+    kunai(c2, x, y, Math.atan2(dy + 49, dx - 30) + tau * u, ink3);
   }
-  function kunai(c2, x, y, angle, ink2) {
+  function kunai(c2, x, y, angle, ink3) {
     c2.save();
     c2.translate(x, y);
     c2.rotate(angle);
-    halo(c2, 0, 0, 20, ink2);
+    halo(c2, 0, 0, 20, ink3);
     path(c2, "#242338", 6, -17, 0, 0, 0);
     path(c2, "#f6af36", 3, -17, 0, 0, 0);
     c2.fillStyle = "#e9f7ff";
@@ -16900,7 +16906,7 @@
     }
     c2.restore();
   }
-  function strikeEffects(c2, state, ms, t, dx, dy, ground, ink2) {
+  function strikeEffects(c2, state, ms, t, dx, dy, ground, ink3) {
     const { flight, bladeX, bladeY, impact: impact2 } = state;
     const gold3 = "#ffbd23";
     if (ms < blinkTime) {
@@ -16927,7 +16933,7 @@
       c2.save();
       c2.translate(dx, ground);
       c2.globalAlpha *= 1 - impact2;
-      halo(c2, 0, -9, 43, ink2);
+      halo(c2, 0, -9, 43, ink3);
       const rise = 1 - (1 - impact2) ** 3;
       for (const sign of [-1, 1]) for (let i = 0; i < 6; i++) {
         const x = sign * (21 + i * 5), h = rise * (i % 2 ? 196 : 140) - i * 4;
@@ -17033,7 +17039,7 @@
     if (sheet === "Itachi") return itachi(c2, art, row, pos, dir, size, time, pose, shot, morph2, melee, from, to, distance);
     if (sheet === "Obito") return obito(c2, art[row], row, pos, dir, size, time, pose, shot, morph2, melee);
     const f = ninjaForm(sheet, row), code = shot ? f * 3 + shot.slot : -1;
-    const ink2 = shot ? ninjaMoves[code][1] : colors[f], age = shot?.age ?? 0;
+    const ink3 = shot ? ninjaMoves[code][1] : colors[f], age = shot?.age ?? 0;
     const charge = sat(age / release), flight = sat((age - release) / (contact - release)), after = sat((age - contact) / (end - contact));
     const u = smooth2(flight), home = 1 - smooth2(shot?.clash ? sat((age - contact - 100) / 315) : sat((after - 0.25) / 0.68)), power = charge * home;
     const dx = shot ? (shot.target.x - pos.x) * dir * 100 / size : 0, dy = shot ? (shot.target.y - pos.y) * 100 / size : 0;
@@ -17092,7 +17098,7 @@
     c2.translate(x, y);
     if (code === 2) {
       windClones(c2, art[row], age, time, orbY);
-      if (age < release && windPower > 0) orb(c2, 0, orbY, orbRadius(code, charge) * windPower, ink2, time, true);
+      if (age < release && windPower > 0) orb(c2, 0, orbY, orbRadius(code, charge) * windPower, ink3, time, true);
     }
     if (f === 7) chakraFan(c2, code === 23 ? 0.22 + 0.78 * power : 0.22, time);
     if (f === 2) tails(c2, art[4], time, code === 7 ? u * home : 0, dx - x, dy - y);
@@ -17156,12 +17162,12 @@
         c2.rotate(Math.PI);
         sprite(c2, art[row], wind[code], -12, 120);
         c2.restore();
-        orb(c2, 0, plunge.orbY - y, 12, ink2, time);
+        orb(c2, 0, plunge.orbY - y, 12, ink3, time);
       }
     } else if (sheet === "Minato") {
       const scale = 151 / (row === 0 ? 140 : 139);
-      const baseline = (10 * scale - 2) * 100 / 160;
-      sprite(c2, art[row], pose, 0, baseline, 100 * scale);
+      const baseline2 = (10 * scale - 2) * 100 / 160;
+      sprite(c2, art[row], pose, 0, baseline2, 100 * scale);
     } else sprite(c2, art[row], pose);
     c2.restore();
     if (f === 4 && [18, 19, 20, 23, 30, 31, 32, 0, 1].includes(pose)) {
@@ -17174,7 +17180,7 @@
     if (code === 12 && age < contact + 410) {
       const tip = { 24: [15, -37], 25: [-31, -90], 26: [47, -47], 27: [43, -2], 28: [46, -48] };
       const [tx, ty] = tip[pose] ?? [22, -48];
-      lightning(c2, 0, -44, tx, ty, ink2, time, 4);
+      lightning(c2, 0, -44, tx, ty, ink3, time, 4);
       if (pose === 26 || pose === 27 || pose === 28) {
         const angle = Math.atan2(ty + 42, tx);
         for (const [r, w, col] of [[46, 7, "#923fff88"], [48, 2, "#e3fbff"]]) {
@@ -17200,15 +17206,15 @@
         case 19:
         case 22:
         case 25: {
-          if (age < release) halo(c2, 12, -40, 18 * charge, ink2);
-          else if (flight < 0.74) markedKunai(c2, dx, dy, flight, ink2);
+          if (age < release) halo(c2, 12, -40, 18 * charge, ink3);
+          else if (flight < 0.74) markedKunai(c2, dx, dy, flight, ink3);
           if (flight > 0.56 && flight < 0.92 && code !== 25) {
             const fade = 1 - sat((flight - 0.56) / 0.36);
             c2.save();
             c2.globalAlpha *= fade;
             for (let i = -1; i <= 1; i++) {
               const offset = i * 9;
-              path(c2, ink2, 2, 12, -50 + offset, 12 + x * 0.48, -50 + y * 0.48 + offset * 0.5, x, y - 50);
+              path(c2, ink3, 2, 12, -50 + offset, 12 + x * 0.48, -50 + y * 0.48 + offset * 0.5, x, y - 50);
             }
             c2.restore();
           }
@@ -17219,12 +17225,12 @@
             const r = 14 + 18 * (1 - sat((flight - 0.24) / 0.34));
             for (let i = 0; i < 3; i++) {
               c2.rotate(tau / 3);
-              path(c2, ink2, 3, r, -8, r + 4, 0, r, 8);
+              path(c2, ink3, 3, r, -8, r + 4, 0, r, 8);
             }
             c2.restore();
           }
           if (flight > 0.52 && after < 0.2) {
-            burst(c2, dx, dy, 57, (flight - 0.52) * 1.7, ink2);
+            burst(c2, dx, dy, 57, (flight - 0.52) * 1.7, ink3);
             if (code === 25) {
               c2.beginPath();
               c2.moveTo(dx - 32, dy + 31);
@@ -17240,9 +17246,9 @@
         case 20: {
           if (ms < blinkTime) {
             const growth = smooth2(sat((age - 175) / (release - 175)));
-            orb(c2, raised[f][0], -96 - 37 * growth, 40 * growth, ink2, time);
+            orb(c2, raised[f][0], -96 - 37 * growth, 40 * growth, ink3, time);
           }
-          if (ms >= 0 && plunge) strikeEffects(c2, plunge, ms, time, dx, dy, ground, ink2);
+          if (ms >= 0 && plunge) strikeEffects(c2, plunge, ms, time, dx, dy, ground, ink3);
           break;
         }
         case 23: {
@@ -17262,7 +17268,7 @@
         case 24: {
           const length = sat(flight * 2);
           const tx = mix2(18, dx, length), ty = mix2(-63, dy, length);
-          if (age < release) halo(c2, 18, -63, 12 * charge, ink2);
+          if (age < release) halo(c2, 18, -63, 12 * charge, ink3);
           else if (length > 0) {
             const angle = Math.atan2(ty + 63, tx - 18);
             c2.save();
@@ -17274,7 +17280,7 @@
             }
             c2.restore();
           }
-          if (length > 0) for (const [w, col] of [[9, ink2], [5, "#63f5ff"], [2, "white"]])
+          if (length > 0) for (const [w, col] of [[9, ink3], [5, "#63f5ff"], [2, "white"]])
             path(c2, col, w, 18, -63, tx, ty);
           break;
         }
@@ -17293,9 +17299,9 @@
           const extend = sat((age - release + 80) / 80);
           const hx = x + mix2(4, reach, extend), hy = y + mix2(-31, -50, extend);
           if (code === 9) {
-            halo(c2, hx, hy, 32 * charge, ink2);
-            for (let j = 0; j < 9; j++) lightning(c2, hx, hy, hx + 28 * charge * cos3(j * 0.7), hy + 28 * charge * sin3(j * 0.7), ink2, time + j * 12);
-          } else orb(c2, hx, hy, radius * (code === 8 ? 1.55 : code === 21 ? 1.26 : 1), ink2, time);
+            halo(c2, hx, hy, 32 * charge, ink3);
+            for (let j = 0; j < 9; j++) lightning(c2, hx, hy, hx + 28 * charge * cos3(j * 0.7), hy + 28 * charge * sin3(j * 0.7), ink3, time + j * 12);
+          } else orb(c2, hx, hy, radius * (code === 8 ? 1.55 : code === 21 ? 1.26 : 1), ink3, time);
           break;
         }
         case 1:
@@ -17310,32 +17316,32 @@
           }
           break;
         case 2: {
-          if (age >= release) orb(c2, mix2(x, dx, u), mix2(orbY, dy, u), radius * windPower, ink2, time, true);
+          if (age >= release) orb(c2, mix2(x, dx, u), mix2(orbY, dy, u), radius * windPower, ink3, time, true);
           break;
         }
         case 4:
-          orb(c2, px, py, radius, ink2, time, true);
+          orb(c2, px, py, radius, ink3, time, true);
           break;
         case 5:
-          for (const j of [-1, 1]) orb(c2, mix2(j * 60 * charge, dx, u), mix2(y - 157 * charge, dy, u), radius * 1.27, j < 0 ? "#1edaff" : ink2, time * j, true);
+          for (const j of [-1, 1]) orb(c2, mix2(j * 60 * charge, dx, u), mix2(y - 157 * charge, dy, u), radius * 1.27, j < 0 ? "#1edaff" : ink3, time * j, true);
           break;
         case 6:
-          if (flight > 0) for (let j = 0; j < 4; j++) path(c2, ink2, 2, x - 15, -42 + y + j * 6, x - 66, -42 + y + j * 6);
+          if (flight > 0) for (let j = 0; j < 4; j++) path(c2, ink3, 2, x - 15, -42 + y + j * 6, x - 66, -42 + y + j * 6);
           break;
         case 10: {
           const xx = mix2(17, dx, u), yy = mix2(-57, dy, u);
           if (flight > 0) flame(c2, xx, yy, radius * 1.3, time, "#ff4503", "#ffac18");
-          orb(c2, xx, yy, radius * (0.44 + flight), ink2, time);
+          orb(c2, xx, yy, radius * (0.44 + flight), ink3, time);
           break;
         }
         case 11: {
           const cloudY = Math.max(-pos.y * 100 / size + 51, dy - 295);
           for (let j = -3; j <= 3; j++) disk(c2, dx + j * 19, cloudY + sin3(j * 7) * 8, charge * (29 - 3 * Math.abs(j)), "#363954");
-          lightning(c2, top[0], top[1], top[0] + 8, top[1] - charge * 36, ink2, time);
+          lightning(c2, top[0], top[1], top[0] + 8, top[1] - charge * 36, ink3, time);
           if (flight > 0) {
             const yy = mix2(cloudY + 50, dy, u);
-            for (const side of [-1, 1]) lightning(c2, dx + side * 48, cloudY, dx, yy, ink2, time, 3);
-            lightning(c2, dx, cloudY, dx, yy, ink2, time, 13);
+            for (const side of [-1, 1]) lightning(c2, dx + side * 48, cloudY, dx, yy, ink3, time, 3);
+            lightning(c2, dx, cloudY, dx, yy, ink3, time, 13);
             lightning(c2, dx, cloudY, dx, yy, "#efffff", time, 4);
             guardian(c2, art[4], 0, dx, yy + 5, 110);
           }
@@ -17343,11 +17349,11 @@
         }
         case 13:
           halo(c2, 15, -56, charge * 10, "#ff0034");
-          if (flight > 0) flame(c2, dx, dy + 30, flight * 47, time, ink2, "#160d20");
+          if (flight > 0) flame(c2, dx, dy + 30, flight * 47, time, ink3, "#160d20");
           break;
         case 14: {
           const yy = mix2(Math.max(-pos.y * 100 / size + 94, dy - 195), dy, u);
-          halo(c2, dx, yy, charge * 85, ink2);
+          halo(c2, dx, yy, charge * 85, ink3);
           disk(c2, dx, yy, charge * 38, "#271936");
           for (let j = 0; j < 46; j++) {
             const a = j * 2.4 + time * 1e-3, r = (1 - charge) * 125 + Math.sqrt(j) * 6;
@@ -17363,7 +17369,7 @@
             for (const w of [12, 5]) {
               c2.beginPath();
               c2.arc(-36, 0, 43, -1.3, 1.3);
-              c2.strokeStyle = w === 5 ? "white" : ink2;
+              c2.strokeStyle = w === 5 ? "white" : ink3;
               c2.lineWidth = w;
               c2.stroke();
             }
@@ -17373,9 +17379,9 @@
         case 16:
           for (let j = 0; j < 3; j++) {
             const a = j * tau / 3 + time * 8e-3, xx = mix2(12, dx, u) + cos3(a) * charge * 20, yy = mix2(-53, dy, u) + sin3(a) * charge * 20;
-            disk(c2, xx, yy, 10, ink2);
+            disk(c2, xx, yy, 10, ink3);
             disk(c2, xx, yy, 4, "#fff");
-            path(c2, ink2, 5, xx, yy, xx - 16 * sin3(a), yy + 16 * cos3(a));
+            path(c2, ink3, 5, xx, yy, xx - 16 * sin3(a), yy + 16 * cos3(a));
           }
           break;
         case 17: {
@@ -17383,13 +17389,13 @@
           const a = Math.atan2(dy + 103, dx - 76);
           c2.translate(xx, yy);
           c2.rotate(a);
-          lightning(c2, -126 * charge, 0, 0, 0, ink2, time, 10);
+          lightning(c2, -126 * charge, 0, 0, 0, ink3, time, 10);
           c2.drawImage(art[4], 0, 490, 320, 150, -147 * charge, -29, 150 * charge, 58);
           break;
         }
       }
       c2.restore();
-      if (!plunge && !shot.clash && (code !== 26 || !art[1]?.naturalWidth)) burst(c2, dx, dy, shot.slot === 2 ? 89 : 56, (age - contact) / 530, ink2);
+      if (!plunge && !shot.clash && (code !== 26 || !art[1]?.naturalWidth)) burst(c2, dx, dy, shot.slot === 2 ? 89 : 56, (age - contact) / 530, ink3);
       if (code === 8 && after > 0 && after < 0.8) {
         c2.save();
         c2.globalAlpha = 1 - after / 0.8;
@@ -17557,8 +17563,8 @@
         seal(c2, fx, 6 + row, dx, top + (dy - top) * flight, 128 * k, time / 640);
       } else if (slot === 1 && !wood && row) {
         c2.lineCap = "round";
-        for (const [width2, ink2] of [[10, color], [4, "white"]]) {
-          c2.strokeStyle = ink2;
+        for (const [width2, ink3] of [[10, color], [4, "white"]]) {
+          c2.strokeStyle = ink3;
           c2.lineWidth = width2 * k + 0.1;
           c2.beginPath();
           c2.moveTo(a, b);
@@ -17845,7 +17851,7 @@
     c2.shadowBlur = 8;
     c2.lineWidth = 0.036;
     c2.lineCap = "round";
-    const tau13 = Math.PI * 2;
+    const tau14 = Math.PI * 2;
     if (row === 5) {
       c2.scale(0.46, 0.46);
       c2.lineWidth = 0.085;
@@ -17887,10 +17893,10 @@
       const n = row === 0 ? 1 : row === 1 ? 3 : 8;
       for (let i = 0; i < n; i++) {
         c2.save();
-        c2.rotate(i * tau13 / n + t * (row === 1 ? -8 : 5));
+        c2.rotate(i * tau14 / n + t * (row === 1 ? -8 : 5));
         c2.strokeStyle = row === 7 && i % 2 ? "#fff" : aura[row];
         c2.beginPath();
-        c2.arc(0, 0, 0.36 + 0.35 * power, 0, tau13 * 0.72 / n);
+        c2.arc(0, 0, 0.36 + 0.35 * power, 0, tau14 * 0.72 / n);
         c2.stroke();
         c2.restore();
       }
@@ -18002,11 +18008,11 @@
       return;
     }
     const nova = skill.shape === "spirit";
-    const ink2 = nova ? ["#ff4108", "#ffba06", "#9b36ff"][row] : skill.color;
+    const ink3 = nova ? ["#ff4108", "#ffba06", "#9b36ff"][row] : skill.color;
     const light = c2.createRadialGradient(-0.15, -0.18, 0.04, 0, 0, 1);
     light.addColorStop(0, row === 2 ? "#03000b" : "#fff");
-    light.addColorStop(0.72, row === 2 ? "#260436" : nova ? "#ffdb60" : ink2);
-    light.addColorStop(0.94, ink2);
+    light.addColorStop(0.72, row === 2 ? "#260436" : nova ? "#ffdb60" : ink3);
+    light.addColorStop(0.94, ink3);
     light.addColorStop(1, "#fff");
     c2.fillStyle = light;
     c2.beginPath();
@@ -18016,7 +18022,7 @@
       c2.lineWidth = 0.032;
       for (let i = 0; i < 8; i++) {
         c2.rotate(tau3 / 8);
-        c2.strokeStyle = i % 2 ? "#fff" : ink2;
+        c2.strokeStyle = i % 2 ? "#fff" : ink3;
         c2.beginPath();
         if (row === 2) {
           c2.moveTo(0.75, 0);
@@ -18125,6 +18131,7 @@
     { id: "pet-vegeto", name: "Vegeto", sheet: "Vegeto", team: "fusion", skill: "Final Kamehameha", color: "#14dfd7" },
     { id: "pet-black-goku", name: "Black Goku", sheet: "Rose", team: "fusion", skill: "Black Kamehameha", color: "#ff409d" },
     { id: "pet-gogeta", name: "Gogeta", sheet: "Gogeta", team: "fusion", skill: "Thunder Kamehameha", color: "#ffb000" },
+    { id: "pet-byakuya", name: "Kuchiki Byakuya", sheet: "Byakuya", team: "solo", skill: "Senbonzakura", color: "#ee70b6" },
     { id: "pet-ichigo", name: "Ichigo", sheet: "Ichigo", team: "solo", skill: "Nguy\u1EC7t Tr\u1EA3m", color: "#009fea" },
     { id: "pet-kurama", name: "Kurama", sheet: "Kurama", team: "solo", skill: "Bom V\u0129 Th\xFA", color: "#992bce" },
     { id: "pet-susanoo", name: "Susanoo", sheet: "Susanoo", team: "solo", skill: "Tr\u1EA3m k\xEDch", color: "#a447ff" },
@@ -18185,6 +18192,7 @@
     Cell: [["D\u1EA1ng 2", 1], ["Super Perfect Cell", 2]],
     Naruto: [["L\u1EE5c \u0110\u1EA1o", 1], ["Baryon", 2]],
     Itachi: [["Mangekyou Sharingan", 1], ["Susanoo", 2]],
+    Byakuya: [["Shikai", 1], ["Bankai", 2], ["Sh\u016Bkei Hakuteiken", 3]],
     Kid: [["T\xE0u l\u01B0\u1EE3n tr\u1EAFng", 1]],
     Conan: [["V\xE1n tr\u01B0\u1EE3t \u0111i\u1EC7n", 1], ["Shinichi Kudo", 2]],
     Sasuke: [["Rinne Sharingan", 0], ["Susanoo", 2]],
@@ -18218,6 +18226,8 @@
   ]);
   function canDuel(a, b) {
     if (a.spirit || b.spirit) return false;
+    if (a.sheet === "Byakuya" || b.sheet === "Byakuya")
+      return (a.sheet === "Byakuya" ? b : a).sheet === "Ichigo";
     if (a.sheet === "Itachi" || b.sheet === "Itachi") {
       const rival = a.sheet === "Itachi" ? b : a;
       return rival.team === "ninja" && (rival.sheet === "Naruto" || rival.sheet === "Sasuke");
@@ -18243,6 +18253,7 @@
     if (rivals) return [p.id, p.name, p.id, "Nh\xE2n v\u1EADt", "Giao \u0111\u1EA5u v\u1EDBi " + rivals.map((id) => fighters.find((q) => q.id === id).name).join(", ") + "."];
     const partner = fighters.find((q) => canDuel(p, q));
     if (p.sheet === "Itachi") return [p.id, "Itachi \xB7 Akatsuki", p.id, "Nh\xE2n v\u1EADt", "B\u1EADt c\xF9ng Sasuke ho\u1EB7c Naruto \u0111\u1EC3 giao \u0111\u1EA5u."];
+    if (p.sheet === "Byakuya") return [p.id, p.name + " \xB7 \u0110\u1ED9i tr\u01B0\u1EDFng", p.id, "Nh\xE2n v\u1EADt", "B\u1EA5m \u0111\u1EC3 ch\xE9m \xB7 B\u1EA5m \u0111\xFAp \u0111\u1EC3 thu\u1EA5n b\u1ED9 \xB7 Gi\u1EEF \u0111\u1EC3 ng\u1EAFm Byakurai, th\u1EA3 \u0111\u1EC3 ph\xF3ng \xB7 Chu\u1ED9t ph\u1EA3i \u0111\u1EC3 \u0111\u1ED5i d\u1EA1ng."];
     if (p.sheet === "Gogeta") return [p.id, "Gogeta \xB7 SSJ2", p.id, "Nh\xE2n v\u1EADt", "B\u1EA5m, b\u1EA5m \u0111\xFAp ho\u1EB7c gi\u1EEF \u0111\u1EC3 tung 3 chi\xEAu ri\xEAng m\u1ED7i d\u1EA1ng \xB7 Giao \u0111\u1EA5u v\u1EDBi Vegeto ho\u1EB7c Black Goku."];
     if (p.sheet === "Frieza") return [p.id, "Frieza \xB7 Final Form", p.id, "Nh\xE2n v\u1EADt", "Death Beam \xB7 Death Saucer \xB7 Gi\u1EEF \u0111\u1EC3 t\u1EE5 Supernova \xB7 B\u1EADt c\xF9ng Goku ho\u1EB7c Vegeta \u0111\u1EC3 giao \u0111\u1EA5u."];
     const description = p.sheet === "Ichigo" ? "B\u1EA5m \u0111\u1EC3 ch\xE9m \xB7 B\u1EA5m \u0111\xFAp \u0111\u1EC3 tung chi\xEAu th\u1EE9 hai \xB7 Gi\u1EEF v\xE0 th\u1EA3 \u0111\u1EC3 d\xF9ng tuy\u1EC7t chi\xEAu \xB7 Chu\u1ED9t ph\u1EA3i \u0111\u1EC3 bi\u1EBFn h\xECnh." : p.sheet === "Cell" ? "B\u1EADt c\xF9ng Goku ho\u1EB7c Vegeta \u0111\u1EC3 giao \u0111\u1EA5u." : p.sheet === "Susanoo" ? "B\u1EA5m, b\u1EA5m \u0111\xFAp ho\u1EB7c gi\u1EEF \u0111\u1EC3 tung chi\xEAu \xB7 Xoay r\u1ED3i th\u1EA3 \u0111\u1EC3 b\u1EAFn 10 l\u1EA7n." : p.skill + (partner ? " \xB7 B\u1EADt c\xF9ng " + partner.name + " \u0111\u1EC3 giao \u0111\u1EA5u." : " \xB7 B\u1EA5m, b\u1EA5m \u0111\xFAp ho\u1EB7c gi\u1EEF \u0111\u1EC3 tung chi\xEAu \xB7 Xoay r\u1ED3i th\u1EA3 \u0111\u1EC3 b\u1EAFn 10 l\u1EA7n.");
@@ -19162,16 +19173,16 @@
   var clamp3 = (v) => Math.max(0, Math.min(1, v));
   var lerp = (a, b, u) => a + (b - a) * u;
   var cell = 256;
-  function glow(c2, x, y, r, ink2) {
+  function glow(c2, x, y, r, ink3) {
     if (r <= 0) return;
     const g = c2.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, "#ffffff");
-    g.addColorStop(0.28, ink2);
-    g.addColorStop(1, ink2 + "00");
+    g.addColorStop(0.28, ink3);
+    g.addColorStop(1, ink3 + "00");
     c2.fillStyle = g;
     c2.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  function beam(c2, x, y, tx, ty, ink2, t, width2, bolt, spiral) {
+  function beam(c2, x, y, tx, ty, ink3, t, width2, bolt, spiral) {
     const length = Math.hypot(tx - x, ty - y);
     if (length < 1) return;
     c2.save();
@@ -19185,7 +19196,7 @@
       c2.lineTo(length * i / n, offset);
     }
     c2.lineTo(length, 0);
-    for (const [scale, color] of [[2.2, ink2 + "55"], [1, ink2], [0.44, "white"]]) {
+    for (const [scale, color] of [[2.2, ink3 + "55"], [1, ink3], [0.44, "white"]]) {
       c2.lineWidth = width2 * scale;
       c2.strokeStyle = color;
       c2.stroke();
@@ -19220,8 +19231,8 @@
       return y + sin6(angle) * (245 - hinge);
     });
   }
-  function ring2(c2, x, y, r, ink2, h = 1) {
-    c2.strokeStyle = ink2;
+  function ring2(c2, x, y, r, ink3, h = 1) {
+    c2.strokeStyle = ink3;
     c2.lineWidth = 2;
     c2.beginPath();
     c2.ellipse(x, y, r, r * h, 0, 0, 2 * PI4);
@@ -19335,19 +19346,19 @@
       }
     }
   }
-  function ultimate(c2, dragon, row, mouths, dx, dy, u, t, ink2, clash2) {
+  function ultimate(c2, dragon, row, mouths, dx, dy, u, t, ink3, clash2) {
     if (!dragon && row === 2) {
       const reach = Math.hypot(dx, dy + 44);
       c2.save();
       c2.globalAlpha *= 0.42;
-      glow(c2, 0, -44, 48 + u * 46, ink2);
+      glow(c2, 0, -44, 48 + u * 46, ink3);
       c2.restore();
       for (let i = 0; i < 3; i++) {
         const r = clamp3(u * 1.4 - i * 0.2) * Math.max(78, reach);
-        ring2(c2, 0, -44, r, i === 0 ? "#ffec7c" : ink2);
+        ring2(c2, 0, -44, r, i === 0 ? "#ffec7c" : ink3);
         for (let j = 0; j < 16; j++) {
           const a = j * PI4 / 8 + i * 0.16;
-          glow(c2, cos6(a) * r, sin6(a) * r - 44, 10 + 6 * sin6(t * 0.03 + j), ink2);
+          glow(c2, cos6(a) * r, sin6(a) * r - 44, 10 + 6 * sin6(t * 0.03 + j), ink3);
         }
       }
       return;
@@ -19357,29 +19368,29 @@
         const q = clamp3((u - 0.1 * Math.abs(i)) * 1.25);
         const x2 = dx + i * 33;
         glow(c2, x2, dy - 155, 38, "#635499");
-        beam(c2, x2, dy - 155, x2 - i * 7, dy - 155 + 155 * q, ink2, t + i * 113, 6, true, false);
-        if (q === 1) glow(c2, x2 - i * 7, dy, 22, ink2);
+        beam(c2, x2, dy - 155, x2 - i * 7, dy - 155 + 155 * q, ink3, t + i * 113, 6, true, false);
+        if (q === 1) glow(c2, x2 - i * 7, dy, 22, ink3);
       }
       return;
     }
     const x = lerp(43, dx, u), y = lerp(-42, dy, u);
     if (!dragon) {
-      beam(c2, 41, -42, x, y, ink2, t, 13, false, row === 1);
-      glow(c2, 41, -42, 14, ink2);
-      if (row === 1 && u === 1 && !clash2) beam(c2, x, y, x + (dx - 41) * 3, y + (dy + 42) * 3, ink2, t, 8, false, true);
+      beam(c2, 41, -42, x, y, ink3, t, 13, false, row === 1);
+      glow(c2, 41, -42, 14, ink3);
+      if (row === 1 && u === 1 && !clash2) beam(c2, x, y, x + (dx - 41) * 3, y + (dy + 42) * 3, ink3, t, 8, false, true);
       return;
     }
     for (const [i, v] of mouths.entries()) {
       const yy = (v - 256) * 100 / cell;
-      const laser = row === 2 && i === 0, color = laser ? ink2 : "#ffb20a";
+      const laser = row === 2 && i === 0, color = laser ? ink3 : "#ffb20a";
       const focus = row === 2 ? Math.min(u, 0.28) : u;
       beam(c2, 45, yy, lerp(45, dx, focus), row === 2 ? lerp(yy, lerp(-42, dy, 0.28), focus / 0.28) : lerp(yy, dy, focus), color, t + i * 84, laser ? 7 : 4, !laser, false);
       glow(c2, 45, yy, 9, color);
     }
     if (row === 2 && u > 0.28) {
       const fx = lerp(45, dx, 0.28), fy = lerp(-42, dy, 0.28);
-      glow(c2, fx, fy, 20, ink2);
-      beam(c2, fx, fy, x, y, ink2, t, 16, false, false);
+      glow(c2, fx, fy, 20, ink3);
+      beam(c2, fx, fy, x, y, ink3, t, 16, false, false);
     }
   }
   var gold = "#ffbd52";
@@ -19585,7 +19596,7 @@
   function paintCrystalPair(c2, o) {
     const { fighter, row, art, pos, size, dir, time: t, shot } = o;
     const red = fighter.sheet === "Destoroyah", slot = shot?.slot ?? 0, age = shot?.age ?? 0;
-    const ink2 = formSkill(fighter.sheet, row, shot ? slot : 2).color;
+    const ink3 = formSkill(fighter.sheet, row, shot ? slot : 2).color;
     const u = clamp3((age - release) / (contact - release)), power = clamp3(age / release);
     const fired = age >= release, detached = red && slot !== 2;
     const idle = !shot && !o.melee && o.frame < 4;
@@ -19620,12 +19631,12 @@
     c2.drawImage(run ? art[20] : art[row], index % 4 * tile, Math.floor(index / 4) * tile, tile, tile, -50, -100, 100, 100);
     if (idle) {
       const breath = 0.5 + 0.5 * sin6(t * 4e-3);
-      if (red) glow(c2, 11, -35, 7 + 7 * breath, ink2);
+      if (red) glow(c2, 11, -35, 7 + 7 * breath, ink3);
       else {
-        for (const x of [-19, 26]) glow(c2, x, -67, 6 + 7 * breath, ink2);
+        for (const x of [-19, 26]) glow(c2, x, -67, 6 + 7 * breath, ink3);
         for (let i = 0; i < 4; i++) {
           const x = (i % 2 ? 1 : -1) * (42 + 3 * sin6(t * 3e-3 + i)), y = -34 - i * 14 + 5 * sin6(i + t * 2e-3);
-          c2.fillStyle = i % 2 ? ink2 : "#affaff";
+          c2.fillStyle = i % 2 ? ink3 : "#affaff";
           c2.beginPath();
           c2.moveTo(x, y - 4);
           c2.lineTo(x + 2, y);
@@ -19644,12 +19655,12 @@
       if (ground && fired && age < contact + 380) crystalSpikes(c2, points[0][0], points[0][1], dx, u, age);
       if (!fired && pose === slot * 3 + 1) {
         for (const [x, y] of points) {
-          glow(c2, x, y, (full ? 22 : 14) * power, ink2);
+          glow(c2, x, y, (full ? 22 : 14) * power, ink3);
           if (full) {
-            ring2(c2, x, y, 13 + 2 * sin6(t * 0.013), ink2);
+            ring2(c2, x, y, 13 + 2 * sin6(t * 0.013), ink3);
             for (let i = 0; i < 6; i++) {
               const a = i * PI4 / 3 + t * 7e-3;
-              glow(c2, x + cos6(a) * 18, y + sin6(a) * 18, 3, ink2);
+              glow(c2, x + cos6(a) * 18, y + sin6(a) * 18, 3, ink3);
             }
           }
         }
@@ -19661,13 +19672,13 @@
           if (detached) {
             if (u === 1) continue;
             if (slot === 0) {
-              glow(c2, tx, ty, 17 * scale, ink2);
-              ring2(c2, tx, ty, 7 * scale, ink2);
+              glow(c2, tx, ty, 17 * scale, ink3);
+              ring2(c2, tx, ty, 7 * scale, ink3);
             } else {
               c2.save();
               c2.translate(tx, ty);
               c2.rotate(Math.atan2(dy - y, dx - x));
-              arc(c2, -22, 0, 22, -1.13, 1.13, ink2);
+              arc(c2, -22, 0, 22, -1.13, 1.13, ink3);
               c2.restore();
             }
           } else if (!red && slot === 2) {
@@ -19678,23 +19689,23 @@
               const v = u * j / 28;
               c2.lineTo(lerp(x, dx, v), lerp(y, dy, v) + bend * sin6(PI4 * v));
             }
-            c2.strokeStyle = ink2;
+            c2.strokeStyle = ink3;
             c2.lineWidth = (full ? 7 : 4) * scale;
             c2.stroke();
             c2.strokeStyle = "#fff";
             c2.lineWidth = 1.6 * scale;
             c2.stroke();
-            glow(c2, tx, ty + bend * sin6(PI4 * u), 9 * scale, ink2);
+            glow(c2, tx, ty + bend * sin6(PI4 * u), 9 * scale, ink3);
           } else {
             const width2 = red ? (full ? 13 : 9) * scale : coronaWidth;
-            beam(c2, x, y, tx, ty, ink2, t, width2, false, !red);
-            glow(c2, x, y, 2 * width2, ink2);
-            glow(c2, tx, ty, 2.4 * width2, ink2);
+            beam(c2, x, y, tx, ty, ink3, t, width2, false, !red);
+            glow(c2, x, y, 2 * width2, ink3);
+            glow(c2, tx, ty, 2.4 * width2, ink3);
           }
         }
         c2.restore();
       }
-      if (!shot.clash && age >= contact) burst(c2, dx, ground ? -6 : dy, full ? 74 : slot === 2 ? 60 : 38, (age - contact) / 470, ink2);
+      if (!shot.clash && age >= contact) burst(c2, dx, ground ? -6 : dy, full ? 74 : slot === 2 ? 60 : 38, (age - contact) / 470, ink3);
     }
     c2.restore();
     return { frame: pose, x: pos.x, y: pos.y };
@@ -20012,6 +20023,383 @@
   // frontend/fighter-art.ts
   init_pet_scale();
 
+  // frontend/byakuya.ts
+  var { sin: sin7, cos: cos7, PI: PI5 } = Math;
+  var tau7 = 2 * PI5;
+  var unit4 = (x) => Math.max(0, Math.min(1, x));
+  function smooth6(x) {
+    const t = unit4(x);
+    return t * t * (3 - 2 * t);
+  }
+  var pink = "#ff72bd";
+  var ice2 = "#8ddaff";
+  var ink = "#211c42";
+  var byakuyaMorph = (from, to) => from === 1 && to === 2 ? 2350 : 1100;
+  function bankaiPhase(t) {
+    const drop = unit4((t - 0.25) / 0.23);
+    return {
+      gather: smooth6(t / 0.21),
+      drop: drop * drop,
+      rise: smooth6((t - 0.49) / 0.24),
+      scatter: smooth6((t - 0.74) / 0.22),
+      open: t >= 0.25
+    };
+  }
+  var baseline = [190, 190, 190, 190, 181, 186, 180, 186, 182, 182, 185, 185, 187, 158, 182, 182];
+  function paintByakuya(c2, o) {
+    const { pos, time, shot, dir, row, morph: morph2 = -1, from = row, to = row } = o;
+    const scale = o.size / 190;
+    const t = time * 1e-3;
+    const changing = morph2 >= 0, bankai = changing && from === 1 && to === 2;
+    const phase = bankaiPhase(morph2);
+    const move = o.distance !== void 0 && o.frame >= 4 && o.frame <= 9;
+    const age = shot?.age ?? -1, slot = shot?.slot ?? 0;
+    const cast2 = !!shot && !changing;
+    const charge = unit4(age / 610), travel3 = unit4((age - 610) / 600), fade = 1 - smooth6((age - 1210) / 680);
+    const power = cast2 ? charge * fade : 0;
+    const wing = changing ? from === 3 ? 1 - smooth6(morph2) : to === 3 ? smooth6((morph2 - 0.3) / 0.7) : 0 : row === 3 ? 1 : 0;
+    const moving = move && !cast2 && !changing;
+    let frame = 0;
+    if (bankai) frame = morph2 < 0.09 ? 1 : phase.open ? 3 : 2;
+    else if (changing) frame = morph2 < 0.4 ? 1 : 3;
+    else if (cast2) {
+      const cut = (row === 0 || row === 3) && slot !== 2;
+      frame = age > 1670 ? 0 : cut ? age < 610 ? 8 : 9 : row === 3 ? 11 : age < 400 ? 1 : 10;
+    } else if (o.melee) {
+      if (o.frame === 28) frame = 14;
+      else if (o.frame === 13 || o.frame === 14) frame = 9;
+      else if (o.frame >= 4 && o.frame <= 7) frame = o.frame;
+      else frame = o.frame === 1 ? 8 : 0;
+    } else if (o.frame === 30 || o.frame === 31) frame = o.frame === 30 ? 15 : 14;
+    else if (o.frame === 27 || o.frame === 2) frame = 10;
+    else if (o.frame === 9 && !move) frame = 14;
+    else if (row === 3) frame = moving ? 13 : 12;
+    else if (moving) frame = 4 + Math.floor(o.distance / 0.24) % 4;
+    else if (row === 1) frame = 1;
+    else if (row === 2) frame = 3;
+    const aerial = !o.melee && frame !== 14 && frame !== 15;
+    const lift = aerial && time ? wing * (21 + 5 * sin7(t * 3) + (moving ? 45 + 19 * sin7(t * 2) : 0)) : 0;
+    const tx = shot ? (shot.target.x - pos.x) * dir / scale : 0;
+    const ty = shot ? (shot.target.y - pos.y) / scale + lift : 0;
+    const dash = cast2 && slot === 1 && (row === 0 || row === 3) && age >= 610 ? smooth6(travel3 * 2.4) * fade : 0;
+    const dx = dash * Math.max(0, tx - 65), dy = dash * (ty + 70);
+    c2.save();
+    c2.translate(pos.x, pos.y - lift * scale);
+    c2.scale(dir * scale, scale);
+    c2.lineJoin = "round";
+    c2.lineCap = "round";
+    function glow3(x, y, r, color) {
+      const g = c2.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "white");
+      g.addColorStop(0.2, color);
+      g.addColorStop(1, color + "00");
+      c2.fillStyle = g;
+      c2.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    function line3(x, y, X2, Y2, w, color) {
+      c2.beginPath();
+      c2.moveTo(x, y);
+      c2.lineTo(X2, Y2);
+      c2.strokeStyle = color;
+      c2.lineWidth = w;
+      c2.stroke();
+    }
+    function ring4(x, y, r, h, color, w = 2) {
+      c2.beginPath();
+      c2.ellipse(x, y, r, h, 0, 0, tau7);
+      c2.lineWidth = w;
+      c2.strokeStyle = color;
+      c2.stroke();
+    }
+    function petal(x, y, a, r, color = pink) {
+      c2.save();
+      c2.translate(x, y);
+      c2.rotate(a);
+      c2.scale(r, r);
+      c2.beginPath();
+      c2.moveTo(-1, 0);
+      c2.quadraticCurveTo(0, -0.94, 1, 0);
+      c2.quadraticCurveTo(0.1, 0.74, -1, 0);
+      c2.fillStyle = color;
+      c2.fill();
+      c2.strokeStyle = "#fff4fc";
+      c2.lineWidth = 0.13;
+      c2.stroke();
+      c2.restore();
+    }
+    function sword(x, y, angle, len, w, light, hilt = true) {
+      c2.save();
+      c2.translate(x, y);
+      c2.rotate(angle);
+      if (len > 0) {
+        const g = c2.createLinearGradient(-w, 0, w, 0);
+        g.addColorStop(0, ink);
+        g.addColorStop(0.28, light);
+        g.addColorStop(0.55, "white");
+        g.addColorStop(0.65, "#c7cbfd");
+        g.addColorStop(1, "white");
+        c2.beginPath();
+        c2.moveTo(-w, 0);
+        c2.lineTo(-w, len * 0.85);
+        c2.lineTo(w, len);
+        c2.lineTo(w, 0);
+        c2.closePath();
+        c2.fillStyle = g;
+        c2.fill();
+        c2.lineWidth = 1.3;
+        c2.strokeStyle = ink;
+        c2.stroke();
+        line3(w - 1, 1, w - 1, len - 3, 1.6, light);
+      }
+      if (hilt) {
+        line3(0, -24, 0, -3, 8, ink);
+        line3(0, -24, 0, -3, 5, "#217184");
+        for (let i = 0; i < 4; i++) line3(-2, -6 - i * 5, 2, -9 - i * 5, 1.4, "#edffff");
+        line3(-10, 0, 10, 0, 7, ink);
+        line3(-10, 0, 10, 0, 4, "#ffce6e");
+      }
+      c2.restore();
+    }
+    function wings() {
+      c2.save();
+      c2.globalAlpha *= wing;
+      c2.translate(0, -78);
+      const spread = wing * (0.93 + 0.07 * cos7(t * 5));
+      for (const d of [-1, 1]) {
+        c2.save();
+        c2.scale(d * spread, wing);
+        c2.rotate(0.09 * sin7(t * 5));
+        glow3(82, -61, 87, "#a1abff");
+        for (let i = 0; i < 9; i++) {
+          const x = 53 + 82 * sin7(0.25 + i * 0.27), y = -161 + i * 24;
+          c2.beginPath();
+          c2.moveTo(0, 0);
+          c2.bezierCurveTo(46, -8, 109, y * 0.52, x, y);
+          c2.bezierCurveTo(x + 24, y + 61, 58, 14, 0, 0);
+          const plume = c2.createLinearGradient(12, 0, x, y);
+          plume.addColorStop(0, "#8d9fff");
+          plume.addColorStop(0.52, "#e1ebff");
+          plume.addColorStop(1, "white");
+          c2.fillStyle = plume;
+          c2.fill();
+          c2.strokeStyle = "#8ca3eb";
+          c2.lineWidth = 1;
+          c2.stroke();
+          c2.beginPath();
+          c2.moveTo(20, 0);
+          c2.quadraticCurveTo(83, y * 0.24, x, y);
+          c2.lineWidth = 2.4;
+          c2.strokeStyle = "white";
+          c2.stroke();
+        }
+        c2.restore();
+      }
+      c2.beginPath();
+      c2.arc(0, -35, 116, PI5 * 1.11, PI5 * 1.89);
+      c2.strokeStyle = "#c0daff";
+      c2.lineWidth = 5;
+      c2.stroke();
+      c2.strokeStyle = "white";
+      c2.lineWidth = 2;
+      c2.stroke();
+      c2.restore();
+    }
+    function cloud(q, count) {
+      for (let i = 0; i < count; i++) {
+        const a = t * (1 + i % 4 * 0.16) + i * 2.4;
+        const x = cos7(a) * (84 + 14 * sin7(i)), y = -80 + sin7(a * 2) * 35 + sin7(a) * 42;
+        petal(x * q + 48 * (1 - q), y * q - 78 * (1 - q), a + 1, 3 + i % 5);
+      }
+    }
+    if (row === 2 && !changing || bankai && morph2 > 0.89) {
+      c2.save();
+      if (bankai) c2.globalAlpha *= smooth6((morph2 - 0.89) / 0.11);
+      for (const d of [-1, 1]) for (let i = 0; i < 3; i++) sword(d * (52 + 29 * i), -9, PI5 + d * 0.09, 205 - i * 26 + 4 * sin7(t * 2 + i), 7, pink, false);
+      c2.restore();
+    }
+    if (bankai) {
+      const { rise, scatter, drop } = phase;
+      c2.save();
+      c2.beginPath();
+      c2.rect(-400, -430, 800, 431);
+      c2.clip();
+      if (drop > 0 && scatter < 1) {
+        c2.save();
+        c2.globalAlpha *= 1 - scatter;
+        const radius = 13 + drop * 48 + rise * 107;
+        glow3(47, 0, 54 * drop, pink);
+        ring4(35 * (1 - rise), 0, radius, 11 + rise * 6, "#ffb1e1", 4);
+        ring4(35 * (1 - rise), 0, radius * 0.83, 8 + rise * 5, "white");
+        c2.restore();
+      }
+      for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {
+        const x = d * (52 + i * 33), h = (261 - i * 25) * smooth6((morph2 - 0.49 - i * 0.02) / 0.18);
+        if (h <= 0) continue;
+        const split = smooth6((morph2 - 0.74 - i * 0.014) / 0.17);
+        if (split < 1) sword(x, 3, PI5, h * (1 - split), 12, pink, false);
+        if (split < 1) glow3(x, -h * (1 - split), 20 * (1 - split), pink);
+        for (let k = 0; k < 16 * split; k++) {
+          const a = k * 2.4 + d * t * 4 + i;
+          petal(x * (1 - split) + cos7(a) * split * 114, -h * (1 - k / 16) * (1 - split) + (-94 + sin7(a) * 81) * split, a, 4 + k % 5);
+        }
+      }
+      c2.restore();
+      if (scatter > 0) {
+        c2.save();
+        c2.globalAlpha *= scatter;
+        cloud(1, 28);
+        c2.restore();
+      }
+    }
+    c2.save();
+    c2.translate(dx, dy);
+    if (wing > 0) wings();
+    if (moving && wing > 0) for (let i = 0; i < 14; i++) {
+      const a = (t * 2 + i * 0.13) % 1;
+      petal(-60 - a * 122, -78 + sin7(i * 8) * 41, 0, 12 * (1 - a), ice2);
+    }
+    const x0 = frame === 13 ? -114 : frame === 9 ? -122 : -110;
+    c2.drawImage(o.art[0], frame % 4 * 256, Math.floor(frame / 4) * 256, 256, 256, x0, -baseline[frame], 200, 200);
+    if (bankai) {
+      if (!phase.open || phase.drop < 1) {
+        c2.save();
+        c2.beginPath();
+        c2.rect(-180, -300, 360, 301);
+        c2.clip();
+        const x = frame === 1 ? 10 : 48, y = (frame === 1 ? -80 : -88) + phase.drop * 121;
+        sword(x, y, 0, 83 * phase.gather, 4, pink);
+        if (phase.gather < 1) cloud(1 - phase.gather, 28);
+        c2.restore();
+      }
+    } else if (changing) {
+      if (to === 1 && morph2 < 0.4) sword(-1, -101, 2.07, 86 * (1 - smooth6(morph2 / 0.51)), 4, pink);
+      c2.save();
+      c2.globalAlpha *= sin7(PI5 * morph2);
+      cloud(1, 44);
+      glow3(0, -80, 108, to === 3 ? ice2 : pink);
+      c2.restore();
+    } else if (frame < 14) {
+      if (row === 0 || row === 3) {
+        if (frame === 0) sword(-30, -46, 0.7, 62, 4, ice2);
+        else if (frame === 8) sword(-34, -60, 1.4, 75, 4, ice2);
+        else if (frame === 9) sword(53, -31, -1.2, 88, 4, ice2);
+        else if (frame === 11) sword(14, -57, -1.08, 111, 5, ice2);
+        else if (frame === 12) sword(-47, -72, 0.61, 80, 4, ice2);
+        else if (frame === 13) sword(-56, -48, 1.36, 90, 4, ice2);
+        else if (frame >= 4 && frame <= 7) {
+          const grip = [[-37, -63], [-14, -60], [-35, -62], [51, -68]][frame - 4];
+          sword(grip[0], grip[1], frame === 7 ? -1.3 : 1.37, 66, 4, ice2);
+        }
+      }
+      if (row === 1 && frame === 1) {
+        sword(-1, -101, 2.07, 26, 4, pink);
+        for (let i = 0; i < 18; i++) {
+          const u = (t * 0.68 + i / 18) % 1;
+          petal(-24 - 59 * sin7(u * 5), -113 - 92 * sin7(u * 2.45), u * 3, 3 + i % 4);
+        }
+      } else if (row === 1 || row === 2) cloud(1, row === 2 ? 26 : 12);
+    }
+    c2.restore();
+    if (cast2 && power > 0) {
+      const color = row === 1 || row === 2 ? pink : ice2;
+      const sx = frame === 11 ? 22 : frame === 8 ? -26 : frame === 1 ? 9 : 59;
+      const sy = frame === 11 ? -56 : frame === 8 ? -70 : frame === 1 ? -95 : -104;
+      const angle = Math.atan2(ty - sy, tx - sx);
+      c2.save();
+      c2.globalAlpha *= fade;
+      if (age < 610) {
+        glow3(sx, sy, charge * (slot === 2 ? 53 : 27), color);
+        for (let i = 0; i < 10; i++) {
+          const a = t * 7 + i * tau7 / 10, r = (1 - charge) * 55 + 10;
+          petal(sx + cos7(a) * r, sy + sin7(a) * r, a, 4, color);
+        }
+      } else {
+        const X2 = sx + (tx - sx) * travel3, Y2 = sy + (ty - sy) * travel3;
+        const count = 24 + o.quality * 14;
+        if (row === 0 && slot === 2) {
+          line3(sx, sy, X2, Y2, 12, "#86caff80");
+          line3(sx, sy, X2, Y2, 4, "#f7ffff");
+          let x = sx, y = sy;
+          for (let j = 1; j <= 14; j++) {
+            const a = j / 14, z = sin7(a * PI5) * sin7(t * 42 + j * 7) * 16;
+            const u = sx + (X2 - sx) * a - z * sin7(angle), v = sy + (Y2 - sy) * a + z * cos7(angle);
+            line3(x, y, u, v, 2, ice2);
+            x = u;
+            y = v;
+          }
+        } else if (row === 0 || row === 3) {
+          const ultimate2 = slot === 2;
+          if (ultimate2) {
+            glow3(X2, Y2, 89, ice2);
+            line3(sx, sy, X2, Y2, 34, "#9dcbff80");
+            line3(sx, sy, X2, Y2, 13, "white");
+            sword(X2, Y2, angle - PI5 * 0.5, 66, 10, ice2, false);
+          }
+          const n = slot === 1 ? row === 3 ? 6 : 3 : 1;
+          for (let i = 0; i < n; i++) {
+            const u = unit4(travel3 * n - i);
+            if (u === 0) continue;
+            c2.save();
+            c2.translate(slot === 1 ? tx : X2, slot === 1 ? ty : Y2);
+            c2.rotate(angle + (i % 2 ? -1 : 1) * (1 - u) * 1.8 + i * 2.4);
+            const r = (row === 3 ? 78 : 54) * (1 + 0.25 * u);
+            c2.beginPath();
+            c2.moveTo(-r * 0.65, -r);
+            c2.quadraticCurveTo(r, r * 0.12, -r * 0.65, r);
+            c2.quadraticCurveTo(r * 0.45, 0, -r * 0.65, -r);
+            c2.fillStyle = "white";
+            c2.fill();
+            c2.strokeStyle = ice2;
+            c2.lineWidth = 3;
+            c2.stroke();
+            c2.restore();
+          }
+        } else if (row === 2 && slot === 2) {
+          for (let i = 0; i < 12; i++) {
+            const a = i * tau7 / 12 + t * 0.6, r = 126 - 118 * smooth6((travel3 - 0.5) * 2);
+            sword(tx + cos7(a) * r, ty + sin7(a) * r, a + PI5 / 2, 54 * unit4(travel3 * 4), 5, pink, false);
+          }
+        } else {
+          for (let i = 0; i < count; i++) {
+            const q = i / count, a = t * 8 + i * 2.4;
+            let x = X2, y = Y2;
+            if (row === 1 && slot === 0) {
+              const u = unit4(travel3 * 1.5 - q * 0.5);
+              x = sx + (tx - sx) * u;
+              y = sy + (ty - sy) * u + sin7(u * PI5) * (q - 0.5) * 98;
+            } else if (row === 1 && slot === 1) {
+              x += cos7(a) * (14 + q * 53);
+              y += (0.5 - q) * 151 + sin7(a) * 13;
+            } else if (row === 1) {
+              x += sin7(a) * 39 - q * 95 * cos7(angle);
+              y += cos7(a) * 39 - q * 95 * sin7(angle);
+            } else if (slot === 0) {
+              x -= q * 134;
+              y += sin7(q * 5 + travel3 * 6) * 46;
+            } else {
+              const r = 89 * (1 - smooth6((travel3 - 0.57) / 0.43)) + 9;
+              x += cos7(a) * sin7(q * PI5) * r;
+              y += (2 * q - 1) * r;
+            }
+            petal(x, y, a, 4 + i % 8);
+          }
+        }
+        if (age >= 1210) {
+          const h = unit4((age - 1210) / 650);
+          glow3(tx, ty, (slot === 2 ? 115 : 66) * (1 - h) + 1, color);
+          ring4(tx, ty, 8 + h * 82, 8 + h * 82, "white", 3);
+          for (let i = 0; i < 24; i++) {
+            const a = i * 2.4, r = h * (50 + i % 7 * 14);
+            petal(tx + cos7(a) * r, ty + sin7(a) * r, a, 9 * (1 - h), color);
+          }
+        }
+      }
+      c2.restore();
+    }
+    c2.restore();
+    return { x: pos.x + dir * dx * scale, y: pos.y + (dy - lift) * scale, frame };
+  }
+
   // frontend/kid.ts
   var kidMorph = 1500;
   var timing = [
@@ -20020,13 +20408,13 @@
   ];
   var kidContact = (row, slot) => timing[row][slot][1];
   var kidEnd = (row, slot) => timing[row][slot][2];
-  var PI5 = Math.PI;
-  var tau7 = 2 * PI5;
-  var { sin: sin7, cos: cos7 } = Math;
+  var PI6 = Math.PI;
+  var tau8 = 2 * PI6;
+  var { sin: sin8, cos: cos8 } = Math;
   var clamp4 = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b));
   var ease2 = (x) => (x = clamp4(x), x * x * (3 - 2 * x));
   var mix4 = (a, b, t) => a + (b - a) * t;
-  var ink = "#111839";
+  var ink2 = "#111839";
   var cyan = "#82efff";
   var gold2 = "#ffdf83";
   function paintKid(c2, o) {
@@ -20036,7 +20424,7 @@
     const x = pos.x / scale, F = pos.y / scale;
     const reduced = clock === 0;
     let frame = 0, visible = { x: pos.x, y: pos.y };
-    function path2(s, fill, stroke = ink, width2 = 2) {
+    function path2(s, fill, stroke = ink2, width2 = 2) {
       const p = new Path2D(s);
       if (fill) {
         c2.fillStyle = fill;
@@ -20058,7 +20446,7 @@
     }
     function oval2(x2, y2, r, h, color, stroke, w = 2) {
       c2.beginPath();
-      c2.ellipse(x2, y2, r, h, 0, 0, tau7);
+      c2.ellipse(x2, y2, r, h, 0, 0, tau8);
       if (color) {
         c2.fillStyle = color;
         c2.fill();
@@ -20084,7 +20472,7 @@
     }
     function cape(time, run) {
       if (reduced) time = 0;
-      const w = sin7(time * 6e-3) * 9 + (run ? 26 : 0), s = sin7(time * 9e-3) * 8;
+      const w = sin8(time * 6e-3) * 9 + (run ? 26 : 0), s = sin8(time * 9e-3) * 8;
       c2.save();
       c2.translate(-4, -81);
       c2.scale(1, 0.74);
@@ -20099,9 +20487,9 @@
       c2.translate(-9, -111);
       c2.rotate(bank);
       c2.scale(k, 0.68 + 0.32 * k);
-      path2("M-169 13 L-22 -85 Q-16 -89 -9 -86 L154 -20 L41 -9 L-6 24 L-54 3Z", "#fafbff", ink, 3);
+      path2("M-169 13 L-22 -85 Q-16 -89 -9 -86 L154 -20 L41 -9 L-6 24 L-54 3Z", "#fafbff", ink2, 3);
       path2("M-167 12 L-19 -83 L-53 2Z M-12 -84 L149 -21 L40 -10Z", "#b4c2ed", null);
-      path2("M-166 12 L-20 -85 L151 -20 L-17 -71Z", "#4165cd", ink, 1);
+      path2("M-166 12 L-20 -85 L151 -20 L-17 -71Z", "#4165cd", ink2, 1);
       line3(-18, -82, -5, 21, "#526391", 3);
       line3(-90, -34, 1, 64, "#a4c9ff", 2);
       line3(73, -46, 46, 66, "#a4c9ff", 2);
@@ -20121,7 +20509,7 @@
         cape(clock, i >= 4 && i <= 7);
         c2.restore();
       }
-      if (k > 0) wings(k, 0.055 * sin7(clock * 4e-3));
+      if (k > 0) wings(k, 0.055 * sin8(clock * 4e-3));
       c2.drawImage(img, i % 4 * 192, (i >> 2) * 192, 192, 192, -96, -188, 192, 192);
       c2.restore();
     }
@@ -20130,7 +20518,7 @@
       c2.translate(X2, Y2);
       c2.rotate(a);
       c2.scale(size, size);
-      path2("M-11 -16H11V16H-11Z", "#fff", ink, 1.7);
+      path2("M-11 -16H11V16H-11Z", "#fff", ink2, 1.7);
       path2("M0 7C-17 -4 -5 -12 0 -5C5 -12 17 -4 0 7Z", blue ? "#2d66e2" : "#df1647", null);
       c2.restore();
     }
@@ -20139,7 +20527,7 @@
       c2.save();
       c2.globalAlpha = 1 - t;
       oval2(X2, Y2, 9 + 65 * t, 9 + 65 * t, null, col, 3);
-      for (let j = 0; j < 10; j++) star2(X2 + cos7(j * tau7 / 10) * (20 + t * 74), Y2 + sin7(j * tau7 / 10) * (20 + t * 74), 8, col);
+      for (let j = 0; j < 10; j++) star2(X2 + cos8(j * tau8 / 10) * (20 + t * 74), Y2 + sin8(j * tau8 / 10) * (20 + t * 74), 8, col);
       c2.restore();
     }
     function attack(i, p, t) {
@@ -20152,22 +20540,22 @@
       if (dive) {
         const go = t < h ? ease2(u) : 1 - ease2(v);
         X2 = mix4(x, clamp4(p.x - d * 62, 186, W - 186), go);
-        Y2 = mix4(y, clamp4(p.y + 84, 270, F), go) - 34 * sin7(PI5 * go);
-        angle = 0.34 * sin7(PI5 * go);
+        Y2 = mix4(y, clamp4(p.y + 84, 270, F), go) - 34 * sin8(PI6 * go);
+        angle = 0.34 * sin8(PI6 * go);
         if (!reduced && t >= l) for (let j = 1; j <= 4; j++) kid(15, mix4(X2, x, j * 0.08), mix4(Y2, y, j * 0.08), d, 1, angle, 0.1);
       }
-      if (!reduced && !form && i === 1) for (const side of [-1, 1]) kid(t < l ? 8 : 9, x + d * side * 51, y - 43, d, 0, 0, 0.48 * sin7(PI5 * clamp4(t / end2)));
+      if (!reduced && !form && i === 1) for (const side of [-1, 1]) kid(t < l ? 8 : 9, x + d * side * 51, y - 43, d, 0, 0, 0.48 * sin8(PI6 * clamp4(t / end2)));
       const pose = form ? t < l || v > 0.38 ? 14 : 15 : v > 0.6 ? 1 : i === 2 ? t < l ? 10 : 11 : t < l ? 8 : 9;
       kid(pose, X2, Y2, d, form, angle);
       if (t < l) {
         const ax = x + d * (form ? 39 : i === 2 ? 49 : -63), ay = y - (form ? 43 : i === 2 ? 77 : 96);
         glow3(ax, ay, 15 + q * 26, col + "c9");
-        for (let j = 0; j < 5; j++) star2(ax + cos7(clock * 7e-3 + j * tau7 / 5) * q * 30, ay + sin7(clock * 7e-3 + j * tau7 / 5) * q * 30, 5, "white");
+        for (let j = 0; j < 5; j++) star2(ax + cos8(clock * 7e-3 + j * tau8 / 5) * q * 30, ay + sin8(clock * 7e-3 + j * tau8 / 5) * q * 30, 5, "white");
       } else if (t < h && !dive) {
         const count = form ? i === 2 ? 7 : 2 : i === 1 ? 3 : 1;
         for (let j = 0; j < count; j++) {
           let at2 = function(z) {
-            const bow = sin7(PI5 * z);
+            const bow = sin8(PI6 * z);
             if (form && i === 2) {
               const r = ease2(z / 0.47), fall = ease2((z - 0.47) / 0.53);
               return [mix4(mix4(sx, clamp4(p.x, 146, W - 146) + n * 40, r), p.x, fall), mix4(mix4(sy, Math.max(40, Math.min(sy, p.y) - 190) + Math.abs(n) * 12, r), p.y, fall)];
@@ -20183,7 +20571,7 @@
             line3(a, bY, tx, ty, col + "57", (7 - b) * (i === 2 ? 2 : 1));
           }
           glow3(tx, ty, i === 2 ? 39 : 20, col + "aa");
-          card(tx, ty, u * PI5 * 4 + n, i === 2 && !form ? 1.55 : 0.88, j % 2 === 1);
+          card(tx, ty, u * PI6 * 4 + n, i === 2 && !form ? 1.55 : 0.88, j % 2 === 1);
         }
       }
       if (dive && t >= l && t <= h) {
@@ -20200,12 +20588,12 @@
     const y = form ? Math.max(205, F - 116 + 102 * (o.duelClose ?? 0)) : F;
     if (morph2 >= 0) {
       const v = o.to === 0 ? 1 - morph2 : morph2, k = ease2((v - 0.29) / 0.45);
-      const height = ease2((v - 0.18) / 0.52) * 116 + sin7(PI5 * clamp4((v - 0.18) / 0.65)) * 41;
+      const height = ease2((v - 0.18) / 0.52) * 116 + sin8(PI6 * clamp4((v - 0.18) / 0.65)) * 41;
       kid(v < 0.09 ? 1 : v < 0.22 ? 2 : v < 0.54 ? 3 : 14, x, F - height, dir, k);
-      const fade = sin7(v * PI5);
+      const fade = sin8(v * PI6);
       for (let j = 0; j < 8; j++) {
-        const z = v * 6 + j * tau7 / 8;
-        card(x + cos7(z) * 144 * fade, F - height - 80 + sin7(z) * 78 * fade, z, 0.75 * fade, !!(j % 2));
+        const z = v * 6 + j * tau8 / 8;
+        card(x + cos8(z) * 144 * fade, F - height - 80 + sin8(z) * 78 * fade, z, 0.75 * fade, !!(j % 2));
       }
       burst2(x, F - height - 85, (v - 0.46) * 3, cyan);
     } else if (shot && shot.age < kidEnd(form, shot.slot)) {
@@ -20221,10 +20609,10 @@
       kid(form ? 15 : o.frame === 9 ? 3 : 11, x, y, dir, form);
     } else if (o.distance !== void 0 && o.frame >= 4 && o.frame <= 7) {
       const dist = o.distance * 184;
-      kid(form ? 15 : 4 + Math.floor(dist / 24) % 4, x, y - (form ? 11 * sin7(dist * 0.02) : 6 * Math.abs(sin7(dist * PI5 / 48))), dir, form);
+      kid(form ? 15 : 4 + Math.floor(dist / 24) % 4, x, y - (form ? 11 * sin8(dist * 0.02) : 6 * Math.abs(sin8(dist * PI6 / 48))), dir, form);
     } else {
-      kid(form ? 14 : 0, x, y - (form && !reduced ? 7 * sin7(clock * 3e-3) : 0), dir, form);
-      if (!form && !reduced) star2(x + dir * 7, y - 106, Math.max(0, 9 * sin7(clock * 35e-4) - 3), "#fff");
+      kid(form ? 14 : 0, x, y - (form && !reduced ? 7 * sin8(clock * 3e-3) : 0), dir, form);
+      if (!form && !reduced) star2(x + dir * 7, y - 106, Math.max(0, 9 * sin8(clock * 35e-4) - 3), "#fff");
     }
     c2.restore();
     return { frame, ...visible };
@@ -20234,7 +20622,7 @@
   var clamp5 = (n, a = 0, b = 1) => Math.max(a, Math.min(n, b));
   var ease3 = (n) => (n = clamp5(n), n * n * (3 - 2 * n));
   var mix5 = (a, b, p) => a + (b - a) * p;
-  var PI6 = Math.PI;
+  var PI7 = Math.PI;
   var timing2 = [
     [[260, 590, 1040], [350, 810, 1280], [610, 1210, 1990]],
     [[180, 630, 1300], [310, 840, 1550], [610, 1600, 2200]],
@@ -20272,7 +20660,7 @@
     let frame = 0, offsetX = 0, offsetY = 0;
     function dot(x, y, r, c2, w = 0) {
       g.beginPath();
-      g.arc(x, y, Math.max(0, r), 0, PI6 * 2);
+      g.arc(x, y, Math.max(0, r), 0, PI7 * 2);
       if (w) {
         g.strokeStyle = c2;
         g.lineWidth = w;
@@ -20292,7 +20680,7 @@
       g.stroke();
     }
     function star2(x, y, r, col) {
-      for (let i = 0; i < 4; i++) line3(x, y, x + Math.cos(i * PI6 / 2) * r, y + Math.sin(i * PI6 / 2) * r, col, 2);
+      for (let i = 0; i < 4; i++) line3(x, y, x + Math.cos(i * PI7 / 2) * r, y + Math.sin(i * PI7 / 2) * r, col, 2);
     }
     function body(i, x, y, adult = false) {
       frame = i;
@@ -20338,7 +20726,7 @@
       dot(0, 0, r, "#fff");
       dot(0, 0, r, "#142638", 1.6);
       for (let i = 0; i < 5; i++) {
-        g.rotate(PI6 * 0.4);
+        g.rotate(PI7 * 0.4);
         line3(0, 0, r * 0.8, 0, "#344050", 1);
         dot(r * 0.76, 0, r * 0.22, "#1b2738");
       }
@@ -20372,7 +20760,7 @@
         } else if (t >= beltReady) {
           g.fillStyle = "#24374345";
           g.beginPath();
-          g.ellipse(x, Y, 7 + 6 * clamp5((y - Y + 80) / 67), 2, 0, 0, PI6 * 2);
+          g.ellipse(x, Y, 7 + 6 * clamp5((y - Y + 80) / 67), 2, 0, 0, PI7 * 2);
           g.fill();
           if (Math.abs(t - 440) < 55) dot(X + 56, Y - 3, 6 + Math.abs(t - 440) * 0.2, "#ffe290", 2);
         }
@@ -20384,7 +20772,7 @@
       if (p < 0.19) {
         const u = ease3(p / 0.19);
         board(X - 125 * u, Y, -125 * u);
-        body(u < 0.1 ? 8 : u < 0.78 ? 6 : 3, X, Y - 25 * (1 - u) - 37 * Math.sin(PI6 * u));
+        body(u < 0.1 ? 8 : u < 0.78 ? 6 : 3, X, Y - 25 * (1 - u) - 37 * Math.sin(PI7 * u));
         return;
       }
       if (p < 0.48) {
@@ -20412,13 +20800,13 @@
         }
         return;
       }
-      const pulse2 = Math.sin((p - 0.48) * PI6 * 10) ** 2;
+      const pulse2 = Math.sin((p - 0.48) * PI7 * 10) ** 2;
       const shaking = p < 0.78 ? Math.sin(p * 175) * 2.5 : 0;
       body(p < 0.59 ? 14 : p < 0.73 ? 15 : p < 0.82 ? 2 : p < 0.91 ? 3 : 0, X + shaking, Y, p >= 0.73);
       g.save();
       g.globalAlpha = clamp5((0.91 - p) * 6) * (0.4 + pulse2 * 0.6);
       for (let j = 0; j < 7; j++) {
-        const a = j * 2 * PI6 / 7 + 0.25;
+        const a = j * 2 * PI7 / 7 + 0.25;
         const d = 62 + 19 * pulse2;
         line3(X + Math.cos(a) * d, Y - 87 + Math.sin(a) * d, X + Math.cos(a) * (d + 18), Y - 87 + Math.sin(a) * (d + 18), p < 0.73 ? "#f34743" : "#63caff", 4);
       }
@@ -20441,12 +20829,12 @@
       g.globalAlpha = 1 - u;
       const d = 15 + u * 123;
       g.beginPath();
-      g.ellipse(x, y, d, d * 0.14, 0, 0, PI6 * 2);
+      g.ellipse(x, y, d, d * 0.14, 0, 0, PI7 * 2);
       g.lineWidth = 5;
       g.strokeStyle = "#ff8726";
       g.stroke();
       for (let j = 0; j < 11; j++) {
-        const a = (j + 0.5) * PI6 / 11;
+        const a = (j + 0.5) * PI7 / 11;
         line3(x + Math.cos(a) * d * 0.55, y - Math.sin(a) * d * 0.42, x + Math.cos(a) * d, y - Math.sin(a) * d, j % 2 ? "#ff7731" : "#ffd339", 4);
       }
       g.restore();
@@ -20479,7 +20867,7 @@
           const trail = Math.max(0, dash - 0.04 - j * 0.038);
           line3(mix5(X, p.x, trail) - 65, mix5(Y, destY, trail) - j * 8 - 7, x - 62, y - j * 8 - 7, j % 2 ? "#fff" : "#1ac9ff", 4);
         }
-        rider(10, x, y, -0.08 * Math.sin(PI6 * dash), x - X);
+        rider(10, x, y, -0.08 * Math.sin(PI7 * dash), x - X);
         return;
       }
       const by = mix5(y, Y, ease3(jump * 2));
@@ -20490,9 +20878,9 @@
         const roll = 112 * ease3(jump / 0.49) * (1 - ease3((jump - 0.76) / 0.24));
         board(x - roll, by, x - X - roll);
         const lift = Math.min(136, Math.max(0, y - top - 201));
-        const feet = mix5(y, Y, land) - 25 - lift * Math.sin(jump * PI6);
+        const feet = mix5(y, Y, land) - 25 - lift * Math.sin(jump * PI7);
         const wind2 = ease3((jump - 0.27) / 0.17);
-        const cx = x - 60 * Math.sin(PI6 * jump);
+        const cx = x - 60 * Math.sin(PI7 * jump);
         offsetX = cx - X;
         offsetY = feet - Y;
         g.save();
@@ -20508,8 +20896,8 @@
         g.restore();
         if (jump >= 0.44 && t <= hit) {
           const u = clamp5((t - (launch + 360 + 840 * 0.44)) / (hit - (launch + 360 + 840 * 0.44)));
-          const sx = p.x - 60 * Math.sin(0.44 * PI6) + 91 * Math.cos(0.86) + 7 * Math.sin(0.86);
-          const sy = y - 97 - lift * Math.sin(0.44 * PI6) + 91 * Math.sin(0.86) - 7 * Math.cos(0.86);
+          const sx = p.x - 60 * Math.sin(0.44 * PI7) + 91 * Math.cos(0.86) + 7 * Math.sin(0.86);
+          const sy = y - 97 - lift * Math.sin(0.44 * PI7) + 91 * Math.sin(0.86) - 7 * Math.cos(0.86);
           strike2(mix5(sx, p.x, u), mix5(sy, floor, u), ballRadius, p.x - sx, floor - sy, t);
         }
       }
@@ -20525,7 +20913,7 @@
         const x = mix5(X + 47 + r, sx, wind2), y = mix5(Y - r, sy, wind2);
         dot(x, y, r + 4 + 2 * Math.sin(clock * 0.019), "#2399ff", 3);
         for (let j = 0; j < 5; j++) {
-          const a = clock * 5e-3 + j * PI6 * 0.4;
+          const a = clock * 5e-3 + j * PI7 * 0.4;
           star2(x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6), 2 + power * 3, "#60ddff");
         }
         ball(x, y, r, clock * 5e-3);
@@ -20545,14 +20933,14 @@
         else if (p < 0.73) {
           let u = (p - 0.41) / 0.32;
           board(X, Y);
-          body(6, X, Y - 27 - 66 * Math.sin(PI6 * u));
+          body(6, X, Y - 27 - 66 * Math.sin(PI7 * u));
         } else {
           let u = (p - 0.73) / 0.27;
           rider(u < 0.42 ? 9 : 8, X, Y, 0, 0);
-          for (let j = 0; j < 5; j++) line3(X - 67, Y - 6 - j * 4, X - 67 - 55 * Math.sin(PI6 * u), Y - 6 - j * 4, "#57cff4", 2);
+          for (let j = 0; j < 5; j++) line3(X - 67, Y - 6 - j * 4, X - 67 - 55 * Math.sin(PI7 * u), Y - 6 - j * 4, "#57cff4", 2);
         }
       } else {
-        const f = Math.sin(p * PI6) ** 2;
+        const f = Math.sin(p * PI7) ** 2;
         g.save();
         g.globalAlpha = f * 0.85;
         for (let j = 0; j < 3; j++) {
@@ -20627,12 +21015,12 @@
         }
       } else if (form === 1) {
         let z = u < 1 ? ease3(u) : 1 - back;
-        let dx = Math.max(0, p.x - X - 79) * z, dy = i === 1 ? clamp5(Y - p.y - 27, 65, 125) * Math.sin((u + back) * PI6 * 0.5) : 0;
+        let dx = Math.max(0, p.x - X - 79) * z, dy = i === 1 ? clamp5(Y - p.y - 27, 65, 125) * Math.sin((u + back) * PI7 * 0.5) : 0;
         let x = X + dx, y = Y - dy;
         offsetX = dx;
         offsetY = -dy;
-        for (let j = 0; j < 4; j++) line3(x - 60, y - 12 - j * 6, x - 64 - 82 * Math.sin(z * PI6), y - 12 - j * 6, "#55bce8", 2);
-        rider(t < l ? 9 : v > 0.15 ? 11 : i ? 7 : 10, x, y, i ? -0.26 * Math.sin((u + back) * PI6) : 0, dx);
+        for (let j = 0; j < 4; j++) line3(x - 60, y - 12 - j * 6, x - 64 - 82 * Math.sin(z * PI7), y - 12 - j * 6, "#55bce8", 2);
+        rider(t < l ? 9 : v > 0.15 ? 11 : i ? 7 : 10, x, y, i ? -0.26 * Math.sin((u + back) * PI7) : 0, dx);
       } else {
         body(q < 0.68 ? 4 : q < 1 ? 5 : v < 0.65 ? 6 : 7, X, Y, true);
         if (t >= l && v < 0.4) {
@@ -20647,7 +21035,7 @@
         g.globalAlpha = 1 - v / 0.75;
         dot(p.x, p.y, 18 + 65 * v, "#ffad34", 3);
         for (let j = 0; j < 9; j++) {
-          let z = j * PI6 * 2 / 9;
+          let z = j * PI7 * 2 / 9;
           star2(p.x + Math.cos(z) * (21 + 50 * v), p.y + Math.sin(z) * (21 + 50 * v), 5, "#fff");
         }
         g.restore();
@@ -20676,7 +21064,7 @@
     } else if (o.frame >= 4 && o.frame <= 7) {
       const d = o.distance ?? 0, remaining = o.remaining ?? Infinity;
       if (form === 1) {
-        const phase = d * PI6 * 1.15;
+        const phase = d * PI7 * 1.15;
         const pose = remaining < 0.32 ? 16 : d < 0.24 ? 12 : d < 0.46 ? 13 : Math.sin(phase) > 0.72 ? 15 : 14;
         g.save();
         g.translate(X, Y - 27);
@@ -20687,7 +21075,7 @@
       } else {
         const phase = d / (form === 2 ? 1.36 : 1.11);
         const step = Math.floor(phase * 6) % 6;
-        const lift = 7 * Math.max(0, Math.cos(phase * 4 * PI6)) ** 2;
+        const lift = 7 * Math.max(0, Math.cos(phase * 4 * PI7)) ** 2;
         stride2((form === 2 ? 6 : 0) + step, X, Y - lift);
       }
     } else if (o.frame === 9) {
@@ -20784,7 +21172,7 @@
   }
 
   // frontend/pet-effects.ts
-  var tau8 = Math.PI * 2;
+  var tau9 = Math.PI * 2;
   function wake(c2, sheet, row, distance, air) {
     const heavy = sheet === "Broly", round = !heavy && row === 0;
     const cycle = heavy ? 0.92 : round ? 0.63 : row === 5 ? 0.48 : 0.74;
@@ -20810,7 +21198,7 @@
         c2.globalAlpha = 0.76 * (1 - v);
         c2.fillStyle = heavy ? i % 2 ? "#95806b" : "#c4b094" : round ? "#ffbbdb" : "#f088c6";
         c2.beginPath();
-        c2.ellipse(x, y, (heavy ? 5 : 3) * (1 - v) + 1, 2 + v, i + v * 4, 0, tau8);
+        c2.ellipse(x, y, (heavy ? 5 : 3) * (1 - v) + 1, 2 + v, i + v * 4, 0, tau9);
         c2.fill();
       }
       if (heavy || round) {
@@ -20819,7 +21207,7 @@
         c2.lineWidth = 2;
         c2.strokeStyle = heavy ? "#b6a185" : "#e388be";
         c2.beginPath();
-        c2.ellipse(-8 - v * 22, -3, 6 + 28 * v, 2 + 4 * v, 0, 0, tau8);
+        c2.ellipse(-8 - v * 22, -3, 6 + 28 * v, 2 + 4 * v, 0, 0, tau9);
         c2.stroke();
       }
     }
@@ -20840,7 +21228,7 @@
       c2.strokeStyle = i % 2 ? "#ff8b1c" : "#ffdd7b";
       c2.lineWidth = 4 - i * 0.5;
       c2.beginPath();
-      c2.ellipse(v * distance, 0, r * 0.33, r, 0, 0, tau8);
+      c2.ellipse(v * distance, 0, r * 0.33, r, 0, 0, tau9);
       c2.stroke();
       c2.strokeStyle = "white";
       c2.lineWidth = 1.3;
@@ -20859,7 +21247,7 @@
     c2.strokeStyle = "#d992ff";
     c2.lineWidth = 2;
     c2.beginPath();
-    c2.arc(0, 0, r, 0, tau8);
+    c2.arc(0, 0, r, 0, tau9);
     c2.fill();
     c2.stroke();
     for (let i = 0; i < 2; i++) {
@@ -20882,7 +21270,7 @@
     c2.lineWidth = 3;
     if (heavy) {
       for (let i = 0; i < 8; i++) {
-        c2.rotate(tau8 / 8);
+        c2.rotate(tau9 / 8);
         const d = radius * (1 + 0.17 * Math.sin(i * 7));
         c2.beginPath();
         c2.moveTo(d * 0.14, 0);
@@ -20895,15 +21283,15 @@
       }
     } else {
       for (let i = 0; i < 9; i++) {
-        const a = i * tau8 / 9, d = radius * (1 + 0.2 * Math.sin(i * 3));
+        const a = i * tau9 / 9, d = radius * (1 + 0.2 * Math.sin(i * 3));
         const size = (i % 3 + 2) * (1.4 - phase);
         c2.fillStyle = i % 2 ? color : "#ffce8a";
         c2.beginPath();
-        c2.arc(Math.cos(a) * d, Math.sin(a) * d + 28 * phase * phase, size, 0, tau8);
+        c2.arc(Math.cos(a) * d, Math.sin(a) * d + 28 * phase * phase, size, 0, tau9);
         c2.fill();
       }
       c2.beginPath();
-      c2.ellipse(0, 0, radius * 0.86, radius * 0.55, phase * 2, 0, tau8);
+      c2.ellipse(0, 0, radius * 0.86, radius * 0.55, phase * 2, 0, tau9);
       c2.stroke();
     }
     c2.restore();
@@ -20921,8 +21309,8 @@
   }
 
   // frontend/friend-art.ts
-  var tau9 = Math.PI * 2;
-  var unit4 = (n) => Math.max(0, Math.min(1, n));
+  var tau10 = Math.PI * 2;
+  var unit5 = (n) => Math.max(0, Math.min(1, n));
   function star(c2, x, y, r, color, angle = 0) {
     c2.beginPath();
     for (let j = 0; j < 10; j++) {
@@ -20955,7 +21343,7 @@
     c2.stroke();
     c2.fillStyle = "#ffdd45";
     c2.beginPath();
-    c2.arc(-41, 3, 4, 0, tau9);
+    c2.arc(-41, 3, 4, 0, tau10);
     c2.fill();
     c2.restore();
   }
@@ -20980,7 +21368,7 @@
     const { age, slot, target } = o.shot;
     const tx = (target.x - o.pos.x) * o.dir * 100 / o.size, ty = (target.y - o.pos.y) * 100 / o.size;
     const x = slot === 2 ? 0 : cat ? 42 : 27, y = slot === 2 ? -110 : cat ? -40 : -49;
-    const u = unit4((age - release) / (contact - release)), charge = unit4(age / release), fade = unit4((end - age) / (end - contact));
+    const u = unit5((age - release) / (contact - release)), charge = unit5(age / release), fade = unit5((end - age) / (end - contact));
     const color = (cat ? ["#ff69a9", "#00baff", "#ff68af"] : ["#178fea", "#ffb108", "#975aff"])[slot];
     c2.globalAlpha = fade;
     if (slot === 2 && cat) portal(c2, 57, -53, charge);
@@ -20995,7 +21383,7 @@
         return;
       }
       for (let i = 0; i < 6; i++) {
-        const a = age * 6e-3 + i * tau9 / 6, r = 28 - 15 * charge;
+        const a = age * 6e-3 + i * tau10 / 6, r = 28 - 15 * charge;
         star(c2, x + r * Math.sin(a), y + r * Math.cos(a), 3 + charge * 2, color, a);
       }
       return;
@@ -21005,7 +21393,7 @@
     c2.save();
     c2.translate(sx, sy);
     c2.rotate(angle);
-    if (cat && slot < 2) c2.globalAlpha *= unit4((contact + 170 - age) / 170);
+    if (cat && slot < 2) c2.globalAlpha *= unit5((contact + 170 - age) / 170);
     if (cat && slot === 0) {
       const l = len * u, w = 4 + 26 * u;
       const g = c2.createLinearGradient(0, -w, 0, w);
@@ -21028,7 +21416,7 @@
         const v = u - i * 0.075;
         if (v < 0) continue;
         c2.beginPath();
-        c2.ellipse(v * len, 0, 6 + 7 * v, 11 + 16 * v, 0, 0, tau9);
+        c2.ellipse(v * len, 0, 6 + 7 * v, 11 + 16 * v, 0, 0, tau10);
         c2.lineWidth = 5;
         c2.strokeStyle = color;
         c2.stroke();
@@ -21067,7 +21455,7 @@
     if (age >= contact) {
       if (cat && slot === 2) portal(c2, tx, ty, fade);
       for (let i = 0; i < 9; i++) {
-        const a = i * tau9 / 9, r = 10 + 54 * (1 - fade);
+        const a = i * tau10 / 9, r = 10 + 54 * (1 - fade);
         star(c2, tx + r * Math.cos(a), ty + r * Math.sin(a), 8 * fade, color, a);
       }
     }
@@ -21108,7 +21496,7 @@
   }
   function oval(c2, x, y, r, h, color, fill = true) {
     c2.beginPath();
-    c2.ellipse(x, y, r, h, 0, 0, tau9);
+    c2.ellipse(x, y, r, h, 0, 0, tau10);
     if (fill) {
       c2.fillStyle = color;
       c2.fill();
@@ -21176,7 +21564,7 @@
   }
   var swapTime = 2550;
   function dress(c2, art, cat, from, to, age, helperRow = 0) {
-    const progress = (start, duration2) => unit4((age - start) / duration2);
+    const progress = (start, duration2) => unit5((age - start) / duration2);
     const open = Math.min(progress(0, 340), 1 - progress(2040, 430));
     if (!cat && to && open > 0) {
       door(c2, open);
@@ -21226,7 +21614,7 @@
       c2.restore();
     }
     for (let j = 0; j < 9; j++) {
-      const a = j * tau9 / 9 + age / 630, r = 30 + 30 * reveal;
+      const a = j * tau10 / 9 + age / 630, r = 30 + 30 * reveal;
       star(c2, Math.sin(a) * r, -52 + Math.cos(a) * r, 7 * Math.sin(progress(1510, 890) * Math.PI), "#ffbc2f", a);
     }
   }
@@ -21234,11 +21622,11 @@
     const { age, slot, target } = o.shot, row = o.row;
     const x = cat ? 28 : 24, y = cat ? -39 : -47;
     const dx = (target.x - o.pos.x) * o.dir * 100 / o.size - x, dy = (target.y - o.pos.y) * 100 / o.size - y;
-    const u = unit4((age - release) / (contact - release)), fade = unit4((end - age) / (end - contact));
-    const ink2 = ["", "#9854fa", "#ef9936", "#129fff", "#713aea"][row];
+    const u = unit5((age - release) / (contact - release)), fade = unit5((end - age) / (end - contact));
+    const ink3 = ["", "#9854fa", "#ef9936", "#129fff", "#713aea"][row];
     c2.save();
     c2.translate(x, y);
-    const ready = unit4(age / release), kick = Math.sin(Math.PI * unit4(u * 3));
+    const ready = unit5(age / release), kick = Math.sin(Math.PI * unit5(u * 3));
     let ox = 0, oy = 0;
     if (row === 2 && slot === 0) {
       const tilt = Math.atan2(dy, Math.max(1, dx)) * ready - 0.38 * (1 - ready) - 0.16 * kick;
@@ -21267,7 +21655,7 @@
       oval(c2, 26 + 7 * Math.cos(a2), -15 + 5 * Math.sin(a2), 13 + 7 * ready, 5 + 4 * ready, "#b56d2b", false);
       c2.restore();
     } else if (age < release && row === 3) {
-      for (let i = 0; i < 3; i++) oval(c2, 0, 0, 4 + ready * i * 5, 7 + ready * i * 6, i % 2 ? "#ffda36" : ink2, false);
+      for (let i = 0; i < 3; i++) oval(c2, 0, 0, 4 + ready * i * 5, 7 + ready * i * 6, i % 2 ? "#ffda36" : ink3, false);
     } else if (age < release && row === 4) {
       if (cat && slot === 0) {
         shape(c2, "M-9 -3H9L12 6H-12Z", "#2261a5");
@@ -21307,7 +21695,7 @@
       const points = [0, 0];
       for (let i = 1; i < 18; i++) points.push(x1 * i / 18, y1 * i / 18 + (i % 2 ? 1 : -1) * 9);
       points.push(x1, y1);
-      line3(points, ink2, 8);
+      line3(points, ink3, 8);
       line3(points, "#fff247", 4);
     } else if (row === 2 && cat && slot === 1) {
       line3([0, 0, x1, y1], "#aa591f", 3);
@@ -21318,7 +21706,7 @@
     } else {
       const count = row === 1 && slot !== 2 || row === 4 && slot === 2 && cat ? 7 : row === 3 && slot === 2 || row === 2 && slot === 2 ? 5 : 1;
       for (let j = 0; j < count; j++) {
-        const v = u * (1 - (1 - u) * j * 0.14), angle = a + tau9 * j / count;
+        const v = u * (1 - (1 - u) * j * 0.14), angle = a + tau10 * j / count;
         c2.save();
         c2.translate(X2 * v, Y2 * v);
         if (count > 1) c2.translate(19 * Math.cos(angle), 24 * Math.sin(angle));
@@ -21330,7 +21718,7 @@
             oval(c2, -2, -3, 2, 2, "white");
           } else if (slot === 1) {
             for (let i = 0; i < (cat ? 2 : 5); i++) {
-              c2.rotate(cat ? Math.PI : tau9 / 5);
+              c2.rotate(cat ? Math.PI : tau10 / 5);
               oval(c2, 6, 0, 5, cat ? 9 : 5, cat ? "#ac64ff" : "#ff679a");
             }
             oval(c2, 0, 0, 3, 3, "#ffce28");
@@ -21356,7 +21744,7 @@
             oval(c2, 0, -3, 9, 8, "#a4f5fa");
             oval(c2, 0, 1, 18, 5, "#7264fc");
           } else if (cat) line3([-43, 0, 5, 0], j % 2 ? "#ff3d53" : "#ffcf27", 4);
-          else oval(c2, 0, 0, 8 + j * 3, 13 + j * 4, ink2, false);
+          else oval(c2, 0, 0, 8 + j * 3, 13 + j * 4, ink3, false);
         } else if (slot === 0) {
           c2.rotate(a / 3);
           if (cat) {
@@ -21372,11 +21760,11 @@
           line3([-38, 0, 0, 0], "#ff9840", 8);
           if (cat) shape(c2, "M-14 -7L7 -7L20 0L7 7H-14Z", "#e2f6ff");
           else star(c2, 0, 0, 14, "#ffda53", a);
-        } else if (cat) star(c2, 0, 0, 6, j % 2 ? ink2 : "#00caff", angle);
+        } else if (cat) star(c2, 0, 0, 6, j % 2 ? ink3 : "#00caff", angle);
         else {
           c2.rotate(a / 3);
           oval(c2, 0, 0, 21, 21, "#1b1242");
-          oval(c2, 0, 0, 32, 10, ink2, false);
+          oval(c2, 0, 0, 32, 10, ink3, false);
         }
         c2.restore();
       }
@@ -21432,7 +21820,7 @@
       sprite2(c2, o.art[3], index, 5);
     } else if (!shot && !o.rest && frame === 0 && time > 0) {
       const beat = (time + (cat ? 0 : 630)) % 2360;
-      c2.scale(1, 1 + 0.018 * Math.sin(beat * tau9 / 2360));
+      c2.scale(1, 1 + 0.018 * Math.sin(beat * tau10 / 2360));
       sprite2(c2, beat > 1890 ? o.art[3] : o.art[0], index, 5);
     } else if (shot && shot.age < (row === 2 ? 100 : row === 4 ? 240 : !cat && !row && !shot.slot ? 245 : 165)) {
       if (!row && cat) actor(c2, o.art, true, 0, "fetch", time);
@@ -21448,7 +21836,7 @@
       c2.restore();
       return { frame, x: pos.x, y: pos.y };
     } else if (shot && !row && cat) {
-      const draw2 = unit4((shot.age - 165) / 240), putAway = unit4((shot.age - contact - 170) / 360);
+      const draw2 = unit5((shot.age - 165) / 240), putAway = unit5((shot.age - contact - 170) / 360);
       const reach = Math.min(draw2, 1 - putAway);
       actor(c2, o.art, true, 0, shot.slot === 2 ? "raise" : reach < 0.45 ? "fetch" : "give", time);
       if (shot.slot < 2) {
@@ -21490,8 +21878,8 @@
   init_fighter_kits();
 
   // frontend/majin-combat.ts
-  var { sin: sin8, cos: cos8, PI: PI7 } = Math;
-  var tau10 = PI7 * 2;
+  var { sin: sin9, cos: cos9, PI: PI8 } = Math;
+  var tau11 = PI8 * 2;
   var clamp6 = (v) => Math.max(0, Math.min(1, v));
   var ease4 = (v) => v * v * (3 - 2 * v);
   var palm = [[42, -65], [33, -66], [32, -61], [31, -61], [31, -62], [32, -59], [35, -56], [35, -56], [35, -56], [35, -56]];
@@ -21541,31 +21929,31 @@
     let x = 0, y = 0, frame = pose;
     if (fire && u < 0.2 && (wind2[0] === 7 || name === "Gigantic Catastrophe")) frame = wind2[0];
     const back = 1 - ease4(fade);
-    const glow3 = (X2, Y2, r, ink2 = color) => {
+    const glow3 = (X2, Y2, r, ink3 = color) => {
       if (r <= 0) return;
       const g = c2.createRadialGradient(X2, Y2, 0, X2, Y2, r);
       g.addColorStop(0, "white");
       g.addColorStop(0.42, "#fff");
-      g.addColorStop(0.88, ink2);
+      g.addColorStop(0.88, ink3);
       g.addColorStop(1, "white");
       c2.fillStyle = g;
       c2.beginPath();
-      c2.arc(X2, Y2, r, 0, tau10);
+      c2.arc(X2, Y2, r, 0, tau11);
       c2.fill();
     };
-    function line3(ink2, w, ...ps) {
+    function line3(ink3, w, ...ps) {
       c2.beginPath();
       c2.moveTo(ps[0], ps[1]);
       for (let i = 2; i < ps.length; i += 2) c2.lineTo(ps[i], ps[i + 1]);
-      c2.strokeStyle = ink2;
+      c2.strokeStyle = ink3;
       c2.lineWidth = w;
       c2.stroke();
     }
-    function ring4(X2, Y2, r, ratio = 1, rot = 0, ink2 = color, width2 = 2) {
-      c2.strokeStyle = ink2;
+    function ring4(X2, Y2, r, ratio = 1, rot = 0, ink3 = color, width2 = 2) {
+      c2.strokeStyle = ink3;
       c2.lineWidth = width2;
       c2.beginPath();
-      c2.ellipse(X2, Y2, r, r * ratio, rot, 0, tau10);
+      c2.ellipse(X2, Y2, r, r * ratio, rot, 0, tau11);
       c2.stroke();
     }
     function sprite3(i, X2, Y2) {
@@ -21577,24 +21965,24 @@
       switch (path2) {
         case "blink":
           travel3 = ease4(clamp6((u - 0.48) * 6));
-          arc2 = -38 * sin8(PI7 * travel3);
+          arc2 = -38 * sin9(PI8 * travel3);
           break;
         case "ball":
-          arc2 = -Math.abs(sin8(PI7 * 2 * u)) * 62;
+          arc2 = -Math.abs(sin9(PI8 * 2 * u)) * 62;
           break;
         case "flurry":
-          travel3 = u + 0.1 * sin8(4 * PI7 * u);
-          arc2 = -Math.abs(sin8(4 * PI7 * u)) * 37;
+          travel3 = u + 0.1 * sin9(4 * PI8 * u);
+          arc2 = -Math.abs(sin9(4 * PI8 * u)) * 37;
           break;
         case "ram":
-          arc2 = -23 * sin8(PI7 * u);
+          arc2 = -23 * sin9(PI8 * u);
           break;
         case "slam":
           travel3 = ease4(u);
-          arc2 = -86 * sin8(PI7 * u);
+          arc2 = -86 * sin9(PI8 * u);
           break;
         case "claw":
-          arc2 = -64 * sin8(PI7 * u);
+          arc2 = -64 * sin9(PI8 * u);
           break;
         case "dash":
           travel3 = u * u;
@@ -21605,19 +21993,19 @@
       }
       x = (dx - hx) * travel3 * back;
       y = ((dy - hy) * travel3 + arc2) * back;
-      if (u < 0.62 && path2 !== "ball") frame = path2 === "slam" ? 6 : path2 === "flurry" && sin8(4 * PI7 * u) > 0 ? 3 : 1;
+      if (u < 0.62 && path2 !== "ball") frame = path2 === "slam" ? 6 : path2 === "flurry" && sin9(4 * PI8 * u) > 0 ? 3 : 1;
     }
     c2.save();
     if (path2 && fire && fade < 0.6) {
       for (let i = 1; i <= 3; i++) {
         c2.globalAlpha = (4 - i) * 0.1 * back;
-        sprite3(frame, x - i * Math.min(24, x * 0.09), y + (path2 === "flurry" ? sin8(i) * 20 : 0));
+        sprite3(frame, x - i * Math.min(24, x * 0.09), y + (path2 === "flurry" ? sin9(i) * 20 : 0));
       }
       c2.globalAlpha = back;
     }
     if (path2 === "ball" && fire) {
       c2.translate(x, y - 46);
-      c2.rotate(4 * PI7 * u);
+      c2.rotate(4 * PI8 * u);
       sprite3(2, 0, 46);
       ring4(0, 0, 49);
       ring4(0, 0, 44, 0.56, t * 0.02, "white");
@@ -21631,8 +22019,8 @@
       if (radius) glow3(hx, hy, radius * charge);
       const cx = radius ? hx : 0, cy = radius ? hy : -45;
       for (let j = 0; j < 9; j++) {
-        const a = t * 4e-3 + j * tau10 / 9, r = (radius ?? 38) * charge + 5 + (1 - (j * 0.33 + t * 3e-3) % 1) * 21;
-        line3(color, 1.6, cx + cos8(a) * r, cy + sin8(a) * r, cx + cos8(a) * (r + charge * 7), cy + sin8(a) * (r + charge * 7));
+        const a = t * 4e-3 + j * tau11 / 9, r = (radius ?? 38) * charge + 5 + (1 - (j * 0.33 + t * 3e-3) % 1) * 21;
+        line3(color, 1.6, cx + cos9(a) * r, cy + sin9(a) * r, cx + cos9(a) * (r + charge * 7), cy + sin9(a) * (r + charge * 7));
       }
     } else if (path2) {
       for (let i = -2; i <= 2; i++) {
@@ -21646,9 +22034,9 @@
           c2.stroke();
         } else if (path2 === "ram") glow3(x - 30 - i * 16, h, 4, i % 2 ? "#ffb624" : "#ff51a2");
         else if (path2 === "blink") line3(color, 2, x + i * 10, h - 44, x + i * 10, h + 20);
-        else line3(color, 2, x - 17, h, x - 55 - 18 * cos8(t * 0.02 + i), h + i * 2);
+        else line3(color, 2, x - 17, h, x - 55 - 18 * cos9(t * 0.02 + i), h + i * 2);
       }
-      if (path2 === "dash" || path2 === "slam") ring4(x, y - 46, 51 + 5 * sin8(t * 0.02), 1, 0, color, 5);
+      if (path2 === "dash" || path2 === "slam") ring4(x, y - 46, 51 + 5 * sin9(t * 0.02), 1, 0, color, 5);
     } else {
       launch();
     }
@@ -21659,10 +22047,10 @@
       const [a, b] = overhead ? [wind2[1], wind2[2]] : [hx, hy];
       const vx = dx - a, vy = dy - b, angle = Math.atan2(vy, vx);
       const X2 = a + vx * u, Y2 = b + vy * u;
-      function beam2(width2, ink2 = color) {
-        line3(ink2, width2, a, b, X2, Y2);
+      function beam2(width2, ink3 = color) {
+        line3(ink3, width2, a, b, X2, Y2);
         line3("white", width2 * 0.47, a, b, X2, Y2);
-        glow3(X2, Y2, width2 * 0.71, ink2);
+        glow3(X2, Y2, width2 * 0.71, ink3);
       }
       function ghost(x2, y2, r) {
         c2.save();
@@ -21674,7 +22062,7 @@
         c2.lineWidth = 0.11;
         c2.beginPath();
         c2.moveTo(0, -1);
-        c2.arc(0, 0, 1, -PI7 / 2, PI7 / 2);
+        c2.arc(0, 0, 1, -PI8 / 2, PI8 / 2);
         c2.quadraticCurveTo(-0.7, 1, -1.9, 0.5);
         c2.lineTo(-1.3, 0.15);
         c2.lineTo(-2, -0.35);
@@ -21691,12 +22079,12 @@
         c2.fillRect(-0.05, 0.19, 0.45, 0.2);
         c2.restore();
       }
-      function cone(w, ink2) {
+      function cone(w, ink3) {
         c2.save();
         c2.translate(a, b);
         c2.rotate(angle);
         const d = Math.hypot(vx, vy) * u;
-        for (const [scale, col] of [[1, ink2], [0.57, "#fff"]]) {
+        for (const [scale, col] of [[1, ink3], [0.57, "#fff"]]) {
           c2.fillStyle = col;
           c2.beginPath();
           c2.moveTo(0, -2);
@@ -21715,15 +22103,15 @@
             const points = [];
             for (let i = 0; i <= 44; i++) {
               const k = i / 44;
-              const amp = candy ? sin8(t * 0.027 + 32 * k) * 9 : side * (15 + 5 * cos8(k * 30 + t * 0.02));
-              points.push(a + vx * k * u, b + vy * k * u + amp * sin8(PI7 * k) * u);
+              const amp = candy ? sin9(t * 0.027 + 32 * k) * 9 : side * (15 + 5 * cos9(k * 30 + t * 0.02));
+              points.push(a + vx * k * u, b + vy * k * u + amp * sin9(PI8 * k) * u);
             }
             line3(color, candy ? 6 : 4, ...points);
             line3(candy ? "#fff489" : "#351454", 2, ...points);
           }
           if (candy) for (let j = 0; j < 6; j++) {
             const k = (t * 2e-3 + j / 6) % 1;
-            glow3(a + vx * k * u, b + vy * k * u + sin8(k * 29) * 9 * u, 4, "#ffbf43");
+            glow3(a + vx * k * u, b + vy * k * u + sin9(k * 29) * 9 * u, 4, "#ffbf43");
           }
           glow3(X2, Y2, 8);
           break;
@@ -21735,14 +22123,14 @@
             c2.globalAlpha *= 0.34;
             c2.fillStyle = i === 1 ? "#ffcd55" : color;
             c2.beginPath();
-            c2.arc(0, -45, r, 0, tau10);
+            c2.arc(0, -45, r, 0, tau11);
             c2.fill();
             c2.restore();
             ring4(0, -45, r, 1, 0, "#fff", 3);
           }
           for (let j = 0; j < 12; j++) {
             const k = j / 11;
-            glow3(a + vx * u * k, b + vy * u * k - 48 * Math.abs(sin8(k * PI7 * 3)) * u, 4 + 9 * k, "#ff9b24");
+            glow3(a + vx * u * k, b + vy * u * k - 48 * Math.abs(sin9(k * PI8 * 3)) * u, 4 + 9 * k, "#ff9b24");
           }
           break;
         case "T\xE0 kh\xED li\xEAn ho\xE0n":
@@ -21754,7 +22142,7 @@
             const delay = i * 0.06, k = clamp6((u - delay) / (1 - delay));
             if (!k) continue;
             const z = i - (count - 1) / 2;
-            const px = a + vx * k, py = b + vy * k + sin8(PI7 * k) * (shell ? z * 37 : ghosts ? z * 30 + 15 * sin8(7 * k + i) : z * 12 + 18 * sin8(k * 11 + i));
+            const px = a + vx * k, py = b + vy * k + sin9(PI8 * k) * (shell ? z * 37 : ghosts ? z * 30 + 15 * sin9(7 * k + i) : z * 12 + 18 * sin9(k * 11 + i));
             if (ghosts) ghost(px, py, 12);
             else {
               line3(shell ? "#d5fa35" : color, shell ? 6 : 3, px - 23 * k, py + z * 5, px, py);
@@ -21766,15 +22154,15 @@
         case "Evil Buster":
           glow3(X2, Y2, 23, "#55088d");
           glow3(X2, Y2, 14, "#26063c");
-          for (let j = 0; j < 3; j++) ring4(X2, Y2, 29, 0.32, t * 0.012 + j * PI7 / 3, "#e183ff", 3);
+          for (let j = 0; j < 3; j++) ring4(X2, Y2, 29, 0.32, t * 0.012 + j * PI8 / 3, "#e183ff", 3);
           break;
         case "Human Extinction Attack":
         case "Blaster Meteor": {
           const meteor = name === "Blaster Meteor";
           for (let i = 0; i < 9; i++) {
             const k = clamp6((u - i * 0.026) / (1 - i * 0.026));
-            const scatter = sin8(i * 9) * 105;
-            const point2 = (v) => meteor ? [a + vx * v + scatter * sin8(v * PI7), b + vy * v - (41 + i * 9) * sin8(v * PI7)] : [a + vx * ease4(v) + scatter * sin8(v * PI7) * 0.46, b + vy * v - (88 + cos8(i * 7) * 32) * sin8(v * PI7)];
+            const scatter = sin9(i * 9) * 105;
+            const point2 = (v) => meteor ? [a + vx * v + scatter * sin9(v * PI8), b + vy * v - (41 + i * 9) * sin9(v * PI8)] : [a + vx * ease4(v) + scatter * sin9(v * PI8) * 0.46, b + vy * v - (88 + cos9(i * 7) * 32) * sin9(v * PI8)];
             const p = point2(k);
             if (k > 0) {
               line3(color, meteor ? 5 : 2, ...point2(Math.max(0, k - 0.075)), ...p);
@@ -21785,35 +22173,35 @@
         }
         case "Ill Flash":
           beam2(12);
-          for (let i = 0; i < 8; i++) line3("#fff8a8", 3, X2, Y2, X2 + cos8(i * PI7 / 4) * 27, Y2 + sin8(i * PI7 / 4) * 27);
+          for (let i = 0; i < 8; i++) line3("#fff8a8", 3, X2, Y2, X2 + cos9(i * PI8 / 4) * 27, Y2 + sin9(i * PI8 / 4) * 27);
           break;
         case "Galactic Donut":
           for (let i = 0; i < 3; i++) {
             const k = clamp6((u - i * 0.08) / (1 - i * 0.08));
-            ring4(a + vx * k, b + vy * k + (i - 1) * k * 14, 10 + k * 29, 0.29, (1 - k) * PI7 * 1.5, color, 6);
-            ring4(a + vx * k, b + vy * k + (i - 1) * k * 14, 10 + k * 29, 0.29, (1 - k) * PI7 * 1.5, "white", 2);
+            ring4(a + vx * k, b + vy * k + (i - 1) * k * 14, 10 + k * 29, 0.29, (1 - k) * PI8 * 1.5, color, 6);
+            ring4(a + vx * k, b + vy * k + (i - 1) * k * 14, 10 + k * 29, 0.29, (1 - k) * PI8 * 1.5, "white", 2);
           }
           break;
         case "Victory Cannon":
           cone(16, "#ff921c");
-          ring4(X2, Y2, 22, 0.38, angle + PI7 / 2, "#ffe524", 4);
+          ring4(X2, Y2, 22, 0.38, angle + PI8 / 2, "#ffe524", 4);
           break;
         case "Kamehameha":
           beam2(29 * 0.85);
           for (let i = 0; i < 3; i++) {
             const k = (i / 3 + t * 16e-4) % 1;
-            ring4(a + vx * u * k, b + vy * u * k, 14 + 4 * k, 0.32, angle + PI7 / 2, "#ffacfa", 2);
+            ring4(a + vx * u * k, b + vy * u * k, 14 + 4 * k, 0.32, angle + PI8 / 2, "#ffacfa", 2);
           }
           break;
         case "Super Kamehameha":
           beam2(29 * 0.85);
           break;
         case "Super Ghost Bomb":
-          ghost(X2, Y2 - 28 * sin8(PI7 * u), 28);
-          for (let i = -1; i <= 1; i += 2) ghost(X2 - 20 * sin8(PI7 * u), Y2 + 45 * i * sin8(PI7 * u), 9);
+          ghost(X2, Y2 - 28 * sin9(PI8 * u), 28);
+          for (let i = -1; i <= 1; i += 2) ghost(X2 - 20 * sin9(PI8 * u), Y2 + 45 * i * sin9(PI8 * u), 9);
           break;
         case "Vanishing Ball": {
-          const k = ease4(u), px = a + vx * k, py = b + vy * k - 51 * sin8(PI7 * k);
+          const k = ease4(u), px = a + vx * k, py = b + vy * k - 51 * sin9(PI8 * k);
           for (let i = 1; i < 5; i++) glow3(px - i * 9 * k, py + i * 4, 12 - i * 2);
           glow3(px, py, 16);
           ring4(px, py, 21, 0.6, t * 0.016);
@@ -21822,12 +22210,12 @@
         case "Planet Burst":
         case "Gigantic Catastrophe": {
           const planet = name === "Planet Burst", r = planet ? 38 : 32;
-          const y2 = Y2 - 13 * sin8(PI7 * u);
+          const y2 = Y2 - 13 * sin9(PI8 * u);
           glow3(X2, y2, r, planet ? "#fe2842" : "#53df16");
           for (let i = 0; i < 9; i++) {
-            const q = i * tau10 / 9 + t * 9e-3;
-            if (planet) line3("#f95509", 4, X2 + r * cos8(q), y2 + r * sin8(q), X2 + (r + 14) * cos8(q + 0.11), y2 + (r + 14) * sin8(q + 0.11));
-            else glow3(X2 + cos8(q) * r * 1.4, y2 + sin8(q) * r * 1.4, 6, "#caff25");
+            const q = i * tau11 / 9 + t * 9e-3;
+            if (planet) line3("#f95509", 4, X2 + r * cos9(q), y2 + r * sin9(q), X2 + (r + 14) * cos9(q + 0.11), y2 + (r + 14) * sin9(q + 0.11));
+            else glow3(X2 + cos9(q) * r * 1.4, y2 + sin9(q) * r * 1.4, 6, "#caff25");
           }
           ring4(X2, y2, r + 3, 1, 0, planet ? "#ff9829" : color, 3);
           break;
@@ -21836,7 +22224,7 @@
           beam2(21);
           for (let i = 0; i < 5; i++) {
             const k = (i / 5 + t * 2e-3) % 1;
-            ring4(a + vx * u * k, b + vy * u * k, 16, 0.35, angle + PI7 / 2, "#deff52", 3);
+            ring4(a + vx * u * k, b + vy * u * k, 16, 0.35, angle + PI8 / 2, "#deff52", 3);
           }
           break;
         case "Rage Blast":
@@ -21851,11 +22239,11 @@
         case "Wrathful Roar":
           for (let i = 0; i < 5; i++) {
             const k = clamp6((u - i * 0.09) / (1 - i * 0.09));
-            if (k) ring4(a + vx * k, b + vy * k, 9 + 50 * k, 0.25, angle + PI7 / 2, i % 2 ? color : "#ffc42b", 4);
+            if (k) ring4(a + vx * k, b + vy * k, 9 + 50 * k, 0.25, angle + PI8 / 2, i % 2 ? color : "#ffc42b", 4);
           }
           break;
         case "Gigantic Roar":
-          cone(24 + 4 * sin8(t * 0.03), color);
+          cone(24 + 4 * sin9(t * 0.03), color);
           for (let i = -1; i <= 1; i += 2) line3("#e2ff50", 3, a, b, X2, Y2 + i * 30 * u);
           break;
         case "Omega Blaster":
@@ -21866,8 +22254,8 @@
           glow3(X2, Y2, 30);
           ring4(X2, Y2, 33, 1, 0, "#a0dd19", 3);
           for (let i = 0; i < 10; i++) {
-            const q = i * tau10 / 10 + t * 0.014;
-            line3(color, 3, X2 + cos8(q) * 33, Y2 + sin8(q) * 33, X2 + cos8(q + 0.28) * 43, Y2 + sin8(q + 0.28) * 43);
+            const q = i * tau11 / 10 + t * 0.014;
+            line3(color, 3, X2 + cos9(q) * 33, Y2 + sin9(q) * 33, X2 + cos9(q + 0.28) * 43, Y2 + sin9(q + 0.28) * 43);
           }
           break;
       }
@@ -21876,8 +22264,8 @@
 
   // frontend/yokai.ts
   init_pet_scale();
-  var unit5 = (x) => Math.max(0, Math.min(1, x));
-  var tau11 = Math.PI * 2;
+  var unit6 = (x) => Math.max(0, Math.min(1, x));
+  var tau12 = Math.PI * 2;
   async function loadArt(sheet) {
     return Promise.all([0, 1].map(async (row) => {
       const im = new Image();
@@ -21893,14 +22281,14 @@
     c2.scale(dir, 1);
     c2.fillStyle = "#23386438";
     c2.beginPath();
-    c2.ellipse(0, -1, size * 0.31, size * 0.036, 0, 0, tau11);
+    c2.ellipse(0, -1, size * 0.31, size * 0.036, 0, 0, tau12);
     c2.fill();
     c2.drawImage(im, frame % 4 * 160, (frame >> 2) * 160, 160, 160, -size * 0.5, -size * 0.969, size, size);
     c2.restore();
   }
   function ring3(c2, x, y, r, color, width2) {
     c2.beginPath();
-    c2.arc(x, y, r, 0, tau11);
+    c2.arc(x, y, r, 0, tau12);
     c2.strokeStyle = color;
     c2.lineWidth = width2;
     c2.stroke();
@@ -21914,17 +22302,17 @@
     c2.fillRect(x - r, y - r, r * 2, r * 2);
   }
   function morph(c2, x, y, size, form, t) {
-    const power = Math.sin(Math.PI * unit5(t)), color = arts[form][form % 2 ? 2 : 0][1];
+    const power = Math.sin(Math.PI * unit6(t)), color = arts[form][form % 2 ? 2 : 0][1];
     c2.save();
     c2.translate(x, y);
     c2.scale(size, size);
     c2.globalAlpha = power;
     glow2(c2, 0, -0.46, 0.83, color);
     for (let i = 0; i < 16; i++) {
-      const phase = (i * 0.37 + t * 2) % 1, a = i * tau11 / 16 + t * 5;
+      const phase = (i * 0.37 + t * 2) % 1, a = i * tau12 / 16 + t * 5;
       c2.fillStyle = i % 2 ? color : "#fff";
       c2.beginPath();
-      c2.ellipse(Math.cos(a) * 0.49, -phase * 1.2, 0.018, 0.045 + phase * 0.14, Math.sin(a) * 0.25, 0, tau11);
+      c2.ellipse(Math.cos(a) * 0.49, -phase * 1.2, 0.018, 0.045 + phase * 0.14, Math.sin(a) * 0.25, 0, tau12);
       c2.fill();
     }
     c2.scale(1, 0.23);
@@ -21937,7 +22325,7 @@
   }
   function meido(c2, target, size, t, w, h) {
     const b = portalBounds(w, h, size, target);
-    const r = b.r * Math.sin(Math.PI / 2 * unit5(Math.min(t / 0.22, (1 - t) / 0.25)));
+    const r = b.r * Math.sin(Math.PI / 2 * unit6(Math.min(t / 0.22, (1 - t) / 0.25)));
     if (r < 1) return;
     c2.save();
     c2.translate(b.x, b.y);
@@ -21948,7 +22336,7 @@
     g.addColorStop(0.94, "#27114e");
     g.addColorStop(1, "#a654ff");
     c2.beginPath();
-    c2.arc(0, 0, 1, 0, tau11);
+    c2.arc(0, 0, 1, 0, tau12);
     c2.fillStyle = g;
     c2.fill();
     c2.shadowColor = "#962dff";
@@ -22006,13 +22394,13 @@
     const code = form * 3 + slot, color = arts[form][slot][1], s = size * scaleFor(form);
     const { x, y } = origin(form, slot, age, foot, dir, size);
     if (age < releaseAt) {
-      if (age > 140) glow2(c2, x, y, s * (0.022 + 0.072 * unit5((age - 140) / 280)), color);
+      if (age > 140) glow2(c2, x, y, s * (0.022 + 0.072 * unit6((age - 140) / 280)), color);
       return;
     }
-    const elapsed = age - releaseAt, t = unit5(elapsed / (castEnd - releaseAt));
+    const elapsed = age - releaseAt, t = unit6(elapsed / (castEnd - releaseAt));
     if (t >= 1) return;
-    const u = unit5(elapsed / travel2[code]);
-    const after = unit5((elapsed - travel2[code]) / (castEnd - impactAt(form, slot)));
+    const u = unit6(elapsed / travel2[code]);
+    const after = unit6((elapsed - travel2[code]) / (castEnd - impactAt(form, slot)));
     if (code === 8) {
       const b = portalBounds(w, h, size, target);
       if (elapsed < 180) {
@@ -22046,24 +22434,24 @@
     c2.save();
     c2.translate(x, y);
     c2.rotate(Math.atan2(dy, dx));
-    c2.globalAlpha = unit5((1 - t) * 3);
-    if (code === 6 || code === 7 || code === 10) c2.globalAlpha *= unit5((impactAt(form, slot) + 135 - age) / 135);
+    c2.globalAlpha = unit6((1 - t) * 3);
+    if (code === 6 || code === 7 || code === 10) c2.globalAlpha *= unit6((impactAt(form, slot) + 135 - age) / 135);
     c2.shadowColor = color;
     c2.shadowBlur = 8;
     c2.lineCap = "round";
-    const line3 = (width2, ink2 = color) => {
-      c2.strokeStyle = ink2;
+    const line3 = (width2, ink3 = color) => {
+      c2.strokeStyle = ink3;
       c2.lineWidth = width2;
       c2.stroke();
     };
-    const r = size * 0.55 * (0.04 + 0.96 * unit5(u * 4));
+    const r = size * 0.55 * (0.04 + 0.96 * unit6(u * 4));
     if (code === 5 || code === 11) {
       const burst2 = after;
       glow2(c2, len * u, 0, r * (0.55 + burst2), color);
       c2.translate(len * u, 0);
       if (code === 5) {
         for (let i = 0; i < 14; i++) {
-          c2.rotate(tau11 / 14);
+          c2.rotate(tau12 / 14);
           const tip = r * (0.43 + burst2 * 1.65) * (0.84 + 0.22 * Math.sin(t * 29 + i));
           c2.beginPath();
           c2.moveTo(0, 0);
@@ -22074,9 +22462,9 @@
         }
       } else {
         for (let i = 0; i < 5; i++) {
-          c2.rotate(tau11 / 5 + 0.2 * t);
+          c2.rotate(tau12 / 5 + 0.2 * t);
           c2.beginPath();
-          c2.ellipse(0, 0, r * (0.55 + burst2 * 1.6), r * 0.23, 0, 0, tau11);
+          c2.ellipse(0, 0, r * (0.55 + burst2 * 1.6), r * 0.23, 0, 0, tau12);
           line3(3, i % 2 ? "white" : color);
         }
       }
@@ -22113,13 +22501,13 @@
       for (let i = 0; i < 9; i++) {
         if (i * r * 0.16 > len * u) break;
         c2.beginPath();
-        c2.ellipse(-i * r * 0.16, 0, r * 0.21, r * (1 - i * 0.08), 0.28 + Math.sin(t * 23 + i) * 0.12, 0, tau11);
+        c2.ellipse(-i * r * 0.16, 0, r * 0.21, r * (1 - i * 0.08), 0.28 + Math.sin(t * 23 + i) * 0.12, 0, tau12);
         line3(4, i % 2 ? color : "white");
       }
     } else if (code === 2) {
       for (let i = -5; i <= 5; i++) {
         c2.save();
-        c2.translate(len * unit5(u - Math.abs(i) * 0.024), r * i * 0.25 * Math.sin(u * 2.5));
+        c2.translate(len * unit6(u - Math.abs(i) * 0.024), r * i * 0.25 * Math.sin(u * 2.5));
         c2.rotate(i * 0.045);
         c2.beginPath();
         c2.moveTo(r * 0.45, 0);
@@ -22146,7 +22534,7 @@
     } else if (code === 10) {
       for (let i = 0; i < 30; i++) {
         const p = i === 0 ? 1 : (i * 0.071 + t) % 1;
-        c2.globalAlpha = (1 - t) * 0.55 * unit5((impactAt(form, slot) + 135 - age) / 135);
+        c2.globalAlpha = (1 - t) * 0.55 * unit6((impactAt(form, slot) + 135 - age) / 135);
         glow2(c2, len * u * p, Math.sin(i * 9 + t * 7) * r * p, r * (0.38 + p * 0.58), color);
       }
     } else if (code === 9) {
@@ -22167,12 +22555,12 @@
       for (let i = 0; i < 3; i++) ring3(c2, len * u, 0, r * ((t * 3 + i / 3) % 1), color, 3);
     }
     if (u === 1 && code !== 10) {
-      c2.globalAlpha = unit5((1 - t) * 3);
+      c2.globalAlpha = unit6((1 - t) * 3);
       const p = after;
       c2.translate(code === 0 || code === 1 || code === 3 || code === 4 || code === 9 ? 0 : len, 0);
       glow2(c2, 0, 0, r * (1 + p), color);
       for (let i = 0; i < 12; i++) {
-        c2.rotate(tau11 / 12);
+        c2.rotate(tau12 / 12);
         c2.fillStyle = i % 2 ? "white" : color;
         c2.fillRect(r * p * 1.75, 0, r * 0.3, 3);
       }
@@ -22181,8 +22569,8 @@
   }
 
   // frontend/fighter-art.ts
-  var tau12 = 2 * Math.PI;
-  var { cos: cos9, sin: sin9 } = Math;
+  var tau13 = 2 * Math.PI;
+  var { cos: cos10, sin: sin10 } = Math;
   var holdRadius = 29;
   var forms2 = ["ssj2", "ssj3", "ssj4", "ui", "god", "blue"];
   var base = (f) => ["Goku", "Vegeta"].includes(f.sheet) ? -1 : 0;
@@ -22221,6 +22609,11 @@
     return load;
   }
   async function loadForm(f, row, art) {
+    if (f.sheet === "Byakuya") {
+      const atlas2 = await image("byakuya-motion");
+      art.splice(0, art.length, atlas2, atlas2, atlas2, atlas2);
+      return;
+    }
     if (f.sheet === "Kid") {
       const body2 = await image("kid-motion");
       art[0] = art[1] = body2;
@@ -22278,11 +22671,11 @@
     const fitted = f.team === "kaiju" ? Math.max(1, Math.min(desired, width2 * (pair ? 0.21 : 0.41), (floor - 10) / 2.28)) : desired;
     return fitted * petScale;
   }
-  function line2(c2, ink2, width2, ...coords) {
+  function line2(c2, ink3, width2, ...coords) {
     c2.beginPath();
     c2.moveTo(coords[0], coords[1]);
     for (let i = 2; i < coords.length; i += 2) c2.lineTo(coords[i], coords[i + 1]);
-    c2.strokeStyle = ink2;
+    c2.strokeStyle = ink3;
     c2.lineWidth = width2;
     c2.stroke();
   }
@@ -22292,7 +22685,7 @@
   }
   function loop(c2, x, y, r, color, w, ratio = 1) {
     c2.beginPath();
-    c2.ellipse(x, y, r, r * ratio, 0, 0, tau12);
+    c2.ellipse(x, y, r, r * ratio, 0, 0, tau13);
     c2.lineWidth = w;
     c2.strokeStyle = color;
     c2.stroke();
@@ -22306,7 +22699,7 @@
       if (!im2) return;
       const run = pose >= 4 && pose <= 9, down = pose === 31, hurt = pose === 28 || pose === 30;
       const index = run ? 1 : pose === 2 || pose === 12 || pose === 16 || pose === 17 || hurt ? 2 : pose >= 13 && !down ? 3 : 0;
-      const lift = run ? 5 + 4 * sin9(time * 0.028) : index === 0 && !down ? 1.4 * sin9(time * 5e-3) : 0;
+      const lift = run ? 5 + 4 * sin10(time * 0.028) : index === 0 && !down ? 1.4 * sin10(time * 5e-3) : 0;
       c2.save();
       if (down) {
         c2.translate(-38, -45);
@@ -22326,7 +22719,7 @@
       const cell3 = im2.width / 3;
       const run = pose >= 4 && pose <= 9;
       const index = run ? 1 + (pose === 9 ? Math.floor(time / 106) : pose) % 2 : pose === 30 ? 7 : pose === 31 || pose === 28 ? 6 : pose === 27 || pose === 2 ? 8 : pose === 16 ? 3 : pose === 18 ? 4 : pose >= 12 ? 5 : 0;
-      const lift = run ? 3 + 3 * sin9(time * 0.03) : index === 0 ? 1.6 * sin9(time * 4e-3) : 0;
+      const lift = run ? 3 + 3 * sin10(time * 0.03) : index === 0 ? 1.6 * sin10(time * 4e-3) : 0;
       c2.drawImage(im2, index % 3 * cell3, Math.floor(index / 3) * cell3, cell3, cell3, -53, -99 - lift, 106, 106);
       return;
     }
@@ -22338,6 +22731,7 @@
     else c2.drawImage(im, frame % columns * cell2, Math.floor(frame / columns) * cell2, cell2, cell2, -50, -97, 100, 100);
   }
   function paintFighter(c2, o) {
+    if (o.fighter.sheet === "Byakuya") return paintByakuya(c2, o);
     if (o.fighter.sheet === "Kid") return paintKid(c2, o);
     if (o.fighter.sheet === "Conan") return paintConan(c2, o);
     if (o.fighter.team === "kaiju") return paintKaiju(c2, o);
@@ -22347,18 +22741,18 @@
     const n = fighter.sheet, fox = n === "Kurama", armor = n === "Susanoo", saiyan = base(fighter) === -1;
     const evolved = (fox || armor) && row === 1;
     const slot = shot?.slot ?? 0, skill = shot?.special ?? moveFor(fighter, row, slot), { color, kind, shape: shape2 } = skill;
-    const age = shot?.age ?? 0, charge = unit5(age / release), u = unit5((age - release) / (contact - release));
-    const after = unit5((age - contact) / (end - contact));
-    const power = charge * (1 - (shot?.clash ? unit5((age - contact - 100) / 315) : unit5((after - 0.34) * 1.8)));
+    const age = shot?.age ?? 0, charge = unit6(age / release), u = unit6((age - release) / (contact - release));
+    const after = unit6((age - contact) / (end - contact));
+    const power = charge * (1 - (shot?.clash ? unit6((age - contact - 100) / 315) : unit6((after - 0.34) * 1.8)));
     const fire = age >= release, fx = art[10];
     const dx = shot ? (shot.target.x - pos.x) * dir * 100 / size : 0, dy = shot ? (shot.target.y - pos.y) * 100 / size : 0;
     const hovering = !o.melee && n === "Frieza" && o.frame !== 30 && o.frame !== 31;
     const high = kind === "nova" && !fox || shape2 === "spirit" && !!(skill.frieza !== void 0 || skill.gogeta);
     const rush = kind === "rush" || kind === "meteor" || kind === "flash" || shape2 === "breaker" || skill.name === "Meteor Explosion";
-    const advance = rush ? power * (kind === "flash" || shape2 === "breaker" ? unit5((u - 0.65) * 8) : u) : 0;
-    let x = (dx - 42) * advance, y = hovering ? -13 - 4 * sin9(t * 4e-3) : 0;
+    const advance = rush ? power * (kind === "flash" || shape2 === "breaker" ? unit6((u - 0.65) * 8) : u) : 0;
+    let x = (dx - 42) * advance, y = hovering ? -13 - 4 * sin10(t * 4e-3) : 0;
     if (high) y -= Math.min(Math.max(0, pos.y * 100 / size - (kind === "nova" ? 258 : skill.gogeta ? 226 : 206)), pos.y * 47 / size) * power;
-    if (rush) y += (dy + 49) * advance - (kind === "meteor" ? 94 : 15) * sin9(Math.PI * u);
+    if (rush) y += (dy + 49) * advance - (kind === "meteor" ? 94 : 15) * sin10(Math.PI * u);
     let frame = o.frame, ax = 32, ay = -48, r = slot === 2 ? holdRadius : 13;
     if (armor && shot) frame = susanooPose(evolved, slot, age - release);
     else if (shot && after < 0.65) {
@@ -22425,7 +22819,7 @@
       }
     }
     if (shot && n === "Vegeta" && skill.name.includes("Final Flash")) {
-      x -= 11 * sin9(Math.PI * unit5(u * 2.4));
+      x -= 11 * sin10(Math.PI * unit6(u * 2.4));
     }
     if (morph2 >= 0) frame = morph2 < 0.27 ? 1 : morph2 < 0.74 ? 2 : 0;
     const pause = (o.restAge ?? t) % 8700;
@@ -22462,41 +22856,41 @@
       c2.globalAlpha = 0.32 + anger * 0.55;
       for (let i = 0; i < quality * (5 + row * 2 + anger * 10); i++) {
         const h = (i * 0.618 + t * (8e-4 + anger * 7e-4)) % 1;
-        const x2 = (i % 2 ? -1 : 1) * (33 + sin9(i + t * 9e-3) * 9);
+        const x2 = (i % 2 ? -1 : 1) * (33 + sin10(i + t * 9e-3) * 9);
         line2(c2, i % 3 ? "#72ef26" : "#d4ff51", 2 + anger * 2, x2, -96 * h, x2 + 4, -96 * h - 7 - anger * 10, x2 - 1, -96 * h - 12 - anger * 11);
       }
       c2.restore();
     }
     if (quality && saiyan && row >= 0) {
-      const ink2 = ["#ffca14", "#ffae21", "#ff2935", n === "Vegeta" ? "#b330ff" : "#c1ebff", "#ff4724", "#0acfff"][row];
+      const ink3 = ["#ffca14", "#ffae21", "#ff2935", n === "Vegeta" ? "#b330ff" : "#c1ebff", "#ff4724", "#0acfff"][row];
       const strength = row === 3 && n === "Vegeta" ? (100 - hp) * 7e-3 : 0;
       c2.save();
       c2.globalAlpha = 0.32 + strength;
-      c2.shadowColor = ink2;
+      c2.shadowColor = ink3;
       c2.shadowBlur = quality * 6;
       if (row === 1 && frame === 0) {
-        for (let j = 0; j < 5; j++) line2(c2, ink2, 2, -13, -72, -29 - j * 2, -55, -35 + sin9(t * 0.01 + j) * 5, -35 - j * 2);
+        for (let j = 0; j < 5; j++) line2(c2, ink3, 2, -13, -72, -29 - j * 2, -55, -35 + sin10(t * 0.01 + j) * 5, -35 - j * 2);
       }
       for (let j = 0; j < quality * 9; j++) {
         const k = (j * 0.61 + t * 9e-4) % 1;
-        const xx = sin9(j * 5) * 43 + sin9(k * 13) * 3;
-        line2(c2, ink2, row === 4 ? 5 : 2, xx, -k * 92, xx + cos9(k * 17) * 6, -k * 92 - (row === 4 ? 16 : 4));
+        const xx = sin10(j * 5) * 43 + sin10(k * 13) * 3;
+        line2(c2, ink3, row === 4 ? 5 : 2, xx, -k * 92, xx + cos10(k * 17) * 6, -k * 92 - (row === 4 ? 16 : 4));
       }
       c2.restore();
     }
     if (evolved && quality) {
       for (let i = 0; i < quality * 5; i++) {
-        const k = (i * 0.618 + t * 85e-5) % 1, X2 = cos9(i * 4) * 45 - k * 15, Y2 = -k * 96;
+        const k = (i * 0.618 + t * 85e-5) % 1, X2 = cos10(i * 4) * 45 - k * 15, Y2 = -k * 96;
         if (fox) {
           c2.fillStyle = i % 2 ? "#ff9225" : "#ffe887";
           c2.fillRect(X2, Y2, 2, 4);
-        } else line2(c2, "#5ceaff", 1.4, X2, Y2, X2 + sin9(k * 30) * 6, Y2 - 6, X2 - 3, Y2 - 13);
+        } else line2(c2, "#5ceaff", 1.4, X2, Y2, X2 + sin10(k * 30) * 6, Y2 - 6, X2 - 3, Y2 - 13);
       }
     }
     if (fox && frame === 15) {
       c2.font = "bold 12px sans-serif";
       c2.fillStyle = "#564aca";
-      c2.fillText("z Z", 18, -46 + sin9(t * 3e-3) * 4);
+      c2.fillText("z Z", 18, -46 + sin10(t * 3e-3) * 4);
     }
     if (!shot && morph2 < 0 && quality && frame >= 4 && frame <= 9) {
       const distance = o.distance ?? t * 2e-3;
@@ -22506,12 +22900,12 @@
     if (n === "Cell" && kind === "tail" && shot && fire && after < 0.65 || saiyan && row === 2) {
       const tail = n === "Cell" ? "#578e28" : "#9e2623";
       const k = shot && kind === "tail" ? u * power : 0;
-      for (const [w, ink2] of [[9, "#281f3a"], [6, tail]]) {
-        c2.strokeStyle = ink2;
+      for (const [w, ink3] of [[9, "#281f3a"], [6, tail]]) {
+        c2.strokeStyle = ink3;
         c2.lineWidth = w;
         c2.beginPath();
         c2.moveTo(-11, -32);
-        c2.bezierCurveTo(-53, 2, -65, -38 + 18 * sin9(t * 6e-3), -43 + 14 * sin9(t * 4e-3) + k * (dx + 43), -48 + k * (dy + 48));
+        c2.bezierCurveTo(-53, 2, -65, -38 + 18 * sin10(t * 6e-3), -43 + 14 * sin10(t * 4e-3) + k * (dx + 43), -48 + k * (dy + 48));
         c2.stroke();
       }
     }
@@ -22545,7 +22939,7 @@
       for (let j = 0; j < 24; j++) {
         const d = (j * 0.61 + t * 1e-3) % 1;
         c2.fillStyle = j % 2 ? "#a7ff12" : "#478a21";
-        c2.fillRect(cos9(j * 5) * d * 54, -43 + d * sin9(j * 5) * 67, 4, 4);
+        c2.fillRect(cos10(j * 5) * d * 54, -43 + d * sin10(j * 5) * 67, 4, 4);
       }
     }
     if (quality && n === "Rose") {
@@ -22553,18 +22947,18 @@
         const k = (j * 0.37 + t * 4e-4) % 1;
         c2.fillStyle = "#ff76bd";
         c2.beginPath();
-        c2.ellipse(-24 - 26 * k, -k * 99 + sin9(k * 9 + j) * 8, 3, 1.6, t * 3e-3 + j, 0, tau12);
+        c2.ellipse(-24 - 26 * k, -k * 99 + sin10(k * 9 + j) * 8, 3, 1.6, t * 3e-3 + j, 0, tau13);
         c2.fill();
       }
     }
     if (n === "Ichigo" && row === 3 && shot) {
       c2.save();
       c2.globalAlpha = 0.46 * power;
-      for (let i = 0; i < 9; i++) line2(c2, "#190e25", 5, -8, -46, -51, -30 + sin9(i + t * 7e-3) * 24, -75, -i * 8);
+      for (let i = 0; i < 9; i++) line2(c2, "#190e25", 5, -8, -46, -51, -30 + sin10(i + t * 7e-3) * 24, -75, -i * 8);
       c2.restore();
     }
     if (n === "Ichigo" && row === 5) {
-      for (let j = 0; j < 25; j++) loop(c2, cos9(j * 0.25) * 37, -46 + sin9(j * 0.25 + t * 4e-3) * 16, 3, "#c01135", 1.8, j % 2 ? 0.45 : 1);
+      for (let j = 0; j < 25; j++) loop(c2, cos10(j * 0.25) * 37, -46 + sin10(j * 0.25 + t * 4e-3) * 16, 3, "#c01135", 1.8, j % 2 ? 0.45 : 1);
     }
     if (kind === "rift" && shot) {
       c2.save();
@@ -22598,7 +22992,7 @@
       } else if (n === "Cell" && row === 1 && slot === 2) {
         const phase = fire ? u : charge;
         c2.save();
-        c2.globalAlpha *= 1 - unit5(after * 2);
+        c2.globalAlpha *= 1 - unit6(after * 2);
         for (let j = 0; j < 4; j++) {
           const radius = fire ? 32 + u * (65 + j * 16) : 9 + charge * (18 + j * 4);
           loop(c2, 0, -45, radius, j % 2 ? "#ffec66" : color, 2, 1);
@@ -22610,7 +23004,7 @@
         c2.restore();
       } else if (armor && kind === "rings") {
         const progress = fire ? u : 0;
-        const scale = fire ? 1 - unit5(after * 2) : 0.22 + 0.78 * charge;
+        const scale = fire ? 1 - unit6(after * 2) : 0.22 + 0.78 * charge;
         magatama(c2, a + (dx - a) * progress, b + (dy - b) * progress, t, color, scale);
         if (fire && !shot.clash) burst(c2, dx, dy, 47, (age - contact) / 550, color);
       } else if (armor && kind === "bow" && !fire) {
@@ -22622,11 +23016,11 @@
         loop(c2, a, b, 3 + charge * 4, "#fff", 1.2);
         c2.restore();
       } else if (kind === "twin") {
-        const spread = 33 * (1 - u) + sin9(u * Math.PI) * 26;
+        const spread = 33 * (1 - u) + sin10(u * Math.PI) * 26;
         c2.save();
-        c2.globalAlpha *= 1 - unit5(after * 2);
+        c2.globalAlpha *= 1 - unit6(after * 2);
         for (const side of [-1, 1]) {
-          const X2 = dx * u + side * spread * cos9(u * Math.PI), Y2 = -78 + (dy + 78) * u + side * spread * sin9(u * Math.PI);
+          const X2 = dx * u + side * spread * cos10(u * Math.PI), Y2 = -78 + (dy + 78) * u + side * spread * sin10(u * Math.PI);
           c2.save();
           c2.translate(X2, Y2);
           c2.rotate(side * t * 0.012);
@@ -22645,7 +23039,7 @@
           for (let i = 0; i < quality * 9; i++) {
             const q = (t * 16e-4 + i * 0.618) % 1, theta = i * 2.4;
             const d = 35 * charge + 58 * (1 - q);
-            ray(c2, a + cos9(theta) * d, b + sin9(theta) * d * 0.72, a + cos9(theta) * (d + 7), b + sin9(theta) * (d + 7) * 0.72, color, 2);
+            ray(c2, a + cos10(theta) * d, b + sin10(theta) * d * 0.72, a + cos10(theta) * (d + 7), b + sin10(theta) * (d + 7) * 0.72, color, 2);
           }
         }
         if (n === "Vegeta" && skill.name.includes("Final Flash")) {
@@ -22678,7 +23072,7 @@
     const x = a + (dx - a) * u, y = b + (dy - b) * u, angle = Math.atan2(dy - b, dx - a);
     const count = quality === 2 ? 120 : quality === 1 ? 40 : 10;
     c2.save();
-    c2.globalAlpha = 1 - unit5((after - 0.22) * 2.2);
+    c2.globalAlpha = 1 - unit6((after - 0.22) * 2.2);
     if (quality) {
       c2.shadowBlur = quality * 3;
       c2.shadowColor = color;
@@ -22704,25 +23098,25 @@
         c2.fillRect(-70, Math.min(y, -80), x + 140, 130);
       }
       for (let j = 0; j < blade.count; j++) {
-        const q = unit5(u - j * 0.045 + after);
-        const X2 = a + (dx - a) * q, Y2 = b + (dy - b) * q + sin9(q * Math.PI) * (j - (blade.count - 1) / 2) * 30;
+        const q = unit6(u - j * 0.045 + after);
+        const X2 = a + (dx - a) * q, Y2 = b + (dy - b) * q + sin10(q * Math.PI) * (j - (blade.count - 1) / 2) * 30;
         bladeTrail(c2, m, X2, Y2, angle, r, Math.hypot(X2 - a, Y2 - b), t);
         projectile(c2, m, X2, Y2, r, t, angle + j * 0.65);
       }
       if (blade.pattern === "chain") for (let j = 0; j < 18; j++) {
         const k = j / 18;
-        loop(c2, a + (x - a) * k, b + (y - b) * k + 9 * sin9(t * 7e-3 + j * 0.5), 8, color, 2, j % 2 ? 0.42 : 1);
+        loop(c2, a + (x - a) * k, b + (y - b) * k + 9 * sin10(t * 7e-3 + j * 0.5), 8, color, 2, j % 2 ? 0.42 : 1);
       }
     } else if (kind === "dragon") {
       c2.translate(x, y);
       c2.rotate(angle);
-      stamp(c2, art[10], 0, -78, 75 + sin9(t * 0.02) * 6, 180, 170);
+      stamp(c2, art[10], 0, -78, 75 + sin10(t * 0.02) * 6, 180, 170);
     } else if (kind === "rift" || kind === "split") {
       const cell2 = n === "Cell";
       if (!cell2) {
         c2.fillStyle = "#1d072b";
         c2.beginPath();
-        c2.ellipse(57, -64, 14, 72, 0.2, 0, tau12);
+        c2.ellipse(57, -64, 14, 72, 0.2, 0, tau13);
         c2.fill();
         c2.strokeStyle = color;
         c2.lineWidth = 4;
@@ -22730,7 +23124,7 @@
       }
       for (let j = -1; j <= 1; j++) {
         c2.save();
-        c2.translate(55 + (dx - 75) * u, dy + 32 + sin9(Math.PI * u) * (j * 55 - 56));
+        c2.translate(55 + (dx - 75) * u, dy + 32 + sin10(Math.PI * u) * (j * 55 - 56));
         if (cell2) c2.filter = "hue-rotate(125deg)";
         else c2.globalAlpha *= 0.78;
         c2.scale(0.68, 0.68);
@@ -22739,30 +23133,30 @@
       }
     } else if (kind === "bow") {
       const trail = Math.min(44, Math.hypot(x - a, y - b));
-      if (trail > 0) ray(c2, x - trail * cos9(angle), y - trail * sin9(angle), x, y, color, 3);
+      if (trail > 0) ray(c2, x - trail * cos10(angle), y - trail * sin10(angle), x, y, color, 3);
       projectile(c2, m, x, y, 26, t, angle);
     } else if (kind === "sword" || kind === "claw") {
       for (let j = 0; j < (kind === "claw" ? 3 : 2); j++)
         projectile(c2, m, x, y + (j - 1) * 10, 24, t, angle + (j - 1) * 0.58);
     } else if (kind === "rings") {
       for (let i = 0; i < 3; i++) {
-        const an = i * tau12 / 3 + t * 8e-3;
-        loop(c2, x + cos9(an) * 21, y + sin9(an) * 21, 8, color, 6);
-        line2(c2, color, 5, x + cos9(an) * 29, y + sin9(an) * 29, x + cos9(an + 0.67) * 29, y + sin9(an + 0.67) * 29);
+        const an = i * tau13 / 3 + t * 8e-3;
+        loop(c2, x + cos10(an) * 21, y + sin10(an) * 21, 8, color, 6);
+        line2(c2, color, 5, x + cos10(an) * 29, y + sin10(an) * 29, x + cos10(an + 0.67) * 29, y + sin10(an + 0.67) * 29);
       }
     } else if (kind === "roar" || kind === "pulse") {
       for (let i = 0; i < 4; i++) {
-        const q = unit5(u - i * 0.14);
+        const q = unit6(u - i * 0.14);
         loop(c2, a + (dx - a) * q, b + (dy - b) * q, 12 + q * 39, color, 4, 0.89);
       }
       if (n === "Cell") burst(c2, 0, -52, 145, u, color);
       else ray(c2, a, b, x, y, color, 12);
     } else if (name === "God Shot") {
-      ray(c2, x - 38 * u * cos9(angle), y - 38 * u * sin9(angle), x, y, "#ff6c18", 9);
+      ray(c2, x - 38 * u * cos10(angle), y - 38 * u * sin10(angle), x, y, "#ff6c18", 9);
       projectile(c2, m, x, y, 10, t, angle);
     } else if (kind === "bind" || kind === "lasso" || kind === "drain") {
       for (let j = 0; j < 3; j++) {
-        const d = sin9(t * 8e-3 + j * 2.094);
+        const d = sin10(t * 8e-3 + j * 2.094);
         line2(c2, color, 4, a, b, (x + a) / 2, (b + y) / 2 + d * 39, x, y);
         loop(c2, x, y + 16 * d, 31, color, 3, 0.28);
       }
@@ -22772,8 +23166,8 @@
       }
     } else if (kind === "volley" || shape2 === "barrage" || name === "Stardust Fall" || name === "Lightning Volley") {
       for (let j = 0; j < 8; j++) {
-        const q = unit5(u - j * 0.06 + after * 1.5), fall = name === "Stardust Fall";
-        const X2 = fall ? dx + (j - 4) * 18 + 42 * (1 - q) : a + (dx - a) * q, Y2 = fall ? dy - Math.min(235, Math.max(0, o.shot.target.y * 100 / o.size - 54)) * (1 - q) : b + (dy - b) * q + sin9(q * Math.PI) * (j - 4) * 12;
+        const q = unit6(u - j * 0.06 + after * 1.5), fall = name === "Stardust Fall";
+        const X2 = fall ? dx + (j - 4) * 18 + 42 * (1 - q) : a + (dx - a) * q, Y2 = fall ? dy - Math.min(235, Math.max(0, o.shot.target.y * 100 / o.size - 54)) * (1 - q) : b + (dy - b) * q + sin10(q * Math.PI) * (j - 4) * 12;
         if (fall) {
           if (!q) continue;
           ray(c2, X2 + 12, Y2 - 41, X2, Y2, j % 2 ? "#ffc744" : color, 5);
@@ -22787,23 +23181,23 @@
       else ray(c2, a, b, x, y, color, w);
       if (kind === "fuse") for (let i = 0; i < 20; i++) {
         const k = i / 20;
-        line2(c2, "#ffc718", 3, a + (x - a) * k, b + (y - b) * k + sin9(t * 0.016 + i) * 12, a + (x - a) * (k + 0.05), b + (y - b) * (k + 0.05) + sin9(t * 0.016 + i + 1) * 12);
+        line2(c2, "#ffc718", 3, a + (x - a) * k, b + (y - b) * k + sin10(t * 0.016 + i) * 12, a + (x - a) * (k + 0.05), b + (y - b) * (k + 0.05) + sin10(t * 0.016 + i + 1) * 12);
       }
       if (name.includes("100x")) for (let i = 0; i < 6; i++) loop(c2, a + (x - a) * i / 6, b + (y - b) * i / 6, 24, color, 3);
       projectile(c2, m, x, y, w * 0.71, t, angle);
     } else if (kind === "meteor" || kind === "rush" || shape2 === "breaker" || name === "Meteor Explosion") {
       for (let i = 0; i < 4; i++) line2(c2, color, 2, a - 73, b + i * 9, a - 12, b + i * 6);
       if (name === "Meteor Explosion" && u > 0.7) {
-        const spread = unit5((u - 0.7) * 0.8 + after * 1.6);
+        const spread = unit6((u - 0.7) * 0.8 + after * 1.6);
         for (let j = 0; j < 8; j++) {
-          const theta = j * tau12 / 8 + 0.2;
-          ray(c2, dx + cos9(theta) * 23, dy + sin9(theta) * 23, dx + cos9(theta) * (23 + 56 * spread), dy + sin9(theta) * (23 + 56 * spread), j % 2 ? "#ff9345" : color, 4);
+          const theta = j * tau13 / 8 + 0.2;
+          ray(c2, dx + cos10(theta) * 23, dy + sin10(theta) * 23, dx + cos10(theta) * (23 + 56 * spread), dy + sin10(theta) * (23 + 56 * spread), j % 2 ? "#ff9345" : color, 4);
         }
         loop(c2, dx, dy, 20 + spread * 72, "#fff7bf", 3, 0.38);
       }
       if (!o.shot?.clash && u > 0.8) burst(c2, dx, dy, 64, (u - 0.8) * 2 + after, color);
     } else if (kind !== "tail") {
-      const k = shape2 === "saucer" ? 1 - unit5(after * 2) : 1;
+      const k = shape2 === "saucer" ? 1 - unit6(after * 2) : 1;
       projectile(c2, m, a + (x - a) * k, b + (y - b) * k, r, t, angle);
     }
     if (name === "Super Big Bang Attack") for (let i = 0; i < 3; i++) loop(c2, x, y, r * (1.1 + (t / 300 + i / 3) % 1), "#ffda56", 2);
@@ -22811,7 +23205,7 @@
       for (let i = 0; i < count; i++) {
         const a2 = i * 2.4, d = 26 + after * 155 * (1 + i % 4 * 0.26);
         c2.fillStyle = "hsl(" + (i * 49 + t * 0.4) + " 94% 60%)";
-        c2.fillRect(x + cos9(a2) * d, y + sin9(a2) * d, 4, 4);
+        c2.fillRect(x + cos10(a2) * d, y + sin10(a2) * d, 4, 4);
       }
     }
     if (u === 1 && m.gogeta) gogetaImpact(c2, m, x, y, 27, after);
@@ -22854,13 +23248,15 @@
         });
         return;
       }
+      const byakuya = fighter.sheet === "Byakuya";
+      const previous = byakuya ? Math.max(0, row - 1) : base(fighter);
       const isKid = fighter.sheet === "Kid";
       const reverse = (isKid || fighter.sheet === "Conan" || (fighter.sheet === "Kurama" || fighter.team === "founders") && row === 1) && mode === "Bi\u1EBFn h\xECnh" && Math.floor(time / 2600) % 2 === 1;
       const aptx = fighter.sheet === "Conan" && row === 2 && mode === "Bi\u1EBFn h\xECnh";
-      const duration2 = isKid ? kidMorph : aptx ? aptxDuration : 1e3;
+      const duration2 = byakuya ? byakuyaMorph(previous, row) : isKid ? kidMorph : aptx ? aptxDuration : 1e3;
       const morph2 = mode === "Bi\u1EBFn h\xECnh" && age < duration2 ? age / duration2 : -1;
       const castDuration = isKid ? kidEnd(row, slot) : fighter.sheet === "Conan" ? conanEnd(row, slot) : end;
-      const form = (morph2 >= 0 && morph2 < 0.5) !== reverse ? aptx ? 1 : base(fighter) : row;
+      const form = (morph2 >= 0 && morph2 < 0.5) !== reverse ? aptx ? 1 : previous : row;
       const pos = { x: running ? 147 + 350 * (1 - Math.abs(age / 1300 - 1)) : cast2 ? 128 : 320, y: 311 };
       const motion = running && row === 1 && (fighter.sheet === "Kurama" || fighter.sheet === "Susanoo") ? travelFrame2(fighter.sheet === "Kurama", age % 1300 / 360, (1300 - age % 1300) / 360) : void 0;
       if (motion) pos.y -= motion.lift * 59;
@@ -22878,7 +23274,7 @@
         pos,
         dir: running && age > 1300 ? -1 : 1,
         size,
-        from: reverse ? row : aptx ? 1 : 0,
+        from: reverse ? row : aptx ? 1 : byakuya ? previous : 0,
         to: reverse ? aptx ? 1 : 0 : row,
         quality: 2,
         time,
@@ -23063,7 +23459,7 @@
       const clashHeight = () => detective && pets[ci].row === 1 ? H - 6 : H - 6 - (kaiju ? size(pets[0]) * 0.43 : S * 0.58);
       const clashX = () => {
         if (!kaiju || duelStart < 0) return W / 2;
-        const q = unit5((clock - duelStart - contact) / 425);
+        const q = unit6((clock - duelStart - contact) / 425);
         const power = pets.map((p) => p.hp + 12 * p.row);
         const advantage = (power[0] - power[1]) / 100 + (leader ? 1 : -1) * 0.26;
         return W / 2 + size(pets[0]) * q * (advantage * 0.35 + 0.07 * Math.sin(q * 12));
@@ -23087,7 +23483,7 @@
           p.y = floor(p);
         }
       }
-      const changeTime2 = (p) => p.sheet === "Kid" ? kidMorph : p.sheet === "Conan" && p.from === 1 && p.to === 2 ? aptxDuration : 1e3;
+      const changeTime2 = (p) => p.sheet === "Byakuya" ? byakuyaMorph(p.from, p.to) : p.sheet === "Kid" ? kidMorph : p.sheet === "Conan" && p.from === 1 && p.to === 2 ? aptxDuration : 1e3;
       function change(p, to) {
         if (p.to === to) return;
         if (p.sheet === "Conan" && p.row === 1 && p.shot?.slot === 2 && !p.shot.clash) p.x = p.visibleX;
@@ -23128,7 +23524,7 @@
         return other ? { x: other.x, y: centerY(other) } : { x: p.x < W / 2 ? W - S * 0.55 : S * 0.55, y: p.y - (kaiju ? size(p) * 0.43 : S * 0.52) };
       }
       function holdTarget(p, aim) {
-        if (p.sheet === "Kid" || p.sheet === "Conan") return { x: clamp7(aim.x, 0, W), y: clamp7(aim.y, 0, H) };
+        if (p.sheet === "Byakuya" || p.sheet === "Kid" || p.sheet === "Conan") return { x: clamp7(aim.x, 0, W), y: clamp7(aim.y, 0, H) };
         if (p.sheet === "Minato" && p.row === 0) return { x: clamp7(aim.x, 0, W), y: clamp7(aim.y, 0, H - 6) };
         return Math.hypot(aim.x - p.x, aim.y - p.y + size(p) * 0.45) < S * 0.55 ? defaultTarget(p) : aim;
       }
@@ -23300,7 +23696,7 @@
         if (p.dir !== Math.sign(dist)) p.distance = 0;
         p.dir = Math.sign(dist);
         p.running = true;
-        const ramp = founders || p.sheet === "Kid" || p.sheet === "Conan" ? 0.45 + 0.55 * unit5(Math.min(p.distance, Math.abs(dist) / S) / 0.34) : 1;
+        const ramp = founders || p.sheet === "Kid" || p.sheet === "Conan" ? 0.45 + 0.55 * unit6(Math.min(p.distance, Math.abs(dist) / S) / 0.34) : 1;
         const speed2 = p.sheet === "Conan" ? [235e-5, 45e-4, 285e-5][p.row] : p.sheet === "Kid" && p.row === 1 ? 37e-4 : form(p) === 1 ? 34e-4 : 23e-4;
         const step = Math.min(Math.abs(dist), dt * S * ramp * speed2);
         p.x += p.dir * step;
@@ -23419,7 +23815,7 @@
         if (!pair) {
           const p2 = pets[0];
           if (clock < next || p2.shot) return;
-          const edge = size(p2) * (p2.sheet === "Kid" ? 1.02 : p2.sheet === "Conan" ? 0.62 : shinobi && p2.row === 2 ? 0.88 : 0.52);
+          const edge = size(p2) * (p2.sheet === "Byakuya" ? 0.9 : p2.sheet === "Kid" ? 1.02 : p2.sheet === "Conan" ? 0.62 : shinobi && p2.row === 2 ? 0.88 : 0.52);
           if (!move(p2, p2.dir > 0 ? W - edge : edge, dt)) {
             p2.dir *= -1;
             fire(p2, p2.slot++ % skillCount(p2.sheet, p2.row));
@@ -23522,7 +23918,7 @@
           if (approaching.some(Boolean)) return;
           pets[0].dir = 1;
           pets[1].dir = -1;
-          if (!detective && !round && cast2[0].fighter.team !== "solo") for (const [i, p] of pets.entries()) change(p, latest.current.cast[i].forms[0]);
+          if (!detective && !round && (cast2[0].fighter.team !== "solo" || pets.some((p) => p.sheet === "Byakuya"))) for (const [i, p] of pets.entries()) change(p, latest.current.cast[i].forms[0]);
           rangedTurn = 0;
           lastStrike = -1;
           combo = clock + Math.max(0, ...pets.map((p) => changeTime2(p) - clock + p.change)) + approachTime;
@@ -23636,9 +24032,9 @@
       }
       function paint(p, t) {
         const b = p.button, s = size(p), a = p.press, shot = p.shot, f = form(p);
-        const margin = p.sheet === "Kid" ? s : kaiju ? s * 0.5 : s * (shinobi && p.row === 2 && !p.flight ? 0.88 : 0.46);
+        const margin = p.sheet === "Byakuya" ? Math.min(s * 0.88, W * 0.45) : p.sheet === "Kid" ? s : kaiju ? s * 0.5 : s * (shinobi && p.row === 2 && !p.flight ? 0.88 : 0.46);
         p.x = clamp7(p.x, margin, W - margin);
-        const changing = clock - p.change < changeTime2(p), phase = unit5((clock - p.change) / changeTime2(p));
+        const changing = clock - p.change < changeTime2(p), phase = unit6((clock - p.change) / changeTime2(p));
         const hold3 = a && !a.drag && t - a.start >= 340;
         const idle = [0, 1, 2, 1, 0, 0, 3, 0][Math.floor(clock / 270) % 8];
         let frame = reduced ? 0 : idle, x = p.x, y = p.y;
@@ -23658,10 +24054,10 @@
         const restAge = resting ? clock - p.restStart : 0;
         if (resting) {
           const phase2 = restAge * 4e-3 + p.lane * 1.7;
-          const breath = Math.sin(phase2) * unit5(restAge / 180);
+          const breath = Math.sin(phase2) * unit6(restAge / 180);
           c2.save();
           c2.translate(x, y);
-          c2.transform(1 - 7e-3 * breath, 0, 0.013 * Math.sin(phase2 * 0.71) * unit5(restAge / 180), 1 + 0.023 * breath, 0, 0);
+          c2.transform(1 - 7e-3 * breath, 0, 0.013 * Math.sin(phase2 * 0.71) * unit6(restAge / 180), 1 + 0.023 * breath, 0, 0);
           c2.translate(-x, -y);
         }
         const restRow = ["Naruto", "Sasuke", "Ichigo", "Inuyasha"].indexOf(p.sheet);
@@ -23703,7 +24099,7 @@
             y = pose.y;
             frame = pose.frame;
           } else if (duelStart >= 0 && clock - duelStart >= contact + 425) {
-            x -= p.dir * Math.min(s * 0.56, W * 0.14) * Math.sin(Math.PI * unit5((clock - duelStart - contact - 425) / 740));
+            x -= p.dir * Math.min(s * 0.56, W * 0.14) * Math.sin(Math.PI * unit6((clock - duelStart - contact - 425) / 740));
             frame = p.hp ? 17 : 5;
           } else if (a?.drag) frame = 4;
           else if (clock - p.hit < 410) frame = 17;
@@ -23715,10 +24111,10 @@
           if (standard && !(detective && stroke)) {
             if (duelStart >= 0 && clock - duelStart >= contact + 425) frame = detective ? 30 : p.hp ? 28 : 31;
             else if (p.running) {
-              const fly = p.sheet === "Ghidorah" || p.sheet === "Frieza" || p.sheet === "Susanoo" || !founders && !isCrystalPair(p.sheet) && p.sheet !== "Godzilla" && p.sheet !== "Kurama" && p.sheet !== "Conan" && p.sheet !== "Kid" && p.slot % skillCount(p.sheet, p.row) === 2;
+              const fly = p.sheet === "Byakuya" ? p.row === 3 : p.sheet === "Ghidorah" || p.sheet === "Frieza" || p.sheet === "Susanoo" || !founders && !isCrystalPair(p.sheet) && p.sheet !== "Godzilla" && p.sheet !== "Kurama" && p.sheet !== "Conan" && p.sheet !== "Kid" && p.slot % skillCount(p.sheet, p.row) === 2;
               frame = fly ? 9 : 4 + Math.floor(p.step) % 4;
               if (motion) y -= s * 0.39 * motion.lift;
-              else if (fly && !pair) y -= s * (kaiju ? 0.2 : 0.48) * unit5(Math.min(p.x, W - p.x) / s - 0.55);
+              else if (fly && !pair && p.sheet !== "Byakuya") y -= s * (kaiju ? 0.2 : 0.48) * unit6(Math.min(p.x, W - p.x) / s - 0.55);
             } else if (combo < 0) frame = clock - p.hit < 390 ? 30 : 0;
           }
           if (forced !== void 0) {
@@ -23729,8 +24125,8 @@
               if (p.rage >= 0) frame = clock - p.rage < 140 ? 46 : [47, 48, 27][volleyCount(clock - p.rage) % 3];
             }
           }
-          const aim = hold3 && a && (p.sheet === "Kid" || p.sheet === "Conan" || founders || shinobi || isCrystalPair(p.sheet)) ? holdTarget(p, a.aim) : a?.aim;
-          if (hold3 && (p.sheet === "Kid" || p.sheet === "Conan" || founders || shinobi || p.fighter.team === "kaiju") && aim) p.dir = aim.x >= p.x ? 1 : -1;
+          const aim = hold3 && a && (p.sheet === "Byakuya" || p.sheet === "Kid" || p.sheet === "Conan" || founders || shinobi || isCrystalPair(p.sheet)) ? holdTarget(p, a.aim) : a?.aim;
+          if (hold3 && (p.sheet === "Byakuya" || p.sheet === "Kid" || p.sheet === "Conan" || founders || shinobi || p.fighter.team === "kaiju") && aim) p.dir = aim.x >= p.x ? 1 : -1;
           const chargeLimit = p.sheet === "Conan" && p.row === 0 ? beltReady : release - 1;
           const cast3 = hold3 && a && aim ? { power: p.sheet === "Conan" ? chargePower(t - a.start - 340) : void 0, charged: t - a.start - 340 >= release, age: Math.min(chargeLimit, t - a.start - 340), target: aim, slot: 2 } : shot && !(shot.clash && clock - shot.start >= contact + 425) ? { ...shot, landingX: clamp7(shot.target.x, margin, W - margin), age: detective && shot.clash ? clashAge(clock - shot.start, hitTime(p, shot.slot), contact) : clock - shot.start, ground: H - 6 } : void 0;
           const grip = kaiju && combo >= 0 && clock - combo >= comboEnd ? grapple(clock - combo - comboEnd, (round + leader) % 3, p.sheet === "Ghidorah" || p.sheet === "Destoroyah") : null;
@@ -23741,11 +24137,11 @@
           if (kaiju) {
             if (cast3 && shot?.clash) cast3.target = { x: clashX(), y: clashHeight() };
             if (duelStart >= 0 && pets.some((q) => q.sheet === "Godzilla" && q.row === 2 && q.shot?.slot === 2) && p.sheet === "Ghidorah") {
-              x -= p.dir * s * 0.38 * Math.sin(Math.PI * unit5((clock - duelStart - contact) / 425));
+              x -= p.dir * s * 0.38 * Math.sin(Math.PI * unit6((clock - duelStart - contact) / 425));
             }
             const rival = pets[1 - pets.indexOf(p)];
             if (rival && cosmic(rival) && rival.shot?.slot === 0 && !grip && !p.press && !p.flight && !finish) {
-              const progress = unit5((clock - rival.shot.start - release) / (contact - release));
+              const progress = unit6((clock - rival.shot.start - release) / (contact - release));
               y -= s * 0.6 * Math.sin(Math.PI * progress);
             }
             x = clamp7(x, s * 0.5, W - s * 0.5);
@@ -23806,7 +24202,7 @@
             const age = clock - shot.start;
             frame = castPose2(f, shot.slot, age);
             if (!reduced && f === 3 && shot.slot === 0) {
-              const jump = Math.sin(Math.PI * unit5((age - releaseAt) / 680));
+              const jump = Math.sin(Math.PI * unit6((age - releaseAt) / 680));
               x += p.dir * Math.min(s * 0.4, Math.abs(shot.target.x - x) * 0.44) * jump;
               y -= s * 0.19 * jump;
             }

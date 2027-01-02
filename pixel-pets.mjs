@@ -16,6 +16,7 @@ export const fighters=[
  {id:'pet-vegeto',name:'Vegeto',sheet:'Vegeto',team:'fusion',skill:'Final Kamehameha',color:'#14dfd7'},
  {id:'pet-black-goku',name:'Black Goku',sheet:'Rose',team:'fusion',skill:'Black Kamehameha',color:'#ff409d'},
  {id:'pet-gogeta',name:'Gogeta',sheet:'Gogeta',team:'fusion',skill:'Thunder Kamehameha',color:'#ffb000'},
+ {id:'pet-byakuya',name:'Kuchiki Byakuya',sheet:'Byakuya',team:'solo',skill:'Senbonzakura',color:'#ee70b6'},
  {id:'pet-ichigo',name:'Ichigo',sheet:'Ichigo',team:'solo',skill:'Nguyệt Trảm',color:'#009fea'},
  {id:'pet-kurama',name:'Kurama',sheet:'Kurama',team:'solo',skill:'Bom Vĩ Thú',color:'#992bce'},
  {id:'pet-susanoo',name:'Susanoo',sheet:'Susanoo',team:'solo',skill:'Trảm kích',color:'#a447ff'},
@@ -71,6 +72,7 @@ const forms={
  Cell:[['Dạng 2',1],['Super Perfect Cell',2]],
  Naruto:[['Lục Đạo',1],['Baryon',2]],
  Itachi:[['Mangekyou Sharingan',1],['Susanoo',2]],
+ Byakuya:[['Shikai',1],['Bankai',2],['Shūkei Hakuteiken',3]],
  Kid:[['Tàu lượn trắng',1]],
  Conan:[['Ván trượt điện',1],['Shinichi Kudo',2]],
  Sasuke:[['Rinne Sharingan',0],['Susanoo',2]],
@@ -119,6 +121,8 @@ const opponentLists=new Map([
 ]);
 export function canDuel(a,b){
  if(a.spirit||b.spirit)return false;
+ if(a.sheet==='Byakuya'||b.sheet==='Byakuya')
+  return (a.sheet==='Byakuya'?b:a).sheet==='Ichigo';
  if(a.sheet==='Itachi'||b.sheet==='Itachi'){
   const rival=a.sheet==='Itachi'?b:a;
   return rival.team==='ninja'&&(rival.sheet==='Naruto'||rival.sheet==='Sasuke');
@@ -157,6 +161,7 @@ const catalog=fighters.map(p=>{
  if(rivals)return [p.id,p.name,p.id,'Nhân vật','Giao đấu với '+rivals.map(id=>fighters.find(q=>q.id===id).name).join(', ')+'.'];
  const partner=fighters.find(q=>canDuel(p,q));
  if(p.sheet==='Itachi')return [p.id,'Itachi · Akatsuki',p.id,'Nhân vật','Bật cùng Sasuke hoặc Naruto để giao đấu.'];
+ if(p.sheet==='Byakuya')return [p.id,p.name+' · Đội trưởng',p.id,'Nhân vật','Bấm để chém · Bấm đúp để thuấn bộ · Giữ để ngắm Byakurai, thả để phóng · Chuột phải để đổi dạng.'];
  if(p.sheet==='Gogeta')return [p.id,'Gogeta · SSJ2',p.id,'Nhân vật','Bấm, bấm đúp hoặc giữ để tung 3 chiêu riêng mỗi dạng · Giao đấu với Vegeto hoặc Black Goku.'];
  if(p.sheet==='Frieza')return [p.id,'Frieza · Final Form',p.id,'Nhân vật','Death Beam · Death Saucer · Giữ để tụ Supernova · Bật cùng Goku hoặc Vegeta để giao đấu.'];
  const description=p.sheet==='Ichigo'?'Bấm để chém · Bấm đúp để tung chiêu thứ hai · Giữ và thả để dùng tuyệt chiêu · Chuột phải để biến hình.':p.sheet==='Cell'?'Bật cùng Goku hoặc Vegeta để giao đấu.':p.sheet==='Susanoo'?'Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.':p.skill+(partner?' · Bật cùng '+partner.name+' để giao đấu.':' · Bấm, bấm đúp hoặc giữ để tung chiêu · Xoay rồi thả để bắn 10 lần.');
@@ -192,7 +197,7 @@ export function petCardNote(id,text){
  if(!row)return text;
  if((id==='pet-godzilla'||id==='pet-ghidorah')&&text===row[4])return row[4].split(' · ').at(-1);
  if(id==='pet-obito'&&text===row[4])return 'Bật cùng Minato để giao đấu.';
- if((id==='pet-itachi'||id==='pet-conan'||id==='pet-kid')&&text===row[4])return text;
+ if((id==='pet-byakuya'||id==='pet-itachi'||id==='pet-conan'||id==='pet-kid')&&text===row[4])return text;
  if(oldDuelNote(id,text)||row[4]===text&&(id==='pet-doraemon'||id==='pet-nobita'))return row[4];
  if(opponentLists.has(id)&&text===row[4])return text;
  if(text===row[4]&&row[4].includes('20 phát'))return text.slice(text.indexOf('.')+1).trim();
