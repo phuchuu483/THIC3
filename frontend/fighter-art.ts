@@ -1,3 +1,4 @@
+import {blackMoon,gatherMoon} from './mugetsu'
 import {petScale} from './pet-scale.js'
 import {paintKaiju,isCrystalPair} from './kaiju'
 import {paintByakuya,byakuyaMorph} from './byakuya'
@@ -363,7 +364,10 @@ export function paintFighter(c:C,o:Params&{from?:number;to?:number}){
   // Match Final Flash for both charge and release across all slots.
   const kamehameha=skill.name.includes('Kamehameha')
   if(kamehameha)r=holdRadius
-  if(fox&&!evolved&&slot===2&&!fire&&art[14]){
+  if(skill.blade?.pattern==='void'){
+   if(fire)blackMoon(c,dx,dy,u,after,t,quality,!!shot.clash)
+   else gatherMoon(c,charge,t,quality)
+  }else if(fox&&!evolved&&slot===2&&!fire&&art[14]){
    strip(c,art[14],charge*18,a-40,b-64,256)
   }else if(fox&&!evolved&&!fire&&slot!==2){
    loop(c,a,b,4+charge*9,color,2,.7)
@@ -457,7 +461,6 @@ function effects(c:C,o:Params,m:Skill,dx:number,dy:number,a:number,b:number,r:nu
   if(blade.pattern==='cut')for(let j=0;j<3;j++){
    c.save();c.globalAlpha*=.28;c.translate(x-j*26,y+42);draw(c,art,n,row,13+j%2,t);c.restore()
   }
-  if(blade.pattern==='void'){c.fillStyle='#0a081fab';c.fillRect(-70,Math.min(y,-80),x+140,130)}
   for(let j=0;j<blade.count;j++){
    const q=unit(u-j*.045+after)
    const X=a+(dx-a)*q,Y=b+(dy-b)*q+sin(q*Math.PI)*(j-(blade.count-1)/2)*30

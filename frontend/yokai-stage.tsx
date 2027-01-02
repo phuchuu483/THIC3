@@ -131,8 +131,9 @@ function StandardStage(props:Props){
    const other=pets.find(q=>q!==p)
    return (other?{x:other.x,y:centerY(other)}:{x:p.x<W/2?W-S*.55:S*.55,y:p.y-(kaiju?size(p)*.43:S*.52)})
   }
+  const mugetsu=(p:Pet)=>p.sheet==='Ichigo'&&p.row===3
   function holdTarget(p:Pet,aim:Point){
-   if(p.sheet==='Byakuya'||p.sheet==='Kid'||p.sheet==='Conan')return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H)}
+   if(mugetsu(p)||p.sheet==='Byakuya'||p.sheet==='Kid'||p.sheet==='Conan')return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H)}
    if(p.sheet==='Minato'&&p.row===0)return {x:clamp(aim.x,0,W),y:clamp(aim.y,0,H-6)}
    return Math.hypot(aim.x-p.x,aim.y-p.y+size(p)*.45)<S*.55?defaultTarget(p):aim
   }
@@ -143,7 +144,7 @@ function StandardStage(props:Props){
    p.dir=target.x>=p.x?1:-1
    // A short manual hold throws immediately. Automatic casts retain the full charge.
    if(p.sheet==='Minato'&&p.row===0&&slot===2&&heldMs!==undefined)heldMs=launch-1
-   const advance=power!==undefined?launch:heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75
+   const advance=power!==undefined||(mugetsu(p)&&slot===2&&heldMs!==undefined)?launch:heldMs===undefined?0:shinobi||standard?Math.min(launch-1,heldMs):launch-75
    p.shot={slot,power,charged:heldMs!==undefined&&heldMs>=launch,start:clock-advance,target,hit:false}
    p.button.dataset.skill=skill(p.sheet,p.row,slot).name
   }
@@ -625,8 +626,8 @@ function StandardStage(props:Props){
       if(p.rage>=0)frame=clock-p.rage<140?46:[47,48,27][volleyCount(clock-p.rage)%3]
      }
     }
-    const aim=hold&&a&&(p.sheet==='Byakuya'||p.sheet==='Kid'||p.sheet==='Conan'||founders||shinobi||isCrystalPair(p.sheet))?holdTarget(p,a.aim):a?.aim
-    if(hold&&(p.sheet==='Byakuya'||p.sheet==='Kid'||p.sheet==='Conan'||founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
+    const aim=hold&&a&&(mugetsu(p)||p.sheet==='Byakuya'||p.sheet==='Kid'||p.sheet==='Conan'||founders||shinobi||isCrystalPair(p.sheet))?holdTarget(p,a.aim):a?.aim
+    if(hold&&(mugetsu(p)||p.sheet==='Byakuya'||p.sheet==='Kid'||p.sheet==='Conan'||founders||shinobi||p.fighter.team==='kaiju')&&aim)p.dir=aim.x>=p.x?1:-1
     const chargeLimit=p.sheet==='Conan'&&p.row===0?beltReady:release-1
     const cast=hold&&a&&aim?{power:p.sheet==='Conan'?chargePower(t-a.start-340):undefined,charged:t-a.start-340>=release,age:Math.min(chargeLimit,t-a.start-340),target:aim,slot:2}:
      shot&&!(shot.clash&&clock-shot.start>=contact+425)?{...shot,landingX:clamp(shot.target.x,margin,W-margin),age:detective&&shot.clash?clashAge(clock-shot.start,hitTime(p,shot.slot),contact):clock-shot.start,ground:H-6}:undefined
